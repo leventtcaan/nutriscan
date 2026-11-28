@@ -1,0 +1,17 @@
+# Only service/ and data/ go into the image.
+.git
+.github
+.venv
+**/__pycache__
+**/*.egg-info
+app/
+docs/
+eval/
+plan/
+tests/
+toplanti/
+node_modules/
+**/.env
+**/.env.*
+**/*.pem
+**/*.key

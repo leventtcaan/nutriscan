@@ -174,6 +174,72 @@ class ErrorsTest(ApiTestCase):
         self.assertProblem(r, 413)
 
 
+class RateLimitTest(unittest.TestCase):
+    """03 §3.2: too many analyses from one client → 429 problem+json with Retry-After; other endpoints unaffected."""
+
+    def setUp(self):
+        from fastapi.testclient import TestClient
+        from api_fixtures import DICTIONARY, DRAFT_ROWS, conditions_file
+        from nutriscan.api import create_app
+        path = conditions_file()
+        self.addCleanup(path.unlink)
+        self.c = TestClient(create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=2))
+
+    def test_third_analysis_in_a_minute_is_refused(self):
+        codes = [analyse(self.c, "İçindekiler: şeker.", ["colyak"]).status_code for _ in range(3)]
+        self.assertEqual(codes, [200, 200, 429])
+        r = analyse(self.c, "İçindekiler: şeker.", ["colyak"])
+        self.assertTrue(r.headers["content-type"].startswith(PROBLEM))
+        self.assertEqual(r.json()["status"], 429)
+        self.assertGreater(int(r.headers["retry-after"]), 0)
+        self.assertEqual(self.c.get("/healthz").status_code, 200)
+
+    def test_quota_applies_before_the_body_is_parsed(self):
+        for _ in range(2):
+            analyse(self.c, "şeker", ["colyak"])
+        r = self.c.post("/v1/analyses", content=b"{not json", headers={"content-type": "application/json"})
+        self.assertEqual(r.status_code, 429)
+
+    def test_limit_comes_from_the_environment_by_default(self):
+        from unittest import mock
+        from api_fixtures import DICTIONARY, DRAFT_ROWS, conditions_file
+        from fastapi.testclient import TestClient
+        from nutriscan.api import create_app
+        path = conditions_file()
+        self.addCleanup(path.unlink)
+        with mock.patch.dict("os.environ", {"NUTRISCAN_RATE_LIMIT_PER_MINUTE": "1"}):
+            c = TestClient(create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY))
+        self.assertEqual([analyse(c, "şeker", ["colyak"]).status_code for _ in range(2)], [200, 429])
+
+
+class RateLimiterUnitTest(unittest.TestCase):
+    def limiter(self, per_minute=2):
+        from nutriscan.api.app import _RateLimiter
+        self.now = 0.0
+        return _RateLimiter(per_minute, clock=lambda: self.now)
+
+    def test_window_slides(self):
+        lim = self.limiter()
+        self.assertEqual([lim.retry_after("a") for _ in range(3)], [None, None, 60])
+        self.now = 30
+        self.assertEqual(lim.retry_after("a"), 30)
+        self.now = 60
+        self.assertIsNone(lim.retry_after("a"))
+
+    def test_idle_clients_are_forgotten(self):
+        lim = self.limiter()
+        for i in range(100):
+            lim.retry_after(f"client-{i}")
+        self.now = 61
+        lim.retry_after("late")
+        self.assertEqual(set(lim._hits), {"late"})
+
+    def test_zero_disables_and_negative_is_rejected(self):
+        self.assertIsNone(self.limiter(0).retry_after("a"))
+        with self.assertRaises(ValueError):
+            self.limiter(-1)
+
+
 class ConditionsAndVersionTest(ApiTestCase):
     rules = reviewed_rows()
 
@@ -198,6 +264,14 @@ class ConditionsAndVersionTest(ApiTestCase):
         body = self.c.get("/healthz").json()
         self.assertEqual(body["status"], "ok")
         self.assertLessEqual(set(body["dependencies"].values()), {"ok", "unavailable", "disabled"})
+
+
+class VersionTest(unittest.TestCase):
+    def test_revision_from_the_environment_when_there_is_no_git(self):
+        from unittest import mock
+        from nutriscan.api import versions
+        with mock.patch.dict("os.environ", {"NUTRISCAN_GIT_REVISION": "abc1234"}):
+            self.assertEqual(versions._git_revision(), "abc1234")
 
 
 class PrivacyTest(ApiTestCase):
