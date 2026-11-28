@@ -28,10 +28,12 @@ def dictionary_method(dictionary=None):
 
     def match(raw):
         mentions, _, _ = text.split_label(raw)
+        if len(mentions) > 1:
+            raise ValueError(f"one record must hold one mention, got {len(mentions)}: {raw!r}")
         norm = mentions[0].norm if mentions else text.normalize(raw)
         accepted = dictionary.match(norm).concept_id or None
         candidates = [accepted] if accepted is not None else []
-        for key in difflib.get_close_matches(norm, dictionary.keys_all, n=10, cutoff=0.0):
+        for key in difflib.get_close_matches(norm, dictionary.keys_all, n=len(dictionary.keys_all), cutoff=0.0):
             concept = dictionary.index[key][0]
             if concept not in candidates:
                 candidates.append(concept)
@@ -45,7 +47,10 @@ def dictionary_method(dictionary=None):
 def run(records, method):
     items = []
     for record in records:
-        accepted, candidates = method(record["raw"])
+        try:
+            accepted, candidates = method(record["raw"])
+        except ValueError as error:
+            raise ValueError(f"{record['id']}: {error}") from None
         gold = record["gold"]
         items.append(metrics.MatchItem(record["id"], gold["status"], gold["concept_id"], accepted, candidates))
     return items
@@ -94,8 +99,9 @@ def write_report(out_dir, method_name, split_name, records, method, split_hash):
         if "stratum" in record:
             strata[record["stratum"]].append(item)
     for stratum, group in sorted(strata.items()):
-        note = [f"*n < {DESCRIPTIVE_BELOW}: yalnız betimsel (09 §4).*", ""] if len(group) < DESCRIPTIVE_BELOW else []
-        lines.extend(["", f"## {stratum}", "", *note, *_metric_table(metrics.matching_report(group))])
+        stratum_report = metrics.matching_report(group)
+        note = [f"*n < {DESCRIPTIVE_BELOW}: yalnız betimsel (09 §4).*", ""] if stratum_report["n"] < DESCRIPTIVE_BELOW else []
+        lines.extend(["", f"## {stratum}", "", *note, *_metric_table(stratum_report)])
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

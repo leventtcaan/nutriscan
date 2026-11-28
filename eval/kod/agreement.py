@@ -27,9 +27,12 @@ def annotation_report(records):
     pairs = []
     disagreements = []
     for record in records:
-        first, second = record["annotator_1"], record["annotator_2"]
-        first_label = first["status"], first["concept_id"]
-        second_label = second["status"], second["concept_id"]
+        try:
+            first, second = record["annotator_1"], record["annotator_2"]
+        except KeyError as error:
+            raise ValueError(f"{record.get('id')}: missing {error.args[0]}") from None
+        first_label = first["status"], first["concept_id"] or None
+        second_label = second["status"], second["concept_id"] or None
         pairs.append((first_label, second_label))
         if first_label != second_label:
             disagreements.append(record["id"])
