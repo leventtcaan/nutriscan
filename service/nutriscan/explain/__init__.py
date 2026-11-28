@@ -98,8 +98,12 @@ def guard(text, results, condition_names, settings=None, mentions=None, vocabula
     if names:
         alternatives = "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
         parts = re.split(f"({alternatives})", normalized)
+        if _OUTCOME_LABEL.search(parts[0]):
+            violations.append("outcome_mismatch")       # a label before the first condition binds to nothing
         if any(names[name] not in expected for name in parts[1::2]):
             violations.append("out_of_scope")
+        if set(expected) - {names[name] for name in parts[1::2]}:
+            violations.append("missing_condition")      # a dropped condition hides its result
         for name, segment in zip(parts[1::2], parts[2::2]):
             if (expected_label := expected.get(names[name])) is None:
                 continue
@@ -124,7 +128,18 @@ def guard(text, results, condition_names, settings=None, mentions=None, vocabula
     if vocabulary is not None and _has_unlisted_ingredient(normalized, vocabulary, mentions, details, names,
                                                            settings.missing_names.values()):
         violations.append("ingredient_out_of_scope")
+    if _presents_may_contain_as_ingredient(normalized, mentions):
+        violations.append("may_contain_as_presence")
     return violations
+
+
+def _presents_may_contain_as_ingredient(text, mentions) -> bool:
+    names = {"ingredient": set(), "may_contain": set()}
+    for mention in mentions or ():
+        if (name := (mention.get("match") or {}).get("concept_name_tr")) and mention.get("kind") in names:
+            names[mention["kind"]].add(_lower_tr(name))
+    return any(re.search(rf"(?<!\w){re.escape(name)}\s+(?:içerir|var|bulunur)(?!\w)", text)
+               for name in names["may_contain"] - names["ingredient"])
 
 
 def _template_type(reason):

@@ -81,7 +81,7 @@ ona söyle (issue aç ya da gruptan yaz).
 **Levent**
 1. [ ] [#33](https://github.com/leventtcaan/nutriscan/issues/33) Eşleme sınavı: sözlük tek başına vs sözlük + anlamsal arama. *önce #25, #27, #31*
 2. [ ] [#34](https://github.com/leventtcaan/nutriscan/issues/34) Kural sınavı: 20 senaryoyu çalıştır (Hilal ile). *önce #30*
-3. [ ] [#38](https://github.com/leventtcaan/nutriscan/issues/38) LLM ile açıklama (zaman kalırsa). *önce #32*
+3. [x] [#38](https://github.com/leventtcaan/nutriscan/issues/38) LLM ile açıklama (zaman kalırsa). *önce #32*
 
 **Ozan**
 1. [ ] [#35](https://github.com/leventtcaan/nutriscan/issues/35) Uygulamayı gerçek servise bağla, sonuç ve "Neden?" ekranı. *önce #17, #20*

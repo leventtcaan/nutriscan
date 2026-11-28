@@ -20,6 +20,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from .. import config, kb, pipeline
 from .. import rules as rule_table
 from ..explain import TemplateExplainer, vocabulary
+from ..explain.llm import DEFAULT_EFFORT, DEFAULT_MODEL, AnthropicProvider, LlmExplainer, Provider
 from ..matching import Dictionary
 from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .schemas import AnalysisRequest, Problem
@@ -191,6 +192,19 @@ def _rate_limit_from_env():
     return int(os.environ.get("NUTRISCAN_RATE_LIMIT_PER_MINUTE", "60"))
 
 
+def _llm_provider_from_env():
+    if os.environ.get("NUTRISCAN_LLM_PROVIDER") == "anthropic":
+        if not (os.environ.get("NUTRISCAN_LLM_DATA_AGREEMENT") or "").strip():
+            raise RuntimeError("NUTRISCAN_LLM_DATA_AGREEMENT must name the provider's no-retention agreement "
+                               "(e.g. 'zdr: <reference>') before the LLM provider is enabled.")
+        return AnthropicProvider(
+            model=os.environ.get("NUTRISCAN_LLM_MODEL", DEFAULT_MODEL),
+            effort=os.environ.get("NUTRISCAN_LLM_EFFORT", DEFAULT_EFFORT),
+            api_key=os.environ.get("NUTRISCAN_LLM_API_KEY") or None,
+        )
+    return None
+
+
 def _load_conditions(path, all_rows, active_rows):
     active_ids = {id(row) for row in active_rows}
     draft_counts = Counter(row["durum"] for row in all_rows          # pending review; retired rows are not drafts
@@ -212,7 +226,8 @@ def _load_conditions(path, all_rows, active_rows):
     return conditions
 
 
-def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None) -> FastAPI:
+def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
+               llm_provider: Provider | None = None) -> FastAPI:
     if rules is None:
         report = kb.validate(config.data_dir())
         if report.errors:
@@ -226,11 +241,16 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     conditions = _load_conditions(config.conditions_path() if conditions_path is None else conditions_path,
                                   all_rows, active_rows)
     dictionary = Dictionary() if dictionary is None else dictionary
-    explainer = TemplateExplainer(
-        {condition_id: condition["name_tr"] for condition_id, condition in conditions.items()},
-        vocabulary=vocabulary(dictionary),
-    )
-    versions = build_versions(active_rows)
+    condition_names = {condition_id: condition["name_tr"] for condition_id, condition in conditions.items()}
+    terms = vocabulary(dictionary)
+    template_explainer = TemplateExplainer(condition_names, vocabulary=terms)
+    if llm_provider is None:
+        llm_provider = _llm_provider_from_env()
+    explainer = template_explainer
+    if llm_provider is not None:
+        explainer = LlmExplainer(llm_provider, template_explainer, condition_names,
+                                 settings=template_explainer.settings, vocabulary=terms)
+    versions = build_versions(active_rows, llm_provider)
     limiter = _RateLimiter(_rate_limit_from_env() if rate_limit_per_minute is None else rate_limit_per_minute)
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"])
@@ -258,12 +278,13 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
         results = [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
                                            rows_by_id, unknown_mentions, mention_ids_by_position)
                    for condition_id in payload.conditions]
+        selected_explainer = explainer if payload.explain else template_explainer
         return {
             "request_id": str(uuid4()),
             "versions": versions,
             "mentions": mentions,
             "results": results,
-            "explanation": asdict(explainer.explain(results, mentions=mentions)),
+            "explanation": asdict(selected_explainer.explain(results, mentions=mentions)),
             "disclaimer": _DISCLAIMER,
         }
 
@@ -277,6 +298,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
 
     @app.get("/healthz", operation_id="health")
     def health():
-        return {"status": "ok", "dependencies": {"postgresql": "disabled", "qdrant": "disabled", "llm": "disabled"}}
+        llm_status = explainer.status if llm_provider is not None else "disabled"
+        return {"status": "ok", "dependencies": {"postgresql": "disabled", "qdrant": "disabled", "llm": llm_status}}
 
     return app

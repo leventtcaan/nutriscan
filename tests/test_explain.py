@@ -158,6 +158,13 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(guard(ok, self.RESULTS, NAMES, mentions=mentions, vocabulary=vocab), [])
         self.assertIn("ingredient_out_of_scope", guard(bad, self.RESULTS, NAMES, mentions=mentions, vocabulary=vocab))
 
+    def test_every_condition_in_the_results_must_be_stated(self):
+        # Dropping a condition is the quietest contradiction: "Diyabet için Dikkat" alone hides the coeliac warning.
+        self.assertIn("missing_condition", self.codes("Diyabet için Dikkat: şekerler 48 g."))
+
+    def test_label_before_the_first_condition_is_unbound(self):
+        self.assertIn("outcome_mismatch", self.codes("Sonuç Engel bulunmadı. Çölyak için Uygun değil. Diyabet için Dikkat."))
+
     def test_too_long(self):
         self.assertIn("too_long", self.codes("Çölyak için Uygun değil. Diyabet için Dikkat. " + "a" * SETTINGS.max_length))
 
