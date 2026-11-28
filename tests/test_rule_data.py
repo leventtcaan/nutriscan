@@ -29,7 +29,16 @@ DEPENDENCIES = {
 
 def read_rows(path):
     with (DATA / path).open(encoding="utf-8", newline="") as stream:
-        return list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        rows = list(reader)
+
+    if not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames)):
+        raise AssertionError(f"{path}: header is empty or contains duplicate columns")
+
+    for line_number, row in enumerate(rows, start=2):
+        if None in row or any(value is None for value in row.values()):
+            raise AssertionError(f"{path}:{line_number}: row does not match its header width")
+    return rows
 
 
 class RuleDataTest(unittest.TestCase):
