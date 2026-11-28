@@ -6,7 +6,7 @@ from . import stats
 GOLD_STATUSES = ("eslesti", "taksonomide_yok", "belirsiz")
 # Severity order of the four outcomes (K5, D6): Uygun değil > Dikkat > Doğrulanamadı > Engel bulunmadı.
 SEVERITY = {"Engel bulunmadı": 0, "Doğrulanamadı": 1, "Dikkat": 2, "Uygun değil": 3}
-WARNINGS = {"Dikkat", "Uygun değil"}
+WARNINGS = {"Dikkat", "Uygun değil"}          # a missed warning is an expected warning answered lighter
 
 
 @dataclass
@@ -35,10 +35,24 @@ def _false_acceptance(item):
 
 
 def _scored(items):
+    """Validate gold records and drop belirsiz ones. eslesti names a gold concept; taksonomide_yok has none."""
     for it in items:
         if it.gold_status not in GOLD_STATUSES:
             raise ValueError(f"{it.id}: unknown gold status {it.gold_status!r}")
+        if it.gold_status == "eslesti" and not it.gold_concept:
+            raise ValueError(f"{it.id}: eslesti needs a gold concept")
+        if it.gold_status == "taksonomide_yok" and it.gold_concept:
+            raise ValueError(f"{it.id}: taksonomide_yok cannot have a gold concept")
     return [it for it in items if it.gold_status != "belirsiz"]
+
+
+def _by_id(items):
+    by_id = {}
+    for it in _scored(items):
+        if it.id in by_id:
+            raise ValueError(f"{it.id}: answered twice")
+        by_id[it.id] = it
+    return by_id
 
 
 def matching_report(items):
@@ -64,11 +78,13 @@ def compare(items_a, items_b, *, delta):
     H1: exact McNemar on correct/incorrect. H2: false-acceptance difference B − A with Newcombe's paired interval;
     supported if the upper bound is below delta. delta is fixed in the pre-registration (Ö-09), so it has no default.
     """
-    a = {it.id: it for it in _scored(items_a)}
-    b = {it.id: it for it in _scored(items_b)}
+    a, b = _by_id(items_a), _by_id(items_b)
     if a.keys() != b.keys():
         raise ValueError("A and B must answer the same items")
     ids = sorted(a)
+    for i in ids:
+        if (a[i].gold_status, a[i].gold_concept) != (b[i].gold_status, b[i].gold_concept):
+            raise ValueError(f"{i}: A and B were scored against different gold labels")
     table = {"both": 0, "only_a": 0, "only_b": 0, "neither": 0}
     fa = {"both": 0, "only_b": 0, "only_a": 0, "neither": 0}
     for i in ids:
@@ -92,7 +108,7 @@ def scenario_report(cases):
                 raise ValueError(f"unknown outcome label {c[key]!r}")
     n = len(cases)
     missed = sum(c["expected"] in WARNINGS and SEVERITY[c["actual"]] < SEVERITY[c["expected"]] for c in cases)
-    unnecessary = sum(c["actual"] in WARNINGS and SEVERITY[c["actual"]] > SEVERITY[c["expected"]] for c in cases)
+    unnecessary = sum(SEVERITY[c["actual"]] > SEVERITY[c["expected"]] for c in cases)       # 09 §5: any heavier
     return {"n": n, "missed_warning": rate(missed, n), "unnecessary_warning": rate(unnecessary, n),
             "unverified": rate(sum(c["actual"] == "Doğrulanamadı" for c in cases), n),
             "exact_match": rate(sum(c["actual"] == c["expected"] for c in cases), n)}

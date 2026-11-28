@@ -50,6 +50,12 @@ class MatchingReportTest(unittest.TestCase):
         late = [item(1, "eslesti", "en:salt", None, ["a", "b", "c", "d", "e", "en:salt"])]
         self.assertEqual(metrics.matching_report(late)["recall_at_5"]["k"], 0)
 
+    def test_inconsistent_gold_record_is_an_error(self):
+        # taksonomide_yok has no gold concept (abstaining is the only right answer); eslesti must name one.
+        for bad in (item(1, "taksonomide_yok", "en:salt", "en:salt"), item(2, "eslesti", None, "en:salt")):
+            with self.subTest(item=bad.id), self.assertRaises(ValueError):
+                metrics.matching_report([bad])
+
     def test_unknown_gold_status_is_an_error(self):
         with self.assertRaises(ValueError):
             metrics.matching_report([item(1, "belki")])
@@ -71,6 +77,15 @@ class ComparisonTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             metrics.compare([item(1, "eslesti", "c", "c")], [item(2, "eslesti", "c", "c")], delta=0.1)
 
+    def test_duplicate_ids_are_rejected(self):
+        a = [item(1, "eslesti", "c", "c"), item(1, "eslesti", "c", None)]
+        with self.assertRaises(ValueError):
+            metrics.compare(a, [item(1, "eslesti", "c", "c")], delta=0.1)
+
+    def test_both_methods_must_use_the_same_gold(self):
+        with self.assertRaises(ValueError):
+            metrics.compare([item(1, "eslesti", "en:salt", "en:salt")], [item(1, "taksonomide_yok", None, "en:salt")], delta=0.1)
+
     def test_delta_is_required(self):
         # Ö-09: Δ is fixed in the pre-registration before the test runs; there is no default.
         with self.assertRaises(TypeError):
@@ -78,20 +93,21 @@ class ComparisonTest(unittest.TestCase):
 
 
 class ScenarioReportTest(unittest.TestCase):
-    # missed warning: expected Uygun değil/Dikkat, system lighter. Unnecessary warning: system said Dikkat/Uygun değil
-    # and is heavier than expected ("Doğrulanamadı" is not a warning; it counts in the unverified rate).
+    # 09 §5 as written: missed warning = expected Uygun değil/Dikkat and the system is lighter; unnecessary warning =
+    # the system is heavier than expected (Doğrulanamadı included: it is heavier than Engel bulunmadı); unverified rate
+    # is counted separately as well.
     CASES = [("Uygun değil", "Dikkat"),               # missed
              ("Dikkat", "Engel bulunmadı"),           # missed
              ("Dikkat", "Dikkat"),                    # exact
              ("Engel bulunmadı", "Dikkat"),           # unnecessary
              ("Dikkat", "Uygun değil"),               # unnecessary
-             ("Engel bulunmadı", "Doğrulanamadı"),    # unverified, not a warning
+             ("Engel bulunmadı", "Doğrulanamadı"),    # unnecessary (heavier) and unverified
              ("Doğrulanamadı", "Doğrulanamadı")]      # exact, unverified
 
     def test_rule_exam_metrics(self):
         r = metrics.scenario_report([{"expected": e, "actual": a} for e, a in self.CASES])
         self.assertEqual(r["n"], 7)
-        for name, k in (("missed_warning", 2), ("unnecessary_warning", 2), ("unverified", 2), ("exact_match", 2)):
+        for name, k in (("missed_warning", 2), ("unnecessary_warning", 3), ("unverified", 2), ("exact_match", 2)):
             with self.subTest(metric=name):
                 self.assertEqual((r[name]["k"], r[name]["n"]), (k, 7))
         self.assertEqual(r["missed_warning"]["ci"], stats.wilson(2, 7))
