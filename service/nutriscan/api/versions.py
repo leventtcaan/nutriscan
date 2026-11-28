@@ -1,6 +1,7 @@
 """Version identifiers for the data and active rules loaded at startup."""
 import hashlib
 import json
+import os
 import subprocess
 from importlib import metadata
 from pathlib import Path
@@ -9,6 +10,8 @@ from .. import config
 
 
 def _git_revision():
+    if revision := os.environ.get("NUTRISCAN_GIT_REVISION", "").strip():
+        return revision                                         # set in the docker image (no .git inside)
     try:
         result = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],

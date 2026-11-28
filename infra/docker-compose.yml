@@ -11,6 +11,8 @@ services:
     build:
       context: ..
       dockerfile: service/Dockerfile
+      args:
+        GIT_REVISION: ${GIT_REVISION:-nogit}   # GIT_REVISION=$(git rev-parse --short HEAD) puts the commit in /v1/version
     ports:
       - "${NUTRISCAN_API_PORT:-8000}:8000"
     environment:
@@ -34,7 +36,8 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ../docs/tasarim/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nutriscan -d nutriscan"]
+      # TCP, not the socket: on first start a socket-only server runs while schema.sql loads.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U nutriscan -d nutriscan"]
       interval: 5s
       timeout: 3s
       retries: 10

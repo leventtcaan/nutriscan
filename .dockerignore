@@ -11,7 +11,7 @@ plan/
 tests/
 toplanti/
 node_modules/
-.env
-.env.*
-*.pem
-*.key
+**/.env
+**/.env.*
+**/*.pem
+**/*.key

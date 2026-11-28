@@ -37,6 +37,14 @@ class ComposeTest(unittest.TestCase):
         volumes = COMPOSE["services"]["postgres"]["volumes"]
         self.assertIn("../docs/tasarim/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro", volumes)
 
+    def test_postgres_health_check_uses_tcp(self):
+        # During first start the image runs a socket-only server while schema.sql loads; TCP answers only after that.
+        self.assertIn("-h 127.0.0.1", " ".join(COMPOSE["services"]["postgres"]["healthcheck"]["test"]))
+
+    def test_source_revision_reaches_the_image(self):
+        self.assertEqual(COMPOSE["services"]["api"]["build"]["args"]["GIT_REVISION"], "${GIT_REVISION:-nogit}")
+        self.assertIn("NUTRISCAN_GIT_REVISION", DOCKERFILE)
+
     def test_api_waits_for_the_database(self):
         self.assertEqual(COMPOSE["services"]["api"]["depends_on"]["postgres"]["condition"], "service_healthy")
 
@@ -52,7 +60,8 @@ class ImageTest(unittest.TestCase):
 
     def test_build_context_leaves_out_local_and_personal_files(self):
         ignored = (ROOT / ".dockerignore").read_text(encoding="utf-8").split()
-        for entry in (".git", ".venv", "plan/", "tests/", ".env"):
+        # secrets anywhere in the tree, not only at the root (service/.env, data/x.key)
+        for entry in (".git", ".venv", "plan/", "tests/", "**/.env", "**/.env.*", "**/*.pem", "**/*.key"):
             with self.subTest(entry=entry):
                 self.assertIn(entry, ignored)
 

@@ -112,6 +112,22 @@ class _RequestBoundary:
             await _problem(500, _SERVER_ERROR)(scope, receive, send)
 
 
+class _AnalysisQuota:
+    """Counts POST /v1/analyses before the body is read or validated, so an exhausted client costs no parsing."""
+
+    def __init__(self, app: ASGIApp, limiter):
+        self.app, self.limiter = app, limiter
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] == "/v1/analyses":
+            client = (scope.get("client") or ("unknown", 0))[0]
+            wait = self.limiter.retry_after(client)
+            if wait is not None:
+                detail = f"Dakikada en fazla {self.limiter.per_minute} analiz; {wait} saniye sonra yeniden deneyin."
+                return await _problem(429, detail, headers={"Retry-After": str(wait)})(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
 async def _validation_problem(_request: Request, exc: RequestValidationError):
     details = []
     for error in exc.errors():
@@ -133,28 +149,40 @@ async def _http_problem(_request: Request, exc: HTTPException):
 
 
 class _RateLimiter:
-    """Sliding one-minute window per client address (03 §3.2). In memory: one process, local and demo use only."""
+    """Sliding one-minute window per client address (03 §3.2). In memory: one process, local and demo use only.
+    0 disables the limit."""
+
+    WINDOW = 60
 
     def __init__(self, per_minute, clock=time.monotonic):
+        if per_minute < 0:
+            raise ValueError("rate limit per minute must be >= 0 (0 disables it)")
         self.per_minute, self.clock = per_minute, clock
         self._hits, self._lock = {}, threading.Lock()
+        self._next_sweep = None
 
     def retry_after(self, client):
         """None if the request may go ahead (and is counted); otherwise seconds until the window frees a slot."""
         if not self.per_minute:
             return None
-        now = self.clock()
         with self._lock:
+            now = self.clock()                                # read inside the lock so each deque stays ordered
+            self._sweep(now)
             hits = self._hits.setdefault(client, deque())
-            while hits and now - hits[0] >= 60:
+            while hits and now - hits[0] >= self.WINDOW:
                 hits.popleft()
             if len(hits) >= self.per_minute:
-                return max(1, math.ceil(60 - (now - hits[0])))
+                return max(1, math.ceil(self.WINDOW - (now - hits[0])))
             hits.append(now)
-            if len(self._hits) > 10_000:                      # forget idle clients so memory stays bounded
-                for key in [k for k, v in self._hits.items() if not v]:
-                    del self._hits[key]
             return None
+
+    def _sweep(self, now):
+        """At most once per window, forget clients whose newest request is older than the window (bounded memory)."""
+        if self._next_sweep is not None and now < self._next_sweep:
+            return
+        self._next_sweep = now + self.WINDOW
+        for key in [k for k, v in self._hits.items() if not v or now - v[-1] >= self.WINDOW]:
+            del self._hits[key]
 
 
 def _rate_limit_from_env():
@@ -201,6 +229,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"])
     app.add_middleware(_RequestBoundary)
+    app.add_middleware(_AnalysisQuota, limiter=limiter)            # added last = runs first
     app.add_exception_handler(RequestValidationError, _validation_problem)
     app.add_exception_handler(HTTPException, _http_problem)
 
@@ -209,11 +238,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
             "schema": Problem.model_json_schema(),
         }}} for status in (413, 422, 429, 500)
     })
-    def create_analysis(payload: AnalysisRequest, request: Request):
-        wait = limiter.retry_after(request.client.host if request.client else "unknown")
-        if wait is not None:
-            return _problem(429, f"Dakikada en fazla {limiter.per_minute} analiz; {wait} saniye sonra yeniden deneyin.",
-                            headers={"Retry-After": str(wait)})
+    def create_analysis(payload: AnalysisRequest):
         for index, condition_id in enumerate(payload.conditions):
             if condition_id not in conditions:
                 return _problem(422, f"body.conditions.{index} · Bilinmeyen durum kimliği.")

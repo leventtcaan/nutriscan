@@ -1,7 +1,10 @@
 # Analysis service image. Build context is the repository root (infra/docker-compose.yml sets it).
 FROM python:3.12.16-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
+# The image has no .git; the commit reaches versions.kb through this build argument.
+ARG GIT_REVISION=nogit
+ENV NUTRISCAN_GIT_REVISION=${GIT_REVISION} \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     NUTRISCAN_DATA_DIR=/app/data
 
