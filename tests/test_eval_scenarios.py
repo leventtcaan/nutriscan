@@ -72,6 +72,12 @@ class RunTest(unittest.TestCase):
         self.assertEqual(result["metrics"]["n"], 3)
         self.assertEqual(result["metrics"]["exact_match"]["k"], 3)
 
+    def test_unknown_condition_id_is_an_error(self):
+        # A typo would otherwise be scored as a condition without rules ("Doğrulanamadı") and pass silently.
+        broken = [{**self.scenarios[0], "beklenen": {"colyakk": {"sonuc": "Uygun değil"}}}]
+        with self.assertRaises(ValueError):
+            scenarios.run(broken, rules=reviewed())
+
     def test_product_mode_by_default(self):
         # The exam measures the product: draft rows do not count unless asked for (dry run).
         result = scenarios.run(self.scenarios)
