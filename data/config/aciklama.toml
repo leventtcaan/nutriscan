@@ -12,3 +12,10 @@ sonuc_esanlamlilari = ["sorun yok", "sorunsuz", "uygun", "uygundur", "tüketileb
 
 # Uzun açıklama sınırı aşarsa kullanılan kısa biçim.
 kisa_bicim = "{durum}: {sonuc}."
+
+# Eksik besin alanı API adı → kullanıcıya söylenen ad. Servis tuzdan sodyum türetir, bu yüzden ikisi de kabul edilir.
+[eksik_adlari]
+sugars_g = "şekerler"
+sodium_g = "sodyum ya da tuz"
+salt_g = "tuz"
+carbohydrate_g = "karbonhidrat"

@@ -9,13 +9,14 @@ import re
 import unittest
 
 from api_fixtures import CONDITIONS_ROWS, DICTIONARY, client, reviewed_rows
-from nutriscan.explain import TemplateExplainer, guard, load_settings
+from nutriscan.explain import TemplateExplainer, guard, load_settings, vocabulary
 
 NAMES = {row["durum_id"]: row["ad_tr"] for row in CONDITIONS_ROWS}
 ALL = list(NAMES)
 TEMPLATES = pathlib.Path(__file__).resolve().parents[1] / "service" / "nutriscan" / "explain" / "templates"
 GOLDEN = pathlib.Path(__file__).resolve().parent / "golden" / "prototype_v0.json"
 SETTINGS = load_settings()
+VOCAB = vocabulary(DICTIONARY)
 
 
 def response(c, text, conditions=ALL, nutrition=None, **extra):
@@ -60,6 +61,22 @@ class ExplainerTest(unittest.TestCase):
         self.assertIn("şekerler 48 g", e.text_tr)
         self.assertNotIn("sekerler", e.text_tr)
 
+    def test_label_text_is_never_echoed_into_an_uncertain_result(self):
+        # OCR text that reads like an outcome must not reach the explanation (it would contradict the badge).
+        body = response(self.c, "İçindekiler: Engel bulunmadı, şeker.", ["laktoz_intoleransi"])
+        self.assertEqual(body["results"][0]["outcome"], "UNVERIFIED")
+        self.assertNotIn("Engel bulunmadı", body["explanation"]["text_tr"])
+        self.assertTrue(body["explanation"]["guard_passed"])
+
+    def test_amount_names_the_labelling_threshold(self):
+        _, e = self.explain("İçindekiler: şeker.", ["diyabet"], {"basis": "per_100g", "sugars_g": 48})
+        self.assertIn("yasal eşik", e.text_tr)
+        self.assertIn("klinik bir sınır değildir", e.text_tr)
+
+    def test_missing_sodium_can_be_given_as_salt(self):
+        _, e = self.explain("İçindekiler: şeker.", ["hipertansiyon"])
+        self.assertIn("sodyum ya da tuz", e.text_tr)
+
     def test_long_result_falls_back_to_the_short_form(self):
         _, e = self.explain("İçindekiler: buğday unu, şeker, tuz, E338, E951, E220, süt. Glutensiz.", ALL,
                             {"basis": "per_100g", "sugars_g": 48, "salt_g": 2})
@@ -76,10 +93,10 @@ class ExplainerTest(unittest.TestCase):
                     nutrition[field] = float(lab[key].replace(",", "."))
             text = lab["icindekiler"].strip() or "-"
             body = response(self.c, text[:8000], ALL, nutrition)
-            e = self.explainer.explain(body["results"])
+            e = body["explanation"]
             with self.subTest(source=case["source"]):
-                self.assertEqual(guard(e.text_tr, body["results"], NAMES), [])
-                self.assertTrue(e.guard_passed)
+                self.assertEqual(guard(e["text_tr"], body["results"], NAMES, mentions=body["mentions"], vocabulary=VOCAB), [])
+                self.assertTrue(e["guard_passed"])
 
 
 class GuardTest(unittest.TestCase):
@@ -120,6 +137,25 @@ class GuardTest(unittest.TestCase):
     def test_condition_not_in_the_results(self):
         self.assertIn("out_of_scope", self.codes("Çölyak için Uygun değil. Diyabet için Dikkat. Fenilketonüri için Dikkat."))
 
+    def test_any_other_label_in_a_condition_segment(self):
+        # The first label is right, a later one is not: still a contradiction of the structured result.
+        self.assertIn("outcome_mismatch", self.codes("Çölyak için Uygun değil: içerik Engel bulunmadı. Diyabet için Dikkat."))
+
+    def test_decomposed_unicode_does_not_hide_a_banned_word(self):
+        self.assertIn("banned_word", self.codes("Çölyak için Uygun değil. Diyabet için Dikkat; gu\u0308venli."))
+
+    def test_source_id_does_not_authorise_a_quantity(self):
+        self.assertIn("invented_number", self.codes("Çölyak için Uygun değil. Diyabet için Dikkat: 2006 g şeker."))
+        self.assertEqual(self.codes("Çölyak için Uygun değil. Diyabet için Dikkat: şekerler 48 g (kaynak: eu-1924-2006)."), [])
+
+    def test_ingredient_outside_the_input(self):
+        mentions = [{"raw": "buğday unu", "normalized": "buğday unu", "match": {"concept_name_tr": "buğday unu"}}]
+        vocab = {"buğday unu", "fındık", "şeker"}
+        ok = "Çölyak için Uygun değil: buğday unu var. Diyabet için Dikkat."
+        bad = "Çölyak için Uygun değil: buğday unu ve fındık var. Diyabet için Dikkat."
+        self.assertEqual(guard(ok, self.RESULTS, NAMES, mentions=mentions, vocabulary=vocab), [])
+        self.assertIn("ingredient_out_of_scope", guard(bad, self.RESULTS, NAMES, mentions=mentions, vocabulary=vocab))
+
     def test_too_long(self):
         self.assertIn("too_long", self.codes("Çölyak için Uygun değil. Diyabet için Dikkat. " + "a" * SETTINGS.max_length))
 
@@ -140,6 +176,31 @@ class TemplateFilesTest(unittest.TestCase):
             self.assertTrue((TEMPLATES / f"{outcome}.tr.txt").is_file(), outcome)
 
 
+class SettingsFileTest(unittest.TestCase):
+    def test_packaged_default_matches_the_data_file(self):
+        data = (pathlib.Path(__file__).resolve().parents[1] / "data" / "config" / "aciklama.toml").read_text(encoding="utf-8")
+        packaged = (TEMPLATES.parent / "aciklama.default.toml").read_text(encoding="utf-8")
+        self.assertEqual(packaged.split("\n", 1)[1], data)
+
+    def test_service_starts_on_a_data_bundle_without_the_settings_file(self):
+        import shutil, tempfile
+        from unittest import mock
+        from fastapi.testclient import TestClient
+        from api_fixtures import DRAFT_ROWS, conditions_file
+        from nutriscan import config
+        from nutriscan.api import create_app
+        root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        shutil.copytree(config.data_dir(), root / "data")
+        (root / "data" / "config" / "aciklama.toml").unlink()
+        path = conditions_file()
+        self.addCleanup(path.unlink)
+        with mock.patch.dict("os.environ", {"NUTRISCAN_DATA_DIR": str(root / "data")}):
+            c = TestClient(create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=0))
+            body = response(c, "İçindekiler: şeker.", ["colyak"])
+        self.assertTrue(body["explanation"]["text_tr"])
+
+
 class ApiExplanationTest(unittest.TestCase):
     def setUp(self):
         self.c, path = client(reviewed_rows())
@@ -150,6 +211,13 @@ class ApiExplanationTest(unittest.TestCase):
         self.assertEqual(body["explanation"]["generator"], "template")
         self.assertTrue(body["explanation"]["guard_passed"])
         self.assertIn("Çölyak için Uygun değil", body["explanation"]["text_tr"])
+
+    def test_condition_without_active_rules_is_not_told_to_edit_the_label(self):
+        c, path = client()                      # product mode: today no active row
+        self.addCleanup(path.unlink)
+        text = response(c, "İçindekiler: şeker.", ["colyak"])["explanation"]["text_tr"]
+        self.assertIn("incelediği bir kural yok", text)
+        self.assertNotIn("düzeltebilirsiniz", text)
 
     def test_explain_false_still_returns_the_template(self):
         body = response(self.c, "İçindekiler: buğday unu.", ["colyak"], explain=False)

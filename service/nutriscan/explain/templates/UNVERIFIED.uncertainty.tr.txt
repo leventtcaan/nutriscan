@@ -1,1 +1,1 @@
-{durum} için {sonuc}: {gerekce}. Etiket metnini kontrol edip düzeltebilirsiniz.
+{durum} için {sonuc}: yeterli bilgi yok.
