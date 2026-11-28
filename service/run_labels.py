@@ -2,6 +2,7 @@
 
     python3 service/run_labels.py                       # tests/eslesme/etiketler.csv → tests/eslesme/rapor.md
     python3 service/run_labels.py <labels.csv> <out.md>
+    python3 service/run_labels.py --include-drafts      # experiment: also run draft rules (never the product answer)
 Columns of the labels file: urun, kategori, sivi (evet/hayir), icindekiler, sekerler_g_100, tuz_g_100, ornek_mi
 """
 import collections
@@ -24,8 +25,8 @@ def num(v):
     return float(v) if v else None
 
 
-def main(src, dst):
-    d, rules = Dictionary(), load_rules()
+def main(src, dst, include_drafts=False):
+    d, rules = Dictionary(), load_rules(include_drafts=include_drafts)
     labels = list(csv.DictReader(open(src, encoding="utf-8")))
     stats, unknown_terms, lines = collections.Counter(), collections.Counter(), []
     for lab in labels:
@@ -52,7 +53,9 @@ def main(src, dst):
             lines.append(f"| {label} | **{r['sonuc']}** | {why} | {src_} |")
         lines.append("")
     total = sum(stats.values())
-    head = [f"# Eşleme ve kural raporu — {len(labels)} etiket", "",
+    mode = ("**Deney modu: taslak kurallar dahil** — ürün yanıtında bu satırlar kullanılmaz." if include_drafts
+            else f"Ürün modu: yalnız etkin kurallar ({len(rules)} satır).")
+    head = [f"# Eşleme ve kural raporu — {len(labels)} etiket", "", mode, "",
             f"Toplam ifade: **{total}** · E-kodu: {stats['e_code']} · birebir: {stats['exact']} · çoğul: {stats['plural']} · gürültü: {stats['noise']} · "
             f"bulanık: {stats['fuzzy']} · fonksiyon adı: {stats['function_label']} · **tanınmayan: {stats['unknown']}**"
             + (f" (%{100 * stats['unknown'] / total:.0f})" if total else ""), ""]
@@ -64,5 +67,7 @@ def main(src, dst):
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]
-    main(a[0] if a else ROOT / "tests/eslesme/etiketler.csv", a[1] if len(a) > 1 else ROOT / "tests/eslesme/rapor.md")
+    drafts = "--include-drafts" in sys.argv[1:]
+    a = [x for x in sys.argv[1:] if x != "--include-drafts"]
+    main(a[0] if a else ROOT / "tests/eslesme/etiketler.csv", a[1] if len(a) > 1 else ROOT / "tests/eslesme/rapor.md",
+         include_drafts=drafts)

@@ -6,7 +6,7 @@ from nutriscan.pipeline import match_all
 from nutriscan.rules import evaluate, load_rules
 from nutriscan.text import e_code, normalize, split_label
 
-D, RULES = Dictionary(), load_rules()
+D, RULES = Dictionary(), load_rules(include_drafts=True)
 
 
 def run(label, sugars=None, salt=None, liquid=False):
