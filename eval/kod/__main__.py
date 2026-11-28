@@ -1,9 +1,9 @@
-"""Command-line entry point for the matching exam."""
+"""Evaluation command line: matching exam (run, agreement) and rule exam (scenarios)."""
 import argparse
 import json
 from pathlib import Path
 
-from . import agreement, matching_run, splits
+from . import agreement, matching_run, scenarios, splits
 
 
 def main(argv=None):
@@ -19,7 +19,20 @@ def main(argv=None):
 
     agreement_parser = commands.add_parser("agreement")
     agreement_parser.add_argument("records", type=Path)
+
+    exam = commands.add_parser("scenarios", help="Kural sınavını çalıştır")
+    exam.add_argument("directory", type=Path, metavar="dizin")
+    exam.add_argument("--include-drafts", action="store_true")
+    exam.add_argument("--out", type=Path, default=Path("eval/raporlar"))
     args = parser.parse_args(argv)
+
+    if args.command == "scenarios":
+        try:
+            result = scenarios.run(scenarios.load(args.directory), include_drafts=args.include_drafts)
+        except ValueError as error:
+            parser.error(str(error))
+        print(scenarios.write_report(args.out, result))
+        return
 
     if args.command == "agreement":
         with args.records.open(encoding="utf-8") as source:
