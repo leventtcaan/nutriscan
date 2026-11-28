@@ -191,6 +191,11 @@ class DataAgreementTest(unittest.TestCase):
         path = conditions_file()
         self.addCleanup(path.unlink)
         env = {"NUTRISCAN_LLM_PROVIDER": "anthropic", "NUTRISCAN_LLM_API_KEY": "test-key-not-real"}
+        # The SDK is an optional extra ([llm]) that CI does not install; a stand-in module keeps this test about the
+        # agreement gate, not about whether the extra is present. No request is sent either way.
+        created = []
+        sdk = types.SimpleNamespace(Anthropic=lambda **kw: created.append(kw) or object())
+        self.enterContext(mock.patch.dict("sys.modules", {"anthropic": sdk}))
         with mock.patch.dict("os.environ", env, clear=False):
             with self.assertRaises(RuntimeError) as ctx:
                 create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=0)
@@ -198,6 +203,7 @@ class DataAgreementTest(unittest.TestCase):
         with mock.patch.dict("os.environ", {**env, "NUTRISCAN_LLM_DATA_AGREEMENT": "zdr: test"}, clear=False):
             app = create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=0)
         self.assertEqual(TestClient(app).get("/healthz").json()["dependencies"]["llm"], "ok")
+        self.assertEqual(created, [{"api_key": "test-key-not-real"}])   # refused once, built only after the agreement
 
 
 class ApiLlmTest(unittest.TestCase):
