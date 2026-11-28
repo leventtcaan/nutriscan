@@ -49,18 +49,18 @@ def active_rules(rows):
         active = kept
 
 
-def _hits(dictionary, matched, targets, exempt):
+def _hits(dictionary, matched, targets, exempt, *, offset=0):
     candidates = []
     exempt_descendants = set()
-    for mention, match in matched:
+    for position, (mention, match) in enumerate(matched, start=offset):
         if not match.concept_id:
             continue
         lineage = {match.concept_id, *dictionary.ancestors(match.concept_id)}
         if exempt & lineage:
             exempt_descendants.update(id(child) for child in flatten(mention.children))
         elif targets & lineage:
-            candidates.append(mention)
-    return [mention.raw for mention in candidates if id(mention) not in exempt_descendants]
+            candidates.append((position, mention))
+    return [(position, mention) for position, mention in candidates if id(mention) not in exempt_descendants]
 
 
 def _targets_and_exemptions(rule):
@@ -69,8 +69,9 @@ def _targets_and_exemptions(rule):
     return targets, exempt
 
 
-def _fallback_reason(outcome, reason, source="AGENTS.md kırmızı çizgi 3"):
-    return {"kural_id": "-", "sonuc": outcome, "neden": reason, "kaynak": source, "dogrulama": ""}
+def _fallback_reason(outcome, reason, source="AGENTS.md kırmızı çizgi 3", *, positions=()):
+    return {"kural_id": "-", "sonuc": outcome, "neden": reason, "kaynak": source, "dogrulama": "",
+            "ifadeler": list(positions)}
 
 
 def _band(value, spec, liquid):
@@ -88,11 +89,16 @@ def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, 
     kind = row["kural_turu"]
     outcome = row["sonuc"]
     hit = None
+    positions = []
     if kind in ("varlik", "icerebilir"):
-        mentions, prefix = (matched, "bulunan") if kind == "varlik" else (may_matched, "içerebilir")
-        found = _hits(dictionary, mentions, *_targets_and_exemptions(row))
+        if kind == "varlik":
+            mentions, prefix, offset = matched, "bulunan", 0
+        else:
+            mentions, prefix, offset = may_matched, "içerebilir", len(matched)
+        found = _hits(dictionary, mentions, *_targets_and_exemptions(row), offset=offset)
         if found:
-            hit = f"{prefix}: {', '.join(found)}"
+            hit = f"{prefix}: {', '.join(mention.raw for _, mention in found)}"
+            positions = [position for position, _ in found]
     elif kind == "beyan":
         target = row["hedef"]
         if target.strip() and target in full_text:
@@ -119,7 +125,8 @@ def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, 
         return None
 
     return {"kural_id": row["kural_id"], "sonuc": outcome, "neden": detail,
-            "kaynak": row.get("kaynak_baslik") or row["kaynak_id"], "dogrulama": row.get("not", "")}
+            "kaynak": row.get("kaynak_baslik") or row["kaynak_id"], "dogrulama": row.get("not", ""),
+            "ifadeler": positions}
 
 
 def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, conditions, rules):
@@ -127,7 +134,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
     nutrition = dict(nutrition)
     if nutrition.get("sodyum_g_100") is None and nutrition.get("tuz_g_100") is not None:
         nutrition["sodyum_g_100"] = nutrition["tuz_g_100"] / SALT_TO_SODIUM
-    unknown = [m.raw for m, x in matched if x.method == "unknown"]
+    unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method == "unknown"]
     has_recognised_ingredient = any(x.concept_id for _, x in matched)
     results = {}
     for cond in conditions:
@@ -162,14 +169,18 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
         if SEVERITY[outcome] < Outcome.CAUTION.severity and not any(r["kural_turu"] == "icerebilir" for r in condition_rules):
             may_hits = []
             for r in presence_rules:
-                may_hits.extend(_hits(dictionary, may_matched, *_targets_and_exemptions(r)))
+                may_hits.extend(_hits(dictionary, may_matched, *_targets_and_exemptions(r), offset=len(matched)))
             if may_hits:
                 outcome = Outcome.CAUTION.value
-                found = ", ".join(dict.fromkeys(may_hits))
-                fired.append(_fallback_reason(outcome, f"içerebilir: {found} ({MAY_CONTAIN_FALLBACK_REASON})"))
+                found = ", ".join(dict.fromkeys(mention.raw for _, mention in may_hits))
+                positions = sorted({position for position, _ in may_hits})
+                fired.append(_fallback_reason(outcome, f"içerebilir: {found} ({MAY_CONTAIN_FALLBACK_REASON})",
+                                              positions=positions))
         if outcome == Outcome.NO_ISSUE_FOUND.value and unknown and presence_rules:
             outcome = Outcome.UNVERIFIED.value
-            fired.append(_fallback_reason(outcome, f"{UNKNOWN_REASON}: {', '.join(unknown)}"))
+            found = ", ".join(mention.raw for _, mention in unknown)
+            fired.append(_fallback_reason(outcome, f"{UNKNOWN_REASON}: {found}",
+                                          positions=(position for position, _ in unknown)))
         if outcome == Outcome.NO_ISSUE_FOUND.value and not has_recognised_ingredient:
             outcome = Outcome.UNVERIFIED.value
             fired.append(_fallback_reason(outcome, NOTHING_RECOGNISED_REASON))

@@ -252,11 +252,11 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
         nutrition, liquid = pipeline_nutrition(payload.nutrition)
         analysis = pipeline.analyze(payload.ingredients_text, nutrition, liquid, payload.conditions,
                                     dictionary=dictionary, rules=active_rows)
-        mentions = mentions_to_api(analysis, dictionary)
+        mentions, mention_ids_by_position = mentions_to_api(analysis, dictionary)
         unknown_mentions = [mention["id"] for mention in mentions
                             if mention["kind"] == "ingredient" and mention["match"]["method"] == "unknown"]
         results = [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
-                                           rows_by_id, unknown_mentions)
+                                           rows_by_id, unknown_mentions, mention_ids_by_position)
                    for condition_id in payload.conditions]
         return {
             "request_id": str(uuid4()),

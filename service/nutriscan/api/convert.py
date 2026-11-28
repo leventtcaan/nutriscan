@@ -20,7 +20,8 @@ def mentions_to_api(analysis, dictionary):
     children = {}
     root_number = 0
     mentions = []
-    for mention, match in chain(analysis.matched, analysis.may_matched):
+    mention_ids_by_position = {}
+    for position, (mention, match) in enumerate(chain(analysis.matched, analysis.may_matched)):
         if id(mention) in children:
             mention_id, parent_id = children.pop(id(mention))
         else:
@@ -28,6 +29,7 @@ def mentions_to_api(analysis, dictionary):
             mention_id, parent_id = f"m{root_number}", None
         for index, child in enumerate(mention.children, 1):
             children[id(child)] = (f"{mention_id}.{index}", mention_id)
+        mention_ids_by_position[position] = mention_id
 
         concept_id = match.concept_id or None
         mentions.append({
@@ -44,16 +46,17 @@ def mentions_to_api(analysis, dictionary):
                 "matched_alias": match.alias or None,
             },
         })
-    return mentions
+    return mentions, mention_ids_by_position
 
 
-def _reason_to_api(reason, row):
+def _reason_to_api(reason, row, mention_ids_by_position):
     source = {"document": reason["kaynak"]}
     result = {
         "rule_id": reason["kural_id"],
         "rule_type": "uncertainty" if row is None else codes.rule_type_to_api(row["kural_turu"]),
         "outcome": codes.outcome_to_api(reason["sonuc"]),
         "detail": reason["neden"],
+        "mention_ids": [mention_ids_by_position[position] for position in reason["ifadeler"]],
         "source": source,
     }
     if row is None:
@@ -68,14 +71,14 @@ def _reason_to_api(reason, row):
     return result
 
 
-def condition_result_to_api(condition, result, rows_by_id, unknown_mentions):
+def condition_result_to_api(condition, result, rows_by_id, unknown_mentions, mention_ids_by_position):
     reasons = []
     missing_targets = []
     unknown_affected_outcome = False
     for reason in result["kurallar"]:
         rule_id = reason["kural_id"]
         row = None if rule_id == "-" else rows_by_id[rule_id]
-        reasons.append(_reason_to_api(reason, row))
+        reasons.append(_reason_to_api(reason, row, mention_ids_by_position))
         if row is None and reason["neden"].startswith((rules.UNKNOWN_REASON, rules.NOTHING_RECOGNISED_REASON)):
             unknown_affected_outcome = True
         if row is not None and row["kural_turu"] == "eksik_veri":
