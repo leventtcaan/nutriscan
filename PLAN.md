@@ -44,7 +44,7 @@ ona söyle (issue aç ya da gruptan yaz).
 ## Hafta 2 · 26 Kasım – 2 Aralık  ·  Cuma 27 Kasım: MR5
 
 **Levent**
-1. [ ] [#23](https://github.com/leventtcaan/nutriscan/issues/23) MR5 formu ve kısa demo (27 Kasım).
+1. [x] [#23](https://github.com/leventtcaan/nutriscan/issues/23) MR5 formu ve kısa demo (27 Kasım).
 2. [ ] [#16](https://github.com/leventtcaan/nutriscan/issues/16) Kural ve sözlük dosyalarını kontrol eden betik. *önce #12*
 3. [ ] [#17](https://github.com/leventtcaan/nutriscan/issues/17) API'yi yaz (uygulamanın konuşacağı servis). *önce #9*
 4. [ ] [#18](https://github.com/leventtcaan/nutriscan/issues/18) Her şeyi tek komutla kuran docker düzeni. *önce #16*
