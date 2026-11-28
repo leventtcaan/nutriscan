@@ -4417,7 +4417,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sekerler 1.33333 g / 100 ml (≤ 2.5)",
+      "neden": "sekerler 1.333333333 g / 100 ml (≤ 2.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }

@@ -1,5 +1,6 @@
 """Rule table → outcome per condition. The decision comes only from data/kurallar/*.csv (decision record K5)."""
 import csv
+import re
 
 from .. import config
 from ..text import flatten
@@ -11,9 +12,33 @@ SALT_TO_SODIUM = 2.5  # Reg. (EU) 1169/2011 Annex I: salt = sodium × 2.5
 def load_rules(path=None, include_drafts=False):
     with open(path or config.rules_path(), encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    if include_drafts:
-        return rows
-    return [r for r in rows if (r.get("kontrol_eden_1") or "").strip() and (r.get("kontrol_eden_2") or "").strip()]
+    return rows if include_drafts else active_rules(rows)
+
+
+def _reviewed(row):
+    """K6: two different reviewers, neither of them the row's author; status 'etkin' where the table has that column."""
+    names = [(row.get(k) or "").strip().casefold() for k in ("kontrol_eden_1", "kontrol_eden_2")]
+    author = (row.get("yazan") or "").strip().casefold()
+    status = row.get("durum_satir")
+    return all(names) and names[0] != names[1] and author not in names and (status is None or status.strip() == "etkin")
+
+
+def _prerequisites(row):
+    """'yalniz_CEL01_CEL02_tetiklenmediyse' → {'CEL01', 'CEL02'} (rule ids without the dash)."""
+    parameter = row.get("parametre") or ""
+    return set(re.findall(r"[A-Z]+\d+", parameter)) if parameter.startswith("yalniz_") else set()
+
+
+def active_rules(rows):
+    """Reviewed rows whose prerequisites are also active (D1). A default such as LAK-02 ("no milk declared") is
+    meaningless while the check it depends on (LAK-01) is a draft, so it is dropped rather than read as "did not fire"."""
+    active = [r for r in rows if _reviewed(r)]
+    while True:
+        ids = {r["kural_id"].replace("-", "") for r in active}
+        kept = [r for r in active if _prerequisites(r) <= ids]
+        if len(kept) == len(active):
+            return kept
+        active = kept
 
 
 def _hits(dictionary, matched, targets, exempt):
@@ -90,7 +115,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
                 if value is not None:
                     outcome, limit = _band(value, r["parametre"], liquid)
                     unit = "ml" if liquid else "g"
-                    detail = f"{r['hedef'].split('_')[0]} {value:g} g / 100 {unit}"  # display only; compared raw (D7)
+                    detail = f"{r['hedef'].split('_')[0]} {value:.10g} g / 100 {unit}"  # display drops float noise only; compared raw (D7)
                     fired.append({"kural_id": r["kural_id"], "sonuc": outcome,
                                   "neden": detail + (f" (≤ {limit})" if limit else " (sınırın üstünde)"),
                                   "kaynak": r["kaynak"], "dogrulama": r["dogrulama"]})

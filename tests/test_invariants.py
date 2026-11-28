@@ -13,7 +13,7 @@ import unittest
 
 from nutriscan.matching import Dictionary
 from nutriscan.pipeline import analyze
-from nutriscan.rules import load_rules
+from nutriscan.rules import active_rules, load_rules
 from nutriscan.types import Outcome
 
 CONDITIONS = ["colyak", "diyabet", "kronik_bobrek", "hipertansiyon", "laktoz_intoleransi", "fenilketonuri", "sulfit_hassasiyeti"]
@@ -29,18 +29,24 @@ DRAFT_RULES = load_rules(include_drafts=True)
 
 
 def run(text, nutrition=NO_NUTRITION, rules=DRAFT_RULES):
-    return analyze(text, nutrition, liquid=False, conditions=CONDITIONS, dictionary=DICTIONARY, rules=rules).results
+    """The engine's logic on today's all-draft table (drafts opted in explicitly)."""
+    return analyze(text, nutrition, liquid=False, conditions=CONDITIONS, dictionary=DICTIONARY, rules=rules,
+                   include_drafts=True).results
 
 
 def outcome(text, condition, nutrition=NO_NUTRITION):
     return run(text, nutrition)[condition]["sonuc"]
 
 
+def reviewed(row, first="Ayşe", second="Mehmet"):
+    return {**row, "kontrol_eden_1": first, "kontrol_eden_2": second}
+
+
 class ActiveRulesOnlyTest(unittest.TestCase):
-    """D1: only rows with two reviewers are loaded unless drafts are asked for explicitly."""
+    """D1 / K6: only rows reviewed by two different people (neither the author) count, unless drafts are opted in."""
 
     def write_table(self, rows):
-        header = list(load_rules(include_drafts=True)[0].keys())
+        header = list(DRAFT_RULES[0].keys()) + (["yazan"] if "yazan" not in DRAFT_RULES[0] else [])
         f = tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8", newline="")
         writer = csv.DictWriter(f, fieldnames=header)
         writer.writeheader()
@@ -50,21 +56,48 @@ class ActiveRulesOnlyTest(unittest.TestCase):
         self.addCleanup(pathlib.Path(f.name).unlink)
         return f.name
 
+    def ids(self, rows, include_drafts=False):
+        return [r["kural_id"] for r in load_rules(self.write_table(rows), include_drafts=include_drafts)]
+
     def test_default_loads_only_rows_with_two_reviewers(self):
-        path = self.write_table([
-            {"kural_id": "X-01", "durum": "x", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"},
-            {"kural_id": "X-02", "durum": "x", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": ""},
-            {"kural_id": "X-03", "durum": "x", "kontrol_eden_1": " ", "kontrol_eden_2": " "},
-        ])
-        self.assertEqual([r["kural_id"] for r in load_rules(path)], ["X-01"])
-        self.assertEqual([r["kural_id"] for r in load_rules(path, include_drafts=True)], ["X-01", "X-02", "X-03"])
+        rows = [
+            {"kural_id": "X-01", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"},
+            {"kural_id": "X-02", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": ""},
+            {"kural_id": "X-03", "durum": "x", "parametre": "", "kontrol_eden_1": " ", "kontrol_eden_2": " "},
+        ]
+        self.assertEqual(self.ids(rows), ["X-01"])
+        self.assertEqual(self.ids(rows, include_drafts=True), ["X-01", "X-02", "X-03"])
 
-    def test_todays_table_has_no_active_row(self):
-        self.assertEqual(load_rules(), [])
+    def test_same_person_twice_is_one_review(self):
+        rows = [{"kural_id": "X-01", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": " ayşe "}]
+        self.assertEqual(self.ids(rows), [])
 
-    def test_analyze_uses_active_rules_by_default(self):
+    def test_author_cannot_review_own_row(self):
+        rows = [{"kural_id": "X-01", "durum": "x", "parametre": "", "yazan": "Ayşe",
+                 "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"}]
+        self.assertEqual(self.ids(rows), [])
+
+    def test_status_column_must_say_active_where_present(self):
+        row = {"kural_id": "X-01", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"}
+        self.assertEqual([r["kural_id"] for r in active_rules([{**row, "durum_satir": "taslak"}])], [])
+        self.assertEqual([r["kural_id"] for r in active_rules([{**row, "durum_satir": "etkin"}])], ["X-01"])
+
+    def test_row_whose_prerequisite_is_a_draft_is_not_loaded(self):
+        # LAK-02 ("no milk declared" → Engel bulunmadı) only means something after LAK-01 (milk check) has run.
+        lak01, lak02 = (r for r in DRAFT_RULES if r["kural_id"] in ("LAK-01", "LAK-02"))
+        self.assertEqual(self.ids([lak01, reviewed(lak02)]), [])
+        self.assertEqual(self.ids([reviewed(lak01), reviewed(lak02)]), ["LAK-01", "LAK-02"])
+
+    def test_draft_prerequisite_never_yields_false_reassurance(self):
+        lak01, lak02 = (r for r in DRAFT_RULES if r["kural_id"] in ("LAK-01", "LAK-02"))
+        rules = load_rules(self.write_table([lak01, reviewed(lak02)]))
+        result = analyze("İçindekiler: süt, şeker.", NO_NUTRITION, liquid=False, conditions=["laktoz_intoleransi"],
+                         dictionary=DICTIONARY, rules=rules).results
+        self.assertEqual(result["laktoz_intoleransi"]["sonuc"], "Doğrulanamadı")
+
+    def test_analyze_filters_drafts_by_default_even_when_rules_are_supplied(self):
         results = analyze("İçindekiler: buğday unu, şeker.", NO_NUTRITION, liquid=False, conditions=CONDITIONS,
-                          dictionary=DICTIONARY).results
+                          dictionary=DICTIONARY, rules=DRAFT_RULES).results
         self.assertEqual({c: r["sonuc"] for c, r in results.items()}, {c: "Doğrulanamadı" for c in CONDITIONS})
 
     def test_analyze_can_include_drafts(self):
@@ -120,6 +153,11 @@ class RawAmountTest(unittest.TestCase):
     def test_sodium_just_above_limit(self):
         self.assertEqual(outcome("İçindekiler: tuz.", "kronik_bobrek", {"sekerler_g_100": None, "tuz_g_100": 0.301}),
                          "Dikkat")
+
+    def test_reason_shows_the_value_that_crossed_the_limit(self):
+        result = run("İçindekiler: tuz.", {"sekerler_g_100": None, "tuz_g_100": 0.300001})["hipertansiyon"]
+        self.assertEqual(result["sonuc"], "Dikkat")
+        self.assertIn("sodyum 0.1200004 g", result["kurallar"][0]["neden"])
 
     def test_sodium_below_limit(self):
         self.assertEqual(outcome("İçindekiler: tuz.", "kronik_bobrek", {"sekerler_g_100": None, "tuz_g_100": 0.29}),
