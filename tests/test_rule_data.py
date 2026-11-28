@@ -15,8 +15,59 @@ RULE_FIELDS = (
 )
 SOURCE_IDS = {
     "eu-1169-2011", "eu-1924-2006", "eu-828-2014", "tgk-etiketleme-2017",
-    "tgk-beslenme-beyan-2017", "ada-2026", "kdigo-2024", "who-sodyum-2012",
+    "tgk-beslenme-beyan-2017", "tgk-kilavuz", "niddk-celiac-treatment",
+    "codex-cxs-118-1979", "ada-2026", "kdigo-2024", "kdigo-ckd-mbd-2017", "who-sodyum-2012",
     "efsa-laktoz-2010", "ekip-karari",
+}
+RULE_REVISIONS = {
+    "CEL-01": {
+        "hedef": "en:gluten|en:wheat|en:rye|en:barley|en:spelt|en:khorasan-wheat|en:triticale",
+        "muaf": "en:wheat-glucose-syrup|en:wheat-dextrose|en:wheat-maltodextrin",
+        "aciklama_tr": "Etikette gluten içeren tahıl veya türevi açıkça eşleşti; ölçülmüş gluten miktarı değildir",
+    },
+    "CEL-02": {
+        "hedef": "en:gluten|en:wheat|en:rye|en:barley|en:oat|en:spelt|en:khorasan-wheat|en:triticale",
+        "aciklama_tr": "Gluten içeren tahıl için iz/eser miktar veya içerebilir uyarısı var; bu ölçülmüş gluten miktarı değildir",
+    },
+    "CEL-03": {
+        "aciklama_tr": "Etikette geçerli glutensiz beyanı var; yasal koşul son üründe en fazla 20 mg/kg gluten olmasıdır",
+        "bagimlilik": "",
+    },
+    "CEL-04": {
+        "sonuc": "Doğrulanamadı",
+        "aciklama_tr": "Etiket verisi gluten durumunu doğrulamaya yetmiyor; beyan yokluğu gluten bulunduğunu da bulunmadığını da kanıtlamaz",
+        "bagimlilik": "CEL-01|CEL-02|CEL-03|CEL-05",
+    },
+    "DM-01": {
+        "kural_turu": "varsayilan",
+        "hedef": "",
+        "sonuc": "Doğrulanamadı",
+        "aciklama_tr": "Etiketteki karbonhidrat veya şeker miktarı, kişisel beslenme hedefi, porsiyon ve tedavi planı olmadan ürünün kişi için uygunluğunu belirlemez.",
+        "kaynak_id": "ada-2026",
+        "bagimlilik": "DM-02",
+    },
+    "DM-02": {
+        "hedef": "karbonhidrat_g_100",
+        "aciklama_tr": "Karbonhidrat miktarı yoksa etikete dayalı besin değerlendirmesi eksiktir; ürünün kişiye uygunluğu doğrulanamaz",
+        "kaynak_id": "ada-2026",
+    },
+    "CKD-01": {
+        "kural_turu": "varsayilan",
+        "hedef": "",
+        "bantlar": "",
+        "bagimlilik": "CKD-03",
+        "sonuc": "Doğrulanamadı",
+        "aciklama_tr": "Etiketteki sodyum değeri yalnız ürün içeriğini gösterir; günlük alım, tüketilen porsiyon ve kişiye özgü böbrek planı bilinmeden ürün uygunluğu belirlenemez.",
+        "kaynak_id": "kdigo-2024",
+    },
+    "CKD-02": {
+        "sonuc": "Doğrulanamadı",
+        "aciklama_tr": "Fosfat katkısı saptandı; etikette fosfor miktarı ve kişinin kan fosfatı/kişisel hedefi bulunmadığı için bu ürünün uygunluğu doğrulanamaz.",
+        "kaynak_id": "kdigo-ckd-mbd-2017",
+    },
+    "CKD-03": {
+        "aciklama_tr": "Sodyum bilgisi yoksa ürünün sodyum içeriği doğrulanamaz; kişisel günlük hedefle karşılaştırma yapılamaz.",
+    },
 }
 DEPENDENCIES = {
     "CEL-03": "CEL-01",
@@ -53,8 +104,8 @@ class RuleDataTest(unittest.TestCase):
 
     def test_rule_inventory_and_status(self):
         self.assertEqual(tuple(self.rules[0]), RULE_FIELDS)
-        self.assertEqual(len(self.rules), 17)
-        self.assertEqual(len({row["kural_id"] for row in self.rules}), 17)
+        self.assertEqual(len(self.rules), 18)
+        self.assertEqual(len({row["kural_id"] for row in self.rules}), 18)
         self.assertEqual(
             {row["kural_turu"] for row in self.rules},
             {"varlik", "icerebilir", "beyan", "miktar", "eksik_veri", "varsayilan"},
@@ -62,7 +113,8 @@ class RuleDataTest(unittest.TestCase):
         for row in self.rules:
             with self.subTest(rule=row["kural_id"]):
                 self.assertEqual(row["durum_satir"], "taslak")
-                self.assertEqual(row["surum"], "1")
+                expected_version = "2" if row["kural_id"] in RULE_REVISIONS or row["kural_id"] in {"CEL-01", "CEL-02", "CEL-03", "CEL-04"} else "1"
+                self.assertEqual(row["surum"], expected_version)
                 self.assertTrue(row["yazan"])
                 self.assertTrue(row["kaynak_id"])
                 rule_type_to_api(row["kural_turu"])
@@ -75,9 +127,13 @@ class RuleDataTest(unittest.TestCase):
 
     def test_legacy_rule_details_are_retained(self):
         migrated_rules = {row["kural_id"]: row for row in self.rules}
-        self.assertEqual(set(migrated_rules), set(self.old_rules))
+        self.assertTrue(set(self.old_rules).issubset(migrated_rules))
+        self.assertEqual(set(migrated_rules) - set(self.old_rules), {"CEL-05"})
         for rule_id, old in self.old_rules.items():
             with self.subTest(rule=rule_id):
+                if rule_id in RULE_REVISIONS:
+                    # Reauthored rules use updated evidence; the full legacy row remains in kurallar_v0.csv.
+                    continue
                 note = migrated_rules[rule_id]["not"]
                 self.assertIn(old["kaynak"], note)
                 self.assertIn(old["dogrulama"], note)
@@ -108,19 +164,28 @@ class RuleDataTest(unittest.TestCase):
             new = migrated_rules[rule_id]
             with self.subTest(rule=rule_id):
                 self.assertEqual(new["durum"], old["durum"])
-                self.assertEqual(new["kural_turu"], old["kural_turu"])
-                self.assertEqual(new["hedef"], old["hedef"])
-                self.assertEqual(new["aciklama_tr"], old["aciklama"])
-                expected_result = "" if old["kural_turu"] == "miktar" else old["sonuc"]
-                self.assertEqual(new["sonuc"], expected_result)
+                revised_fields = RULE_REVISIONS.get(rule_id, {})
+                expected_fields = {
+                    "kural_turu": old["kural_turu"],
+                    "hedef": old["hedef"],
+                    "aciklama_tr": old["aciklama"],
+                    "sonuc": "" if old["kural_turu"] == "miktar" else old["sonuc"],
+                }
+                expected_fields.update(revised_fields)
+                for field, expected in expected_fields.items():
+                    self.assertEqual(new[field], expected)
+                for field, expected in revised_fields.items():
+                    self.assertEqual(new[field], expected)
                 parameter = old["parametre"]
                 if parameter.startswith("muaf="):
-                    self.assertEqual(new["muaf"], parameter.removeprefix("muaf="))
-                elif old["kural_turu"] == "miktar":
+                    expected_exemptions = revised_fields.get("muaf", parameter.removeprefix("muaf="))
+                    self.assertEqual(new["muaf"], expected_exemptions)
+                elif old["kural_turu"] == "miktar" and rule_id not in RULE_REVISIONS:
                     self.assertEqual(new["bantlar"], parameter)
 
                 if parameter.startswith("yalniz_"):
-                    self.assertEqual(new["bagimlilik"], DEPENDENCIES[rule_id])
+                    expected_dependency = revised_fields.get("bagimlilik", DEPENDENCIES[rule_id])
+                    self.assertEqual(new["bagimlilik"], expected_dependency)
 
     def test_amount_bands(self):
         for row in self.rules:
