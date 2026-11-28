@@ -4,13 +4,14 @@ Each AuditRegressionTest case states the correct outcome. #8 wrote them as expec
 and removed the markers. The one still marked needs a matching or exemption-list decision outside the engine.
 One case per input, one assertion per case: expectedFailure stops at the first failing subTest, so a loop would hide
 the rest. AuditInputsTest is never marked: a crash on these inputs must stay visible.
-The cases test the engine's logic on today's rule table, whose rows are all drafts, hence include_drafts=True (D1).
+The cases test the engine's logic on the fixed test table (tests/fixtures/kurallar.csv), whose rows are all drafts,
+hence include_drafts=True (D1).
 Invariants: docs/tasarim/06-kural-motoru.md §2 (D2, D4, D7, D9).
 """
 import unittest
 
 from nutriscan.pipeline import analyze
-from nutriscan.rules import load_rules
+from rule_fixture import fixture_rules
 from nutriscan.types import Outcome
 
 CONDITIONS = ["colyak", "diyabet", "kronik_bobrek", "hipertansiyon", "laktoz_intoleransi", "fenilketonuri", "sulfit_hassasiyeti"]
@@ -21,13 +22,14 @@ NO_ISSUE = Outcome.NO_ISSUE_FOUND.value
 
 def outcomes(text, nutrition=NO_NUTRITION, rules=None):
     """Run the whole pipeline with all seven conditions; condition id → outcome label."""
+    rules = fixture_rules() if rules is None else rules
     result = analyze(text, nutrition, liquid=False, conditions=CONDITIONS, rules=rules, include_drafts=True)
     return {condition: r["sonuc"] for condition, r in result.results.items()}
 
 
 def rules_without(condition, rule_type):
-    """Live rule table minus one condition's rows of one type, so a test keeps exercising the engine's fallback."""
-    return [r for r in load_rules(include_drafts=True) if not (r["durum"] == condition and r["kural_turu"] == rule_type)]
+    """Fixture rule table minus one condition's rows of one type, so a test keeps exercising the engine's fallback."""
+    return [r for r in fixture_rules() if not (r["durum"] == condition and r["kural_turu"] == rule_type)]
 
 
 def pick(result, *conditions):

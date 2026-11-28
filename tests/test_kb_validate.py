@@ -14,18 +14,19 @@ import unittest
 from unittest import mock
 
 from nutriscan.kb import validate
+from rule_fixture import copy_data_with_fixture
 
 DATA = pathlib.Path(__file__).resolve().parents[1] / "data"
 REVIEW = {"durum_satir": "etkin", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet", "kontrol_tarihi": "2026-11-28"}
 
 
 class BrokenCopy:
-    """A throwaway copy of data/ with helpers that edit one CSV cell or row."""
+    """A throwaway copy of data/ whose rule table is the fixed test table (tests/fixtures/kurallar.csv), with helpers
+    that edit one CSV cell or row. The broken-row tests then name fixture rows and do not move with the product table."""
 
     def __init__(self, test):
         self.root = pathlib.Path(tempfile.mkdtemp())
-        shutil.copytree(DATA, self.root / "data")
-        self.data = self.root / "data"
+        self.data = copy_data_with_fixture(self.root, DATA)
         test.addCleanup(shutil.rmtree, self.root)
 
     def rows(self, rel):
@@ -81,6 +82,10 @@ class ValidatorTest(unittest.TestCase):
     def test_repository_data_has_no_errors(self):
         report = validate(DATA)
         self.assertEqual([f"{i.code} {i.path}:{i.row} {i.message}" for i in report.errors], [])
+
+    def test_unbroken_fixture_copy_has_no_errors(self):
+        # Baseline for every broken-copy test below: the only error each of them sees is the one it introduced.
+        self.assertEqual([f"{i.code} {i.path}:{i.row} {i.message}" for i in self.report().errors], [])
 
     def test_missing_sources_file_is_a_warning_while_no_rule_is_active(self):
         (self.copy.data / "kaynaklar.csv").unlink(missing_ok=True)

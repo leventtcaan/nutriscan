@@ -15,9 +15,10 @@ from nutriscan import config
 from nutriscan.matching import Dictionary
 from nutriscan.pipeline import analyze
 from nutriscan.rules import active_rules, load_rules
+from rule_fixture import copy_data_with_fixture, fixture_rules
 
 D = Dictionary()
-RULES = load_rules(include_drafts=True)
+RULES = fixture_rules()   # fixed test table; the product table is checked by test_kb_validate
 
 
 def results(text, conditions, rules=RULES, nutrition=None):
@@ -31,9 +32,11 @@ def fired(result):
 
 class TableTest(unittest.TestCase):
     def test_default_table_is_the_new_format(self):
+        product = load_rules(include_drafts=True)
         self.assertEqual(config.rules_path().name, "kurallar.csv")
-        self.assertGreater(len(RULES), 0)
-        self.assertTrue({"muaf", "bantlar", "bagimlilik", "kaynak_id", "durum_satir"} <= set(RULES[0]))
+        self.assertGreater(len(product), 0)
+        self.assertTrue({"muaf", "bantlar", "bagimlilik", "kaynak_id", "durum_satir"} <= set(product[0]))
+        self.assertEqual(list(product[0]), list(RULES[0]))   # the fixture keeps the product table's schema
 
 
 class PassesTest(unittest.TestCase):
@@ -87,7 +90,7 @@ class ColumnsTest(unittest.TestCase):
     def test_source_id_is_shown_when_there_is_no_sources_file(self):
         root = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root)
-        shutil.copytree(config.data_dir(), root / "data")
+        copy_data_with_fixture(root, config.data_dir())
         (root / "data" / "kaynaklar.csv").unlink(missing_ok=True)
         with mock.patch.dict("os.environ", {"NUTRISCAN_DATA_DIR": str(root / "data")}):
             rows = load_rules(include_drafts=True)
@@ -102,7 +105,7 @@ class ColumnsTest(unittest.TestCase):
     def test_source_title_comes_from_the_sources_file_when_present(self):
         root = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root)
-        shutil.copytree(config.data_dir(), root / "data")
+        copy_data_with_fixture(root, config.data_dir())
         with open(root / "data" / "kaynaklar.csv", "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f)
             w.writerow(["kaynak_id", "baslik", "url", "surum_tarihi", "lisans", "lisans_durumu", "alinan_alanlar", "tur", "kontrol_eden"])
