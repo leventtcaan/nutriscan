@@ -232,14 +232,38 @@ class ValidatorTest(unittest.TestCase):
         self.assertError("bad_derived_field")
 
     # --- concepts and aliases ---------------------------------------------------------------------------------------
-    def test_duplicate_concept(self):
+    # Concept defects are errors when they can change a rule's evaluation: a team-entered row, a concept a rule names
+    # (hedef/muaf), or a missing parent spelled as a rule's E-number target. Elsewhere in the OFF import: warnings.
+    def concept(self, concept_id):
         _, rows = self.copy.rows("sozluk/kavram.csv")
-        self.copy.append("sozluk/kavram.csv", rows[0])
+        return next(r for r in rows if r["kavram_id"] == concept_id)
+
+    def test_duplicate_of_a_rule_concept_is_an_error(self):
+        self.copy.append("sozluk/kavram.csv", self.concept("E338"))
         self.assertError("concept_duplicate")
 
-    def test_missing_parent_concept(self):
+    def test_duplicate_team_concept_is_an_error(self):
+        row = {**self.concept("E100"), "kavram_id": "ekip:test", "kaynak": "ekip"}
+        self.copy.append("sozluk/kavram.csv", row)
+        self.copy.append("sozluk/kavram.csv", row)
+        self.assertError("concept_duplicate")
+
+    def test_duplicate_in_the_off_import_is_a_warning(self):
+        self.copy.append("sozluk/kavram.csv", self.concept("E100"))
+        self.assertWarning("concept_duplicate")
+
+    def test_missing_parent_of_a_rule_concept_is_an_error(self):
         self.copy.edit("sozluk/kavram.csv", "kavram_id", "en:wheat-glucose-syrup", ust_kavramlar="en:unicorn")
         self.assertError("concept_parent_missing")
+
+    def test_missing_parent_spelled_as_a_rule_target_is_an_error(self):
+        # An OFF ingredient pointing at 'en:e450' cannot reach the rule target E450 (CKD-02): a silent miss.
+        self.copy.edit("sozluk/kavram.csv", "kavram_id", "E100", ust_kavramlar="en:e450")
+        self.assertError("concept_parent_missing")
+
+    def test_missing_parent_in_the_off_import_is_a_warning(self):
+        self.copy.edit("sozluk/kavram.csv", "kavram_id", "E100", ust_kavramlar="en:unicorn")
+        self.assertWarning("concept_parent_missing")
 
     def test_is_a_cycle(self):
         self.copy.edit("sozluk/kavram.csv", "kavram_id", "en:glucose-syrup", ust_kavramlar="en:wheat-glucose-syrup")

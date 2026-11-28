@@ -51,8 +51,14 @@ class PassesTest(unittest.TestCase):
         self.assertEqual((res["sonuc"], fired(res)), ("Dikkat", ["CEL-04"]))
 
     def test_row_order_does_not_change_the_result(self):
-        text = "İçindekiler: mısır unu, tuz. Glutensiz."
-        self.assertEqual(results(text, ["colyak"], list(reversed(RULES))), results(text, ["colyak"]))
+        cases = [("İçindekiler: mısır unu, tuz. Glutensiz.", ["colyak"], None),
+                 # two rows of one pass fire together (CKD-01 amount, CKD-02 phosphate): reasons in a fixed order too
+                 ("İçindekiler: tuz, E338.", ["kronik_bobrek"], {"sekerler_g_100": None, "tuz_g_100": 1.0})]
+        for text, conditions, nutrition in cases:
+            with self.subTest(text=text):
+                forward = results(text, conditions, RULES, nutrition)
+                self.assertEqual(results(text, conditions, list(reversed(RULES)), nutrition), forward)
+        self.assertEqual(fired(forward["kronik_bobrek"]), ["CKD-01", "CKD-02"])
 
     def test_draft_prerequisite_drops_the_dependent_row(self):
         reviewed = {"durum_satir": "etkin", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet", "kontrol_tarihi": "2026-11-28"}

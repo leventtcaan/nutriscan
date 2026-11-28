@@ -58,7 +58,7 @@ class ReviewedRulesTest(ApiTestCase):
         reason = res["reasons"][0]
         self.assertEqual((reason["rule_id"], reason["rule_type"], reason["outcome"]), ("CEL-01", "presence", "NOT_SUITABLE"))
         self.assertIn("buğday unu", reason["detail"])
-        self.assertIn("1169/2011", reason["source"]["document"])
+        self.assertEqual(reason["source"]["document"], "eu-1169-2011")   # title comes from data/kaynaklar.csv (#13)
 
     def test_coverage_counts_active_rules_and_carries_the_note(self):
         res = self.result("İçindekiler: şeker.", "colyak")

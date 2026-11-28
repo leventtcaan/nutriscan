@@ -5,7 +5,7 @@ import tomllib
 from dataclasses import dataclass
 
 _REPO_DATA = pathlib.Path(__file__).resolve().parents[2] / "data"
-_DEFAULT_RULES_FILE = "kurallar_v0.csv"
+_DEFAULT_RULES_FILE = "kurallar.csv"
 
 
 @dataclass(frozen=True)
@@ -35,3 +35,7 @@ def rules_path() -> pathlib.Path:
 
 def conditions_path() -> pathlib.Path:
     return data_dir() / "kurallar" / "durumlar.csv"
+
+
+def sources_path() -> pathlib.Path:
+    return data_dir() / "kaynaklar.csv"
