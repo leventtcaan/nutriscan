@@ -1,7 +1,11 @@
 """FastAPI application and request boundaries for stateless analysis."""
 import csv
 import logging
-from collections import Counter
+import math
+import os
+import threading
+import time
+from collections import Counter, deque
 from http import HTTPStatus
 from uuid import uuid4
 
@@ -26,6 +30,7 @@ _PROBLEM_TITLES = {
     404: "Uç nokta bulunamadı",
     405: "Yönteme izin verilmiyor",
     413: "İstek gövdesi çok büyük",
+    429: "Çok fazla istek",
     422: "Geçersiz istek",
     500: "Sunucu hatası",
 }
@@ -127,6 +132,35 @@ async def _http_problem(_request: Request, exc: HTTPException):
     return _problem(exc.status_code, detail, headers=exc.headers)
 
 
+class _RateLimiter:
+    """Sliding one-minute window per client address (03 §3.2). In memory: one process, local and demo use only."""
+
+    def __init__(self, per_minute, clock=time.monotonic):
+        self.per_minute, self.clock = per_minute, clock
+        self._hits, self._lock = {}, threading.Lock()
+
+    def retry_after(self, client):
+        """None if the request may go ahead (and is counted); otherwise seconds until the window frees a slot."""
+        if not self.per_minute:
+            return None
+        now = self.clock()
+        with self._lock:
+            hits = self._hits.setdefault(client, deque())
+            while hits and now - hits[0] >= 60:
+                hits.popleft()
+            if len(hits) >= self.per_minute:
+                return max(1, math.ceil(60 - (now - hits[0])))
+            hits.append(now)
+            if len(self._hits) > 10_000:                      # forget idle clients so memory stays bounded
+                for key in [k for k, v in self._hits.items() if not v]:
+                    del self._hits[key]
+            return None
+
+
+def _rate_limit_from_env():
+    return int(os.environ.get("NUTRISCAN_RATE_LIMIT_PER_MINUTE", "60"))
+
+
 def _load_conditions(path, all_rows, active_rows):
     active_ids = {id(row) for row in active_rows}
     draft_counts = Counter(row["durum"] for row in all_rows          # pending review; retired rows are not drafts
@@ -148,7 +182,7 @@ def _load_conditions(path, all_rows, active_rows):
     return conditions
 
 
-def create_app(rules=None, conditions_path=None, dictionary=None) -> FastAPI:
+def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None) -> FastAPI:
     if rules is None:
         report = kb.validate(config.data_dir())
         if report.errors:
@@ -163,6 +197,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None) -> FastAPI:
                                   all_rows, active_rows)
     dictionary = Dictionary() if dictionary is None else dictionary
     versions = build_versions(active_rows)
+    limiter = _RateLimiter(_rate_limit_from_env() if rate_limit_per_minute is None else rate_limit_per_minute)
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"])
     app.add_middleware(_RequestBoundary)
@@ -172,9 +207,13 @@ def create_app(rules=None, conditions_path=None, dictionary=None) -> FastAPI:
     @app.post("/v1/analyses", operation_id="createAnalysis", responses={
         status: {"description": _PROBLEM_TITLES[status], "content": {_PROBLEM_MEDIA_TYPE: {
             "schema": Problem.model_json_schema(),
-        }}} for status in (413, 422, 500)
+        }}} for status in (413, 422, 429, 500)
     })
-    def create_analysis(payload: AnalysisRequest):
+    def create_analysis(payload: AnalysisRequest, request: Request):
+        wait = limiter.retry_after(request.client.host if request.client else "unknown")
+        if wait is not None:
+            return _problem(429, f"Dakikada en fazla {limiter.per_minute} analiz; {wait} saniye sonra yeniden deneyin.",
+                            headers={"Retry-After": str(wait)})
         for index, condition_id in enumerate(payload.conditions):
             if condition_id not in conditions:
                 return _problem(422, f"body.conditions.{index} · Bilinmeyen durum kimliği.")

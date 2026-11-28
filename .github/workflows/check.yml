@@ -19,3 +19,22 @@ jobs:
         run: python -m nutriscan.kb validate
       - name: Contract files parse
         run: python -c "import yaml; yaml.safe_load(open('docs/tasarim/openapi.yaml'))"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose file is valid
+        run: docker compose -f infra/docker-compose.yml config -q
+      - name: Stack starts on a clean machine and answers
+        run: |
+          docker compose -f infra/docker-compose.yml up -d --build --wait --wait-timeout 240
+          curl -fsS localhost:8000/healthz
+          curl -fsS -X POST localhost:8000/v1/analyses -H 'content-type: application/json' \
+            -d '{"ingredients_text": "İçindekiler: şeker.", "conditions": ["colyak"]}' > /dev/null
+          tables=$(docker compose -f infra/docker-compose.yml exec -T postgres psql -U nutriscan -d nutriscan -Atc \
+            "select count(*) from information_schema.tables where table_schema = 'public'")
+          test "$tables" -gt 0
+      - name: Stop
+        if: always()
+        run: docker compose -f infra/docker-compose.yml down -v

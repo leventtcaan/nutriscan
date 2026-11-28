@@ -1,0 +1,51 @@
+# One command for the whole stack (docs/tasarim/02-mimari.md › Ortamlar):
+#   docker compose -f infra/docker-compose.yml up --build
+# API on port 8000 (also reachable from a phone on the local network for the demo). Host ports can be changed with
+# NUTRISCAN_API_PORT, NUTRISCAN_PG_PORT, NUTRISCAN_QDRANT_PORT when one is already taken on your machine.
+# PostgreSQL and Qdrant listen on 127.0.0.1 only. PostgreSQL runs without a password ("trust") so that no secret enters
+# the repository (AGENTS.md red line 6); never expose this compose file to a public network.
+name: nutriscan
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: service/Dockerfile
+    ports:
+      - "${NUTRISCAN_API_PORT:-8000}:8000"
+    environment:
+      NUTRISCAN_RATE_LIMIT_PER_MINUTE: "${NUTRISCAN_RATE_LIMIT_PER_MINUTE:-60}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: nutriscan
+      POSTGRES_USER: nutriscan
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:${NUTRISCAN_PG_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../docs/tasarim/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nutriscan -d nutriscan"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    ports:
+      - "127.0.0.1:${NUTRISCAN_QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant:/qdrant/storage
+
+volumes:
+  pgdata:
+  qdrant:

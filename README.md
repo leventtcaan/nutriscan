@@ -35,6 +35,8 @@ OFF taksonomisinde bulunmayan Türkçe eşanlamlılar, gıda ve kimyasal terimle
 uv venv .venv && uv pip install --python .venv/bin/python -e "service[test]"
 ```
 
+**Hepsi birden (servis + PostgreSQL + Qdrant), tek komut:** `docker compose -f infra/docker-compose.yml up --build` → API `http://localhost:8000`. Port doluysa `NUTRISCAN_API_PORT`, `NUTRISCAN_PG_PORT`, `NUTRISCAN_QDRANT_PORT`.
+
 `uv` yoksa: `python3 -m venv .venv && .venv/bin/pip install -e "service[test]"`. Testler: `.venv/bin/python -m unittest discover -s tests -v`.
 - Analiz API'si `service/nutriscan/api/` (#17; çalıştırma `service/README.md`). Mobil uygulama, Qdrant adımı ve LLM anlatım katmanı mimari plandaki sonraki parçalardır.
 
