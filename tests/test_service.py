@@ -3,10 +3,11 @@ import unittest
 
 from nutriscan.matching import Dictionary
 from nutriscan.pipeline import match_all
-from nutriscan.rules import evaluate, load_rules
+from nutriscan.rules import evaluate
+from rule_fixture import fixture_rules
 from nutriscan.text import e_code, normalize, split_label
 
-D, RULES = Dictionary(), load_rules(include_drafts=True)
+D, RULES = Dictionary(), fixture_rules()
 
 
 def run(label, sugars=None, salt=None, liquid=False):

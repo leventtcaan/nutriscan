@@ -5,7 +5,7 @@ import tomllib
 from dataclasses import dataclass
 
 _REPO_DATA = pathlib.Path(__file__).resolve().parents[2] / "data"
-_DEFAULT_RULES_FILE = "kurallar_v0.csv"
+_DEFAULT_RULES_FILE = "kurallar.csv"
 
 
 @dataclass(frozen=True)
@@ -28,10 +28,18 @@ def thresholds() -> Thresholds:
     return Thresholds(fuzzy_cutoff=float(values["fuzzy_cutoff"]))
 
 
+def rules_file_name() -> str:
+    return os.environ.get("NUTRISCAN_RULES_FILE") or _DEFAULT_RULES_FILE
+
+
 def rules_path() -> pathlib.Path:
     """Rule table file; NUTRISCAN_RULES_FILE overrides the file name inside data/kurallar/."""
-    return data_dir() / "kurallar" / os.environ.get("NUTRISCAN_RULES_FILE", _DEFAULT_RULES_FILE)
+    return data_dir() / "kurallar" / rules_file_name()
 
 
 def conditions_path() -> pathlib.Path:
     return data_dir() / "kurallar" / "durumlar.csv"
+
+
+def sources_path() -> pathlib.Path:
+    return data_dir() / "kaynaklar.csv"

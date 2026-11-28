@@ -12,7 +12,7 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from .. import config, pipeline
+from .. import config, kb, pipeline
 from .. import rules as rule_table
 from ..matching import Dictionary
 from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
@@ -149,7 +149,14 @@ def _load_conditions(path, all_rows, active_rows):
 
 
 def create_app(rules=None, conditions_path=None, dictionary=None) -> FastAPI:
-    all_rows = rule_table.load_rules(include_drafts=True) if rules is None else [dict(row) for row in rules]
+    if rules is None:
+        report = kb.validate(config.data_dir())
+        if report.errors:
+            errors = ", ".join(f"{issue.code} {issue.path}:{issue.row or '-'}" for issue in report.errors)
+            raise RuntimeError(f"Bilgi tabanı doğrulanamadı: {errors}")
+        all_rows = rule_table.load_rules(include_drafts=True)
+    else:
+        all_rows = [dict(row) for row in rules]
     active_rows = rule_table.active_rules(all_rows)
     rows_by_id = {row["kural_id"]: row for row in active_rows}
     conditions = _load_conditions(config.conditions_path() if conditions_path is None else conditions_path,

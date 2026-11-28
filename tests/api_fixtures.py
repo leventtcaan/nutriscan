@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 
 from nutriscan.api import create_app
 from nutriscan.matching import Dictionary
-from nutriscan.rules import load_rules
+from rule_fixture import fixture_rules
 
 DICTIONARY = Dictionary()
-DRAFT_ROWS = load_rules(include_drafts=True)
+DRAFT_ROWS = fixture_rules()   # fixed test table (tests/fixtures/kurallar.csv), not the product table
 
 # Test data in the contract format of data/kurallar/durumlar.csv (docs/tasarim/04-veri-modeli.md §3.2).
 CONDITIONS_ROWS = [
@@ -36,12 +36,12 @@ def conditions_file():
 
 def reviewed_rows(conditions=REVIEWED):
     """Today's draft rows for `conditions`, marked as reviewed by two test reviewers; others stay drafts."""
-    return [{**r, "kontrol_eden_1": "Test A", "kontrol_eden_2": "Test B"} if r["durum"] in conditions else r
-            for r in DRAFT_ROWS]
+    review = {"durum_satir": "etkin", "kontrol_eden_1": "Test A", "kontrol_eden_2": "Test B", "kontrol_tarihi": "2026-11-28"}
+    return [{**r, **review} if r["durum"] in conditions else r for r in DRAFT_ROWS]
 
 
 def client(rules=None):
-    """rules=None → the checked-in table (product mode: today no active row)."""
+    """rules=None → the fixture table as drafts (product mode: no active row)."""
     path = conditions_file()
     app = create_app(rules=DRAFT_ROWS if rules is None else rules, conditions_path=path, dictionary=DICTIONARY)
     return TestClient(app), path
