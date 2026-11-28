@@ -1,1 +1,1 @@
-{durum} için {sonuc}: etikette bu duruma uyan bir "içerebilir" uyarısı var.
+{durum} için {sonuc}: etikette bu duruma uyan bir "içerebilir" uyarısı var ({ifadeler}).

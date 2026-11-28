@@ -48,7 +48,7 @@ class ExplainerTest(unittest.TestCase):
     def test_decisive_reason_is_the_one_with_the_result_outcome(self):
         # Lactose: the D4 raise (Dikkat) decides, not the LAK-02 default (Engel bulunmadı) that also fired.
         _, e = self.explain("İçindekiler: şeker. Eser miktarda süt içerebilir.", ["laktoz_intoleransi"])
-        self.assertIn("içerebilir: süt", e.text_tr)
+        self.assertIn('"içerebilir" uyarısı var (süt)', e.text_tr)
         self.assertNotIn("beyanı yok", e.text_tr)
 
     def test_missing_nutrition_names_the_field_in_turkish(self):
@@ -74,8 +74,10 @@ class ExplainerTest(unittest.TestCase):
         self.assertIn("klinik bir sınır değildir", e.text_tr)
 
     def test_missing_sodium_can_be_given_as_salt(self):
-        _, e = self.explain("İçindekiler: şeker.", ["hipertansiyon"])
-        self.assertIn("sodyum ya da tuz", e.text_tr)
+        # Through the API, i.e. with the ingredient-scope check on: "tuz" is a dictionary term but here our own wording.
+        body = response(self.c, "İçindekiler: şeker.", ["hipertansiyon"])
+        self.assertIn("sodyum ya da tuz", body["explanation"]["text_tr"])
+        self.assertTrue(body["explanation"]["guard_passed"])
 
     def test_long_result_falls_back_to_the_short_form(self):
         _, e = self.explain("İçindekiler: buğday unu, şeker, tuz, E338, E951, E220, süt. Glutensiz.", ALL,
@@ -162,7 +164,7 @@ class GuardTest(unittest.TestCase):
 
 class TemplateFilesTest(unittest.TestCase):
     def test_templates_contain_no_banned_word_and_only_known_slots(self):
-        slots = {"durum", "sonuc", "gerekce", "kaynak", "eksik"}
+        slots = {"durum", "sonuc", "gerekce", "kaynak", "eksik", "ifadeler"}
         files = sorted(TEMPLATES.glob("*.tr.txt"))
         self.assertTrue(files)
         for f in files:

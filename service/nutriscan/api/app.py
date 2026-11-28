@@ -19,7 +19,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .. import config, kb, pipeline
 from .. import rules as rule_table
-from ..explain import TemplateExplainer
+from ..explain import TemplateExplainer, vocabulary
 from ..matching import Dictionary
 from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .schemas import AnalysisRequest, Problem
@@ -225,8 +225,11 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     rows_by_id = {row["kural_id"]: row for row in active_rows}
     conditions = _load_conditions(config.conditions_path() if conditions_path is None else conditions_path,
                                   all_rows, active_rows)
-    explainer = TemplateExplainer({condition_id: condition["name_tr"] for condition_id, condition in conditions.items()})
     dictionary = Dictionary() if dictionary is None else dictionary
+    explainer = TemplateExplainer(
+        {condition_id: condition["name_tr"] for condition_id, condition in conditions.items()},
+        vocabulary=vocabulary(dictionary),
+    )
     versions = build_versions(active_rows)
     limiter = _RateLimiter(_rate_limit_from_env() if rate_limit_per_minute is None else rate_limit_per_minute)
 
@@ -260,7 +263,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
             "versions": versions,
             "mentions": mentions,
             "results": results,
-            "explanation": asdict(explainer.explain(results)),
+            "explanation": asdict(explainer.explain(results, mentions=mentions)),
             "disclaimer": _DISCLAIMER,
         }
 
