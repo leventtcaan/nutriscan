@@ -206,6 +206,14 @@ class ValidatorTest(unittest.TestCase):
         self.copy.write("kurallar/kurallar.csv", header,
                         [r for r in rows if not (r["durum"] == condition and r["kural_turu"] == "icerebilir")])
 
+    def test_non_reassuring_default_needs_no_may_contain_row(self):
+        # PKU-02 says "Doğrulanamadı": it cannot give false reassurance, so 04 §4 rule 4 does not apply to it.
+        self.write_sources()
+        self.copy.rule("PKU-01", **REVIEW)
+        self.copy.rule("PKU-02", **REVIEW)
+        report = self.report()
+        self.assertNotIn("PKU-02", [i.row for i in report.errors + report.warnings if i.code == "default_without_may_contain"])
+
     def test_draft_reassuring_default_is_only_a_warning(self):
         self.drop_may_contain("laktoz_intoleransi")
         self.assertWarning("default_without_may_contain")

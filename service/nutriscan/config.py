@@ -28,9 +28,13 @@ def thresholds() -> Thresholds:
     return Thresholds(fuzzy_cutoff=float(values["fuzzy_cutoff"]))
 
 
+def rules_file_name() -> str:
+    return os.environ.get("NUTRISCAN_RULES_FILE") or _DEFAULT_RULES_FILE
+
+
 def rules_path() -> pathlib.Path:
     """Rule table file; NUTRISCAN_RULES_FILE overrides the file name inside data/kurallar/."""
-    return data_dir() / "kurallar" / os.environ.get("NUTRISCAN_RULES_FILE", _DEFAULT_RULES_FILE)
+    return data_dir() / "kurallar" / rules_file_name()
 
 
 def conditions_path() -> pathlib.Path:

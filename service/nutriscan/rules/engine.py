@@ -91,8 +91,10 @@ def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, 
         found = _hits(dictionary, mentions, *_targets_and_exemptions(row))
         if found:
             hit = f"{prefix}: {', '.join(found)}"
-    elif kind == "beyan" and row["hedef"] in full_text:
-        hit = f"beyan: {row['hedef']}"
+    elif kind == "beyan":
+        target = row["hedef"]
+        if target.strip() and target in full_text:
+            hit = f"beyan: {target}"
     elif kind == "varsayilan":
         hit = "varsayılan"
     elif kind == "eksik_veri" and nutrition.get(row["hedef"]) is None:
