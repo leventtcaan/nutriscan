@@ -30,8 +30,8 @@ ona söyle (issue aç ya da gruptan yaz).
 3. [x] [#9](https://github.com/leventtcaan/nutriscan/issues/9) Kural motorunu düzelt: belirsizlikte asla "Engel bulunmadı" demesin. *önce #8*
 
 **Ozan**
-1. [ ] [#11](https://github.com/leventtcaan/nutriscan/issues/11) Expo uygulamasını kur (şimdilik sahte API ile).
-2. [ ] [#10](https://github.com/leventtcaan/nutriscan/issues/10) Metin bölmedeki hataları düzelt ("içerebilir", "glutensiz değil", büyük İ). *önce #7*
+1. [ ] [#11](https://github.com/leventtcaan/nutriscan/issues/11) Expo uygulamasını kur (şimdilik sahte API ile). *(devralındı: Levent, 29 Kas)*
+2. [ ] [#10](https://github.com/leventtcaan/nutriscan/issues/10) Metin bölmedeki hataları düzelt ("içerebilir", "glutensiz değil", büyük İ). *önce #7* *(devralındı: Levent, 29 Kas)*
 
 **Hilal**
 1. [x] [#12](https://github.com/leventtcaan/nutriscan/issues/12) Kural tablosunu yeni biçime taşı (17 satır, hepsi "taslak").
@@ -50,8 +50,8 @@ ona söyle (issue aç ya da gruptan yaz).
 4. [x] [#18](https://github.com/leventtcaan/nutriscan/issues/18) Her şeyi tek komutla kuran docker düzeni. *önce #16*
 
 **Ozan**
-1. [ ] [#19](https://github.com/leventtcaan/nutriscan/issues/19) Eşleme ayarlarını koddan dosyaya al. *önce #10*
-2. [ ] [#20](https://github.com/leventtcaan/nutriscan/issues/20) Profil, metin girişi ve sonuç ekranları (sahte API ile).
+1. [ ] [#19](https://github.com/leventtcaan/nutriscan/issues/19) Eşleme ayarlarını koddan dosyaya al. *önce #10* *(devralındı: Levent, 29 Kas)*
+2. [ ] [#20](https://github.com/leventtcaan/nutriscan/issues/20) Profil, metin girişi ve sonuç ekranları (sahte API ile). *(devralındı: Levent, 29 Kas)*
 
 **Hilal**
 1. [ ] [#21](https://github.com/leventtcaan/nutriscan/issues/21) Mağazada etiket fotoğrafı yönergesi + mağaza izni.
@@ -68,7 +68,7 @@ ona söyle (issue aç ya da gruptan yaz).
 2. [x] [#32](https://github.com/leventtcaan/nutriscan/issues/32) Sonucu sade Türkçeyle anlatan şablon metinler. *önce #17*
 
 **Ozan**
-1. [ ] [#26](https://github.com/leventtcaan/nutriscan/issues/26) Qdrant ve anlamsal arama. *önce #18, #19*
+1. [ ] [#26](https://github.com/leventtcaan/nutriscan/issues/26) Qdrant ve anlamsal arama. *önce #18, #19* *(devralındı: Levent, 29 Kas)*
 2. [ ] [#28](https://github.com/leventtcaan/nutriscan/issues/28) OCR denemesi: 20 etiketle kütüphane seç.
 3. [ ] [#27](https://github.com/leventtcaan/nutriscan/issues/27) Anlamsal arama eşiğini ve modelini seç. *önce #26, #25*
 
@@ -84,7 +84,7 @@ ona söyle (issue aç ya da gruptan yaz).
 3. [x] [#38](https://github.com/leventtcaan/nutriscan/issues/38) LLM ile açıklama (zaman kalırsa). *önce #32*
 
 **Ozan**
-1. [ ] [#35](https://github.com/leventtcaan/nutriscan/issues/35) Uygulamayı gerçek servise bağla, sonuç ve "Neden?" ekranı. *önce #17, #20*
+1. [ ] [#35](https://github.com/leventtcaan/nutriscan/issues/35) Uygulamayı gerçek servise bağla, sonuç ve "Neden?" ekranı. *önce #17, #20* *(devralındı: Levent, 29 Kas)*
 2. [ ] [#36](https://github.com/leventtcaan/nutriscan/issues/36) OCR'ı uygulamaya ekle (deneme olumluysa). *önce #28*
 
 **Hilal**
