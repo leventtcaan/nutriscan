@@ -73,9 +73,12 @@ aciklama_tr, kaynak_id, **kaynak_bolum**, **kaynak_turu**, **surum**,
   olarak `>` (bugün sessizce `None` dönebiliyor). `basis = per_100ml` ise `sivi`, değilse `kati` bandı kullanılır.
   Miktar satırlarının `sonuc` alanı boştur (bugünkü `(bant)` değeri taşımada silinir).
 - `bagimlilik`: "yalnız şu kurallar tetiklenmediyse" listesi (bugün `yalniz_CEL01_…` alt dize eşleşmesi, CSV sırasına bağlı).
-  Çözüm **iki geçişlidir**: 1. geçişte `bagimlilik`'i boş satırlar değerlendirilir; 2. geçişte `varsayilan` ve
-  `bagimlilik`'li satırlar, 1. geçişin sonucuna bakarak değerlendirilir. `bagimlilik` yalnız aynı durumun 1. geçiş
-  satırlarına başvurabilir; böylece döngü yapısal olarak imkânsızdır ve satır sırası sonucu etkilemez.
+  Çözüm **üç geçişlidir** (28 Kasım, #16): 1. geçişte `bagimlilik`'i boş satırlar; 2. geçişte `bagimlilik`'li satırlar,
+  bağımlı oldukları satırlar 1. geçişte tetiklenmediyse; 3. geçişte `varsayilan` satırlar, durumun **başka hiçbir satırı**
+  tetiklenmediyse (aşağıdaki tür tablosundaki tanım). `varsayilan`'ın `bagimlilik`'i yalnız ön koşuldur: listelenen satır
+  etkin değilse varsayılan da yüklenmez (D1). `bagimlilik` yalnız aynı durumun 1. geçiş satırlarına başvurabilir; döngü
+  yapısal olarak imkânsızdır ve satır sırası sonucu etkilemez. (Önceki "iki geçiş" metninde CEL-03 "glutensiz" ile CEL-04
+  varsayılanı birlikte tetikleniyor, beyan hiç işe yaramıyordu.)
 - `kaynak_turu`: `mevzuat | klinik_kilavuz | efsa_gorusu | ekip_karari`. "Ekip kararı" satırları uygulamada ayrı
   etiketle gösterilir; hakem ve kullanıcı neyin mevzuat, neyin ekibin ihtiyat kararı olduğunu görür.
 - `sonuc` değerleri tam olarak dört Türkçe etiketten biri olmalı; yükleme sırasında enum'a karşı doğrulanır.
@@ -113,7 +116,9 @@ Yapılandırma dosyaları **TOML** biçimindedir: Python 3.11+ standart kütüph
 
 ## 4. Doğrulayıcı (`kb validate`) kuralları
 
-Doğrulayıcı CI'da ve `kb build` öncesinde çalışır; herhangi biri ihlal edilirse yükleme yapılmaz.
+Doğrulayıcı (`python -m nutriscan.kb validate`) CI'da ve `kb build` öncesinde çalışır; bir **hata** varsa yükleme yapılmaz.
+Yapı kuralları her satır için hatadır; eksiklik kuralları (madde 4) yalnız `etkin` satırda hata, taslakta uyarıdır,
+çünkü taslak tanımı gereği yarım iştir. Kodların tam listesi: `service/nutriscan/kb/validate.py`.
 
 1. Her `kaynak_id` `data/kaynaklar.csv`'de var, lisans alanı boş değil (kırmızı çizgi 7). `lisans_durumu` iki değer
    alır: `dogrulandi` ya da `arastirma_kullanimi`. İkincisi (bugün OFF taksonomileri) **uyarı** verir ama yüklemeyi

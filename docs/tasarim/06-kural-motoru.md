@@ -36,7 +36,8 @@ for durum in istenen_durumlar:
     satirlar = kb.etkin_satirlar(durum)
     if not satirlar: sonuc(durum) = DOGRULANAMADI + kapsam notu            # D5
     tetiklenen = []
-    # 1. geçiş: bagimlilik'i olmayan satırlar · 2. geçiş: varsayilan ve bagimlilik'li satırlar ([04 §3](04-veri-modeli.md))
+    # 1. geçiş: bagimlilik'i olmayan satırlar · 2. geçiş: bagimlilik'li satırlar ·
+    # 3. geçiş: varsayilan, başka hiçbir satır tetiklenmediyse ([04 §3](04-veri-modeli.md))
     for satir in iki_geçiş(satirlar):
         varlik     → hedef ∩ (kavram ∪ üst_kavramlar) ≠ ∅, muaflar hariç (alt bileşen dahil, D9)
         icerebilir → aynı test, yalnız may_contain ifadelerinde
