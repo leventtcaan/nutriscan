@@ -7,6 +7,7 @@ from ..text import flatten
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
 SALT_TO_SODIUM = 2.5  # Reg. (EU) 1169/2011 Annex I: salt = sodium × 2.5
+UNKNOWN_REASON = "tanınmayan içerik"  # D3 reason prefix; the API reads it to fill unknown_mentions
 
 
 def load_rules(path=None, include_drafts=False):
@@ -141,7 +142,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
                 fired.append(_fallback_reason(outcome, f"içerebilir: {found} (bu durum için 'içerebilir' kuralı yok)"))
         if outcome == Outcome.NO_ISSUE_FOUND.value and unknown and presence_rules:
             outcome = Outcome.UNVERIFIED.value
-            fired.append(_fallback_reason(outcome, f"tanınmayan içerik: {', '.join(unknown)}"))
+            fired.append(_fallback_reason(outcome, f"{UNKNOWN_REASON}: {', '.join(unknown)}"))
         if outcome == Outcome.NO_ISSUE_FOUND.value and not has_recognised_ingredient:
             outcome = Outcome.UNVERIFIED.value
             fired.append(_fallback_reason(outcome, "tanınan içerik yok"))
