@@ -26,7 +26,7 @@ class CharacterizationTest(unittest.TestCase):
             lab = case["label"]
             result = analyze(lab["icindekiler"],
                              {"sekerler_g_100": num(lab["sekerler_g_100"]), "tuz_g_100": num(lab["tuz_g_100"])},
-                             liquid=lab["sivi"] == "evet", conditions=CONDITIONS)
+                             liquid=lab["sivi"] == "evet", conditions=CONDITIONS, include_drafts=True)
             mentions = [[m.raw, m.norm, m.kind, x.concept_id, x.method, x.score] for m, x in result.matched + result.may_matched]
             with self.subTest(source=case["source"]):
                 self.assertEqual(mentions, case["mentions"])

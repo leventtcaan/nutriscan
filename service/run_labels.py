@@ -25,7 +25,7 @@ def num(v):
 
 
 def main(src, dst):
-    d, rules = Dictionary(), load_rules()
+    d, rules = Dictionary(), load_rules(include_drafts=True)  # report shows draft rules (D1)
     labels = list(csv.DictReader(open(src, encoding="utf-8")))
     stats, unknown_terms, lines = collections.Counter(), collections.Counter(), []
     for lab in labels:
