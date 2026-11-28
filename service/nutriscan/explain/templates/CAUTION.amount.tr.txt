@@ -1,0 +1,1 @@
+{durum} için {sonuc}: {gerekce}. Bu sınır etiket beyanları için konan yasal eşiktir, klinik bir sınır değildir (kaynak: {kaynak}).

@@ -49,6 +49,23 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(COMPOSE["services"]["api"]["depends_on"]["postgres"]["condition"], "service_healthy")
 
 
+class PackageDataTest(unittest.TestCase):
+    def test_templates_ship_with_a_non_editable_install(self):
+        # The docker image installs the package as a wheel; files not declared as package data are silently dropped.
+        # Built from a clean copy so stale build/ files cannot hide an omission.
+        import shutil, subprocess, sys, tempfile, zipfile
+        templates = {f"nutriscan/explain/templates/{p.name}" for p in (ROOT / "service/nutriscan/explain/templates").glob("*.tr.txt")}
+        with tempfile.TemporaryDirectory() as tmp:
+            src = pathlib.Path(tmp, "service")
+            shutil.copytree(ROOT / "service", src, ignore=shutil.ignore_patterns("build", "*.egg-info", "__pycache__"))
+            out = pathlib.Path(tmp, "dist")
+            build = f"import setuptools.build_meta as b; b.build_wheel({str(out)!r})"     # PEP 517, what pip and uv call
+            subprocess.run([sys.executable, "-c", build], cwd=src, check=True, capture_output=True)
+            names = set(zipfile.ZipFile(next(out.glob("nutriscan-*.whl"))).namelist())
+        self.assertTrue(templates)
+        self.assertLessEqual(templates | {"nutriscan/explain/aciklama.default.toml"}, names)
+
+
 class ImageTest(unittest.TestCase):
     def test_runs_as_non_root_with_health_check(self):
         self.assertRegex(DOCKERFILE, r"(?m)^USER (?!root)\w+")

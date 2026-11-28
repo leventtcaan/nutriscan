@@ -1,13 +1,15 @@
 """Rule table → outcome per condition. The decision comes only from data/kurallar/*.csv (decision record K5)."""
 import csv
 
-from .. import config
+from .. import codes, config
 from ..text import flatten
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
 SALT_TO_SODIUM = 2.5  # Reg. (EU) 1169/2011 Annex I: salt = sodium × 2.5
 UNKNOWN_REASON = "tanınmayan içerik"  # D3 reason prefix; the API reads it to fill unknown_mentions
 NOTHING_RECOGNISED_REASON = "tanınan içerik yok"  # D2 reason; also fills unknown_mentions
+SCOPE_REASON = "bu durum için etkin kural yok (kapsam dışı)"
+MAY_CONTAIN_FALLBACK_REASON = "bu durum için 'içerebilir' kuralı yok"
 
 
 def load_rules(path=None, include_drafts=False):
@@ -109,7 +111,7 @@ def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, 
             return None
         unit = "ml" if liquid else "g"
         # Display drops float noise only; comparisons use the raw value (D7).
-        detail = f"{row['hedef'].split('_')[0]} {value:.10g} g / 100 {unit}"
+        detail = f"{codes.nutrient_label_tr(row['hedef'])} {value:.10g} g / 100 {unit}"
         detail += f" (≤ {limit})" if limit is not None else " (sınırın üstünde)"
     elif hit:
         detail = f"{row['aciklama_tr']} ({hit})"
@@ -132,7 +134,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
         condition_rules = sorted((r for r in rules if r["durum"] == cond), key=lambda r: r["kural_id"])
         if not condition_rules:
             outcome = Outcome.UNVERIFIED.value
-            reason = _fallback_reason(outcome, "bu durum için etkin kural yok (kapsam dışı)", "FR-13")
+            reason = _fallback_reason(outcome, SCOPE_REASON, "FR-13")
             results[cond] = {"sonuc": outcome, "kurallar": [reason]}
             continue
 
@@ -164,7 +166,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
             if may_hits:
                 outcome = Outcome.CAUTION.value
                 found = ", ".join(dict.fromkeys(may_hits))
-                fired.append(_fallback_reason(outcome, f"içerebilir: {found} (bu durum için 'içerebilir' kuralı yok)"))
+                fired.append(_fallback_reason(outcome, f"içerebilir: {found} ({MAY_CONTAIN_FALLBACK_REASON})"))
         if outcome == Outcome.NO_ISSUE_FOUND.value and unknown and presence_rules:
             outcome = Outcome.UNVERIFIED.value
             fired.append(_fallback_reason(outcome, f"{UNKNOWN_REASON}: {', '.join(unknown)}"))

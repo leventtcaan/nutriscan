@@ -6,6 +6,7 @@ import os
 import threading
 import time
 from collections import Counter, deque
+from dataclasses import asdict
 from http import HTTPStatus
 from uuid import uuid4
 
@@ -18,6 +19,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .. import config, kb, pipeline
 from .. import rules as rule_table
+from ..explain import TemplateExplainer, vocabulary
 from ..matching import Dictionary
 from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .schemas import AnalysisRequest, Problem
@@ -224,6 +226,10 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     conditions = _load_conditions(config.conditions_path() if conditions_path is None else conditions_path,
                                   all_rows, active_rows)
     dictionary = Dictionary() if dictionary is None else dictionary
+    explainer = TemplateExplainer(
+        {condition_id: condition["name_tr"] for condition_id, condition in conditions.items()},
+        vocabulary=vocabulary(dictionary),
+    )
     versions = build_versions(active_rows)
     limiter = _RateLimiter(_rate_limit_from_env() if rate_limit_per_minute is None else rate_limit_per_minute)
 
@@ -249,13 +255,15 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
         mentions = mentions_to_api(analysis, dictionary)
         unknown_mentions = [mention["id"] for mention in mentions
                             if mention["kind"] == "ingredient" and mention["match"]["method"] == "unknown"]
+        results = [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
+                                           rows_by_id, unknown_mentions)
+                   for condition_id in payload.conditions]
         return {
             "request_id": str(uuid4()),
             "versions": versions,
             "mentions": mentions,
-            "results": [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
-                                                rows_by_id, unknown_mentions)
-                        for condition_id in payload.conditions],
+            "results": results,
+            "explanation": asdict(explainer.explain(results, mentions=mentions)),
             "disclaimer": _DISCLAIMER,
         }
 

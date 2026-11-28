@@ -1,0 +1,1 @@
+{durum} için {sonuc}: sonucu verebilmek için besin tablosundaki {eksik} değeri gerekli.

@@ -1,0 +1,1 @@
+{durum} için {sonuc}: etiketteki bazı ifadeler tanınamadı. Etiket metnini kontrol edip düzeltebilirsiniz.

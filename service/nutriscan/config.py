@@ -22,6 +22,10 @@ def thresholds_path() -> pathlib.Path:
     return data_dir() / "config" / "esikler.toml"
 
 
+def explanation_settings_path() -> pathlib.Path:
+    return data_dir() / "config" / "aciklama.toml"
+
+
 def thresholds() -> Thresholds:
     with open(thresholds_path(), "rb") as f:
         values = tomllib.load(f)
