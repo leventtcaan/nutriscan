@@ -64,7 +64,7 @@ ona söyle (issue aç ya da gruptan yaz).
 2. [ ] [#25](https://github.com/leventtcaan/nutriscan/issues/25) 100 ifadeyi etiketle: her ifadeyi iki kişi ayrı ayrı. *önce #22, #24*
 
 **Levent**
-1. [ ] [#31](https://github.com/leventtcaan/nutriscan/issues/31) Ölçüm kodu (doğruluk, McNemar testi). *önce #16*
+1. [x] [#31](https://github.com/leventtcaan/nutriscan/issues/31) Ölçüm kodu (doğruluk, McNemar testi). *önce #16*
 2. [x] [#32](https://github.com/leventtcaan/nutriscan/issues/32) Sonucu sade Türkçeyle anlatan şablon metinler. *önce #17*
 
 **Ozan**
