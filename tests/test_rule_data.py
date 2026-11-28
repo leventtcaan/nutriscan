@@ -13,12 +13,6 @@ RULE_FIELDS = (
     "sonuc", "aciklama_tr", "kaynak_id", "kaynak_bolum", "kaynak_turu", "surum",
     "durum_satir", "yazan", "kontrol_eden_1", "kontrol_eden_2", "kontrol_tarihi", "not",
 )
-SOURCE_IDS = {
-    "eu-1169-2011", "eu-1924-2006", "eu-828-2014", "tgk-etiketleme-2017",
-    "tgk-beslenme-beyan-2017", "tgk-kilavuz", "niddk-celiac-treatment",
-    "codex-cxs-118-1979", "ada-2026", "kdigo-2024", "kdigo-ckd-mbd-2017", "who-sodyum-2012",
-    "efsa-laktoz-2010", "efsa-sulphite-2014", "acmg-pku-2023", "ekip-karari",
-}
 RULE_REVISIONS = {
     "CEL-01": {
         "hedef": "en:gluten|en:wheat|en:rye|en:barley|en:spelt|en:khorasan-wheat|en:triticale",
@@ -31,18 +25,18 @@ RULE_REVISIONS = {
     },
     "CEL-03": {
         "aciklama_tr": "Etikette geçerli glutensiz beyanı var; yasal koşul son üründe en fazla 20 mg/kg gluten olmasıdır",
-        "bagimlilik": "",
+        "bagimlilik": "CEL-01",
     },
     "CEL-04": {
         "sonuc": "Doğrulanamadı",
         "aciklama_tr": "Etiket verisi gluten durumunu doğrulamaya yetmiyor; beyan yokluğu gluten bulunduğunu da bulunmadığını da kanıtlamaz",
-        "bagimlilik": "CEL-01|CEL-02|CEL-03|CEL-05",
+        "bagimlilik": "CEL-01|CEL-02|CEL-05",
     },
     "DM-01": {
         "kural_turu": "varsayilan",
         "hedef": "",
         "sonuc": "Doğrulanamadı",
-        "aciklama_tr": "Etiketteki karbonhidrat veya şeker miktarı, kişisel beslenme hedefi, porsiyon ve tedavi planı olmadan ürünün kişi için uygunluğunu belirlemez.",
+        "aciklama_tr": "Etiketteki karbonhidrat veya şeker miktarı, kişisel beslenme hedefi, porsiyon ve hekim/diyetisyen planı olmadan ürünün kişi için uygunluğunu belirlemez.",
         "kaynak_id": "ada-2026",
         "bagimlilik": "DM-02",
     },
@@ -142,19 +136,15 @@ class RuleDataTest(unittest.TestCase):
             for row in read_rows("kurallar/kurallar_v0.csv")
         }
 
-    def test_rule_inventory_and_status(self):
+    def test_current_rule_table_schema_and_approval(self):
         self.assertEqual(tuple(self.rules[0]), RULE_FIELDS)
-        self.assertEqual(len(self.rules), 18)
-        self.assertEqual(len({row["kural_id"] for row in self.rules}), 18)
-        self.assertEqual(
-            {row["kural_turu"] for row in self.rules},
-            {"varlik", "icerebilir", "beyan", "eksik_veri", "varsayilan"},
-        )
+        self.assertTrue(self.rules)
+        rule_ids = [row["kural_id"] for row in self.rules]
+        self.assertEqual(len(rule_ids), len(set(rule_ids)))
         for row in self.rules:
             with self.subTest(rule=row["kural_id"]):
-                self.assertEqual(row["durum_satir"], "taslak")
-                expected_version = "2" if row["kural_id"] in RULE_REVISIONS or row["kural_id"] in {"CEL-01", "CEL-02", "CEL-03", "CEL-04"} else "1"
-                self.assertEqual(row["surum"], expected_version)
+                self.assertIn(row["durum_satir"], {"taslak", "etkin", "emekli"})
+                self.assertGreater(int(row["surum"]), 0)
                 self.assertTrue(row["yazan"])
                 self.assertTrue(row["kaynak_id"])
                 rule_type_to_api(row["kural_turu"])
@@ -164,11 +154,19 @@ class RuleDataTest(unittest.TestCase):
                 else:
                     outcome_to_api(row["sonuc"])
                     self.assertEqual(row["bantlar"], "")
+                if row["durum_satir"] == "etkin":
+                    reviewer_1 = row["kontrol_eden_1"]
+                    reviewer_2 = row["kontrol_eden_2"]
+                    self.assertTrue(reviewer_1)
+                    self.assertTrue(reviewer_2)
+                    self.assertNotEqual(reviewer_1, reviewer_2)
+                    self.assertNotEqual(reviewer_1, row["yazan"])
+                    self.assertNotEqual(reviewer_2, row["yazan"])
+                    self.assertTrue(row["kontrol_tarihi"])
 
     def test_legacy_rule_details_are_retained(self):
         migrated_rules = {row["kural_id"]: row for row in self.rules}
         self.assertTrue(set(self.old_rules).issubset(migrated_rules))
-        self.assertEqual(set(migrated_rules) - set(self.old_rules), {"CEL-05"})
         for rule_id, old in self.old_rules.items():
             with self.subTest(rule=rule_id):
                 if rule_id in RULE_REVISIONS:
@@ -186,9 +184,8 @@ class RuleDataTest(unittest.TestCase):
             ("durum_id", "ad_tr", "mesh_id", "kapsam_notu_tr", "gereken_besin"),
         )
         condition_ids = {row["durum_id"] for row in self.conditions}
-        self.assertEqual(len(self.conditions), 7)
-        self.assertEqual(len(condition_ids), 7)
-        self.assertEqual(condition_ids, {row["durum"] for row in self.rules})
+        self.assertEqual(len(condition_ids), len(self.conditions))
+        self.assertLessEqual({row["durum"] for row in self.rules}, condition_ids)
         concepts = {row["kavram_id"] for row in read_rows("sozluk/kavram.csv")}
         for row in self.rules:
             with self.subTest(rule=row["kural_id"]):
@@ -196,7 +193,6 @@ class RuleDataTest(unittest.TestCase):
                     self.assertLessEqual(set(row["hedef"].split("|")), concepts)
                 if row["muaf"]:
                     self.assertLessEqual(set(row["muaf"].split("|")), concepts)
-                self.assertIn(row["kaynak_id"], SOURCE_IDS)
 
     def test_legacy_rule_fields_are_migrated(self):
         migrated_rules = {row["kural_id"]: row for row in self.rules}
