@@ -1,0 +1,53 @@
+"""Request validation and problem details for the analysis API."""
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic_core import PydanticCustomError
+
+Grams = Annotated[float, Field(ge=0, le=100)]
+ConditionId = Annotated[str, Field(pattern=r"^[a-z_]+$")]
+
+
+class Nutrition(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+    basis: Literal["per_100g", "per_100ml"]
+    energy_kcal: Annotated[float, Field(ge=0)] | None = None
+    sugars_g: Grams | None = None
+    carbohydrate_g: Grams | None = None
+    salt_g: Grams | None = None
+    sodium_g: Annotated[float, Field(ge=0, le=40)] | None = None
+    protein_g: Grams | None = None
+    fat_g: Grams | None = None
+    saturated_fat_g: Grams | None = None
+
+
+class AnalysisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    ingredients_text: Annotated[str, Field(min_length=1, max_length=8000)]
+    nutrition: Nutrition | None = None
+    conditions: Annotated[list[ConditionId], Field(min_length=1, max_length=10, json_schema_extra={"uniqueItems": True})]
+    locale: Literal["tr-TR"] = "tr-TR"
+    explain: bool = True
+
+    @field_validator("nutrition", mode="before", json_schema_input_type=Nutrition)
+    @classmethod
+    def nutrition_is_object(cls, value):
+        if value is None:
+            raise PydanticCustomError("model_type", "Expected a nutrition object")
+        return value
+
+    @field_validator("conditions")
+    @classmethod
+    def conditions_are_unique(cls, value):
+        if len(set(value)) != len(value):
+            raise PydanticCustomError("duplicate_conditions", "Conditions must be unique")
+        return value
+
+
+class Problem(BaseModel):
+    type: str = "about:blank"
+    title: str
+    status: int
+    detail: str

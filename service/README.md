@@ -13,6 +13,8 @@
 
 **Kurulum ve çalıştırma:** kök README'deki kurulumdan sonra `.venv/bin/python service/run_labels.py [etiketler.csv rapor.md]`.
 
+**API:** Sanal ortam etkin ve veri klasöründe `kurallar/durumlar.csv` hazırken `uvicorn nutriscan.api.main:app --no-access-log` komutunu çalıştır.
+
 **Ortam değişkenleri:** `NUTRISCAN_DATA_DIR` (varsayılan: depodaki `data/`), `NUTRISCAN_RULES_FILE` (varsayılan: `kurallar_v0.csv`).
 
-**Durum:** FastAPI uç noktası (#17), anlamsal arama (#26) ve açıklama katmanı (#32) henüz yok. Tasarım: `docs/tasarim/02-mimari.md`.
+**Durum:** Anlamsal arama (#26) ve açıklama katmanı (#32) henüz yok. Tasarım `docs/tasarim/02-mimari.md` dosyasında.

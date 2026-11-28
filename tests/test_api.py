@@ -107,7 +107,7 @@ class MentionsTest(ApiTestCase):
         body = analyse(self.c, "İçindekiler: renklendirici (E102), şeker. Eser miktarda süt içerebilir.", ["colyak"]).json()
         got = [(m["id"], m["raw"], m["kind"], m.get("parent_id"), m["match"]["method"]) for m in body["mentions"]]
         self.assertEqual(got, [
-            ("m1", "renklendirici", "ingredient", None, "function_label"),
+            ("m1", "renklendirici", "ingredient", None, "exact"),
             ("m1.1", "E102", "ingredient", "m1", "e_code"),
             ("m2", "şeker", "ingredient", None, "exact"),
             ("m3", "süt", "may_contain", None, "exact"),
@@ -143,6 +143,16 @@ class ErrorsTest(ApiTestCase):
         for name, body in cases.items():
             with self.subTest(name):
                 self.assertProblem(self.c.post("/v1/analyses", json=body), 422)
+
+    def test_error_never_echoes_the_label_text(self):
+        secret = "qzechotokenzq"
+        for body in ({"ingredients_text": secret * 700, "conditions": ["colyak"]},
+                     {"ingredients_text": secret, "conditions": ["colyak"], "locale": "en-US"},
+                     {"ingredients_text": secret, "conditions": ["astim"]}):
+            with self.subTest(keys=sorted(body)):
+                r = self.c.post("/v1/analyses", json=body)
+                self.assertEqual(r.status_code, 422)
+                self.assertNotIn(secret, r.text)
 
     def test_body_over_64_kb(self):
         r = self.c.post("/v1/analyses", content=b'{"ingredients_text": "' + b"a" * 70_000 + b'", "conditions": ["colyak"]}',
