@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from nutriscan.kb import validate
 
@@ -81,10 +82,9 @@ class ValidatorTest(unittest.TestCase):
         report = validate(DATA)
         self.assertEqual([f"{i.code} {i.path}:{i.row} {i.message}" for i in report.errors], [])
 
-    def test_repository_data_warns_about_what_is_still_missing(self):
-        report = validate(DATA)
-        self.assertIn("sources_file_missing", codes(report.warnings))          # data/kaynaklar.csv arrives with #13
-        self.assertIn("default_without_may_contain", codes(report.warnings))   # LAK-02, SUL-02 drafts (#14)
+    def test_missing_sources_file_is_a_warning_while_no_rule_is_active(self):
+        (self.copy.data / "kaynaklar.csv").unlink(missing_ok=True)
+        self.assertWarning("sources_file_missing")
 
     # --- rule table: structure ---------------------------------------------------------------------------------------
     def test_missing_column(self):
@@ -125,6 +125,11 @@ class ValidatorTest(unittest.TestCase):
     def test_unknown_exempt_concept(self):
         self.copy.rule("CEL-01", muaf="en:unicorn")
         self.assertError("unknown_concept")
+
+    def test_claim_rule_needs_a_target(self):
+        # An empty claim target is a substring of every label: the rule would fire everywhere ("Engel bulunmadı").
+        self.copy.rule("CEL-03", hedef="")
+        self.assertError("claim_target_missing")
 
     def test_amount_target_must_be_a_nutrition_field(self):
         self.copy.rule("DM-01", hedef="seker")
@@ -184,18 +189,37 @@ class ValidatorTest(unittest.TestCase):
         self.assertError("review_date_missing")
 
     def test_reviewed_valid_row_is_clean(self):
+        self.write_sources()
         self.copy.rule("CEL-01", **REVIEW)
         report = self.report()
         self.assertEqual([i for i in report.errors if i.row == "CEL-01"], [])
 
     # --- completeness (A2 in the schema) ----------------------------------------------------------------------------
     def test_active_reassuring_default_needs_a_may_contain_row(self):
+        self.drop_may_contain("laktoz_intoleransi")
         self.copy.rule("LAK-01", **REVIEW)
         self.copy.rule("LAK-02", **REVIEW)
         self.assertError("default_without_may_contain")
 
+    def drop_may_contain(self, condition):
+        header, rows = self.copy.rows("kurallar/kurallar.csv")
+        self.copy.write("kurallar/kurallar.csv", header,
+                        [r for r in rows if not (r["durum"] == condition and r["kural_turu"] == "icerebilir")])
+
     def test_draft_reassuring_default_is_only_a_warning(self):
+        self.drop_may_contain("laktoz_intoleransi")
         self.assertWarning("default_without_may_contain")
+
+    def test_draft_may_contain_row_does_not_satisfy_an_active_default(self):
+        # The service never evaluates a draft row, so it cannot stand in for the may-contain check (D4 in the schema).
+        self.drop_may_contain("laktoz_intoleransi")
+        self.copy.append("kurallar/kurallar.csv", {"kural_id": "LAK-99", "durum": "laktoz_intoleransi", "kural_turu": "icerebilir",
+                                                   "hedef": "en:milk", "sonuc": "Dikkat", "aciklama_tr": "test",
+                                                   "kaynak_id": "eu-1169-2011", "kaynak_turu": "mevzuat", "surum": "1",
+                                                   "durum_satir": "taslak", "yazan": "Test"})
+        self.copy.rule("LAK-01", **REVIEW)
+        self.copy.rule("LAK-02", **REVIEW)
+        self.assertError("default_without_may_contain")
 
     # --- sources (red line 7) ---------------------------------------------------------------------------------------
     def write_sources(self, **override):
@@ -212,6 +236,25 @@ class ValidatorTest(unittest.TestCase):
         self.write_sources()
         self.assertNotIn("sources_file_missing", codes(self.report().warnings))
         self.assertNotIn("unknown_source", codes(self.report().errors))
+
+    def test_active_rule_needs_the_sources_file(self):
+        (self.copy.data / "kaynaklar.csv").unlink(missing_ok=True)
+        self.copy.rule("CEL-01", **REVIEW)
+        self.assertError("source_unverified")
+
+    def test_active_rule_needs_a_verified_section_and_version(self):
+        self.write_sources()
+        for changes in ({"kaynak_bolum": "[..]"}, {"kaynak_bolum": ""}, {"surum": ""}):
+            with self.subTest(**changes):
+                self.copy.rule("CKD-02", **REVIEW, **changes)
+                self.assertError("source_unverified")
+
+    def test_sources_file_needs_its_columns(self):
+        self.write_sources()
+        header, rows = self.copy.rows("kaynaklar.csv")
+        header.remove("baslik")
+        self.copy.write("kaynaklar.csv", header, [{k: r[k] for k in header} for r in rows])
+        self.assertError("missing_column")
 
     def test_rule_source_must_be_listed(self):
         self.write_sources()
@@ -248,6 +291,11 @@ class ValidatorTest(unittest.TestCase):
         self.copy.append("sozluk/kavram.csv", row)
         self.assertError("concept_duplicate")
 
+    def test_duplicate_that_cuts_a_rule_chain_is_an_error(self):
+        # The matcher keeps the last row of a duplicate id; a parentless copy of en:wheat-flour cuts it off en:wheat.
+        self.copy.append("sozluk/kavram.csv", {**self.concept("en:wheat-flour"), "ust_kavramlar": ""})
+        self.assertError("concept_duplicate")
+
     def test_duplicate_in_the_off_import_is_a_warning(self):
         self.copy.append("sozluk/kavram.csv", self.concept("E100"))
         self.assertWarning("concept_duplicate")
@@ -278,6 +326,12 @@ class ValidatorTest(unittest.TestCase):
                                                    "iliski": "SAME_AS", "kaynak": "test"})
         hits = [i for i in self.report().warnings if i.code == "alias_ambiguous" and "glikoz şurubu" in i.message]
         self.assertTrue(hits)
+
+
+class ConfiguredRuleFileTest(unittest.TestCase):
+    def test_validator_checks_the_file_the_service_loads(self):
+        with mock.patch.dict("os.environ", {"NUTRISCAN_RULES_FILE": "kurallar_v0.csv"}):
+            self.assertIn("missing_column", codes(validate(DATA).errors))   # the legacy table lacks the new columns
 
 
 class CommandLineTest(unittest.TestCase):

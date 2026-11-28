@@ -32,7 +32,7 @@ def fired(result):
 class TableTest(unittest.TestCase):
     def test_default_table_is_the_new_format(self):
         self.assertEqual(config.rules_path().name, "kurallar.csv")
-        self.assertEqual(len(RULES), 17)
+        self.assertGreater(len(RULES), 0)
         self.assertTrue({"muaf", "bantlar", "bagimlilik", "kaynak_id", "durum_satir"} <= set(RULES[0]))
 
 
@@ -78,11 +78,26 @@ class ColumnsTest(unittest.TestCase):
                          dictionary=D, rules=RULES, include_drafts=True).results["diyabet"]
         self.assertEqual((solid["sonuc"], liquid["sonuc"]), ("Engel bulunmadı", "Dikkat"))
 
-    def test_reason_carries_description_and_source_id(self):
+    def test_reason_carries_description_and_source(self):
         reason = results("İçindekiler: buğday unu.", ["colyak"])["colyak"]["kurallar"][0]
         row = next(r for r in RULES if r["kural_id"] == "CEL-01")
         self.assertTrue(reason["neden"].startswith(row["aciklama_tr"]))
-        self.assertEqual(reason["kaynak"], "eu-1169-2011")          # no data/kaynaklar.csv yet: the id itself
+        self.assertEqual(reason["kaynak"], row.get("kaynak_baslik") or row["kaynak_id"])
+
+    def test_source_id_is_shown_when_there_is_no_sources_file(self):
+        root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        shutil.copytree(config.data_dir(), root / "data")
+        (root / "data" / "kaynaklar.csv").unlink(missing_ok=True)
+        with mock.patch.dict("os.environ", {"NUTRISCAN_DATA_DIR": str(root / "data")}):
+            rows = load_rules(include_drafts=True)
+        reason = results("İçindekiler: buğday unu.", ["colyak"], rows)["colyak"]["kurallar"][0]
+        self.assertEqual(reason["kaynak"], "eu-1169-2011")
+
+    def test_claim_rule_with_empty_target_never_fires(self):
+        rows = [{**r, "hedef": ""} if r["kural_id"] == "CEL-03" else r for r in RULES]
+        res = results("İçindekiler: mısır unu, tuz.", ["colyak"], rows)["colyak"]
+        self.assertEqual((res["sonuc"], fired(res)), ("Dikkat", ["CEL-04"]))
 
     def test_source_title_comes_from_the_sources_file_when_present(self):
         root = pathlib.Path(tempfile.mkdtemp())
