@@ -3,8 +3,11 @@
 The LLM only rewords the structured result. Whatever it returns must pass the same guard as the templates; any failure,
 timeout or refusal falls back to the template text. The provider never sees raw label text.
 """
+import logging
+import time
 import types
 import unittest
+from unittest import mock
 
 from api_fixtures import CONDITIONS_ROWS, DICTIONARY, DRAFT_ROWS, conditions_file, reviewed_rows
 from fastapi.testclient import TestClient
@@ -70,6 +73,37 @@ class LlmExplainerTest(unittest.TestCase):
                 e = self.explainer(FakeProvider(error=error)).explain(self.body["results"], mentions=self.body["mentions"])
                 self.assertEqual(e.generator, "template")
 
+    def test_wall_clock_deadline(self):
+        class Late(FakeProvider):
+            def complete(self, system, user, timeout_s):
+                time.sleep(0.5)
+                return "Çölyak için Uygun değil: etikette buğday unu var. Diyabet için Dikkat: şekerler 48 g."
+        explainer = LlmExplainer(Late(), self.template, NAMES, vocabulary=vocabulary(DICTIONARY), timeout_s=0.1)
+        start = time.perf_counter()
+        e = explainer.explain(self.body["results"], mentions=self.body["mentions"])
+        self.assertLess(time.perf_counter() - start, 0.4)
+        self.assertEqual(e.generator, "template")
+
+    def test_may_contain_is_not_presented_as_an_ingredient(self):
+        body = results_for(self.c, "İçindekiler: şeker. Eser miktarda süt içerebilir.", ["laktoz_intoleransi"])
+        _, user = build_prompt(body["results"], body["mentions"], NAMES)
+        recognised = next(line for line in user.splitlines() if line.startswith("Tanınan içerikler"))
+        self.assertNotIn("süt", recognised)
+        self.assertIn("İçerebilir uyarısı: süt", user)
+        reply = "Laktoz intoleransı için Dikkat: ürün süt içerir."
+        e = self.explainer(FakeProvider(reply)).explain(body["results"], mentions=body["mentions"])
+        self.assertEqual(e.generator, "template")
+
+    def test_failures_make_the_provider_unavailable_until_it_answers(self):
+        fake = FakeProvider(error=ConnectionError("down"))
+        explainer = self.explainer(fake)
+        self.assertEqual(explainer.status, "ok")
+        explainer.explain(self.body["results"], mentions=self.body["mentions"])
+        self.assertEqual(explainer.status, "unavailable")
+        fake.error, fake.reply = None, "Çölyak için Engel bulunmadı."          # answers (guard fails, but it answered)
+        explainer.explain(self.body["results"], mentions=self.body["mentions"])
+        self.assertEqual(explainer.status, "ok")
+
     def test_two_second_budget_reaches_the_provider(self):
         fake = FakeProvider("x")
         self.explainer(fake).explain(self.body["results"], mentions=self.body["mentions"])
@@ -127,13 +161,43 @@ class AnthropicProviderTest(unittest.TestCase):
         self.assertEqual(sent["system"], "sys")
         self.assertEqual(sent["messages"], [{"role": "user", "content": "user"}])
         self.assertEqual(sent["output_config"], {"effort": "low"})
-        self.assertEqual((sent["fallbacks"], sent["betas"]), ("default", ["server-side-fallback-2026-07-01"]))
+        # No server-side model fallback: the text must come from the model named in versions.llm_model (FR-12);
+        # a refusal falls back to the template instead.
+        self.assertNotIn("fallbacks", sent)
         self.assertEqual(sent["options"], {"timeout": 2.0, "max_retries": 0})
+
+    def test_truncated_answer_is_unavailable(self):
+        client, _ = self.stub(stop_reason="max_tokens", text="Çölyak için Uygun değil: etikette")
+        with self.assertRaises(LlmUnavailable):
+            AnthropicProvider(model="claude-opus-5-5", client=client).complete("sys", "user", timeout_s=2.0)
+
+    def test_sdk_payload_logging_is_silenced(self):
+        client, _ = self.stub()
+        logging.getLogger("anthropic").setLevel(logging.DEBUG)
+        AnthropicProvider(model="claude-opus-5-5", client=client)
+        for name in ("anthropic", "httpx", "httpx2", "httpcore"):
+            self.assertGreaterEqual(logging.getLogger(name).getEffectiveLevel(), logging.WARNING, name)
 
     def test_refusal_is_unavailable(self):
         client, _ = self.stub(stop_reason="refusal", text="")
         with self.assertRaises(LlmUnavailable):
             AnthropicProvider(model="claude-opus-5-5", client=client).complete("sys", "user", timeout_s=2.0)
+
+
+class DataAgreementTest(unittest.TestCase):
+    """08 §2 / Ö-08: condition names are health data; the provider is used only under a declared no-retention agreement."""
+
+    def test_provider_from_the_environment_needs_a_declared_agreement(self):
+        path = conditions_file()
+        self.addCleanup(path.unlink)
+        env = {"NUTRISCAN_LLM_PROVIDER": "anthropic", "NUTRISCAN_LLM_API_KEY": "test-key-not-real"}
+        with mock.patch.dict("os.environ", env, clear=False):
+            with self.assertRaises(RuntimeError) as ctx:
+                create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=0)
+        self.assertIn("NUTRISCAN_LLM_DATA_AGREEMENT", str(ctx.exception))
+        with mock.patch.dict("os.environ", {**env, "NUTRISCAN_LLM_DATA_AGREEMENT": "zdr: test"}, clear=False):
+            app = create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=0)
+        self.assertEqual(TestClient(app).get("/healthz").json()["dependencies"]["llm"], "ok")
 
 
 class ApiLlmTest(unittest.TestCase):
@@ -185,9 +249,16 @@ class GuardReportTest(unittest.TestCase):
 
         path = conditions_file()
         self.addCleanup(path.unlink)
-        labels = [{"icindekiler": "İçindekiler: buğday unu."}, {"icindekiler": "İçindekiler: buğday unu."}]
+        labels = [{"icindekiler": "İçindekiler: buğday unu.", "sekerler_g_100": "48", "tuz_g_100": "", "sivi": "hayir"},
+                  {"icindekiler": "İçindekiler: buğday unu."}]
         r = guard_report(Alternating(), labels, ["colyak"], rules=reviewed_rows(), conditions_path=path, dictionary=DICTIONARY)
         self.assertEqual((r["n"], r["llm_passed"], r["fell_back"]), (2, 1, 1))
         self.assertAlmostEqual(r["pass_rate"], 0.5)
         self.assertEqual(set(r["latency_ms"]), {"p50", "p90", "max"})
         self.assertEqual(r["model"], "fake-model")
+
+    def test_report_sends_nutrition_and_basis(self):
+        from nutriscan.explain.report import request_body
+        body = request_body({"icindekiler": "x", "sekerler_g_100": "48", "tuz_g_100": "0,3", "sivi": "evet"}, ["diyabet"])
+        self.assertEqual(body["nutrition"], {"basis": "per_100ml", "sugars_g": 48.0, "salt_g": 0.3})
+        self.assertNotIn("nutrition", request_body({"icindekiler": "x"}, ["diyabet"]))
