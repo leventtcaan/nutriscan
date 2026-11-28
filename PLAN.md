@@ -65,7 +65,7 @@ ona söyle (issue aç ya da gruptan yaz).
 
 **Levent**
 1. [ ] [#31](https://github.com/leventtcaan/nutriscan/issues/31) Ölçüm kodu (doğruluk, McNemar testi). *önce #16*
-2. [ ] [#32](https://github.com/leventtcaan/nutriscan/issues/32) Sonucu sade Türkçeyle anlatan şablon metinler. *önce #17*
+2. [x] [#32](https://github.com/leventtcaan/nutriscan/issues/32) Sonucu sade Türkçeyle anlatan şablon metinler. *önce #17*
 
 **Ozan**
 1. [ ] [#26](https://github.com/leventtcaan/nutriscan/issues/26) Qdrant ve anlamsal arama. *önce #18, #19*

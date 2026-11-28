@@ -11,6 +11,8 @@ _SOURCE_KINDS = {"mevzuat": "regulation", "klinik_kilavuz": "clinical_guideline"
 _NUTRIENTS = {"sekerler_g_100": "sugars_g", "tuz_g_100": "salt_g", "sodyum_g_100": "sodium_g",
               "karbonhidrat_g_100": "carbohydrate_g"}
 _NUTRIENTS_FROM_API = {v: k for k, v in _NUTRIENTS.items()}
+_NUTRIENT_LABELS_TR = {"sekerler_g_100": "şekerler", "tuz_g_100": "tuz", "sodyum_g_100": "sodyum",
+                       "karbonhidrat_g_100": "karbonhidrat"}
 
 
 def outcome_to_api(label: str) -> str:
@@ -31,3 +33,7 @@ def nutrient_to_api(field: str) -> str:
 
 def nutrient_from_api(field: str) -> str:
     return _NUTRIENTS_FROM_API[field]
+
+
+def nutrient_label_tr(field: str) -> str:
+    return _NUTRIENT_LABELS_TR[field]

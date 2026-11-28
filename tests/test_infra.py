@@ -49,6 +49,18 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(COMPOSE["services"]["api"]["depends_on"]["postgres"]["condition"], "service_healthy")
 
 
+class PackageDataTest(unittest.TestCase):
+    def test_templates_ship_with_a_non_editable_install(self):
+        # The docker image installs the package as a wheel; files not declared as package data are silently dropped.
+        import subprocess, sys, tempfile, zipfile
+        with tempfile.TemporaryDirectory() as out:
+            build = f"import setuptools.build_meta as b; b.build_wheel({out!r})"     # PEP 517, what pip and uv call
+            subprocess.run([sys.executable, "-c", build], cwd=ROOT / "service", check=True, capture_output=True)
+            wheel = next(pathlib.Path(out).glob("nutriscan-*.whl"))
+            names = zipfile.ZipFile(wheel).namelist()
+        self.assertTrue([n for n in names if n.startswith("nutriscan/explain/templates/") and n.endswith(".tr.txt")])
+
+
 class ImageTest(unittest.TestCase):
     def test_runs_as_non_root_with_health_check(self):
         self.assertRegex(DOCKERFILE, r"(?m)^USER (?!root)\w+")

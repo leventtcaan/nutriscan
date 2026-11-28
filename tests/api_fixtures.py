@@ -41,7 +41,8 @@ def reviewed_rows(conditions=REVIEWED):
 
 
 def client(rules=None):
-    """rules=None → the fixture table as drafts (product mode: no active row)."""
+    """rules=None → the fixture table as drafts (product mode: no active row). No rate limit: RateLimitTest tests it."""
     path = conditions_file()
-    app = create_app(rules=DRAFT_ROWS if rules is None else rules, conditions_path=path, dictionary=DICTIONARY)
+    app = create_app(rules=DRAFT_ROWS if rules is None else rules, conditions_path=path, dictionary=DICTIONARY,
+                     rate_limit_per_minute=0)
     return TestClient(app), path

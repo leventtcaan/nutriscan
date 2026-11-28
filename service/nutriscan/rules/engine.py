@@ -1,7 +1,7 @@
 """Rule table → outcome per condition. The decision comes only from data/kurallar/*.csv (decision record K5)."""
 import csv
 
-from .. import config
+from .. import codes, config
 from ..text import flatten
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
@@ -109,7 +109,7 @@ def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, 
             return None
         unit = "ml" if liquid else "g"
         # Display drops float noise only; comparisons use the raw value (D7).
-        detail = f"{row['hedef'].split('_')[0]} {value:.10g} g / 100 {unit}"
+        detail = f"{codes.nutrient_label_tr(row['hedef'])} {value:.10g} g / 100 {unit}"
         detail += f" (≤ {limit})" if limit is not None else " (sınırın üstünde)"
     elif hit:
         detail = f"{row['aciklama_tr']} ({hit})"

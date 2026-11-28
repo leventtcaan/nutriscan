@@ -7,7 +7,7 @@ max_karakter = 600
 yasakli = ["güvenli", "zararlı", "tetikle", "tedavi", "önler", "iyileştir", "teşhis", "zehirli", "sağlıklı"]
 
 # 08 §3 madde 1: dört sonuç etiketi çıkarıldıktan sonra metinde kalırsa "başka bir sonuç ifadesi" sayılır.
-sonuc_esanlamlilari = ["sorun yok", "sorunsuz", "uygundur", "uygun bir", "tüketilebilir", "risk yok", "risksiz",
+sonuc_esanlamlilari = ["sorun yok", "sorunsuz", "uygun", "uygundur", "tüketilebilir", "risk yok", "risksiz",
                        "sakıncası yok", "sakıncasız", "endişe yok", "rahatlıkla"]
 
 # Uzun açıklama sınırı aşarsa kullanılan kısa biçim.
