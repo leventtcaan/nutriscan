@@ -81,7 +81,7 @@ class ReviewedRulesTest(ApiTestCase):
         text = "İçindekiler: şeker."
         diabetes = self.result(text, "diyabet")
         self.assertEqual((diabetes["outcome"], diabetes["missing_inputs"]), ("UNVERIFIED", ["sugars_g"]))
-        self.assertEqual(self.result(text, "hipertansiyon", {"basis": "per_100g"})["missing_inputs"], ["salt_g"])
+        self.assertEqual(self.result(text, "hipertansiyon", {"basis": "per_100g"})["missing_inputs"], ["sodium_g"])
         self.assertEqual(self.result(text, "colyak")["missing_inputs"], [])
 
     def test_unknown_mentions_are_listed_only_where_they_made_the_result_uncertain(self):
@@ -92,6 +92,11 @@ class ReviewedRulesTest(ApiTestCase):
         self.assertEqual((lactose["outcome"], lactose["unknown_mentions"]), ("UNVERIFIED", [unknown_id]))
         self.assertEqual(diabetes["unknown_mentions"], [])
 
+    def test_unknown_mentions_are_listed_when_nothing_was_recognised(self):
+        body = analyse(self.c, "İçindekiler: qxzvjwq.", ["diyabet"], {"basis": "per_100g", "sugars_g": 1}).json()
+        unknown_id = body["mentions"][0]["id"]
+        self.assertEqual((body["results"][0]["outcome"], body["results"][0]["unknown_mentions"]), ("UNVERIFIED", [unknown_id]))
+
     def test_uncertainty_raise_is_a_reason(self):
         res = self.result("İçindekiler: 12.", "laktoz_intoleransi")
         self.assertEqual(res["outcome"], "UNVERIFIED")
@@ -100,6 +105,14 @@ class ReviewedRulesTest(ApiTestCase):
     def test_results_follow_request_order(self):
         body = analyse(self.c, "İçindekiler: şeker.", ["laktoz_intoleransi", "colyak", "diyabet"]).json()
         self.assertEqual([r["condition_id"] for r in body["results"]], ["laktoz_intoleransi", "colyak", "diyabet"])
+
+
+class RetiredRulesTest(ApiTestCase):
+    rules = [{**r, "durum_satir": "emekli"} if r["kural_id"] == "CKD-02" else r for r in reviewed_rows()]
+
+    def test_retired_rows_are_not_counted_as_drafts(self):
+        kidney = next(c for c in self.c.get("/v1/conditions").json()["conditions"] if c["condition_id"] == "kronik_bobrek")
+        self.assertEqual((kidney["active_rules"], kidney["draft_rules"]), (0, 2))
 
 
 class MentionsTest(ApiTestCase):
@@ -170,7 +183,7 @@ class ConditionsAndVersionTest(ApiTestCase):
         self.assertEqual((coeliac["name_tr"], coeliac["active_rules"], coeliac["draft_rules"]), ("Çölyak", 4, 0))
         self.assertEqual((kidney["active_rules"], kidney["draft_rules"]), (0, 3))
         self.assertEqual(diabetes["required_nutrition"], ["sugars_g"])
-        self.assertEqual(kidney["required_nutrition"], ["salt_g"])
+        self.assertEqual(kidney["required_nutrition"], ["sodium_g"])
 
     def test_version_changes_with_the_active_rule_set(self):
         mine = self.c.get("/v1/version").json()

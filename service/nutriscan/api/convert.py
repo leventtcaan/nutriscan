@@ -3,21 +3,17 @@ from itertools import chain
 
 from .. import codes, rules
 
-_NUTRITION_INPUTS = {
-    "sekerler_g_100": "sugars_g",
-    "tuz_g_100": "salt_g",
-    "sodyum_g_100": "sodium_g",
-}
-_REQUIRED_NUTRITION = {**_NUTRITION_INPUTS, "sodyum_g_100": "salt_g"}
+_API_NUTRIENTS = ("sugars_g", "salt_g", "sodium_g", "carbohydrate_g")   # request fields the rule table can read
 
 
 def pipeline_nutrition(nutrition):
-    values = {target: getattr(nutrition, field, None) for target, field in _NUTRITION_INPUTS.items()}
+    """API nutrition → rule-table fields (translation in codes.py, 04-veri-modeli §3.1) and the liquid flag."""
+    values = {codes.nutrient_from_api(field): getattr(nutrition, field, None) for field in _API_NUTRIENTS}
     return values, nutrition is not None and nutrition.basis == "per_100ml"
 
 
 def nutrition_field_names(targets):
-    return list(dict.fromkeys(_REQUIRED_NUTRITION[target] for target in targets if target))
+    return list(dict.fromkeys(codes.nutrient_to_api(target) for target in targets if target))
 
 
 def mentions_to_api(analysis, dictionary):
@@ -80,7 +76,7 @@ def condition_result_to_api(condition, result, rows_by_id, unknown_mentions):
         rule_id = reason["kural_id"]
         row = None if rule_id == "-" else rows_by_id[rule_id]
         reasons.append(_reason_to_api(reason, row))
-        if row is None and reason["neden"].startswith(rules.UNKNOWN_REASON):
+        if row is None and reason["neden"].startswith((rules.UNKNOWN_REASON, rules.NOTHING_RECOGNISED_REASON)):
             unknown_affected_outcome = True
         if row is not None and row["kural_turu"] == "eksik_veri":
             missing_targets.append(row["hedef"])

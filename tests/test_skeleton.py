@@ -42,6 +42,14 @@ class OutcomeTest(unittest.TestCase):
         self.assertEqual(codes.rule_type_to_api("icerebilir"), "may_contain")
         self.assertEqual(codes.source_kind_to_api("ekip_karari"), "team_decision")
 
+    def test_nutrient_fields_map_both_ways(self):
+        from nutriscan import codes
+        self.assertEqual([codes.nutrient_to_api(f) for f in ("sekerler_g_100", "tuz_g_100", "sodyum_g_100", "karbonhidrat_g_100")],
+                         ["sugars_g", "salt_g", "sodium_g", "carbohydrate_g"])
+        self.assertEqual(codes.nutrient_from_api("carbohydrate_g"), "karbonhidrat_g_100")
+        with self.assertRaises(KeyError):
+            codes.nutrient_to_api("lif_g_100")
+
     def test_unknown_code_is_an_error_not_a_guess(self):
         with self.assertRaises(KeyError):
             codes.rule_type_to_api("bilinmeyen")

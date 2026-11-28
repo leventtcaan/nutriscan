@@ -128,7 +128,9 @@ async def _http_problem(_request: Request, exc: HTTPException):
 
 
 def _load_conditions(path, all_rows, active_rows):
-    total_counts = Counter(row["durum"] for row in all_rows)
+    active_ids = {id(row) for row in active_rows}
+    draft_counts = Counter(row["durum"] for row in all_rows          # pending review; retired rows are not drafts
+                           if id(row) not in active_ids and (row.get("durum_satir") or "").strip() != "emekli")
     active_counts = Counter(row["durum"] for row in active_rows)
     with open(path, encoding="utf-8", newline="") as file:
         conditions = {}
@@ -139,7 +141,7 @@ def _load_conditions(path, all_rows, active_rows):
                 "condition_id": condition_id,
                 "name_tr": row["ad_tr"],
                 "active_rules": active_count,
-                "draft_rules": total_counts[condition_id] - active_count,
+                "draft_rules": draft_counts[condition_id],
                 "coverage_note_tr": row["kapsam_notu_tr"],
                 "required_nutrition": nutrition_field_names(row["gereken_besin"].split("|")),
             }

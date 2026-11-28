@@ -8,6 +8,9 @@ _RULE_TYPES = {"varlik": "presence", "icerebilir": "may_contain", "beyan": "clai
                "eksik_veri": "missing_data", "varsayilan": "default"}
 _SOURCE_KINDS = {"mevzuat": "regulation", "klinik_kilavuz": "clinical_guideline", "efsa_gorusu": "efsa_opinion",
                  "ekip_karari": "team_decision"}
+_NUTRIENTS = {"sekerler_g_100": "sugars_g", "tuz_g_100": "salt_g", "sodyum_g_100": "sodium_g",
+              "karbonhidrat_g_100": "carbohydrate_g"}
+_NUTRIENTS_FROM_API = {v: k for k, v in _NUTRIENTS.items()}
 
 
 def outcome_to_api(label: str) -> str:
@@ -20,3 +23,11 @@ def rule_type_to_api(value: str) -> str:
 
 def source_kind_to_api(value: str) -> str:
     return _SOURCE_KINDS[value]
+
+
+def nutrient_to_api(field: str) -> str:
+    return _NUTRIENTS[field]
+
+
+def nutrient_from_api(field: str) -> str:
+    return _NUTRIENTS_FROM_API[field]
