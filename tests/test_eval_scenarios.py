@@ -7,7 +7,7 @@ import textwrap
 import unittest
 
 from eval.kod import scenarios
-from nutriscan.rules import load_rules
+from rule_fixture import fixture_rules
 
 SCENARIO = """\
 id: SC-007
@@ -25,8 +25,9 @@ yazildi: 2026-12-02
 
 
 def reviewed(conditions=("colyak", "diyabet", "laktoz_intoleransi")):
+    """Fixture rows (tests/fixtures/kurallar.csv) for `conditions`, marked as reviewed: the runner is tested, not the table."""
     review = {"durum_satir": "etkin", "kontrol_eden_1": "Test A", "kontrol_eden_2": "Test B", "kontrol_tarihi": "2026-11-28"}
-    return [{**r, **review} if r["durum"] in conditions else r for r in load_rules(include_drafts=True)]
+    return [{**r, **review} if r["durum"] in conditions else r for r in fixture_rules()]
 
 
 class LoadTest(unittest.TestCase):
