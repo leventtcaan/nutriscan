@@ -57,7 +57,8 @@ class LlmExplainerTest(unittest.TestCase):
     def test_guard_failure_falls_back_to_the_template(self):
         for reply in ("Çölyak için Engel bulunmadı. Diyabet için Dikkat.",            # contradicts the result
                       "Çölyak için Uygun değil. Diyabet için Dikkat; ürün güvenlidir.",  # banned word
-                      "Çölyak için Uygun değil. Diyabet için Dikkat: şekerler 70 g."):   # invented number
+                      "Çölyak için Uygun değil. Diyabet için Dikkat: şekerler 70 g.",    # invented number
+                      "Diyabet için Dikkat: şekerler 48 g."):                             # coeliac warning dropped
             with self.subTest(reply=reply):
                 e = self.explainer(FakeProvider(reply)).explain(self.body["results"], mentions=self.body["mentions"])
                 self.assertEqual(e.generator, "template")
@@ -80,6 +81,20 @@ class LlmExplainerTest(unittest.TestCase):
         self.assertNotIn("qzsecretz", system + user)
         for expected in ("Çölyak", "Uygun değil", "Diyabet", "Dikkat", "buğday unu"):
             self.assertIn(expected, user)
+
+
+    def test_unrecognised_text_in_a_deciding_reason_is_not_sent(self):
+        # D3 decides lactose here and its reason quotes the unrecognised text; only its kind may reach the provider.
+        body = results_for(self.c, "İçindekiler: şeker, qzsecretz.", ["laktoz_intoleransi"])
+        self.assertEqual(body["results"][0]["outcome"], "UNVERIFIED")
+        system, user = build_prompt(body["results"], body["mentions"], NAMES)
+        self.assertNotIn("qzsecretz", system + user)
+
+    def test_label_spelling_is_replaced_by_the_concept_name(self):
+        body = results_for(self.c, "İçindekiler: Buğday Unu, şeker.", ["colyak"])
+        _, user = build_prompt(body["results"], body["mentions"], NAMES)
+        self.assertNotIn("Buğday Unu", user)          # as written on the label
+        self.assertIn("buğday unu", user)             # the recognised concept's name
 
 
 class AnthropicProviderTest(unittest.TestCase):

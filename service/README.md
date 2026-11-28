@@ -15,6 +15,11 @@
 
 **API:** Sanal ortam etkin ve veri klasöründe `kurallar/durumlar.csv` hazırken `uvicorn nutriscan.api.main:app --no-access-log` komutunu çalıştır. Docker ile: `docker compose -f infra/docker-compose.yml up --build`. Hız sınırı `NUTRISCAN_RATE_LIMIT_PER_MINUTE` (varsayılan 60, `0` kapatır). Servis, veri doğrulayıcıdan (`python -m nutriscan.kb validate`) geçmezse açılmaz.
 
-**Ortam değişkenleri:** `NUTRISCAN_DATA_DIR` (varsayılan: depodaki `data/`), `NUTRISCAN_RULES_FILE` (varsayılan: `kurallar_v0.csv`).
+**Ortam değişkenleri:** `NUTRISCAN_DATA_DIR` (varsayılan: depodaki `data/`), `NUTRISCAN_RULES_FILE` (varsayılan: `kurallar.csv`).
 
-**Durum:** Anlamsal arama (#26) ve açıklama katmanı (#32) henüz yok. Tasarım `docs/tasarim/02-mimari.md` dosyasında.
+**LLM açıklaması** için depo kökünde `python -m pip install -e 'service[llm]'` çalıştır. Sağlayıcıda isteklerin saklanmayacağı
+ve eğitimde kullanılmayacağı koşulu sağlandığında, API'yi başlatmadan önce `NUTRISCAN_LLM_PROVIDER=anthropic` ayarla.
+İsteğe bağlı olarak `NUTRISCAN_LLM_MODEL` (varsayılan `claude-opus-5-5`), `NUTRISCAN_LLM_EFFORT` (varsayılan `low`)
+ve `NUTRISCAN_LLM_API_KEY` ayarlanabilir. Anahtar belirtilmezse Anthropic SDK kendi ortam yapılandırmasını kullanır.
+
+**Durum:** Anlamsal arama (#26) henüz yok. Açıklama: şablon (#32), isteğe bağlı LLM (#38). Tasarım `docs/tasarim/02-mimari.md` dosyasında.

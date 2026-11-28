@@ -100,6 +100,8 @@ def guard(text, results, condition_names, settings=None, mentions=None, vocabula
         parts = re.split(f"({alternatives})", normalized)
         if any(names[name] not in expected for name in parts[1::2]):
             violations.append("out_of_scope")
+        if set(expected) - {names[name] for name in parts[1::2]}:
+            violations.append("missing_condition")      # a dropped condition hides its result
         for name, segment in zip(parts[1::2], parts[2::2]):
             if (expected_label := expected.get(names[name])) is None:
                 continue
