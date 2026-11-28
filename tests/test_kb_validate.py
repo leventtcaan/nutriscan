@@ -1,0 +1,276 @@
+"""Knowledge-base validator (#16): docs/tasarim/04-veri-modeli.md §4. Each test breaks one thing in a copy of the
+repository's data/ and checks that the validator names it. The unbroken data must have no errors.
+
+Structural rules are errors for every row; completeness rules (a default without a may-contain row) are errors only for
+active rows and warnings for drafts, because drafts are work in progress by definition (04 §4).
+"""
+import csv
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from nutriscan.kb import validate
+
+DATA = pathlib.Path(__file__).resolve().parents[1] / "data"
+REVIEW = {"durum_satir": "etkin", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet", "kontrol_tarihi": "2026-11-28"}
+
+
+class BrokenCopy:
+    """A throwaway copy of data/ with helpers that edit one CSV cell or row."""
+
+    def __init__(self, test):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        shutil.copytree(DATA, self.root / "data")
+        self.data = self.root / "data"
+        test.addCleanup(shutil.rmtree, self.root)
+
+    def rows(self, rel):
+        with open(self.data / rel, encoding="utf-8", newline="") as f:
+            reader = csv.DictReader(f)
+            return list(reader.fieldnames), list(reader)
+
+    def write(self, rel, header, rows):
+        with open(self.data / rel, "w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=header)
+            writer.writeheader()
+            writer.writerows(rows)
+
+    def edit(self, rel, key, key_value, **changes):
+        header, rows = self.rows(rel)
+        hit = [r for r in rows if r[key] == key_value]
+        assert hit, (rel, key_value)
+        for r in hit:
+            r.update(changes)
+        self.write(rel, header, rows)
+
+    def rule(self, rule_id, **changes):
+        self.edit("kurallar/kurallar.csv", "kural_id", rule_id, **changes)
+
+    def append(self, rel, row):
+        header, rows = self.rows(rel)
+        self.write(rel, header, rows + [{k: row.get(k, "") for k in header}])
+
+
+def codes(issues):
+    return {i.code for i in issues}
+
+
+class ValidatorTest(unittest.TestCase):
+    def setUp(self):
+        self.copy = BrokenCopy(self)
+
+    def report(self):
+        return validate(self.copy.data)
+
+    def assertError(self, code):
+        report = self.report()
+        self.assertIn(code, codes(report.errors), [f"{i.code}: {i.message}" for i in report.errors])
+        hit = next(i for i in report.errors if i.code == code)
+        self.assertTrue(hit.path and hit.message)
+
+    def assertWarning(self, code):
+        report = self.report()
+        self.assertNotIn(code, codes(report.errors))
+        self.assertIn(code, codes(report.warnings))
+
+    # --- the repository's own data -------------------------------------------------------------------------------
+    def test_repository_data_has_no_errors(self):
+        report = validate(DATA)
+        self.assertEqual([f"{i.code} {i.path}:{i.row} {i.message}" for i in report.errors], [])
+
+    def test_repository_data_warns_about_what_is_still_missing(self):
+        report = validate(DATA)
+        self.assertIn("sources_file_missing", codes(report.warnings))          # data/kaynaklar.csv arrives with #13
+        self.assertIn("default_without_may_contain", codes(report.warnings))   # LAK-02, SUL-02 drafts (#14)
+
+    # --- rule table: structure ---------------------------------------------------------------------------------------
+    def test_missing_column(self):
+        header, rows = self.copy.rows("kurallar/kurallar.csv")
+        header.remove("bagimlilik")
+        self.copy.write("kurallar/kurallar.csv", header, [{k: r[k] for k in header} for r in rows])
+        self.assertError("missing_column")
+
+    def test_duplicate_rule_id(self):
+        _, rows = self.copy.rows("kurallar/kurallar.csv")
+        self.copy.append("kurallar/kurallar.csv", rows[0])
+        self.assertError("duplicate_rule_id")
+
+    def test_outcome_outside_the_four_labels(self):
+        self.copy.rule("CEL-01", sonuc="Güvenli")
+        self.assertError("bad_outcome")
+
+    def test_unknown_rule_type(self):
+        self.copy.rule("CEL-01", kural_turu="yasak")
+        self.assertError("bad_rule_type")
+
+    def test_unknown_row_status(self):
+        self.copy.rule("CEL-01", durum_satir="aktif")
+        self.assertError("bad_status")
+
+    def test_unknown_condition(self):
+        self.copy.rule("CEL-01", durum="astim")
+        self.assertError("unknown_condition")
+
+    def test_unknown_source_kind(self):
+        self.copy.rule("CEL-01", kaynak_turu="blog")
+        self.assertError("bad_source_kind")
+
+    def test_unknown_target_concept(self):
+        self.copy.rule("CEL-01", hedef="en:gluten|en:unicorn")
+        self.assertError("unknown_concept")
+
+    def test_unknown_exempt_concept(self):
+        self.copy.rule("CEL-01", muaf="en:unicorn")
+        self.assertError("unknown_concept")
+
+    def test_amount_target_must_be_a_nutrition_field(self):
+        self.copy.rule("DM-01", hedef="seker")
+        self.assertError("bad_nutrient")
+
+    # --- bands ------------------------------------------------------------------------------------------------------
+    def test_band_syntax(self):
+        self.copy.rule("DM-01", bantlar="kati:abc=Dikkat")
+        self.assertError("band_syntax")
+
+    def test_band_limits_must_increase(self):
+        self.copy.rule("HT-01", bantlar="her_ikisi:0.12=Engel bulunmadı|0.04=Engel bulunmadı|>=Dikkat")
+        self.assertError("band_order")
+
+    def test_band_must_end_with_open_step(self):
+        self.copy.rule("HT-01", bantlar="her_ikisi:0.04=Engel bulunmadı|0.12=Dikkat")
+        self.assertError("band_last_step")
+
+    def test_band_outcome_must_be_a_label(self):
+        self.copy.rule("HT-01", bantlar="her_ikisi:0.04=Güvenli|>=Dikkat")
+        self.assertError("bad_outcome")
+
+    def test_amount_rule_needs_bands(self):
+        self.copy.rule("HT-01", bantlar="")
+        self.assertError("band_syntax")
+
+    # --- dependencies -----------------------------------------------------------------------------------------------
+    def test_dependency_on_unknown_rule(self):
+        self.copy.rule("CEL-03", bagimlilik="CEL-99")
+        self.assertError("dependency_unknown")
+
+    def test_dependency_on_another_condition(self):
+        self.copy.rule("CEL-03", bagimlilik="LAK-01")
+        self.assertError("dependency_other_condition")
+
+    def test_dependency_on_a_dependent_rule(self):
+        self.copy.rule("CEL-04", bagimlilik="CEL-01|CEL-03")      # CEL-03 itself depends on CEL-01
+        self.assertError("dependency_not_first_pass")
+
+    # --- review (K6) ------------------------------------------------------------------------------------------------
+    def test_active_row_needs_two_reviewers(self):
+        self.copy.rule("CEL-01", **{**REVIEW, "kontrol_eden_2": ""})
+        self.assertError("reviewer_missing")
+
+    def test_active_row_reviewers_must_differ(self):
+        self.copy.rule("CEL-01", **{**REVIEW, "kontrol_eden_2": " ayşe "})
+        self.assertError("reviewer_duplicate")
+
+    def test_author_cannot_review(self):
+        _, rows = self.copy.rows("kurallar/kurallar.csv")
+        author = next(r for r in rows if r["kural_id"] == "CEL-01")["yazan"]
+        self.copy.rule("CEL-01", **{**REVIEW, "kontrol_eden_1": author})
+        self.assertError("reviewer_is_author")
+
+    def test_active_row_needs_a_review_date(self):
+        self.copy.rule("CEL-01", **{**REVIEW, "kontrol_tarihi": ""})
+        self.assertError("review_date_missing")
+
+    def test_reviewed_valid_row_is_clean(self):
+        self.copy.rule("CEL-01", **REVIEW)
+        report = self.report()
+        self.assertEqual([i for i in report.errors if i.row == "CEL-01"], [])
+
+    # --- completeness (A2 in the schema) ----------------------------------------------------------------------------
+    def test_active_reassuring_default_needs_a_may_contain_row(self):
+        self.copy.rule("LAK-01", **REVIEW)
+        self.copy.rule("LAK-02", **REVIEW)
+        self.assertError("default_without_may_contain")
+
+    def test_draft_reassuring_default_is_only_a_warning(self):
+        self.assertWarning("default_without_may_contain")
+
+    # --- sources (red line 7) ---------------------------------------------------------------------------------------
+    def write_sources(self, **override):
+        _, rules = self.copy.rows("kurallar/kurallar.csv")
+        header = ["kaynak_id", "baslik", "url", "surum_tarihi", "lisans", "lisans_durumu", "alinan_alanlar", "tur", "kontrol_eden"]
+        rows = [{"kaynak_id": sid, "baslik": f"Belge {sid}", "url": "", "surum_tarihi": "2026-10-22", "lisans": "kamu",
+                 "lisans_durumu": "dogrulandi", "alinan_alanlar": "", "tur": "mevzuat", "kontrol_eden": ""}
+                for sid in sorted({r["kaynak_id"] for r in rules})]
+        rows[0].update(override)
+        self.copy.write("kaynaklar.csv", header, rows)
+        return rows[0]["kaynak_id"]
+
+    def test_sources_file_present_and_complete_is_clean(self):
+        self.write_sources()
+        self.assertNotIn("sources_file_missing", codes(self.report().warnings))
+        self.assertNotIn("unknown_source", codes(self.report().errors))
+
+    def test_rule_source_must_be_listed(self):
+        self.write_sources()
+        self.copy.rule("CEL-01", kaynak_id="uydurma-2026")
+        self.assertError("unknown_source")
+
+    def test_source_license_placeholder_is_an_error(self):
+        self.write_sources(lisans="[..]")
+        self.assertError("license_missing")
+
+    def test_research_only_license_is_a_warning(self):
+        self.write_sources(lisans_durumu="arastirma_kullanimi")
+        self.assertWarning("license_research_only")
+
+    # --- derived fields ---------------------------------------------------------------------------------------------
+    def test_derived_field_divisor_must_be_a_number(self):
+        self.copy.edit("kurallar/turetilen_alanlar.csv", "alan", "sodyum_g_100", bolen="abc")
+        self.assertError("bad_derived_field")
+
+    # --- concepts and aliases ---------------------------------------------------------------------------------------
+    def test_duplicate_concept(self):
+        _, rows = self.copy.rows("sozluk/kavram.csv")
+        self.copy.append("sozluk/kavram.csv", rows[0])
+        self.assertError("concept_duplicate")
+
+    def test_missing_parent_concept(self):
+        self.copy.edit("sozluk/kavram.csv", "kavram_id", "en:wheat-glucose-syrup", ust_kavramlar="en:unicorn")
+        self.assertError("concept_parent_missing")
+
+    def test_is_a_cycle(self):
+        self.copy.edit("sozluk/kavram.csv", "kavram_id", "en:glucose-syrup", ust_kavramlar="en:wheat-glucose-syrup")
+        self.assertError("concept_cycle")
+
+    def test_active_team_alias_needs_two_reviewers(self):
+        self.copy.edit("sozluk/ekip_esanlamli.csv", "metin", "emülgatör", durum="etkin", onaylayan_1="Ayşe", onaylayan_2="")
+        self.assertError("alias_unreviewed")
+
+    def test_ambiguous_alias_is_listed(self):
+        self.copy.append("sozluk/esanlamli.csv", {"kavram_id": "en:sugar", "metin": "glikoz şurubu", "dil": "tr",
+                                                   "iliski": "SAME_AS", "kaynak": "test"})
+        hits = [i for i in self.report().warnings if i.code == "alias_ambiguous" and "glikoz şurubu" in i.message]
+        self.assertTrue(hits)
+
+
+class CommandLineTest(unittest.TestCase):
+    def run_cli(self, data):
+        return subprocess.run([sys.executable, "-m", "nutriscan.kb", "validate", "--data", str(data)],
+                              capture_output=True, text=True)
+
+    def test_exit_code_and_output(self):
+        ok = self.run_cli(DATA)
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        copy = BrokenCopy(self)
+        copy.rule("CEL-01", sonuc="Güvenli")
+        bad = self.run_cli(copy.data)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("bad_outcome", bad.stdout)
+        self.assertIn("CEL-01", bad.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

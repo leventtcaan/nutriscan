@@ -39,7 +39,7 @@ def outcome(text, condition, nutrition=NO_NUTRITION):
 
 
 def reviewed(row, first="Ayşe", second="Mehmet"):
-    return {**row, "kontrol_eden_1": first, "kontrol_eden_2": second}
+    return {**row, "durum_satir": "etkin", "kontrol_eden_1": first, "kontrol_eden_2": second, "kontrol_tarihi": "2026-11-28"}
 
 
 class ActiveRulesOnlyTest(unittest.TestCase):
@@ -61,24 +61,24 @@ class ActiveRulesOnlyTest(unittest.TestCase):
 
     def test_default_loads_only_rows_with_two_reviewers(self):
         rows = [
-            {"kural_id": "X-01", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"},
-            {"kural_id": "X-02", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": ""},
-            {"kural_id": "X-03", "durum": "x", "parametre": "", "kontrol_eden_1": " ", "kontrol_eden_2": " "},
+            {"kural_id": "X-01", "durum": "x", "durum_satir": "etkin", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"},
+            {"kural_id": "X-02", "durum": "x", "durum_satir": "etkin", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": ""},
+            {"kural_id": "X-03", "durum": "x", "durum_satir": "etkin", "kontrol_eden_1": " ", "kontrol_eden_2": " "},
         ]
         self.assertEqual(self.ids(rows), ["X-01"])
         self.assertEqual(self.ids(rows, include_drafts=True), ["X-01", "X-02", "X-03"])
 
     def test_same_person_twice_is_one_review(self):
-        rows = [{"kural_id": "X-01", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": " ayşe "}]
+        rows = [{"kural_id": "X-01", "durum": "x", "durum_satir": "etkin", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": " ayşe "}]
         self.assertEqual(self.ids(rows), [])
 
     def test_author_cannot_review_own_row(self):
-        rows = [{"kural_id": "X-01", "durum": "x", "parametre": "", "yazan": "Ayşe",
+        rows = [{"kural_id": "X-01", "durum": "x", "durum_satir": "etkin", "yazan": "Ayşe",
                  "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"}]
         self.assertEqual(self.ids(rows), [])
 
     def test_status_column_must_say_active_where_present(self):
-        row = {"kural_id": "X-01", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"}
+        row = {"kural_id": "X-01", "durum": "x", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"}
         self.assertEqual([r["kural_id"] for r in active_rules([{**row, "durum_satir": "taslak"}])], [])
         self.assertEqual([r["kural_id"] for r in active_rules([{**row, "durum_satir": "etkin"}])], ["X-01"])
 

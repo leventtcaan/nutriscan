@@ -36,8 +36,8 @@ def conditions_file():
 
 def reviewed_rows(conditions=REVIEWED):
     """Today's draft rows for `conditions`, marked as reviewed by two test reviewers; others stay drafts."""
-    return [{**r, "kontrol_eden_1": "Test A", "kontrol_eden_2": "Test B"} if r["durum"] in conditions else r
-            for r in DRAFT_ROWS]
+    review = {"durum_satir": "etkin", "kontrol_eden_1": "Test A", "kontrol_eden_2": "Test B", "kontrol_tarihi": "2026-11-28"}
+    return [{**r, **review} if r["durum"] in conditions else r for r in DRAFT_ROWS]
 
 
 def client(rules=None):
