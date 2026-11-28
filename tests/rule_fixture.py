@@ -7,7 +7,9 @@ of truth for an outcome. Tests of the product table itself (schema, validator: n
 """
 import pathlib
 import shutil
+from unittest import mock
 
+from nutriscan import config
 from nutriscan.rules import load_rules
 
 FIXTURE_RULES = pathlib.Path(__file__).resolve().parent / "fixtures" / "kurallar.csv"
@@ -15,7 +17,10 @@ DATA = pathlib.Path(__file__).resolve().parents[1] / "data"
 
 
 def fixture_rules(include_drafts=True):
-    return load_rules(FIXTURE_RULES, include_drafts=include_drafts)
+    """The fixture has no source catalog of its own: reasons carry its source ids, whatever data/kaynaklar.csv lists.
+    Without this, adding or editing the product catalog (#13) changes the fixture's reasons and the golden record."""
+    with mock.patch.object(config, "sources_path", return_value=FIXTURE_RULES.parent / "kaynaklar-yok.csv"):
+        return load_rules(FIXTURE_RULES, include_drafts=include_drafts)
 
 
 def copy_data_with_fixture(dest: pathlib.Path, source: pathlib.Path = DATA) -> pathlib.Path:
