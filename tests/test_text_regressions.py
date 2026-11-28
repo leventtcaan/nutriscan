@@ -1,0 +1,124 @@
+"""Text splitting and dictionary regressions from the audit (docs/tasarim/00-denetim-raporu.md §A; issue #10).
+
+Codes A5, A6, A8, A9, A10 are the audit's findings; docs/tasarim/05-esleme-hatti.md §2–§3 is the expected behaviour.
+"""
+import pathlib
+import re
+import tempfile
+import tomllib
+import unittest
+from unittest import mock
+
+from nutriscan import config
+from nutriscan import text as text_module
+from nutriscan.matching import Dictionary
+from nutriscan.pipeline import analyze
+from nutriscan.text import extract_claims, split_label
+from rule_fixture import copy_data_with_fixture, fixture_rules
+
+D, RULES = Dictionary(), fixture_rules()
+SERVICE = pathlib.Path(__file__).resolve().parents[1] / "service" / "nutriscan"
+
+
+def norms(mentions):
+    return [m.norm for m in mentions]
+
+
+class AuditRegressionTests(unittest.TestCase):
+    def test_a5_may_contain_in_mid_list_covers_only_its_own_item(self):
+        mentions, may, _ = split_label("İçindekiler: buğday unu, şeker, süt içerebilir")
+        self.assertEqual(norms(mentions), ["buğday unu", "şeker"])
+        self.assertEqual(norms(may), ["süt"])
+
+    def test_a6_negated_claim_is_negated(self):
+        claims = extract_claims("İçindekiler: tuz. Glutensiz değildir.")
+        self.assertEqual([(c.code, c.negated) for c in claims], [("gluten_free", True)])
+
+    def test_a8_unknown_e_code_does_not_fuzzy_match(self):
+        self.assertEqual(D.match("e9999").method, "unknown")
+
+    def test_a9_decomposed_capital_dotted_i_header(self):
+        mentions, _, _ = split_label("İÇİNDEKİLER: tuz")
+        self.assertEqual(norms(mentions), ["tuz"])
+
+    def test_a10_ascii_header(self):
+        mentions, _, _ = split_label("ICINDEKILER: tuz")
+        self.assertEqual(norms(mentions), ["tuz"])
+
+    def test_alias_with_two_concepts_is_ambiguous(self):
+        x = D.match("karoten")
+        self.assertEqual((x.method, x.concept_id), ("ambiguous", ""))
+        self.assertEqual(sorted(x.candidates), ["E160A", "en:carotene"])
+
+
+class SafetyTests(unittest.TestCase):
+    """What the fixes above must not break: uncertainty only raises risk (red line 3)."""
+
+    def colyak(self, text):
+        return analyze(text, {"sekerler_g_100": None, "tuz_g_100": None}, False, ["colyak"],
+                       dictionary=D, rules=RULES, include_drafts=True).results["colyak"]["sonuc"]
+
+    def test_ambiguous_mention_counts_as_unrecognised(self):
+        self.assertEqual(self.colyak("İçindekiler: tuz, karoten."), "Doğrulanamadı")
+
+    def test_negated_gluten_free_claim_never_clears_the_label(self):
+        self.assertNotEqual(self.colyak("İçindekiler: tuz. Glutensiz değildir."), "Engel bulunmadı")
+
+    def test_positive_claim_still_leaves_the_ingredient_list(self):
+        mentions, _, full = split_label("İçindekiler: mısır unu, tuz. Glutensiz.")
+        self.assertEqual(norms(mentions), ["mısır unu", "tuz"])
+        self.assertIn("glutensiz", full)
+        self.assertEqual([(c.code, c.negated) for c in extract_claims("İçindekiler: mısır unu. Glutensiz.")],
+                         [("gluten_free", False)])
+
+    def test_may_contain_sentence_covers_every_listed_item(self):
+        mentions, may, _ = split_label("İçindekiler: şeker, tuz. Süt, fındık ve yer fıstığı içerebilir.")
+        self.assertEqual(norms(mentions), ["şeker", "tuz"])
+        self.assertEqual(norms(may), ["süt", "fındık", "yer fıstığı"])
+
+    def test_text_after_may_contain_in_the_same_sentence_stays_an_ingredient(self):
+        mentions, may, _ = split_label("İçindekiler: şeker, süt içerebilir, tuz")
+        self.assertEqual(norms(mentions), ["şeker", "tuz"])
+        self.assertEqual(norms(may), ["süt"])
+
+    def test_known_e_code_still_matches(self):
+        self.assertEqual((D.match("e 102").method, D.match("e 102").concept_id), ("e_code", "E102"))
+
+
+class PatternFileTests(unittest.TestCase):
+    """Turkish words live in data/sozluk/dil_kaliplari.toml, not in code (audit C6)."""
+
+    def test_pattern_file_is_read_from_the_data_dir(self):
+        path = config.data_dir() / "sozluk" / "dil_kaliplari.toml"
+        with open(path, "rb") as f:
+            patterns = tomllib.load(f)
+        self.assertIn("gluten_free", patterns["claims"])
+
+    def test_no_turkish_word_lists_in_code(self):
+        for name in ("text.py", "matching/lexical.py"):
+            code = (SERVICE / name).read_text(encoding="utf-8")
+            code = re.sub(r'"""[\s\S]*?"""', "", code)           # docstrings may name examples
+            code = "\n".join(line.split("#", 1)[0] for line in code.splitlines())   # so may comments
+            for word in ("içerebilir", "bulunabilir", "glutensiz", "laktozsuz", "eser miktarda", "içindekiler", "bileşenler",
+                         "ler|lar", "değil", "veya"):
+                with self.subTest(file=name, word=word):
+                    self.assertNotIn(word, code)
+
+    def test_a_changed_pattern_file_changes_the_split(self):
+        """The file is really used: a new may-contain verb in a copied data dir takes effect."""
+        with tempfile.TemporaryDirectory() as tmp:
+            data = copy_data_with_fixture(pathlib.Path(tmp))
+            path = data / "sozluk" / "dil_kaliplari.toml"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(text.replace('"bulunabilir"', '"bulunabilir", "barındırabilir"', 1), encoding="utf-8")
+            try:
+                with mock.patch.dict("os.environ", {"NUTRISCAN_DATA_DIR": str(data)}):
+                    text_module.reload_patterns()
+                    _, may, _ = split_label("İçindekiler: şeker. Süt barındırabilir.")
+            finally:
+                text_module.reload_patterns()      # back to the repository's file for the other tests
+            self.assertEqual(norms(may), ["süt"])
+
+
+if __name__ == "__main__":
+    unittest.main()
