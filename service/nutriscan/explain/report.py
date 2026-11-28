@@ -12,6 +12,17 @@ from ..api import create_app
 from .llm import DEFAULT_EFFORT, DEFAULT_MODEL, AnthropicProvider
 
 
+def request_body(label, conditions):
+    body = {"ingredients_text": label["icindekiler"], "conditions": conditions}
+    values = {}
+    for field, key in (("sugars_g", "sekerler_g_100"), ("salt_g", "tuz_g_100")):
+        if (raw := (label.get(key) or "").strip()):
+            values[field] = float(raw.replace(",", "."))
+    if values:
+        body["nutrition"] = {"basis": "per_100ml" if label.get("sivi") == "evet" else "per_100g", **values}
+    return body
+
+
 def guard_report(provider, labels, conditions, rules=None, conditions_path=None, dictionary=None):
     """Measure API requests and summarize their wall-clock latencies with nearest-rank percentiles."""
     from fastapi.testclient import TestClient
@@ -22,7 +33,7 @@ def guard_report(provider, labels, conditions, rules=None, conditions_path=None,
     passed = 0
     with TestClient(app) as client:
         for label in labels:
-            payload = {"ingredients_text": label["icindekiler"], "conditions": conditions}
+            payload = request_body(label, conditions)
             start = time.perf_counter()
             response = client.post("/v1/analyses", json=payload)
             latencies.append((time.perf_counter() - start) * 1000)

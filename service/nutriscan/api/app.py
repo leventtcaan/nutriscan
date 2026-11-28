@@ -194,6 +194,9 @@ def _rate_limit_from_env():
 
 def _llm_provider_from_env():
     if os.environ.get("NUTRISCAN_LLM_PROVIDER") == "anthropic":
+        if not (os.environ.get("NUTRISCAN_LLM_DATA_AGREEMENT") or "").strip():
+            raise RuntimeError("NUTRISCAN_LLM_DATA_AGREEMENT must name the provider's no-retention agreement "
+                               "(e.g. 'zdr: <reference>') before the LLM provider is enabled.")
         return AnthropicProvider(
             model=os.environ.get("NUTRISCAN_LLM_MODEL", DEFAULT_MODEL),
             effort=os.environ.get("NUTRISCAN_LLM_EFFORT", DEFAULT_EFFORT),
@@ -295,7 +298,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
 
     @app.get("/healthz", operation_id="health")
     def health():
-        llm_status = "ok" if llm_provider is not None else "disabled"
+        llm_status = explainer.status if llm_provider is not None else "disabled"
         return {"status": "ok", "dependencies": {"postgresql": "disabled", "qdrant": "disabled", "llm": llm_status}}
 
     return app
