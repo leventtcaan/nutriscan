@@ -31,3 +31,7 @@ def thresholds() -> Thresholds:
 def rules_path() -> pathlib.Path:
     """Rule table file; NUTRISCAN_RULES_FILE overrides the file name inside data/kurallar/."""
     return data_dir() / "kurallar" / os.environ.get("NUTRISCAN_RULES_FILE", _DEFAULT_RULES_FILE)
+
+
+def conditions_path() -> pathlib.Path:
+    return data_dir() / "kurallar" / "durumlar.csv"

@@ -32,11 +32,11 @@ OFF taksonomisinde bulunmayan Türkçe eşanlamlılar, gıda ve kimyasal terimle
 **Kurulum (bir kez):**
 
 ```bash
-uv venv .venv && uv pip install --python .venv/bin/python -e service
+uv venv .venv && uv pip install --python .venv/bin/python -e "service[test]"
 ```
 
-`uv` yoksa: `python3 -m venv .venv && .venv/bin/pip install -e service`. Testler: `.venv/bin/python -m unittest discover -s tests -v`.
-- FastAPI uç noktası, mobil uygulama, Qdrant adımı ve LLM anlatım katmanı henüz bu repoda uygulanmış değildir; bunlar mimari plandaki sonraki parçalardır.
+`uv` yoksa: `python3 -m venv .venv && .venv/bin/pip install -e "service[test]"`. Testler: `.venv/bin/python -m unittest discover -s tests -v`.
+- Analiz API'si `service/nutriscan/api/` (#17; çalıştırma `service/README.md`). Mobil uygulama, Qdrant adımı ve LLM anlatım katmanı mimari plandaki sonraki parçalardır.
 
 ## Klasörler
 
