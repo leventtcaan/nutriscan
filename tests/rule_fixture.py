@@ -19,8 +19,12 @@ def fixture_rules(include_drafts=True):
 
 
 def copy_data_with_fixture(dest: pathlib.Path, source: pathlib.Path = DATA) -> pathlib.Path:
-    """Copy data/ to dest/data and replace its rule table with the fixture; returns the copied data folder."""
+    """Copy data/ to dest/data and replace its rule table with the fixture; returns the copied data folder.
+
+    The product source catalog (data/kaynaklar.csv, #13) is left out: it lists the product table's sources, not the
+    fixture's, so the copy would report unknown sources that no test introduced. Tests that need a catalog write one."""
     data = dest / "data"
     shutil.copytree(source, data)
     shutil.copyfile(FIXTURE_RULES, data / "kurallar" / "kurallar.csv")
+    (data / "kaynaklar.csv").unlink(missing_ok=True)
     return data

@@ -15,7 +15,7 @@ from nutriscan import config
 from nutriscan.matching import Dictionary
 from nutriscan.pipeline import analyze
 from nutriscan.rules import active_rules, load_rules
-from rule_fixture import copy_data_with_fixture, fixture_rules
+from rule_fixture import FIXTURE_RULES, copy_data_with_fixture, fixture_rules
 
 D = Dictionary()
 RULES = fixture_rules()   # fixed test table; the product table is checked by test_kb_validate
@@ -36,7 +36,12 @@ class TableTest(unittest.TestCase):
         self.assertEqual(config.rules_path().name, "kurallar.csv")
         self.assertGreater(len(product), 0)
         self.assertTrue({"muaf", "bantlar", "bagimlilik", "kaynak_id", "durum_satir"} <= set(product[0]))
-        self.assertEqual(list(product[0]), list(RULES[0]))   # the fixture keeps the product table's schema
+        # The fixture keeps the product table's schema: compare raw CSV headers (load_rules may add kaynak_baslik).
+        headers = []
+        for path in (config.rules_path(), FIXTURE_RULES):
+            with open(path, encoding="utf-8", newline="") as f:
+                headers.append(next(csv.reader(f)))
+        self.assertEqual(headers[0], headers[1])
 
 
 class PassesTest(unittest.TestCase):
