@@ -17,7 +17,7 @@ SOURCE_IDS = {
     "eu-1169-2011", "eu-1924-2006", "eu-828-2014", "tgk-etiketleme-2017",
     "tgk-beslenme-beyan-2017", "tgk-kilavuz", "niddk-celiac-treatment",
     "codex-cxs-118-1979", "ada-2026", "kdigo-2024", "kdigo-ckd-mbd-2017", "who-sodyum-2012",
-    "efsa-laktoz-2010", "ekip-karari",
+    "efsa-laktoz-2010", "efsa-sulphite-2014", "acmg-pku-2023", "ekip-karari",
 }
 RULE_REVISIONS = {
     "CEL-01": {
@@ -68,6 +68,46 @@ RULE_REVISIONS = {
     "CKD-03": {
         "aciklama_tr": "Sodyum bilgisi yoksa ürünün sodyum içeriği doğrulanamaz; kişisel günlük hedefle karşılaştırma yapılamaz.",
     },
+    "HT-01": {
+        "kural_turu": "varsayilan",
+        "hedef": "",
+        "bantlar": "",
+        "bagimlilik": "HT-02",
+        "sonuc": "Doğrulanamadı",
+        "aciklama_tr": "Etiketteki sodyum miktarı ürün içeriğini gösterir; tüketilen porsiyon ve kişinin günlük hedefi olmadan hipertansiyon açısından ürün uygunluğu belirlenemez.",
+        "kaynak_id": "who-sodyum-2012",
+    },
+    "HT-02": {
+        "aciklama_tr": "Sodyum bilgisi yoksa ürün miktarı ve kişinin günlük hedefi karşılaştırılamaz.",
+    },
+    "LAK-01": {
+        "aciklama_tr": "Laktoz veya olası süt/laktoz kaynağı eşleşti; laktoz miktarı etiketten belirlenemez ve tolerans kişiye, doza ve tüketim bağlamına göre değişir.",
+        "kaynak_id": "efsa-laktoz-2010",
+    },
+    "LAK-02": {
+        "sonuc": "Doğrulanamadı",
+        "aciklama_tr": "Eşleşen laktoz kaynağı saptanmaması üründe laktoz olmadığını veya kişinin tolere edeceğini doğrulamaz.",
+        "bagimlilik": "LAK-01",
+    },
+    "PKU-01": {
+        "sonuc": "Doğrulanamadı",
+        "aciklama_tr": "Aspartam fenilalanin kaynağıdır; etiketteki varlık bilgisi miktarı ve kişinin fenilalanin planına uygunluğu göstermez.",
+        "kaynak_id": "acmg-pku-2023",
+    },
+    "PKU-02": {
+        "aciklama_tr": "Aspartam eşleşmemesi toplam fenilalanin yükünü göstermez; doğal proteinlerden gelen miktar ve kişisel tolerans etiketten hesaplanamaz.",
+        "kaynak_id": "acmg-pku-2023",
+    },
+    "SUL-01": {
+        "sonuc": "Dikkat",
+        "aciklama_tr": "Sülfit kaynağı etikette eşleşti; gerçek miktar ve kişisel hassasiyet eşiği bilinmediğinden bu uyarı ürün uygunluğunu tek başına belirlemez.",
+    },
+    "SUL-02": {
+        "sonuc": "Doğrulanamadı",
+        "aciklama_tr": "Etikette sülfit beyanı bulunmaması ürünün sülfit içermediğini veya hassas kişi için uygun olduğunu doğrulamaz.",
+        "kaynak_id": "efsa-sulphite-2014",
+        "bagimlilik": "SUL-01",
+    },
 }
 DEPENDENCIES = {
     "CEL-03": "CEL-01",
@@ -108,7 +148,7 @@ class RuleDataTest(unittest.TestCase):
         self.assertEqual(len({row["kural_id"] for row in self.rules}), 18)
         self.assertEqual(
             {row["kural_turu"] for row in self.rules},
-            {"varlik", "icerebilir", "beyan", "miktar", "eksik_veri", "varsayilan"},
+            {"varlik", "icerebilir", "beyan", "eksik_veri", "varsayilan"},
         )
         for row in self.rules:
             with self.subTest(rule=row["kural_id"]):
