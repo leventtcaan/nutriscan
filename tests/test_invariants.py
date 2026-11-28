@@ -3,6 +3,7 @@
 The audit cases for the same invariants live in test_audit_regressions.py; these tests pin the general rule.
 """
 import csv
+import functools
 import json
 import pathlib
 import random
@@ -22,6 +23,8 @@ SEVERITY = {o.value: o.severity for o in Outcome}
 UNCERTAINTY_SOURCE = "AGENTS.md kırmızı çizgi 3"
 
 DICTIONARY = Dictionary()
+# Matching is deterministic; caching it keeps the 200-label property test fast. Test-only, not product code.
+DICTIONARY.match = functools.lru_cache(maxsize=None)(DICTIONARY.match)
 DRAFT_RULES = load_rules(include_drafts=True)
 
 
@@ -140,6 +143,7 @@ class UncertaintyOnlyRaisesRiskTest(unittest.TestCase):
     def test_adding_unknown_never_lowers_severity(self):
         rng = random.Random(7)
         golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
+        before_cache = {}
         for i in range(200):
             label = rng.choice(golden)["label"]
             text = label["icindekiler"]
@@ -147,7 +151,10 @@ class UncertaintyOnlyRaisesRiskTest(unittest.TestCase):
                          for k in ("sekerler_g_100", "tuz_g_100")}
             token = unknown_token(rng)
             mutated = insert_ingredient(text, token, rng)
-            before, after = run(text, nutrition), run(mutated, nutrition)
+            key = (text, tuple(nutrition.items()))
+            if key not in before_cache:
+                before_cache[key] = run(text, nutrition)
+            before, after = before_cache[key], run(mutated, nutrition)
             for condition in CONDITIONS:
                 with self.subTest(i=i, condition=condition, text=mutated):
                     self.assertGreaterEqual(SEVERITY[after[condition]["sonuc"]], SEVERITY[before[condition]["sonuc"]])

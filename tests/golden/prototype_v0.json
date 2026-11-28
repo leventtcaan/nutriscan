@@ -92,7 +92,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 48.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 48 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -123,7 +123,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -131,6 +131,13 @@
       "neden": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
       "kaynak": "Reg. (EU) 1169/2011 Ek II md. 7",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Dikkat",
+      "neden": "içerebilir: süt (bu durum için 'içerebilir' kuralı yok)",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": ""
      }
     ]
    },
@@ -390,7 +397,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 11.0 g / 100 ml (sınırın üstünde)",
+      "neden": "sekerler 11 g / 100 ml (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -571,7 +578,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.0 g / 100 ml (≤ 0.04)",
+      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün)",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      },
@@ -590,7 +597,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.0 g / 100 ml (≤ 0.04)",
+      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
      }
@@ -610,7 +617,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -641,7 +648,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -817,7 +824,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: şeker veya fruktoz-glikoz şurubu, portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -848,7 +855,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: şeker veya fruktoz-glikoz şurubu, portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -879,7 +886,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: şeker veya fruktoz-glikoz şurubu, portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -1051,7 +1058,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sekerler 0.0 g / 100 ml (≤ 0.5)",
+      "neden": "sekerler 0 g / 100 ml (≤ 0.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -1071,7 +1078,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Yulaf karışımı, vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -1102,7 +1109,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Yulaf karışımı, vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -1133,7 +1140,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Yulaf karışımı, vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -1265,7 +1272,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 56.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 56 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -1333,7 +1340,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -1548,7 +1555,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -1579,7 +1586,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -1715,7 +1722,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -1770,7 +1777,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -1918,7 +1925,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 51.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 51 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -1986,7 +1993,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: buğda veya mısırdan, kakao kitle peynir altı suyu permeati, palm ya tuz, yumurta beyazı tozu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -2142,7 +2149,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sekerler 0.0 g / 100 ml (≤ 0.5)",
+      "neden": "sekerler 0 g / 100 ml (≤ 0.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -2193,7 +2200,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: hindistan cevizi sütü, %7) (hindistan cevizi kreması, su, doğal hindistancevizi aroması, vitaminler, B12, D2",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -2224,7 +2231,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: hindistan cevizi sütü, %7) (hindistan cevizi kreması, su, doğal hindistancevizi aroması, vitaminler, B12, D2",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -2376,7 +2383,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -2431,7 +2438,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -2507,7 +2514,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sekerler 1.0 g / 100 ml (≤ 2.5)",
+      "neden": "sekerler 1 g / 100 ml (≤ 2.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -2551,7 +2558,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Tam tahıllı _çavdar_ unu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -2582,7 +2589,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Tam tahıllı _çavdar_ unu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -2838,7 +2845,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.102 g / 100 g (≤ 0.12)",
+      "neden": "sodyum 0.1016 g / 100 g (≤ 0.12)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün)",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      },
@@ -2846,7 +2853,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Bitter Çikolata Kapli Seu Dolgulu Kek İçindekiler: Pastorize edilmiş süt, emulgator: lesitin, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -2857,7 +2864,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.102 g / 100 g (≤ 0.12)",
+      "neden": "sodyum 0.1016 g / 100 g (≤ 0.12)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
      }
@@ -2901,7 +2908,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Bitter Çikolata Kapli Seu Dolgulu Kek İçindekiler: Pastorize edilmiş süt, emulgator: lesitin, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -2997,7 +3004,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Doğal maden suyu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -3028,7 +3035,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Doğal maden suyu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -3275,7 +3282,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -3407,7 +3414,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 51.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 51 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -3427,7 +3434,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: toz krema, lesitin soya, vanilya ekstraktı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -3482,7 +3489,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: toz krema, lesitin soya, vanilya ekstraktı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -3785,7 +3792,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: hindistan cevizi sütü, 3%) (hindistan cevizi kreması, su, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -3816,7 +3823,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: hindistan cevizi sütü, 3%) (hindistan cevizi kreması, su, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -4044,7 +4051,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 48.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 48 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -4112,7 +4119,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: çıtır kadayıf parçacıkları, 4) [*buğday unu*, şeker, amonyum fosfatitler, spirulina ekstraktı, Kakao kuru maddesi en az %30'dur",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -4264,7 +4271,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*, doğal limon aroma vericileri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -4295,7 +4302,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*, doğal limon aroma vericileri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -4326,7 +4333,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*, doğal limon aroma vericileri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -4410,7 +4417,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sekerler 1.33333333333333 g / 100 ml (≤ 2.5)",
+      "neden": "sekerler 1.33333 g / 100 ml (≤ 2.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -4603,7 +4610,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 38.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 38 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -4623,7 +4630,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: tam hidrojenize palm, palm çekirdeği) fındık püresi (%10",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -4678,7 +4685,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: tam hidrojenize palm, palm çekirdeği) fındık püresi (%10",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -5005,7 +5012,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: patates unu, yoğurt aromalı ve mevsim yeşillikli çeşni, %6) [*peynir altı suyu tozu*, şeker, tuz, sarımsak tozu (%8), soğan tozu (%8), aroma vericiler, asitlik düzenleyici (sitrik asit), ekşi maya, sade yağ (*süt*), bitkisel yağ (ayçiçek), dereotu (%1), maydanoz (%1)., *buğday kepeği*, laktik asit, yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -5137,7 +5144,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sekerler 2.0 g / 100 ml (≤ 2.5)",
+      "neden": "sekerler 2 g / 100 ml (≤ 2.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -5181,7 +5188,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: _susam_ tohumu, *100 g ürün içindeki g miktarı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -5212,7 +5219,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: _susam_ tohumu, *100 g ürün içindeki g miktarı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -5300,7 +5307,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Öğütülmüş Kahve",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -5331,7 +5338,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Öğütülmüş Kahve",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -5370,14 +5377,21 @@
     ]
    },
    "diyabet": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sekerler 0.0 g / 100 ml (≤ 0.5)",
+      "neden": "sekerler 0 g / 100 ml (≤ 0.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınan içerik yok",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": ""
      }
     ]
    },
@@ -5395,13 +5409,13 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Bicarbonate 2470 mg/l Phosphorus 0.9 mg/l Sulfate 21.99 mg/l Clorine 135.39 mg/l Calcium 49.58 mg/l Magnesium 16.57 mg/dl Sodium 776.02 mg/l Iron 19.24 pg/l Potassium 10.86 mg/l",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -5409,6 +5423,13 @@
       "neden": "sodyum 0.008 g / 100 ml (≤ 0.04)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınan içerik yok",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": ""
      }
     ]
    },
@@ -5426,7 +5447,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Bicarbonate 2470 mg/l Phosphorus 0.9 mg/l Sulfate 21.99 mg/l Clorine 135.39 mg/l Calcium 49.58 mg/l Magnesium 16.57 mg/dl Sodium 776.02 mg/l Iron 19.24 pg/l Potassium 10.86 mg/l",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -5457,7 +5478,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Bicarbonate 2470 mg/l Phosphorus 0.9 mg/l Sulfate 21.99 mg/l Clorine 135.39 mg/l Calcium 49.58 mg/l Magnesium 16.57 mg/dl Sodium 776.02 mg/l Iron 19.24 pg/l Potassium 10.86 mg/l",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -5617,7 +5638,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Çiğ İç Fındık, The Küçük couldans",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -5635,7 +5656,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -5646,9 +5667,9 @@
      },
      {
       "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Çiğ İç Fındık, The Küçük couldans",
-      "kaynak": "Karar belgesi ilke 3",
+      "sonuc": "Dikkat",
+      "neden": "içerebilir: kükürtdioksit (bu durum için 'içerebilir' kuralı yok)",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -6540,7 +6561,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 35.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 35 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -6615,7 +6636,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Kakaolu Krema %66, Pamuk, Kakao Kuru Maddesi En Az %53'tür., Gofret Yaprağı %7",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -6782,7 +6803,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: 98 mg/L",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -6813,7 +6834,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: 98 mg/L",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -7001,7 +7022,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 24.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 24 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -7197,7 +7218,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Portakal Jölesi, %32) [şeker, kakao kitlesi, kakao yağı, kakao tozu, emülgatör (ayçiçek lesitini), aroma verici, %47 kakao kuru maddesi içermektedir",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -7228,7 +7249,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Portakal Jölesi, %32) [şeker, kakao kitlesi, kakao yağı, kakao tozu, emülgatör (ayçiçek lesitini), aroma verici, %47 kakao kuru maddesi içermektedir",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -7448,7 +7469,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 51.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 51 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -7516,7 +7537,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: 35%) Kaplı Karamel (28%, Kızartılmış Yerfıstığı, 22%) ve Nuga (14%, İçindekiler, buğday veya mısırdan, peynir altı suyu permeati, yumurta beyazı tozu, Sütlü çikolatadaki kakao kuru maddesi en az 25% 'tir, Domuz yağı içermez Sütlü çikolata kakao yağına ek olarak bitkisel yağ da içermektedir",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -7644,7 +7665,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.0 g / 100 ml (≤ 0.04)",
+      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün)",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      },
@@ -7663,7 +7684,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.0 g / 100 ml (≤ 0.04)",
+      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
      }
@@ -7683,7 +7704,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: 98 mg/l",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -7714,7 +7735,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: 98 mg/l",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -7778,13 +7799,13 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Yağlı inek sütü",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -7792,6 +7813,13 @@
       "neden": "sodyum 0.08 g / 100 ml (≤ 0.12)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınan içerik yok",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": ""
      }
     ]
    },
@@ -7809,7 +7837,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Yağlı inek sütü",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -7840,7 +7868,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Yağlı inek sütü",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -8133,7 +8161,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 42.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 42 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -8201,7 +8229,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: albümin, _buğday_ proteini",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -8317,7 +8345,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sekerler 0.0 g / 100 ml (≤ 0.5)",
+      "neden": "sekerler 0 g / 100 ml (≤ 0.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -8337,7 +8365,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Ay çekirdeği",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -8368,7 +8396,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Ay çekirdeği",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -8399,7 +8427,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Ay çekirdeği",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -8815,7 +8843,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Icindekiler, renklendird, asitlik düzenleyici ffosforik asit), maks, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -8846,7 +8874,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Icindekiler, renklendird, asitlik düzenleyici ffosforik asit), maks, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -9213,7 +9241,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: değişen miktarlarda ayçiçek, yoğurt tozu, laktik asit, kalsiyum disodyum EDTA, Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -9244,7 +9272,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: değişen miktarlarda ayçiçek, yoğurt tozu, laktik asit, kalsiyum disodyum EDTA, Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -9683,7 +9711,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: pamuk, pastörize *yumurta*, malt ekstraktı, arpa ürünü, kepek, mono ve digliseritlerin diasetil tartarik asit esterleri, kakao kuru maddesi en az %27'dir",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -9823,7 +9851,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 47.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 47 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -9835,7 +9863,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.0 g / 100 g (≤ 0.04)",
+      "neden": "sodyum 0 g / 100 g (≤ 0.04)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün)",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      },
@@ -9843,7 +9871,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: karamelize şeker şurubu, kola aroma verici, karnauba mumu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -9854,7 +9882,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.0 g / 100 g (≤ 0.04)",
+      "neden": "sodyum 0 g / 100 g (≤ 0.04)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
      }
@@ -9874,7 +9902,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: karamelize şeker şurubu, kola aroma verici, karnauba mumu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -9905,7 +9933,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: karamelize şeker şurubu, kola aroma verici, karnauba mumu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -9977,13 +10005,13 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: PI Gercek Yaşam Gerçek Lezzet Doğal 0%100 Net, 1L e Yağlı Süt Pinat",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -9991,6 +10019,13 @@
       "neden": "sodyum 0.04 g / 100 ml (≤ 0.04)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınan içerik yok",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": ""
      }
     ]
    },
@@ -10008,7 +10043,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: PI Gercek Yaşam Gerçek Lezzet Doğal 0%100 Net, 1L e Yağlı Süt Pinat",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -10039,7 +10074,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: PI Gercek Yaşam Gerçek Lezzet Doğal 0%100 Net, 1L e Yağlı Süt Pinat",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -10094,7 +10129,7 @@
     ]
    },
    "diyabet": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "DM-01",
@@ -10102,6 +10137,13 @@
       "neden": "sekerler 1.7 g / 100 ml (≤ 2.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınan içerik yok",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": ""
      }
     ]
    },
@@ -10119,13 +10161,13 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Pastörize inek *milk*, kefir mayası, kefir kültürü",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -10133,6 +10175,13 @@
       "neden": "sodyum 0.079 g / 100 ml (≤ 0.12)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınan içerik yok",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": ""
      }
     ]
    },
@@ -10150,7 +10199,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Pastörize inek *milk*, kefir mayası, kefir kültürü",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -10181,7 +10230,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Pastörize inek *milk*, kefir mayası, kefir kültürü",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -10289,7 +10338,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 31.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 31 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -10414,13 +10463,13 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Semi Skimmed UHT Milk",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -10428,6 +10477,13 @@
       "neden": "sodyum 0.039 g / 100 ml (≤ 0.04)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınan içerik yok",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": ""
      }
     ]
    },
@@ -10445,7 +10501,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Semi Skimmed UHT Milk",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -10476,7 +10532,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Semi Skimmed UHT Milk",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -10668,7 +10724,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: konsantreden elde edilen meyve suyu %11, mandalina suyu %1, doğal aroma verici maddeler, Meyve suyu oranı en az %11",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -10699,7 +10755,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: konsantreden elde edilen meyve suyu %11, mandalina suyu %1, doğal aroma verici maddeler, Meyve suyu oranı en az %11",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -10730,7 +10786,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: konsantreden elde edilen meyve suyu %11, mandalina suyu %1, doğal aroma verici maddeler, Meyve suyu oranı en az %11",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -10886,7 +10942,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 60.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 60 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -11119,7 +11175,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sekerler 2.0 g / 100 ml (≤ 2.5)",
+      "neden": "sekerler 2 g / 100 ml (≤ 2.5)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -11163,7 +11219,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Kurutulmuş Patates, Palmiye Yağı, Mısır Kaynaklı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -11194,7 +11250,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Kurutulmuş Patates, Palmiye Yağı, Mısır Kaynaklı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -11350,7 +11406,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 7.0 g / 100 ml (sınırın üstünde)",
+      "neden": "sekerler 7 g / 100 ml (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -11370,7 +11426,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, FOSFORIK ASIT, DOĞAL, KAFEIN, 1 g/L",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -11401,7 +11457,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, FOSFORIK ASIT, DOĞAL, KAFEIN, 1 g/L",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -11432,7 +11488,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, FOSFORIK ASIT, DOĞAL, KAFEIN, 1 g/L",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -11808,7 +11864,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: ACILI KETÇAP İÇİNDEKİLER, domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Serin ve kuru yerde muhafaza ediniz, Güneş ışığından koruyunuz, Açıldıktan sonra buzdolabında saklayınız, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş, tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -11839,7 +11895,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: ACILI KETÇAP İÇİNDEKİLER, domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Serin ve kuru yerde muhafaza ediniz, Güneş ışığından koruyunuz, Açıldıktan sonra buzdolabında saklayınız, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş, tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -12059,7 +12115,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 75.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 75 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -12079,7 +12135,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, mürver, siyah kuşüzümü, kırmızı kuşüzümü, kırmızı üzüm, karnauba mumu, mürver ekstraktı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -12110,7 +12166,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, mürver, siyah kuşüzümü, kırmızı kuşüzümü, kırmızı üzüm, karnauba mumu, mürver ekstraktı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -12141,7 +12197,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, mürver, siyah kuşüzümü, kırmızı kuşüzümü, kırmızı üzüm, karnauba mumu, mürver ekstraktı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -12253,13 +12309,13 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: DOST TAM YAĞLI HOMOJENİZE YOĞURT İÇİNDEKİLER, Pastörize inek sütü, yoğurt kültürü, Son Tüketim Tarihi (STT) ve Parti No (P) ambalaj üzerinde olup, son tüketim tarihine kadar tüketilmelidir, Buzdolabında (+4°C'de) saklayınız, Homojenize edildiğinden yağı üzerinde birikmez",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -12267,6 +12323,13 @@
       "neden": "sodyum 0.08 g / 100 ml (≤ 0.12)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınan içerik yok",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": ""
      }
     ]
    },
@@ -12284,7 +12347,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: DOST TAM YAĞLI HOMOJENİZE YOĞURT İÇİNDEKİLER, Pastörize inek sütü, yoğurt kültürü, Son Tüketim Tarihi (STT) ve Parti No (P) ambalaj üzerinde olup, son tüketim tarihine kadar tüketilmelidir, Buzdolabında (+4°C'de) saklayınız, Homojenize edildiğinden yağı üzerinde birikmez",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -12315,7 +12378,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: DOST TAM YAĞLI HOMOJENİZE YOĞURT İÇİNDEKİLER, Pastörize inek sütü, yoğurt kültürü, Son Tüketim Tarihi (STT) ve Parti No (P) ambalaj üzerinde olup, son tüketim tarihine kadar tüketilmelidir, Buzdolabında (+4°C'de) saklayınız, Homojenize edildiğinden yağı üzerinde birikmez",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -12840,7 +12903,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 31.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 31 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -12915,7 +12978,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: _Fındık_ kreması %73, gofret yaprağı %26, maya ekstraktı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -13055,7 +13118,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 36.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 36 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -13123,7 +13186,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Toz Şeker, Kakao (%5) Alerjen Uyarısı, trans yağ içermez, *Ürünümüz domuz yağı ve katkılarını içermez, *Ürünümüz yüksek oranda fındık içermesi ve emülgatör kullanılmaması sebebiyle çabuk yağlanacaktır, Lütfen Karıştırarak Tüketiniz",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -13179,7 +13242,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.0 g / 100 ml (≤ 0.04)",
+      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün)",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -13191,7 +13254,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.0 g / 100 ml (≤ 0.04)",
+      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
       "kaynak": "WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor"
      }
@@ -13368,7 +13431,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 55.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 55 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -13388,7 +13451,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Kakao kuru maddesi en az %30'dur",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -13443,7 +13506,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Kakao kuru maddesi en az %30'dur",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -13735,7 +13798,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 32.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 32 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -13810,7 +13873,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Pamuk, Pamuk, Susam Ezmesi, Keçiboynuzu Unu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -13990,7 +14053,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 49.0 g / 100 g (sınırın üstünde)",
+      "neden": "sekerler 49 g / 100 g (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -14010,7 +14073,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: _yumurta_ akı tozu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -14065,7 +14128,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: _yumurta_ akı tozu",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -14193,7 +14256,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Domates püresi, bitki özütleri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -14224,7 +14287,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: Domates püresi, bitki özütleri",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -14344,7 +14407,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: çinko laktat, manolya kabuğu ekstraktı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -14375,7 +14438,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: çinko laktat, manolya kabuğu ekstraktı",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -14499,7 +14562,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "sekerler 12.0 g / 100 ml (sınırın üstünde)",
+      "neden": "sekerler 12 g / 100 ml (sınırın üstünde)",
       "kaynak": "Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor"
      }
@@ -14519,7 +14582,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: ağaç reçinesinin gliserol esterleri, aspir çiçeği konsantresi",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -14550,7 +14613,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: ağaç reçinesinin gliserol esterleri, aspir çiçeği konsantresi",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]
@@ -14581,7 +14644,7 @@
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
       "neden": "tanınmayan içerik: ağaç reçinesinin gliserol esterleri, aspir çiçeği konsantresi",
-      "kaynak": "Karar belgesi ilke 3",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": ""
      }
     ]

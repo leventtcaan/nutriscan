@@ -27,9 +27,10 @@ def match_all(dictionary: Dictionary, mentions: list[Mention]) -> list[tuple[Men
 
 
 def analyze(ingredients_text: str, nutrition: dict, liquid: bool, conditions: list[str],
-            dictionary: Dictionary | None = None, rules: list | None = None) -> AnalysisResult:
+            dictionary: Dictionary | None = None, rules: list | None = None,
+            include_drafts: bool = False) -> AnalysisResult:
     dictionary = dictionary or Dictionary()
-    rules = rules if rules is not None else load_rules()
+    rules = rules if rules is not None else load_rules(include_drafts=include_drafts)
     mentions, may, full = split_label(ingredients_text)
     matched, may_matched = match_all(dictionary, mentions), match_all(dictionary, may)
     results = evaluate(dictionary, matched, may_matched, full, nutrition, liquid, conditions, rules)
