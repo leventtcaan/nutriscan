@@ -50,6 +50,26 @@ class LoadTest(unittest.TestCase):
             with self.subTest(name), self.assertRaises(ValueError):
                 scenarios.load(self.write(text))
 
+    def test_rejects_malformed_inputs(self):
+        broken = {
+            "unknown top-level key": SCENARIO + "ekstra: 1\n",
+            "duplicate mapping key": SCENARIO + "yazan: Hilal\n",
+            "duplicate nested key": SCENARIO.replace("salt_g: 0.3", "salt_g: 0.3, sugars_g: 1"),
+            "empty gerekce": SCENARIO.replace('gerekce: "süt içerebilir"', 'gerekce: ""'),
+            "missing kaynak": SCENARIO.replace('"süt içerebilir",       kaynak: "ekip kararı"}', '"süt içerebilir"}'),
+            "nutrient without basis": SCENARIO.replace("basis: per_100g, ", ""),
+            "negative nutrient": SCENARIO.replace("sugars_g: 48", "sugars_g: -1"),
+        }
+        for name, text in broken.items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                scenarios.load(self.write(text))
+
+    def test_yml_files_and_empty_directories_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, r"\.yaml"):
+            scenarios.load(self.write(SCENARIO, name="sc-007.yml"))
+        with self.assertRaises(ValueError):
+            scenarios.load(pathlib.Path(tempfile.mkdtemp()))
+
     def test_ids_are_unique(self):
         d = self.write(SCENARIO)
         (d / "copy.yaml").write_text(SCENARIO, encoding="utf-8")
@@ -84,6 +104,47 @@ class RunTest(unittest.TestCase):
         self.assertEqual(result["mode"], "product")
         self.assertTrue(all(c["actual"] == "Doğrulanamadı" for c in result["cases"]))
         self.assertEqual(scenarios.run(self.scenarios, include_drafts=True)["mode"], "drafts (dry run)")
+
+    def test_run_reports_what_was_used(self):
+        result = scenarios.run(self.scenarios, rules=reviewed())
+        self.assertEqual(result["n_scenarios"], 1)
+        self.assertRegex(result["scenarios_sha256"], r"^[0-9a-f]{64}$")
+        self.assertEqual(result["rules_used"], reviewed())                       # supplied rows are used as given
+        product = scenarios.run(self.scenarios)["rules_used"]
+        self.assertTrue(all(r["durum_satir"] == "etkin" for r in product))       # product: active rows only (none yet)
+        self.assertGreater(len(scenarios.run(self.scenarios, include_drafts=True)["rules_used"]), len(product))
+
+    def test_report_name_carries_the_mode_and_hash_of_rules_used(self):
+        from nutriscan.api.versions import build_versions
+        with tempfile.TemporaryDirectory() as d:
+            names = {}
+            for label, result in (("product", scenarios.run(self.scenarios)),
+                                  ("dry", scenarios.run(self.scenarios, include_drafts=True)),
+                                  ("supplied", scenarios.run(self.scenarios, rules=reviewed()))):
+                out = scenarios.write_report(pathlib.Path(d), result)
+                names[label] = out.name
+                data = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+                self.assertEqual(data["versions"]["rules"], build_versions(result["rules_used"])["rules"])
+                self.assertEqual((data["n_scenarios"], data["scenarios_sha256"]), (1, result["scenarios_sha256"]))
+            self.assertRegex(names["product"], r"-kural-sinavi$")
+            self.assertRegex(names["dry"], r"-kural-sinavi-taslak$")
+            self.assertRegex(names["supplied"], r"-kural-sinavi-verilen$")
+            self.assertEqual(len(set(names.values())), 3)
+
+    def test_conditional_rates_have_their_own_denominators(self):
+        # 3 cases, all expected warnings except none -> build a mixed set: expected Dikkat/Uygun değil = 3 here.
+        cases = [{"scenario": "S", "condition": c, "expected": e, "actual": a, "expected_reason": "r", "actual_reasons": []}
+                 for c, e, a in (("a", "Dikkat", "Doğrulanamadı"), ("b", "Engel bulunmadı", "Dikkat"),
+                                 ("c", "Uygun değil", "Uygun değil"), ("d", "Engel bulunmadı", "Engel bulunmadı"))]
+        from eval.kod import metrics
+        result = {"mode": "product", "cases": cases, "rules_used": [], "n_scenarios": 1, "scenarios_sha256": "x",
+                  "metrics": metrics.scenario_report([{"expected": c["expected"], "actual": c["actual"]} for c in cases])}
+        with tempfile.TemporaryDirectory() as d:
+            out = scenarios.write_report(pathlib.Path(d), result)
+            data = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+            self.assertEqual((data["conditional"]["missed_warning"]["k"], data["conditional"]["missed_warning"]["n"]), (1, 2))
+            self.assertEqual((data["conditional"]["unnecessary_warning"]["k"], data["conditional"]["unnecessary_warning"]["n"]), (1, 3))
+            self.assertIn("1/2", out.with_suffix(".md").read_text(encoding="utf-8"))
 
     def test_report_file(self):
         with tempfile.TemporaryDirectory() as d:
