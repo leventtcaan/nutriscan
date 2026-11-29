@@ -14,6 +14,7 @@ import unittest
 from nutriscan.matching import Dictionary
 from nutriscan.pipeline import analyze
 from nutriscan.rules import active_rules, load_rules
+from rule_fixture import fixture_rules
 from nutriscan.types import Outcome
 
 CONDITIONS = ["colyak", "diyabet", "kronik_bobrek", "hipertansiyon", "laktoz_intoleransi", "fenilketonuri", "sulfit_hassasiyeti"]
@@ -25,7 +26,7 @@ UNCERTAINTY_SOURCE = "AGENTS.md kırmızı çizgi 3"
 DICTIONARY = Dictionary()
 # Matching is deterministic; caching it keeps the 200-label property test fast. Test-only, not product code.
 DICTIONARY.match = functools.lru_cache(maxsize=None)(DICTIONARY.match)
-DRAFT_RULES = load_rules(include_drafts=True)
+DRAFT_RULES = fixture_rules()   # fixed test table (tests/fixtures/kurallar.csv)
 
 
 def run(text, nutrition=NO_NUTRITION, rules=DRAFT_RULES):
@@ -39,7 +40,7 @@ def outcome(text, condition, nutrition=NO_NUTRITION):
 
 
 def reviewed(row, first="Ayşe", second="Mehmet"):
-    return {**row, "kontrol_eden_1": first, "kontrol_eden_2": second}
+    return {**row, "durum_satir": "etkin", "kontrol_eden_1": first, "kontrol_eden_2": second, "kontrol_tarihi": "2026-11-28"}
 
 
 class ActiveRulesOnlyTest(unittest.TestCase):
@@ -61,24 +62,30 @@ class ActiveRulesOnlyTest(unittest.TestCase):
 
     def test_default_loads_only_rows_with_two_reviewers(self):
         rows = [
-            {"kural_id": "X-01", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"},
-            {"kural_id": "X-02", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": ""},
-            {"kural_id": "X-03", "durum": "x", "parametre": "", "kontrol_eden_1": " ", "kontrol_eden_2": " "},
+            {"kural_id": "X-01", "durum": "x", "durum_satir": "etkin", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"},
+            {"kural_id": "X-02", "durum": "x", "durum_satir": "etkin", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": ""},
+            {"kural_id": "X-03", "durum": "x", "durum_satir": "etkin", "kontrol_eden_1": " ", "kontrol_eden_2": " "},
         ]
         self.assertEqual(self.ids(rows), ["X-01"])
         self.assertEqual(self.ids(rows, include_drafts=True), ["X-01", "X-02", "X-03"])
 
+    def test_one_reviewer_is_not_enough_when_the_author_is_named(self):
+        # With `yazan` empty, the author check alone would hide a "one reviewer is enough" bug; name the author here.
+        rows = [{"kural_id": "X-01", "durum": "x", "durum_satir": "etkin", "yazan": "Zeynep",
+                 "kontrol_eden_1": "Ayşe", "kontrol_eden_2": ""}]
+        self.assertEqual(self.ids(rows), [])
+
     def test_same_person_twice_is_one_review(self):
-        rows = [{"kural_id": "X-01", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": " ayşe "}]
+        rows = [{"kural_id": "X-01", "durum": "x", "durum_satir": "etkin", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": " ayşe "}]
         self.assertEqual(self.ids(rows), [])
 
     def test_author_cannot_review_own_row(self):
-        rows = [{"kural_id": "X-01", "durum": "x", "parametre": "", "yazan": "Ayşe",
+        rows = [{"kural_id": "X-01", "durum": "x", "durum_satir": "etkin", "yazan": "Ayşe",
                  "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"}]
         self.assertEqual(self.ids(rows), [])
 
     def test_status_column_must_say_active_where_present(self):
-        row = {"kural_id": "X-01", "durum": "x", "parametre": "", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"}
+        row = {"kural_id": "X-01", "durum": "x", "kontrol_eden_1": "Ayşe", "kontrol_eden_2": "Mehmet"}
         self.assertEqual([r["kural_id"] for r in active_rules([{**row, "durum_satir": "taslak"}])], [])
         self.assertEqual([r["kural_id"] for r in active_rules([{**row, "durum_satir": "etkin"}])], ["X-01"])
 
@@ -114,6 +121,15 @@ class NoActiveRuleTest(unittest.TestCase):
         self.assertEqual(result["sonuc"], "Doğrulanamadı")
         self.assertEqual(len(result["kurallar"]), 1)
         self.assertIn("etkin kural yok", result["kurallar"][0]["neden"])
+
+
+class NothingFiredTest(unittest.TestCase):
+    """Red line 3: a condition has rows but none of them fired (no default either) → "Doğrulanamadı", never a guess."""
+
+    def test_no_fired_row_is_unverified(self):
+        cel01 = [r for r in DRAFT_RULES if r["kural_id"] == "CEL-01"]
+        result = run("İçindekiler: mısır unu, tuz.", rules=cel01)["colyak"]
+        self.assertEqual((result["sonuc"], result["kurallar"]), ("Doğrulanamadı", []))
 
 
 class NothingRecognisedTest(unittest.TestCase):

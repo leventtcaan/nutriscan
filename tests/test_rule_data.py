@@ -13,6 +13,10 @@ RULE_FIELDS = (
     "sonuc", "aciklama_tr", "kaynak_id", "kaynak_bolum", "kaynak_turu", "surum",
     "durum_satir", "yazan", "kontrol_eden_1", "kontrol_eden_2", "kontrol_tarihi", "not",
 )
+SOURCE_FIELDS = (
+    "kaynak_id", "baslik", "url", "surum_tarihi", "lisans", "lisans_durumu",
+    "alinan_alanlar", "tur", "kontrol_eden",
+)
 RULE_REVISIONS = {
     "CEL-01": {
         "hedef": "en:gluten|en:wheat|en:rye|en:barley|en:spelt|en:khorasan-wheat|en:triticale",
@@ -163,6 +167,20 @@ class RuleDataTest(unittest.TestCase):
                     self.assertNotEqual(reviewer_1, row["yazan"])
                     self.assertNotEqual(reviewer_2, row["yazan"])
                     self.assertTrue(row["kontrol_tarihi"])
+
+    def test_source_inventory_covers_rules_and_records_licenses(self):
+        sources = read_rows("kaynaklar.csv")
+        self.assertEqual(tuple(sources[0]), SOURCE_FIELDS)
+
+        source_ids = {row["kaynak_id"] for row in sources}
+        self.assertEqual(len(source_ids), len(sources))
+        self.assertLessEqual({row["kaynak_id"] for row in self.rules}, source_ids)
+
+        for row in sources:
+            with self.subTest(source=row["kaynak_id"]):
+                self.assertTrue(row["lisans"].strip())
+                self.assertNotRegex(row["lisans"], r"\[\s*\.\.\s*\]")
+                self.assertIn(row["lisans_durumu"], {"dogrulandi", "arastirma_kullanimi"})
 
     def test_legacy_rule_details_are_retained(self):
         migrated_rules = {row["kural_id"]: row for row in self.rules}

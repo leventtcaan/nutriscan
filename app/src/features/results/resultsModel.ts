@@ -1,0 +1,122 @@
+import { ApiError } from '../../api/errors';
+import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '../../api/types';
+import { t, type TrKey } from '../../i18n';
+import { displayText } from '../../i18n/displayText';
+import { nutrientLabel } from '../review/reviewModel';
+import {
+  additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, OUTCOME_SEVERITY, summaryStrip,
+} from './outcomeExplanation';
+
+export { OUTCOME_SEVERITY } from './outcomeExplanation';
+
+export interface ResultCard {
+  conditionId: string;
+  name: string;
+  outcome: Outcome;
+  label: string;
+  line: CardLine;
+  missingNutrition: ReturnType<typeof additionalMissingNutrition>;
+  /** Fixed scope sentence; only for NO_ISSUE_FOUND, which must never read as "no problem" (07 §4.2). */
+  scopeNote: string | null;
+  accessibilityLabel: string;
+}
+
+export type ResultsView = { status: 'loading' } | { status: 'empty' }
+  | { status: 'error'; message: string; action: 'retry' | 'review' | 'profile'; retryAfterSeconds?: number; focusField?: string }
+  | {
+    status: 'content';
+    cards: ResultCard[];
+    explanation: string | null;
+    summary: ReturnType<typeof summaryStrip>;
+    sharedCause: ReturnType<typeof allUnverifiedSameCause>;
+    ingredients: string;
+  };
+
+export function sortResults(results: readonly ConditionResult[], selectedOrder: readonly string[]): ConditionResult[] {
+  const rank = new Map(selectedOrder.map((id, index) => [id, index]));
+  return [...results].sort((a, b) => (
+    OUTCOME_SEVERITY[a.outcome] - OUTCOME_SEVERITY[b.outcome]
+    || (rank.get(a.condition_id) ?? selectedOrder.length) - (rank.get(b.condition_id) ?? selectedOrder.length)
+  ));
+}
+
+export function coverageNoteText(note: string): string {
+  return displayText(note) ?? t('coverage.hidden');
+}
+
+export function resultConditionName(name?: string): string {
+  return displayText(name) ?? t('conditions.unknownName');
+}
+
+export function viewFromAnalysis(
+  response: AnalysisResponse,
+  catalog: readonly ConditionInfo[],
+  selectedOrder: readonly string[],
+  ingredients = '',
+): ResultsView {
+  const { results, explanation, mentions } = response;
+  if (results.length === 0) {
+    return { status: 'empty' };
+  }
+
+  const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
+  const nutrient = (id: string) => nutrientLabel(id, true);
+  const cards = sortResults(results, selectedOrder).map((result): ResultCard => {
+    const { condition_id: conditionId, outcome } = result;
+    const name = resultConditionName(names.get(conditionId));
+    const label = t(`outcome.${outcome}`);
+    return {
+      conditionId,
+      name,
+      outcome,
+      label,
+      line: cardLine(result, mentions, nutrient),
+      missingNutrition: additionalMissingNutrition(result, nutrient),
+      scopeNote: outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null,
+      accessibilityLabel: `${name}, ${label}`,
+    };
+  });
+
+  return {
+    status: 'content',
+    cards,
+    explanation: explanation?.generator === 'llm' ? displayText(explanation.text_tr) : null,
+    summary: summaryStrip(results),
+    sharedCause: cards.length > 1 ? allUnverifiedSameCause(results, mentions) : null,
+    ingredients: ingredients.trim(),
+  };
+}
+
+export function viewFromAnalysisError(error: unknown): ResultsView {
+  let message: TrKey = 'errors.generic';
+
+  if (error instanceof ApiError) {
+    if (error.kind === 'network' || error.kind === 'timeout') {
+      message = 'errors.network';
+    } else if (error.kind === 'invalid_response') {
+      message = 'errors.invalidResponse';
+    } else if (error.kind === 'http') {
+      if (error.status === 413) {
+        return { status: 'error', message: t('errors.tooLong'), action: 'review', focusField: 'ingredients_text' };
+      }
+      if (error.status === 422) {
+        return { status: 'error', message: t('errors.invalidRequest'), action: 'profile' };
+      }
+      if (error.status === 429) {
+        if (error.retryAfterSeconds !== undefined) {
+          return {
+            status: 'error',
+            message: t('errors.rateLimited'),
+            action: 'retry',
+            retryAfterSeconds: error.retryAfterSeconds,
+          };
+        }
+        message = 'errors.rateLimited';
+      } else if (error.status !== undefined && error.status >= 500) {
+        message = 'errors.server';
+      }
+    }
+  }
+
+  return { status: 'error', message: t(message), action: 'retry' };
+}

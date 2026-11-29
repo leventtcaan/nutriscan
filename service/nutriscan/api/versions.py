@@ -1,14 +1,18 @@
 """Version identifiers for the data and active rules loaded at startup."""
 import hashlib
 import json
+import os
 import subprocess
 from importlib import metadata
 from pathlib import Path
 
 from .. import config
+from ..explain.llm import PROMPT_VERSION
 
 
 def _git_revision():
+    if revision := os.environ.get("NUTRISCAN_GIT_REVISION", "").strip():
+        return revision                                         # set in the docker image (no .git inside)
     try:
         result = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
@@ -30,14 +34,14 @@ def _data_hash(root):
     return digest.hexdigest()[:12]
 
 
-def build_versions(active_rows):
+def build_versions(active_rows, llm_provider=None):
     rule_json = json.dumps(sorted(active_rows, key=lambda row: row["kural_id"]), sort_keys=True)
     return {
         "service": metadata.version("nutriscan"),
         "kb": f"{_git_revision()}-{_data_hash(config.data_dir())}",
         "rules": hashlib.sha256(rule_json.encode("utf-8")).hexdigest()[:12],
         "thresholds": hashlib.sha256(config.thresholds_path().read_bytes()).hexdigest()[:12],
-        "explanation_prompt": None,
+        "explanation_prompt": PROMPT_VERSION if llm_provider is not None else None,
         "embedding_model": None,
-        "llm_model": None,
+        "llm_model": llm_provider.name if llm_provider is not None else None,
     }

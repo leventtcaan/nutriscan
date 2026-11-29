@@ -18,7 +18,7 @@ Levent (Claude Code) · Hilal (Codex) · Ozan (Antigravity). Alan sahipliği kar
 1. **Sıradaki işi bul:** `PLAN.md`'de kişinin adı altındaki ilk kutusu boş işi al. `gh issue view <n>` ile aç; "Önce bitmesi
    gereken" issue'lardan biri açıksa **başlama**, kullanıcıya hangisini beklediğini söyle.
 2. **Oku:** issue'daki "Uygulama notu" yorumunu ve bağlı tasarım bölümünü oku. Dokunacağın dosyalar kişinin klasörlerinde
-   değilse dur ve sor.
+   değilse dur ve sor (istisna: aşağıdaki "Devralma" kuralıyla üstlenilmiş işin dosyaları).
 3. **Dal aç:** güncel `main`'den `git switch -c <isim>/<n>-<kisa-konu>`.
 4. **Önce test:** kabul ölçütünü teste çevir, kırmızı yandığını gör; sonra kodu yaz, yeşile getir. Sonuç değiştiren bir
    düzeltmede `tests/golden/` altın kaydı aynı commit'te, nedeni mesajda yazılarak güncellenir.
@@ -40,6 +40,17 @@ Levent (Claude Code) · Hilal (Codex) · Ozan (Antigravity). Alan sahipliği kar
   çakışma varsa yalnız kendi dosyalarında çöz, başkasının dosyasındaki çakışmayı ona sor.
 - **Bilmediğin bir durumla karşılaşırsan** (beklenmedik test, eksik veri, belgeyle çelişen kod) tahmin edip ilerleme; dur ve sor.
 - Bir iş bitmeden PLAN'daki sıradaki işe geçme; bir PR birleşmeden ona bağlı işe başlama.
+
+### Devralma: bir iş yolu tıkadığında
+Ekip aynı hızda çalışmadığı için, başlanmamış bir iş başka işleri bekletiyorsa başka bir ekip üyesi onu üstlenebilir.
+- **Ne zaman:** işin dalı ya da PR'ı yok ve iş başka işlerin "önce bitmesi gereken"i. İnsan gerektiren işler devralınmaz:
+  ifade etiketleme (iki bağımsız kişi), kural satırını etkinleştirme (kırmızı çizgi 1), mağazada etiket toplama.
+- **Nasıl:** üstlenen issue'ya `Devralındı` yorumu yazar (kim, hangi dal, neden), kendini atananlara ekler (sahibi kalır),
+  `PLAN.md`'de kutunun yanına `(devralındı: <isim>, <tarih>)` yazar. O iş süresince işin dosyaları üstlenenindir.
+- **Sahibi başlamışsa** (yerel çalışma, açılmamış dal) issue'ya yazar; iki çalışma birleştirilir ya da iş ona geri döner.
+  Sahibi devralınan PR'ı inceleyebilir; kendi sıradaki işine devralınan işin üstünden devam eder.
+- **Agent'lar için:** işe başlamadan issue'da `Devralındı` yorumu var mı bak. Varsa o işin dosyalarına dokunma; kendi işin
+  ona bağlıysa birleşmesini bekle ya da issue'ya yaz.
 
 ## Kırmızı çizgiler
 1. **Sağlık durumuna ilişkin sonucu yalnız gözden geçirilmiş kural tablosu belirler.** Qdrant yalnız eşleşme

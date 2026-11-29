@@ -1,0 +1,300 @@
+{
+  "request_id": "0dc19b75-21b3-4a57-ba4c-3da9187cb7a2",
+  "versions": {
+    "service": "0.1.0",
+    "kb": "1341402-e63968a2db02",
+    "rules": "73c380bb63c6",
+    "thresholds": "80d90999c86d",
+    "explanation_prompt": null,
+    "embedding_model": null,
+    "llm_model": null
+  },
+  "mentions": [
+    {
+      "id": "m1",
+      "raw": "buğday unu",
+      "normalized": "buğday unu",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:wheat-flour",
+        "concept_name_tr": "buğday unu",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "buğday unu"
+      }
+    },
+    {
+      "id": "m2",
+      "raw": "şeker",
+      "normalized": "şeker",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:sugar",
+        "concept_name_tr": "Şeker",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "şeker"
+      }
+    },
+    {
+      "id": "m3",
+      "raw": "glikoz şurubu",
+      "normalized": "glikoz şurubu",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:glucose-syrup",
+        "concept_name_tr": "glikoz şurubu",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "glikoz şurubu"
+      }
+    },
+    {
+      "id": "m4",
+      "raw": "bitkisel yağ",
+      "normalized": "bitkisel yağ",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:vegetable-oil",
+        "concept_name_tr": "Bitkisel yağ",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "bitkisel yağ"
+      }
+    },
+    {
+      "id": "m4.1",
+      "raw": "palm",
+      "normalized": "palm",
+      "kind": "ingredient",
+      "parent_id": "m4",
+      "match": {
+        "concept_id": "en:palm",
+        "concept_name_tr": "palm",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "palm"
+      }
+    },
+    {
+      "id": "m5",
+      "raw": "renklendirici",
+      "normalized": "renklendirici",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:colour",
+        "concept_name_tr": "Colour",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "renklendirici"
+      }
+    },
+    {
+      "id": "m5.1",
+      "raw": "E102",
+      "normalized": "e102",
+      "kind": "ingredient",
+      "parent_id": "m5",
+      "match": {
+        "concept_id": "E102",
+        "concept_name_tr": "Tartrazin",
+        "method": "e_code",
+        "score": 1.0,
+        "matched_alias": "e102"
+      }
+    }
+  ],
+  "results": [
+    {
+      "condition_id": "colyak",
+      "outcome": "NOT_SUITABLE",
+      "outcome_label_tr": "Uygun değil",
+      "reasons": [
+        {
+          "rule_id": "CEL-01",
+          "rule_type": "presence",
+          "outcome": "NOT_SUITABLE",
+          "detail": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: buğday unu)",
+          "mention_ids": [
+            "m1"
+          ],
+          "source": {
+            "document": "eu-1169-2011",
+            "section": "Ek II md. 1",
+            "source_type": "regulation"
+          },
+          "rule_version": "1"
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 4,
+        "note_tr": "Gluten içeren tahıllar, muafiyetler ve etiket beyanları."
+      }
+    },
+    {
+      "condition_id": "diyabet",
+      "outcome": "CAUTION",
+      "outcome_label_tr": "Dikkat",
+      "reasons": [
+        {
+          "rule_id": "DM-01",
+          "rule_type": "amount",
+          "outcome": "CAUTION",
+          "detail": "şekerler 48 g / 100 g (sınırın üstünde)",
+          "mention_ids": [],
+          "source": {
+            "document": "eu-1924-2006",
+            "section": "Ek, SUGARS-FREE / LOW SUGARS",
+            "source_type": "regulation"
+          },
+          "rule_version": "1"
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 2,
+        "note_tr": "Besin tablosundaki şekerler ve şeker beyanı sınırları."
+      }
+    },
+    {
+      "condition_id": "kronik_bobrek",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Etiketten elde edilen sodyum ve beyan edilen fosfat katkıları. Fosfat satırı kaynak incelemesi bekliyor."
+      }
+    },
+    {
+      "condition_id": "fenilketonuri",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Etiketteki fenilalanin kaynağı beyanı ve ilgili katkılar."
+      }
+    },
+    {
+      "condition_id": "sulfit_hassasiyeti",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Etikette beyan edilen sülfitler."
+      }
+    },
+    {
+      "condition_id": "laktoz_intoleransi",
+      "outcome": "NO_ISSUE_FOUND",
+      "outcome_label_tr": "Engel bulunmadı",
+      "reasons": [
+        {
+          "rule_id": "LAK-02",
+          "rule_type": "default",
+          "outcome": "NO_ISSUE_FOUND",
+          "detail": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
+          "mention_ids": [],
+          "source": {
+            "document": "ekip-karari",
+            "section": "Beyan yokluğunun yorumu",
+            "source_type": "team_decision"
+          },
+          "rule_version": "1"
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 2,
+        "note_tr": "Etikette beyan edilen süt ve laktoz içeren içerikler."
+      }
+    },
+    {
+      "condition_id": "hipertansiyon",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "HT-02",
+          "rule_type": "missing_data",
+          "outcome": "UNVERIFIED",
+          "detail": "Besin tablosu yoksa kullanıcıdan istenir; gelmezse sonuç verilmez (besin tablosu gerekli → kullanıcıdan istenir)",
+          "mention_ids": [],
+          "source": {
+            "document": "ekip-karari",
+            "section": "K5, eksik veri",
+            "source_type": "team_decision"
+          },
+          "rule_version": "1"
+        }
+      ],
+      "missing_inputs": [
+        "sodium_g"
+      ],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 2,
+        "note_tr": "Besin tablosundaki sodyum veya tuzdan türetilen sodyum için beyan sınırları."
+      }
+    }
+  ],
+  "explanation": {
+    "text_tr": "Çölyak: Uygun değil. Diyabet: Dikkat. Kronik böbrek hastalığı: Doğrulanamadı. Fenilketonüri: Doğrulanamadı. Sülfit hassasiyeti: Doğrulanamadı. Laktoz intoleransı: Engel bulunmadı. Hipertansiyon: Doğrulanamadı.",
+    "generator": "template",
+    "guard_passed": true
+  },
+  "disclaimer": "Bu bilgi tıbbi tavsiye değildir; teşhis ya da tedavi amacı taşımaz."
+}

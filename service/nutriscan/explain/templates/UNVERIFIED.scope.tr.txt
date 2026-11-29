@@ -1,0 +1,1 @@
+{durum} için {sonuc}: bu durum için henüz iki kişinin incelediği bir kural yok, bu yüzden sonuç verilemiyor.

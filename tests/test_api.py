@@ -58,7 +58,8 @@ class ReviewedRulesTest(ApiTestCase):
         reason = res["reasons"][0]
         self.assertEqual((reason["rule_id"], reason["rule_type"], reason["outcome"]), ("CEL-01", "presence", "NOT_SUITABLE"))
         self.assertIn("buğday unu", reason["detail"])
-        self.assertIn("1169/2011", reason["source"]["document"])
+        row = next(r for r in self.rules if r["kural_id"] == "CEL-01")
+        self.assertEqual(reason["source"]["document"], row.get("kaynak_baslik") or row["kaynak_id"])
 
     def test_coverage_counts_active_rules_and_carries_the_note(self):
         res = self.result("İçindekiler: şeker.", "colyak")
@@ -102,6 +103,11 @@ class ReviewedRulesTest(ApiTestCase):
         self.assertEqual(res["outcome"], "UNVERIFIED")
         self.assertIn("uncertainty", [r["rule_type"] for r in res["reasons"]])
 
+    def test_ambiguous_may_contain_mention_is_listed_as_unknown(self):
+        body = analyse(self.c, "İçindekiler: tuz. Karoten içerebilir. Glutensiz.", ["colyak"]).json()
+        karoten = next(m["id"] for m in body["mentions"] if m["normalized"] == "karoten")
+        self.assertEqual((body["results"][0]["outcome"], body["results"][0]["unknown_mentions"]), ("UNVERIFIED", [karoten]))
+
     def test_results_follow_request_order(self):
         body = analyse(self.c, "İçindekiler: şeker.", ["laktoz_intoleransi", "colyak", "diyabet"]).json()
         self.assertEqual([r["condition_id"] for r in body["results"]], ["laktoz_intoleransi", "colyak", "diyabet"])
@@ -128,6 +134,39 @@ class MentionsTest(ApiTestCase):
         sugar = body["mentions"][2]
         self.assertEqual((sugar["normalized"], sugar["match"]["concept_id"]), ("şeker", "en:sugar"))
         self.assertTrue(sugar["match"]["concept_name_tr"])
+
+
+    def test_ambiguous_match_lists_its_candidates(self):
+        body = analyse(self.c, "İçindekiler: tuz, karoten.", ["colyak"]).json()
+        match = body["mentions"][1]["match"]
+        self.assertEqual((match["method"], match["concept_id"]), ("ambiguous", None))
+        self.assertEqual([c["concept_id"] for c in match["candidates"]], ["E160A", "en:carotene"])
+        self.assertNotIn("candidates", body["mentions"][0]["match"])
+
+    def test_candidate_list_respects_the_contract_limit(self):
+        body = analyse(self.c, "İçindekiler: cream with milk fat.", ["colyak"]).json()
+        self.assertLessEqual(len(body["mentions"][0]["match"]["candidates"]), 5)
+
+    def test_app_reads_the_language_patterns_at_startup(self):
+        import pathlib, tempfile
+        from unittest import mock
+        from api_fixtures import client
+        from nutriscan import text as text_module
+        from rule_fixture import copy_data_with_fixture
+        text_module.load_patterns()                                   # a warm cache from an earlier app or request
+        with tempfile.TemporaryDirectory() as tmp:
+            data = copy_data_with_fixture(pathlib.Path(tmp))
+            path = data / "sozluk" / "dil_kaliplari.toml"
+            path.write_text(path.read_text(encoding="utf-8").replace('"bulunabilir"', '"bulunabilir", "barındırabilir"', 1),
+                            encoding="utf-8")
+            try:
+                with mock.patch.dict("os.environ", {"NUTRISCAN_DATA_DIR": str(data)}):
+                    c, conditions = client()
+                    body = analyse(c, "İçindekiler: şeker. Süt barındırabilir.", ["colyak"]).json()
+                    conditions.unlink()
+            finally:
+                text_module.reload_patterns()
+        self.assertEqual([m["kind"] for m in body["mentions"]], ["ingredient", "may_contain"])
 
 
 class ErrorsTest(ApiTestCase):
@@ -173,6 +212,72 @@ class ErrorsTest(ApiTestCase):
         self.assertProblem(r, 413)
 
 
+class RateLimitTest(unittest.TestCase):
+    """03 §3.2: too many analyses from one client → 429 problem+json with Retry-After; other endpoints unaffected."""
+
+    def setUp(self):
+        from fastapi.testclient import TestClient
+        from api_fixtures import DICTIONARY, DRAFT_ROWS, conditions_file
+        from nutriscan.api import create_app
+        path = conditions_file()
+        self.addCleanup(path.unlink)
+        self.c = TestClient(create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=2))
+
+    def test_third_analysis_in_a_minute_is_refused(self):
+        codes = [analyse(self.c, "İçindekiler: şeker.", ["colyak"]).status_code for _ in range(3)]
+        self.assertEqual(codes, [200, 200, 429])
+        r = analyse(self.c, "İçindekiler: şeker.", ["colyak"])
+        self.assertTrue(r.headers["content-type"].startswith(PROBLEM))
+        self.assertEqual(r.json()["status"], 429)
+        self.assertGreater(int(r.headers["retry-after"]), 0)
+        self.assertEqual(self.c.get("/healthz").status_code, 200)
+
+    def test_quota_applies_before_the_body_is_parsed(self):
+        for _ in range(2):
+            analyse(self.c, "şeker", ["colyak"])
+        r = self.c.post("/v1/analyses", content=b"{not json", headers={"content-type": "application/json"})
+        self.assertEqual(r.status_code, 429)
+
+    def test_limit_comes_from_the_environment_by_default(self):
+        from unittest import mock
+        from api_fixtures import DICTIONARY, DRAFT_ROWS, conditions_file
+        from fastapi.testclient import TestClient
+        from nutriscan.api import create_app
+        path = conditions_file()
+        self.addCleanup(path.unlink)
+        with mock.patch.dict("os.environ", {"NUTRISCAN_RATE_LIMIT_PER_MINUTE": "1"}):
+            c = TestClient(create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY))
+        self.assertEqual([analyse(c, "şeker", ["colyak"]).status_code for _ in range(2)], [200, 429])
+
+
+class RateLimiterUnitTest(unittest.TestCase):
+    def limiter(self, per_minute=2):
+        from nutriscan.api.app import _RateLimiter
+        self.now = 0.0
+        return _RateLimiter(per_minute, clock=lambda: self.now)
+
+    def test_window_slides(self):
+        lim = self.limiter()
+        self.assertEqual([lim.retry_after("a") for _ in range(3)], [None, None, 60])
+        self.now = 30
+        self.assertEqual(lim.retry_after("a"), 30)
+        self.now = 60
+        self.assertIsNone(lim.retry_after("a"))
+
+    def test_idle_clients_are_forgotten(self):
+        lim = self.limiter()
+        for i in range(100):
+            lim.retry_after(f"client-{i}")
+        self.now = 61
+        lim.retry_after("late")
+        self.assertEqual(set(lim._hits), {"late"})
+
+    def test_zero_disables_and_negative_is_rejected(self):
+        self.assertIsNone(self.limiter(0).retry_after("a"))
+        with self.assertRaises(ValueError):
+            self.limiter(-1)
+
+
 class ConditionsAndVersionTest(ApiTestCase):
     rules = reviewed_rows()
 
@@ -197,6 +302,14 @@ class ConditionsAndVersionTest(ApiTestCase):
         body = self.c.get("/healthz").json()
         self.assertEqual(body["status"], "ok")
         self.assertLessEqual(set(body["dependencies"].values()), {"ok", "unavailable", "disabled"})
+
+
+class VersionTest(unittest.TestCase):
+    def test_revision_from_the_environment_when_there_is_no_git(self):
+        from unittest import mock
+        from nutriscan.api import versions
+        with mock.patch.dict("os.environ", {"NUTRISCAN_GIT_REVISION": "abc1234"}):
+            self.assertEqual(versions._git_revision(), "abc1234")
 
 
 class PrivacyTest(ApiTestCase):

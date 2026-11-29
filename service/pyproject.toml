@@ -10,8 +10,13 @@ requires-python = ">=3.12"
 dependencies = ["fastapi>=0.165", "uvicorn>=0.54"]
 
 [project.optional-dependencies]
-test = ["httpx>=0.29", "jsonschema>=4.26", "pyyaml>=6.0"]
+test = ["httpx>=0.29", "jsonschema>=4.26", "pyyaml>=6.0", "setuptools>=84"]
+llm = ["anthropic>=2.14"]
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["nutriscan*"]
+
+[tool.setuptools.package-data]
+# Non-Python files the installed package needs (a non-editable install, e.g. the docker image, drops them otherwise).
+nutriscan = ["explain/templates/*.tr.txt", "explain/aciklama.default.toml", "explain/prompts/*.md"]

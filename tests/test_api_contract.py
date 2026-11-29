@@ -62,6 +62,17 @@ class ContractTest(unittest.TestCase):
         self.assertMatches(self.c.post("/v1/analyses", content=big, headers={"content-type": "application/json"}),
                            "/v1/analyses", "post", "413")
 
+    def test_rate_limited_response(self):
+        from fastapi.testclient import TestClient
+        from api_fixtures import DICTIONARY, conditions_file
+        from nutriscan.api import create_app
+        path = conditions_file()
+        self.addCleanup(path.unlink)
+        c = TestClient(create_app(rules=reviewed_rows(), conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=1))
+        body = {"ingredients_text": "şeker", "conditions": ["colyak"]}
+        c.post("/v1/analyses", json=body)
+        self.assertMatches(c.post("/v1/analyses", json=body), "/v1/analyses", "post", "429")
+
     def test_other_endpoints(self):
         for path in ("/v1/conditions", "/v1/version", "/healthz"):
             with self.subTest(path):

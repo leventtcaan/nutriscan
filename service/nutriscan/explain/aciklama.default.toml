@@ -1,0 +1,22 @@
+# Paketle gelen varsayılan: data/config/aciklama.toml yoksa (eski veri paketi) bu dosya kullanılır. İkisi aynı tutulur (test).
+# Açıklama katmanı (C8) ayarları ve deterministik denetim listeleri — docs/tasarim/08-aciklama-katmani.md §3.
+# Kodda kelime listesi yok (NFR-9); liste buradan okunur.
+
+max_karakter = 600
+
+# Kırmızı çizgi 2 ve 08 §3 madde 2: bu kelimelerle başlayan hiçbir sözcük açıklamada geçemez.
+yasakli = ["güvenli", "zararlı", "tetikle", "tedavi", "önler", "iyileştir", "teşhis", "zehirli", "sağlıklı"]
+
+# 08 §3 madde 1: dört sonuç etiketi çıkarıldıktan sonra metinde kalırsa "başka bir sonuç ifadesi" sayılır.
+sonuc_esanlamlilari = ["sorun yok", "sorunsuz", "uygun", "uygundur", "tüketilebilir", "risk yok", "risksiz",
+                       "sakıncası yok", "sakıncasız", "endişe yok", "rahatlıkla"]
+
+# Uzun açıklama sınırı aşarsa kullanılan kısa biçim.
+kisa_bicim = "{durum}: {sonuc}."
+
+# Eksik besin alanı API adı → kullanıcıya söylenen ad. Servis tuzdan sodyum türetir, bu yüzden ikisi de kabul edilir.
+[eksik_adlari]
+sugars_g = "şekerler"
+sodium_g = "sodyum ya da tuz"
+salt_g = "tuz"
+carbohydrate_g = "karbonhidrat"

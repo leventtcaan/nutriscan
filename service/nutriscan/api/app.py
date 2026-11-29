@@ -1,7 +1,12 @@
 """FastAPI application and request boundaries for stateless analysis."""
 import csv
 import logging
-from collections import Counter
+import math
+import os
+import threading
+import time
+from collections import Counter, deque
+from dataclasses import asdict
 from http import HTTPStatus
 from uuid import uuid4
 
@@ -12,9 +17,11 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from .. import config, pipeline
+from .. import config, kb, pipeline, text
 from .. import rules as rule_table
-from ..matching import Dictionary
+from ..explain import TemplateExplainer, vocabulary
+from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
+from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .schemas import AnalysisRequest, Problem
 from .versions import build_versions
@@ -26,6 +33,7 @@ _PROBLEM_TITLES = {
     404: "Uç nokta bulunamadı",
     405: "Yönteme izin verilmiyor",
     413: "İstek gövdesi çok büyük",
+    429: "Çok fazla istek",
     422: "Geçersiz istek",
     500: "Sunucu hatası",
 }
@@ -107,6 +115,22 @@ class _RequestBoundary:
             await _problem(500, _SERVER_ERROR)(scope, receive, send)
 
 
+class _AnalysisQuota:
+    """Counts POST /v1/analyses before the body is read or validated, so an exhausted client costs no parsing."""
+
+    def __init__(self, app: ASGIApp, limiter):
+        self.app, self.limiter = app, limiter
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] == "/v1/analyses":
+            client = (scope.get("client") or ("unknown", 0))[0]
+            wait = self.limiter.retry_after(client)
+            if wait is not None:
+                detail = f"Dakikada en fazla {self.limiter.per_minute} analiz; {wait} saniye sonra yeniden deneyin."
+                return await _problem(429, detail, headers={"Retry-After": str(wait)})(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
 async def _validation_problem(_request: Request, exc: RequestValidationError):
     details = []
     for error in exc.errors():
@@ -125,6 +149,63 @@ async def _http_problem(_request: Request, exc: HTTPException):
         return _problem(422, "body · Geçersiz JSON.")
     detail = {413: _BODY_TOO_LARGE, 500: _SERVER_ERROR}.get(exc.status_code, "İstek işlenemedi.")
     return _problem(exc.status_code, detail, headers=exc.headers)
+
+
+class _RateLimiter:
+    """Sliding one-minute window per client address (03 §3.2). In memory: one process, local and demo use only.
+    0 disables the limit."""
+
+    WINDOW = 60
+
+    def __init__(self, per_minute, clock=time.monotonic):
+        if per_minute < 0:
+            raise ValueError("rate limit per minute must be >= 0 (0 disables it)")
+        self.per_minute, self.clock = per_minute, clock
+        self._hits, self._lock = {}, threading.Lock()
+        self._next_sweep = None
+
+    def retry_after(self, client):
+        """None if the request may go ahead (and is counted); otherwise seconds until the window frees a slot."""
+        if not self.per_minute:
+            return None
+        with self._lock:
+            now = self.clock()                                # read inside the lock so each deque stays ordered
+            self._sweep(now)
+            hits = self._hits.setdefault(client, deque())
+            while hits and now - hits[0] >= self.WINDOW:
+                hits.popleft()
+            if len(hits) >= self.per_minute:
+                return max(1, math.ceil(self.WINDOW - (now - hits[0])))
+            hits.append(now)
+            return None
+
+    def _sweep(self, now):
+        """At most once per window, forget clients whose newest request is older than the window (bounded memory)."""
+        if self._next_sweep is not None and now < self._next_sweep:
+            return
+        self._next_sweep = now + self.WINDOW
+        for key in [k for k, v in self._hits.items() if not v or now - v[-1] >= self.WINDOW]:
+            del self._hits[key]
+
+
+def _rate_limit_from_env():
+    return int(os.environ.get("NUTRISCAN_RATE_LIMIT_PER_MINUTE", "60"))
+
+
+def _llm_provider_from_env():
+    if os.environ.get("NUTRISCAN_LLM_PROVIDER") == "anthropic":
+        if not (os.environ.get("NUTRISCAN_LLM_DATA_AGREEMENT") or "").strip():
+            raise RuntimeError("NUTRISCAN_LLM_DATA_AGREEMENT must name the provider's no-retention agreement "
+                               "(e.g. 'zdr: <reference>') before the LLM provider is enabled.")
+        model = (os.environ.get("NUTRISCAN_LLM_MODEL") or "").strip()
+        if not model:   # NFR-9: the deployment names the model; no model name is fixed in code (Ö-08 open)
+            raise RuntimeError("NUTRISCAN_LLM_MODEL must name the model before the LLM provider is enabled.")
+        return AnthropicProvider(
+            model=model,
+            effort=os.environ.get("NUTRISCAN_LLM_EFFORT", DEFAULT_EFFORT),
+            api_key=os.environ.get("NUTRISCAN_LLM_API_KEY") or None,
+        )
+    return None
 
 
 def _load_conditions(path, all_rows, active_rows):
@@ -148,24 +229,45 @@ def _load_conditions(path, all_rows, active_rows):
     return conditions
 
 
-def create_app(rules=None, conditions_path=None, dictionary=None) -> FastAPI:
-    all_rows = rule_table.load_rules(include_drafts=True) if rules is None else [dict(row) for row in rules]
+def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
+               llm_provider: Provider | None = None) -> FastAPI:
+    if rules is None:
+        report = kb.validate(config.data_dir())
+        if report.errors:
+            errors = ", ".join(f"{issue.code} {issue.path}:{issue.row or '-'}" for issue in report.errors)
+            raise RuntimeError(f"Bilgi tabanı doğrulanamadı: {errors}")
+        all_rows = rule_table.load_rules(include_drafts=True)
+    else:
+        all_rows = [dict(row) for row in rules]
     active_rows = rule_table.active_rules(all_rows)
     rows_by_id = {row["kural_id"]: row for row in active_rows}
     conditions = _load_conditions(config.conditions_path() if conditions_path is None else conditions_path,
                                   all_rows, active_rows)
+    text.reload_patterns()          # this app's language patterns are the ones on disk now, matching versions.kb
+    text.load_patterns()
     dictionary = Dictionary() if dictionary is None else dictionary
-    versions = build_versions(active_rows)
+    condition_names = {condition_id: condition["name_tr"] for condition_id, condition in conditions.items()}
+    terms = vocabulary(dictionary)
+    template_explainer = TemplateExplainer(condition_names, vocabulary=terms)
+    if llm_provider is None:
+        llm_provider = _llm_provider_from_env()
+    explainer = template_explainer
+    if llm_provider is not None:
+        explainer = LlmExplainer(llm_provider, template_explainer, condition_names,
+                                 settings=template_explainer.settings, vocabulary=terms)
+    versions = build_versions(active_rows, llm_provider)
+    limiter = _RateLimiter(_rate_limit_from_env() if rate_limit_per_minute is None else rate_limit_per_minute)
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"])
     app.add_middleware(_RequestBoundary)
+    app.add_middleware(_AnalysisQuota, limiter=limiter)            # added last = runs first
     app.add_exception_handler(RequestValidationError, _validation_problem)
     app.add_exception_handler(HTTPException, _http_problem)
 
     @app.post("/v1/analyses", operation_id="createAnalysis", responses={
         status: {"description": _PROBLEM_TITLES[status], "content": {_PROBLEM_MEDIA_TYPE: {
             "schema": Problem.model_json_schema(),
-        }}} for status in (413, 422, 500)
+        }}} for status in (413, 422, 429, 500)
     })
     def create_analysis(payload: AnalysisRequest):
         for index, condition_id in enumerate(payload.conditions):
@@ -175,16 +277,20 @@ def create_app(rules=None, conditions_path=None, dictionary=None) -> FastAPI:
         nutrition, liquid = pipeline_nutrition(payload.nutrition)
         analysis = pipeline.analyze(payload.ingredients_text, nutrition, liquid, payload.conditions,
                                     dictionary=dictionary, rules=active_rows)
-        mentions = mentions_to_api(analysis, dictionary)
+        mentions, mention_ids_by_position = mentions_to_api(analysis, dictionary)
         unknown_mentions = [mention["id"] for mention in mentions
-                            if mention["kind"] == "ingredient" and mention["match"]["method"] == "unknown"]
+                            if mention["match"]["method"] == "ambiguous"       # same set as the engine's uncertainty check
+                            or (mention["kind"] == "ingredient" and mention["match"]["method"] in UNRECOGNISED_METHODS)]
+        results = [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
+                                           rows_by_id, unknown_mentions, mention_ids_by_position)
+                   for condition_id in payload.conditions]
+        selected_explainer = explainer if payload.explain else template_explainer
         return {
             "request_id": str(uuid4()),
             "versions": versions,
             "mentions": mentions,
-            "results": [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
-                                                rows_by_id, unknown_mentions)
-                        for condition_id in payload.conditions],
+            "results": results,
+            "explanation": asdict(selected_explainer.explain(results, mentions=mentions)),
             "disclaimer": _DISCLAIMER,
         }
 
@@ -198,6 +304,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None) -> FastAPI:
 
     @app.get("/healthz", operation_id="health")
     def health():
-        return {"status": "ok", "dependencies": {"postgresql": "disabled", "qdrant": "disabled", "llm": "disabled"}}
+        llm_status = explainer.status if llm_provider is not None else "disabled"
+        return {"status": "ok", "dependencies": {"postgresql": "disabled", "qdrant": "disabled", "llm": llm_status}}
 
     return app

@@ -1,0 +1,340 @@
+import { AccessibilityInfo } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import type { ApiClient } from '../src/api/client';
+import type { AnalysisResponse } from '../src/api/types';
+import { ApiError } from '../src/api/errors';
+import { createMockClient } from '../src/api/mock';
+import conditionsFixture from '../src/api/mock/conditions.json';
+import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
+import { WhyScreen } from '../src/features/why/WhyScreen';
+import { ResultsScreen } from '../src/features/results/ResultsScreen';
+import { t } from '../src/i18n';
+import { findForbidden } from '../src/i18n/forbidden';
+import { getSession, resetSession, updateSession } from '../src/state/session';
+import serviceResponses from './reviewedServiceResponses.json';
+
+const allIds = reviewedFixture.results.map((r) => r.condition_id);
+const names = Object.fromEntries(conditionsFixture.conditions.map((c) => [c.condition_id, c.name_tr]));
+
+function reviewedCardLabel(id: string, badge: string) {
+  const result = reviewedFixture.results.find((entry) => entry.condition_id === id)!;
+  const detail = result.reasons.find((reason) => reason.outcome === result.outcome)!.detail;
+  const scope = result.outcome === 'NO_ISSUE_FOUND' ? ` ${t('results.noIssueScope')}` : '';
+  return `${names[id]}, ${badge}. ${detail[0].toLocaleUpperCase('tr-TR')}${detail.slice(1)}.${scope}`;
+}
+
+beforeEach(() => {
+  resetSession();
+  updateSession({
+    selected: allIds,
+    catalog: conditionsFixture.conditions,
+    draft: { ingredientsText: 'İçindekiler: buğday unu, şeker.', basis: 'per_100g', nutrition: { sugars_g: '48' } },
+  });
+});
+
+type JsonNode = { children?: (JsonNode | string)[] | null } | string | null;
+
+function renderedStrings(node: unknown): string[] {
+  if (typeof node === 'string') return [node];
+  if (Array.isArray(node)) return node.flatMap(renderedStrings);
+  if (node && typeof node === 'object') return renderedStrings((node as Exclude<JsonNode, string | null>).children ?? []);
+  return [];
+}
+
+function failingOnce(error: ApiError): ApiClient & { calls: number } {
+  const ok = createMockClient({ delayMs: 0, mode: 'reviewed' });
+  const client = {
+    calls: 0,
+    listConditions: ok.listConditions,
+    createAnalysis(body: Parameters<ApiClient['createAnalysis']>[0]) {
+      client.calls += 1;
+      return client.calls === 1 ? Promise.reject(error) : ok.createAnalysis(body);
+    },
+  };
+  return client;
+}
+
+describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
+  it('loading, then one card per condition with all four labels, sorted by severity', async () => {
+    await render(<ResultsScreen client={createMockClient({ delayMs: 100, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    expect(screen.getByLabelText(t('results.loading'))).toBeTruthy();
+    const cards = await screen.findAllByTestId('result-card');
+    expect(cards).toHaveLength(allIds.length);
+    for (const label of ['Uygun değil', 'Dikkat', 'Engel bulunmadı', 'Doğrulanamadı']) {
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    }
+    const order = cards.map((card) => card.props.accessibilityLabel as string);
+    expect(order[0]).toBe(reviewedCardLabel('colyak', 'Uygun değil'));
+    expect(order[1]).toBe(reviewedCardLabel('diyabet', 'Dikkat'));
+    expect(order.at(-1)).toBe(reviewedCardLabel('laktoz_intoleransi', 'Engel bulunmadı'));
+  });
+
+  it('each result keeps its coverage in Why, including "Engel bulunmadı", outside the result card', async () => {
+    const client = createMockClient({ delayMs: 0, mode: 'reviewed' });
+    const results = await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+    const cards = await screen.findAllByTestId('result-card');
+    for (const result of reviewedFixture.results) {
+      const card = cards.find((entry) => entry.props.accessibilityLabel.startsWith(`${names[result.condition_id]},`))!;
+      expect(within(card).queryByText(result.coverage.note_tr)).toBeNull();
+    }
+    await results.unmount();
+    for (const result of reviewedFixture.results) {
+      const detail = await render(<WhyScreen conditionId={result.condition_id} onBack={jest.fn()} client={client} />);
+      expect(screen.getByText(result.coverage.note_tr)).toBeTruthy();
+      await detail.unmount();
+    }
+  });
+
+  it('announces the visible result reason and scope on the card button', async () => {
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    const cards = await screen.findAllByTestId('result-card');
+    const card = cards.find((entry) => entry.props.accessibilityLabel.startsWith(`${names.laktoz_intoleransi},`))!;
+    const reason = within(card).getByText(/^Süt\/laktoz beyanı yok/u).props.children;
+    const scope = within(card).getByText(t('results.noIssueScope')).props.children;
+
+    expect(screen.getByRole('button', { name: `${names.laktoz_intoleransi}, Engel bulunmadı. ${reason} ${scope}` })).toBe(card);
+  });
+
+  it('shows the label preview, severity counts and one combined card with access to each reason', async () => {
+    const onNavigate = jest.fn();
+    const label = 'Buğday unu, şeker, glikoz şurubu, bitkisel yağ, kakao, süt tozu ve baharat.';
+    updateSession({ draft: { ...getSession().draft, ingredientsText: label } });
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0 })} onNavigate={onNavigate} />);
+    const group = await screen.findByTestId('combined-result-card');
+    expect(screen.queryAllByTestId('result-card')).toHaveLength(0);
+    expect(within(group).getByText(t('results.combinedNoRules', { count: allIds.length }))).toBeTruthy();
+    expect(screen.getByText(`${allIds.length} Doğrulanamadı`)).toBeTruthy();
+    expect(screen.getByText(label.slice(0, 60) + '…')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t('results.productText') }));
+    expect(screen.getByText(label)).toBeTruthy();
+    await fireEvent.press(within(group).getByRole('button', { name: t('results.why') }));
+    expect(within(group).getAllByRole('button')).toHaveLength(allIds.length + 1);
+    await fireEvent.press(within(group).getByRole('button', { name: t('results.whyLabel', { name: names.colyak }) }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'why', conditionId: 'colyak' });
+    expect(screen.getByText(t('settings.privacy'))).toBeTruthy();
+  });
+
+  it('sends exactly the draft and the selected ids', async () => {
+    const base = createMockClient({ delayMs: 0, mode: 'reviewed' });
+    const client: ApiClient = { listConditions: base.listConditions, createAnalysis: jest.fn(base.createAnalysis) };
+    await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(client.createAnalysis).toHaveBeenCalledTimes(1);
+    expect(client.createAnalysis).toHaveBeenCalledWith({
+      ingredients_text: 'İçindekiler: buğday unu, şeker.',
+      nutrition: { basis: 'per_100g', sugars_g: 48 },
+      conditions: allIds,
+    });
+  });
+
+  it('missing sodium gets a salt message and a button that opens the review on salt', async () => {
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={onNavigate} />);
+    expect(await screen.findByText('Sonuç için tuz (ya da sodyum) değeri gerekiyor.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tuz değerini ekle' }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'review', focusField: 'salt_g' });
+  });
+
+  it('shows the phosphate caution and still offers to fill in the missing sodium', async () => {
+    const onNavigate = jest.fn();
+    const client: ApiClient = {
+      listConditions: jest.fn(),
+      createAnalysis: jest.fn().mockResolvedValue(serviceResponses.missingSodiumWithCaution),
+    };
+    await render(<ResultsScreen client={client} onNavigate={onNavigate} />);
+    const card = await screen.findByTestId('result-card');
+    expect(within(card).getByText('Dikkat')).toBeTruthy();
+    expect(within(card).getByText(/^Fosfat katkısı var/u)).toBeTruthy();
+    expect(screen.getByText('Ayrıca tuz (ya da sodyum) değeri girilmediği için bu durumun bir kısmı değerlendirilemedi.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tuz değerini ekle' }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'review', focusField: 'salt_g' });
+  });
+
+  it('hides the template explanation and keeps the fixed disclaimer', async () => {
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.queryByText(reviewedFixture.explanation.text_tr)).toBeNull();
+    expect(screen.queryByText(t('results.explanationTitle'))).toBeNull();
+    expect(screen.getByText(t('disclaimer'))).toBeTruthy();
+  });
+
+  it('shows the LLM explanation block and the fixed disclaimer below the cards', async () => {
+    const text = 'Sonuçların ayrıntıları kartlarda yer alıyor.';
+    const response: AnalysisResponse = {
+      ...(reviewedFixture as AnalysisResponse),
+      explanation: { generator: 'llm', text_tr: text },
+    };
+    const client: ApiClient = { listConditions: jest.fn(), createAnalysis: jest.fn().mockResolvedValue(response) };
+    await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByText(t('results.explanationTitle'))).toBeTruthy();
+    expect(screen.getByText(t('disclaimer'))).toBeTruthy();
+    expect(screen.getAllByText(/^(Uygun değil|Açıklama)$/u).map((node) => node.props.children)).toEqual([
+      'Uygun değil', 'Açıklama',
+    ]);
+  });
+
+  it('hides the explanation block when the response has none (07 §3)', async () => {
+    updateSession({ selected: ['colyak'] });
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.queryByText(t('results.explanationTitle'))).toBeNull();
+    expect(screen.getByText(t('disclaimer'))).toBeTruthy();
+  });
+
+  it('renders no forbidden word', async () => {
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    const texts = renderedStrings(screen.toJSON()).filter((s) => s !== t('disclaimer'));
+    expect(texts.length).toBeGreaterThan(20);
+    expect(texts.flatMap(findForbidden)).toEqual([]);
+  });
+
+  it('empty results are the "no result" state, not a blank screen', async () => {
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'empty' })} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t('results.empty'))).toBeTruthy();
+    expect(screen.queryAllByTestId('result-card')).toHaveLength(0);
+  });
+
+  it('network error: message, announcement, retry recovers; "back to review" navigates', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    const client = failingOnce(new ApiError('network', 'x'));
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={client} onNavigate={onNavigate} />);
+    expect(await screen.findByText(t('errors.network'))).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith(t('errors.network'));
+    await fireEvent.press(screen.getByRole('button', { name: t('results.backToReview') }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'review' });
+    await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
+    expect(await screen.findAllByTestId('result-card')).toHaveLength(allIds.length);
+    expect(client.calls).toBe(2);
+    announce.mockRestore();
+  });
+
+  it('413 sends the user back to the review; 422 back to the profile', async () => {
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={failingOnce(new ApiError('http', 'x', { status: 413 }))} onNavigate={onNavigate} />);
+    expect(await screen.findByText(t('errors.tooLong'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('common.retry') })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t('results.backToReview') }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'review', focusField: 'ingredients_text' });
+
+    await render(<ResultsScreen client={failingOnce(new ApiError('http', 'x', { status: 422 }))} onNavigate={onNavigate} />);
+    expect(await screen.findByText(t('errors.invalidRequest'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t('results.backToProfile') }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'profile' });
+  });
+
+  it('"new label" clears the draft and goes to an empty review', async () => {
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={onNavigate} />);
+    await screen.findAllByTestId('result-card');
+    await fireEvent.press(screen.getByRole('button', { name: t('results.newLabel') }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'new' });
+  });
+
+  it('review finding: a mock (recorded) answer is labelled as an example, a real client answer is not', async () => {
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.getByText(t('results.recordedExample'))).toBeTruthy();
+
+    const mock = createMockClient({ delayMs: 0, mode: 'reviewed' });
+    const real: ApiClient = { listConditions: mock.listConditions, createAnalysis: mock.createAnalysis };
+    await render(<ResultsScreen client={real} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.queryByText(t('results.recordedExample'))).toBeNull();
+  });
+});
+
+describe('ResultsScreen → "Neden?" and the real service (#35)', () => {
+  it('every card opens its "Neden?" screen, by tapping the card or its "Neden?" button', async () => {
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={onNavigate} />);
+    const cards = await screen.findAllByTestId('result-card');
+    expect(screen.getAllByRole('button', { name: reviewedCardLabel('colyak', 'Uygun değil') })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: reviewedCardLabel('diyabet', 'Dikkat') }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'why', conditionId: 'diyabet' });
+    await fireEvent.press(cards[0]);
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'why', conditionId: 'colyak' });
+  });
+
+  it('a successful answer stays in memory for "Neden?"; an error leaves none behind', async () => {
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(getSession().analysis?.results.map((r) => r.condition_id)).toEqual(allIds);
+
+    await render(<ResultsScreen client={failingOnce(new ApiError('network', 'x'))} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t('errors.network'))).toBeTruthy();
+    expect(getSession().analysis).toBeNull();
+  });
+
+  it('"Metni düzelt" opens the review on the ingredients text', async () => {
+    const response = JSON.parse(JSON.stringify(reviewedFixture));
+    for (const r of response.results) {
+      r.outcome = 'UNVERIFIED';
+      r.outcome_label_tr = 'Doğrulanamadı';
+    }
+    response.results[0].unknown_mentions = ['m1'];
+    const client: ApiClient = { listConditions: jest.fn(), createAnalysis: jest.fn().mockResolvedValue(response) };
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={client} onNavigate={onNavigate} />);
+    await fireEvent.press(await screen.findByRole('button', { name: t('results.fixText') }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'review', focusField: 'ingredients_text' });
+  });
+
+  it('a malformed answer is an error with its own message, never a result', async () => {
+    const client = failingOnce(new ApiError('invalid_response', 'x'));
+    await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t('errors.invalidResponse'))).toBeTruthy();
+    expect(screen.queryAllByTestId('result-card')).toHaveLength(0);
+  });
+
+  it.each([
+    [new ApiError('timeout', 'x'), 'errors.network'],
+    [new ApiError('http', 'x', { status: 500 }), 'errors.server'],
+    [new ApiError('http', 'x', { status: 503 }), 'errors.server'],
+    [new ApiError('http', 'x', { status: 400 }), 'errors.generic'],
+  ] as const)('%p → %s with retry, no card', async (error, key) => {
+    await render(<ResultsScreen client={failingOnce(error)} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t(key))).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('common.retry') })).toBeTruthy();
+    expect(screen.queryAllByTestId('result-card')).toHaveLength(0);
+  });
+
+  it('429 with Retry-After: retry is disabled and counts down, then works', async () => {
+    jest.useFakeTimers();
+    try {
+      const client = failingOnce(new ApiError('http', 'x', { status: 429, retryAfterSeconds: 2 }));
+      await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+      await act(async () => { await jest.advanceTimersByTimeAsync(0); });
+      expect(screen.getByText(t('errors.rateLimited'))).toBeTruthy();
+      const waiting = screen.getByRole('button', { name: t('results.retryIn', { seconds: 2 }) });
+      expect(waiting.props.accessibilityState).toMatchObject({ disabled: true });
+      await fireEvent.press(waiting);
+      expect(client.calls).toBe(1);
+      await act(async () => { await jest.advanceTimersByTimeAsync(1000); });
+      expect(screen.getByRole('button', { name: t('results.retryIn', { seconds: 1 }) })).toBeTruthy();
+      await act(async () => { await jest.advanceTimersByTimeAsync(1000); });
+      const ready = screen.getByRole('button', { name: t('common.retry') });
+      expect(ready.props.accessibilityState?.disabled ?? false).toBe(false);
+      await fireEvent.press(ready);
+      await act(async () => { await jest.advanceTimersByTimeAsync(10); });
+      expect(client.calls).toBe(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('a client on the test rule table is labelled; a product client is not', async () => {
+    const mock = createMockClient({ delayMs: 0, mode: 'reviewed' });
+    const testRules: ApiClient = { testRules: true, listConditions: mock.listConditions, createAnalysis: mock.createAnalysis };
+    await render(<ResultsScreen client={testRules} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.getByText(t('results.testRules'))).toBeTruthy();
+
+    const product: ApiClient = { listConditions: mock.listConditions, createAnalysis: mock.createAnalysis };
+    await render(<ResultsScreen client={product} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.queryByText(t('results.testRules'))).toBeNull();
+  });
+});

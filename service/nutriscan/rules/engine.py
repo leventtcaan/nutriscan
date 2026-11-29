@@ -1,19 +1,30 @@
 """Rule table → outcome per condition. The decision comes only from data/kurallar/*.csv (decision record K5)."""
 import csv
-import re
 
-from .. import config
+from .. import codes, config
+from ..matching import SEMANTIC_METHOD, UNRECOGNISED_METHODS
+
+UNSETTLED_METHODS = frozenset({"ambiguous", "abstain"})   # D3 "belirsiz": candidates exist but none was accepted
 from ..text import flatten
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
 SALT_TO_SODIUM = 2.5  # Reg. (EU) 1169/2011 Annex I: salt = sodium × 2.5
 UNKNOWN_REASON = "tanınmayan içerik"  # D3 reason prefix; the API reads it to fill unknown_mentions
 NOTHING_RECOGNISED_REASON = "tanınan içerik yok"  # D2 reason; also fills unknown_mentions
+SCOPE_REASON = "bu durum için etkin kural yok (kapsam dışı)"
+MAY_CONTAIN_FALLBACK_REASON = "bu durum için 'içerebilir' kuralı yok"
 
 
 def load_rules(path=None, include_drafts=False):
-    with open(path or config.rules_path(), encoding="utf-8") as f:
+    with open(path or config.rules_path(), encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
+    sources = config.sources_path()
+    if sources.is_file():
+        with sources.open(encoding="utf-8", newline="") as f:
+            titles = {source["kaynak_id"]: source["baslik"] for source in csv.DictReader(f)}
+        for row in rows:
+            if row.get("kaynak_id") in titles:
+                row["kaynak_baslik"] = titles[row["kaynak_id"]]
     return rows if include_drafts else active_rules(rows)
 
 
@@ -26,9 +37,7 @@ def _reviewed(row):
 
 
 def _prerequisites(row):
-    """'yalniz_CEL01_CEL02_tetiklenmediyse' → {'CEL01', 'CEL02'} (rule ids without the dash)."""
-    parameter = row.get("parametre") or ""
-    return set(re.findall(r"[A-Z]+\d+", parameter)) if parameter.startswith("yalniz_") else set()
+    return {part.strip() for part in (row.get("bagimlilik") or "").split("|") if part.strip()}
 
 
 def active_rules(rows):
@@ -36,47 +45,101 @@ def active_rules(rows):
     meaningless while the check it depends on (LAK-01) is a draft, so it is dropped rather than read as "did not fire"."""
     active = [r for r in rows if _reviewed(r)]
     while True:
-        ids = {r["kural_id"].replace("-", "") for r in active}
+        ids = {r["kural_id"] for r in active}
         kept = [r for r in active if _prerequisites(r) <= ids]
         if len(kept) == len(active):
             return kept
         active = kept
 
 
-def _hits(dictionary, matched, targets, exempt):
+def _hits(dictionary, matched, targets, exempt, *, offset=0):
     candidates = []
-    exempt_descendants = set()
-    for mention, match in matched:
-        if not match.concept_id:
+    exempt_descendants, similarity_hits = set(), set()
+    for position, (mention, match) in enumerate(matched, start=offset):
+        # An ambiguous alias counts only when every concept it may mean gives the same answer, so ambiguity never
+        # lowers an outcome ("atta" → two wheat flours still hits gluten); otherwise it stays uncertainty (D3).
+        concept_ids = [match.concept_id] if match.concept_id else list(getattr(match, "candidates", []))
+        if not concept_ids:
             continue
-        lineage = {match.concept_id, *dictionary.ancestors(match.concept_id)}
-        if exempt & lineage:
+        lineages = [{concept_id, *dictionary.ancestors(concept_id)} for concept_id in concept_ids]
+        if match.method == SEMANTIC_METHOD:
+            # Red lines 1 and 3: a similarity match (C5) may raise risk, never lower it. It counts for targets even
+            # inside an exemption and never grants one; only a label that names the exempt product does (D9).
+            if all(targets & lineage for lineage in lineages):
+                candidates.append((position, mention))
+                similarity_hits.add(id(mention))       # an exempt parent covers its named source, not C5's guess
+        elif all(exempt & lineage for lineage in lineages):
             exempt_descendants.update(id(child) for child in flatten(mention.children))
-        elif targets & lineage:
-            candidates.append(mention)
-    return [mention.raw for mention in candidates if id(mention) not in exempt_descendants]
+        elif all(targets & lineage and not exempt & lineage for lineage in lineages):
+            candidates.append((position, mention))
+    return [(position, mention) for position, mention in candidates
+            if id(mention) not in exempt_descendants or id(mention) in similarity_hits]
 
 
 def _targets_and_exemptions(rule):
-    targets = set(filter(None, rule["hedef"].split("|")))
-    parameter = rule["parametre"]
-    exempt = set(parameter[5:].split("|")) if parameter.startswith("muaf=") else set()
+    targets = {part.strip() for part in rule["hedef"].split("|") if part.strip()}
+    exempt = {part.strip() for part in rule["muaf"].split("|") if part.strip()}
     return targets, exempt
 
 
-def _fallback_reason(outcome, reason, source="AGENTS.md kırmızı çizgi 3"):
-    return {"kural_id": "-", "sonuc": outcome, "neden": reason, "kaynak": source, "dogrulama": ""}
+def _fallback_reason(outcome, reason, source="AGENTS.md kırmızı çizgi 3", *, positions=()):
+    return {"kural_id": "-", "sonuc": outcome, "neden": reason, "kaynak": source, "dogrulama": "",
+            "ifadeler": list(positions)}
 
 
 def _band(value, spec, liquid):
     """spec: 'kati:0.5=X|5=Y|>=Z;sivi:...' or 'her_ikisi:...' → outcome."""
     parts = dict(p.split(":", 1) for p in spec.split(";"))
     bands = parts.get("her_ikisi") or parts.get("sivi" if liquid else "kati")
-    for step in bands.split("|"):
+    for step in bands.split("|") if bands else ():
         limit, outcome = step.split("=")
         if limit == ">" or value <= float(limit):
             return outcome, (None if limit == ">" else float(limit))
     return None, None
+
+
+def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, liquid):
+    kind = row["kural_turu"]
+    outcome = row["sonuc"]
+    hit = None
+    positions = []
+    if kind in ("varlik", "icerebilir"):
+        if kind == "varlik":
+            mentions, prefix, offset = matched, "bulunan", 0
+        else:
+            mentions, prefix, offset = may_matched, "içerebilir", len(matched)
+        found = _hits(dictionary, mentions, *_targets_and_exemptions(row), offset=offset)
+        if found:
+            hit = f"{prefix}: {', '.join(mention.raw for _, mention in found)}"
+            positions = [position for position, _ in found]
+    elif kind == "beyan":
+        target = row["hedef"]
+        if target.strip() and target in full_text:
+            hit = f"beyan: {target}"
+    elif kind == "varsayilan":
+        hit = "varsayılan"
+    elif kind == "eksik_veri" and nutrition.get(row["hedef"]) is None:
+        hit = "besin tablosu gerekli → kullanıcıdan istenir"
+
+    if kind == "miktar":
+        value = nutrition.get(row["hedef"])
+        if value is None:
+            return None
+        outcome, limit = _band(value, row["bantlar"], liquid)
+        if outcome is None:
+            return None
+        unit = "ml" if liquid else "g"
+        # Display drops float noise only; comparisons use the raw value (D7).
+        detail = f"{codes.nutrient_label_tr(row['hedef'])} {value:.10g} g / 100 {unit}"
+        detail += f" (≤ {limit})" if limit is not None else " (sınırın üstünde)"
+    elif hit:
+        detail = f"{row['aciklama_tr']} ({hit})"
+    else:
+        return None
+
+    return {"kural_id": row["kural_id"], "sonuc": outcome, "neden": detail,
+            "kaynak": row.get("kaynak_baslik") or row["kaynak_id"], "dogrulama": row.get("not", ""),
+            "ifadeler": positions}
 
 
 def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, conditions, rules):
@@ -84,66 +147,59 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
     nutrition = dict(nutrition)
     if nutrition.get("sodyum_g_100") is None and nutrition.get("tuz_g_100") is not None:
         nutrition["sodyum_g_100"] = nutrition["tuz_g_100"] / SALT_TO_SODIUM
-    unknown = [m.raw for m, x in matched if x.method == "unknown"]
-    has_recognised_ingredient = any(x.concept_id for _, x in matched)
+    unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method in UNRECOGNISED_METHODS]
+    unknown += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched))
+                if match.method in UNSETTLED_METHODS]   # D3: ambiguous or abstain; a plain unknown warning is not counted
+    semantic = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method == SEMANTIC_METHOD]
+    has_recognised_ingredient = any(x.concept_id and x.method != SEMANTIC_METHOD for _, x in matched)
     results = {}
     for cond in conditions:
-        condition_rules = [r for r in rules if r["durum"] == cond]
+        condition_rules = sorted((r for r in rules if r["durum"] == cond), key=lambda r: r["kural_id"])
         if not condition_rules:
             outcome = Outcome.UNVERIFIED.value
-            reason = _fallback_reason(outcome, "bu durum için etkin kural yok (kapsam dışı)", "FR-13")
+            reason = _fallback_reason(outcome, SCOPE_REASON, "FR-13")
             results[cond] = {"sonuc": outcome, "kurallar": [reason]}
             continue
 
-        fired = []
-        for r in condition_rules:
-            only_if = r["parametre"].startswith("yalniz_")
-            if only_if and any(f["kural_id"].replace("-", "") in r["parametre"] for f in fired):
-                continue
-            kind = r["kural_turu"]
-            hit = None
-            if kind == "varlik":
-                found = _hits(dictionary, matched, *_targets_and_exemptions(r))
-                hit = found and f"bulunan: {', '.join(found)}"
-            elif kind == "icerebilir":
-                found = _hits(dictionary, may_matched, *_targets_and_exemptions(r))
-                hit = found and f"içerebilir: {', '.join(found)}"
-            elif kind == "beyan":
-                hit = r["hedef"] in full_text and f"beyan: {r['hedef']}"
-            elif kind == "varsayilan":
-                hit = "varsayılan"
-            elif kind == "miktar":
-                value = nutrition.get(r["hedef"])
-                if value is not None:
-                    outcome, limit = _band(value, r["parametre"], liquid)
-                    unit = "ml" if liquid else "g"
-                    detail = f"{r['hedef'].split('_')[0]} {value:.10g} g / 100 {unit}"  # display drops float noise only; compared raw (D7)
-                    fired.append({"kural_id": r["kural_id"], "sonuc": outcome,
-                                  "neden": detail + (f" (≤ {limit})" if limit else " (sınırın üstünde)"),
-                                  "kaynak": r["kaynak"], "dogrulama": r["dogrulama"]})
-                continue
-            elif kind == "eksik_veri":
-                if nutrition.get(r["hedef"]) is None:
-                    fired.append({"kural_id": r["kural_id"], "sonuc": r["sonuc"],
-                                  "neden": "besin tablosu gerekli → kullanıcıdan istenir", "kaynak": r["kaynak"],
-                                  "dogrulama": r["dogrulama"]})
-                continue
-            if hit:
-                fired.append({"kural_id": r["kural_id"], "sonuc": r["sonuc"], "neden": f"{r['aciklama']} ({hit})",
-                              "kaynak": r["kaynak"], "dogrulama": r["dogrulama"]})
+        first_pass, dependent, defaults = [], [], []
+        for row in condition_rules:
+            if row["kural_turu"] == "varsayilan":
+                defaults.append(row)
+            elif prerequisites := _prerequisites(row):
+                dependent.append((row, prerequisites))
+            else:
+                first_pass.append(row)
+
+        def fired_reasons(rows):
+            for row in rows:
+                if reason := _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, liquid):
+                    yield reason
+
+        fired = list(fired_reasons(first_pass))
+        first_pass_ids = {reason["kural_id"] for reason in fired}
+        fired.extend(fired_reasons(row for row, prerequisites in dependent if first_pass_ids.isdisjoint(prerequisites)))
+        if not fired:
+            fired.extend(fired_reasons(defaults))
         outcome = max((f["sonuc"] for f in fired), key=SEVERITY.get, default=Outcome.UNVERIFIED.value)
         presence_rules = [r for r in condition_rules if r["kural_turu"] == "varlik"]
         if SEVERITY[outcome] < Outcome.CAUTION.severity and not any(r["kural_turu"] == "icerebilir" for r in condition_rules):
             may_hits = []
             for r in presence_rules:
-                may_hits.extend(_hits(dictionary, may_matched, *_targets_and_exemptions(r)))
+                may_hits.extend(_hits(dictionary, may_matched, *_targets_and_exemptions(r), offset=len(matched)))
             if may_hits:
                 outcome = Outcome.CAUTION.value
-                found = ", ".join(dict.fromkeys(may_hits))
-                fired.append(_fallback_reason(outcome, f"içerebilir: {found} (bu durum için 'içerebilir' kuralı yok)"))
-        if outcome == Outcome.NO_ISSUE_FOUND.value and unknown and presence_rules:
+                found = ", ".join(dict.fromkeys(mention.raw for _, mention in may_hits))
+                positions = sorted({position for position, _ in may_hits})
+                fired.append(_fallback_reason(outcome, f"içerebilir: {found} ({MAY_CONTAIN_FALLBACK_REASON})",
+                                              positions=positions))
+        # A similarity match (C5) may add a hit but never clears the label: the mention the dictionary could not
+        # read stays uncertain, whatever C5 says it is (red lines 1 and 3; decision on #26).
+        uncertain = unknown + semantic
+        if outcome == Outcome.NO_ISSUE_FOUND.value and uncertain and presence_rules:
             outcome = Outcome.UNVERIFIED.value
-            fired.append(_fallback_reason(outcome, f"{UNKNOWN_REASON}: {', '.join(unknown)}"))
+            found = ", ".join(mention.raw for _, mention in uncertain)
+            fired.append(_fallback_reason(outcome, f"{UNKNOWN_REASON}: {found}",
+                                          positions=(position for position, _ in uncertain)))
         if outcome == Outcome.NO_ISSUE_FOUND.value and not has_recognised_ingredient:
             outcome = Outcome.UNVERIFIED.value
             fired.append(_fallback_reason(outcome, NOTHING_RECOGNISED_REASON))

@@ -18,7 +18,9 @@ class ConfigTest(unittest.TestCase):
     def test_data_dir_can_be_overridden_by_environment(self):
         with tempfile.TemporaryDirectory() as tmp:
             (pathlib.Path(tmp) / "config").mkdir()
-            (pathlib.Path(tmp) / "config" / "esikler.toml").write_text("fuzzy_cutoff = 0.5\n", encoding="utf-8")
+            (pathlib.Path(tmp) / "config" / "esikler.toml").write_text(
+                "fuzzy_cutoff = 0.5\n\n[semantic]\nenabled = false\ntop_k = 5\n", encoding="utf-8"
+            )
             with mock.patch.dict(os.environ, {"NUTRISCAN_DATA_DIR": tmp}):
                 self.assertEqual(config.data_dir(), pathlib.Path(tmp))
                 self.assertEqual(config.thresholds().fuzzy_cutoff, 0.5)

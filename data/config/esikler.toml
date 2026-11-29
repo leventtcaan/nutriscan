@@ -5,3 +5,11 @@
 # Bulanık eşleşmede kabul için en düşük Ratcliff–Obershelp benzerlik oranı (difflib).
 # 0.88 ön prototipten gelen geçici değerdir; geliştirme kümesi kurulunca (#27) yeniden seçilip burada dondurulur.
 fuzzy_cutoff = 0.88
+
+[semantic]
+# Taban yöntem A (05 §1).
+enabled = false
+# Anlamsal aramada dönen aday sayısı (05 §4).
+top_k = 5
+# model, revision, tau ve delta geliştirme kümesinde seçilir (#27).
+# Bu değerler seçilmeden enabled = true yapılamaz.
