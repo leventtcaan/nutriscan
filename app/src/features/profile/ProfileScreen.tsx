@@ -48,7 +48,11 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
       return;
     }
     const { freshCatalog } = current;
-    const { selected: next, removed } = reconcileSelection(current.ids, freshCatalog ?? getSession().catalog);
+    const knownCatalog = freshCatalog ?? getSession().catalog;
+    // With no list at all there is nothing to reconcile against: keep the saved selection as it is.
+    const { selected: next, removed } = knownCatalog.length > 0
+      ? reconcileSelection(current.ids, knownCatalog)
+      : { selected: [...new Set(current.ids)], removed: [] };
     updateSession(freshCatalog ? { selected: next, catalog: freshCatalog } : { selected: next });
 
     // Only a fresh, non-empty list can confirm that a saved condition disappeared.
@@ -134,7 +138,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
             </Text>
           )}
           <Button label={t('profile.continue')} disabled={!canContinue} onPress={onContinue} />
-          {selected.length === 0 && (
+          {ready && listUsable && selected.length === 0 && (
             <Text style={[styles.body, { color: colors.mutedText }]}>{t('profile.selectFirst')}</Text>
           )}
         </View>

@@ -122,4 +122,13 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     expect(screen.getAllByText(t('profile.requiredNutrition', { fields: t('nutrition.sugars_g') }))).toHaveLength(1);
     expect(screen.getAllByText(t('profile.requiredNutrition', { fields: t('nutrition.sodium_g') }))).toHaveLength(2);
   });
+
+  it('simulator finding: without a usable list the "select first" hint is hidden and the saved selection is kept', async () => {
+    const storage = createMemoryProfileStorage([first.condition_id]);
+    await render(<ProfileScreen client={createMockClient({ delayMs: 0, mode: 'error' })} storage={storage} onContinue={jest.fn()} />);
+    await screen.findByText(t('errors.network'));
+    expect(screen.queryByText(t('profile.selectFirst'))).toBeNull();
+    expect(getSession().selected).toEqual([first.condition_id]);
+    expect(storage.saved).toEqual([]);
+  });
 });
