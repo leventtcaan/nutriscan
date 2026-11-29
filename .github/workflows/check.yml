@@ -20,6 +20,29 @@ jobs:
       - name: Contract files parse
         run: python -c "import yaml; yaml.safe_load(open('docs/tasarim/openapi.yaml'))"
 
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: API types match the contract
+        run: |
+          npm run gen:api
+          git diff --exit-code -- src/api/schema.d.ts
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Unit and component tests
+        run: npx jest --ci
+
   docker:
     runs-on: ubuntu-latest
     steps:

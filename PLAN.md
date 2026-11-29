@@ -30,7 +30,7 @@ ona söyle (issue aç ya da gruptan yaz).
 3. [x] [#9](https://github.com/leventtcaan/nutriscan/issues/9) Kural motorunu düzelt: belirsizlikte asla "Engel bulunmadı" demesin. *önce #8*
 
 **Ozan**
-1. [ ] [#11](https://github.com/leventtcaan/nutriscan/issues/11) Expo uygulamasını kur (şimdilik sahte API ile). *(devralındı: Levent, 29 Kas)*
+1. [x] [#11](https://github.com/leventtcaan/nutriscan/issues/11) Expo uygulamasını kur (şimdilik sahte API ile). *(devralındı: Levent, 29 Kas)*
 2. [ ] [#10](https://github.com/leventtcaan/nutriscan/issues/10) Metin bölmedeki hataları düzelt ("içerebilir", "glutensiz değil", büyük İ). *önce #7* *(devralındı: Levent, 29 Kas)*
 
 **Hilal**

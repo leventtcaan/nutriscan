@@ -1,0 +1,18 @@
+{
+  "app.title": "NutriScan",
+  "conditions.title": "Sağlık durumları",
+  "conditions.subtitle": "Her sağlık durumu için etiket bilgisinin hangi kapsamda değerlendirildiğini inceleyin.",
+  "conditions.loading": "Durumlar yükleniyor",
+  "conditions.empty": "Desteklenen durum alınamadı",
+  "conditions.noActiveRules": "Bu durum için henüz onaylı kural yok; sonuç Doğrulanamadı olur",
+  "common.retry": "Tekrar dene",
+  "errors.network": "Sunucuya ulaşılamadı. Girdiğiniz bilgiler cihazınızda duruyor, hiçbir şey kaydedilmedi.",
+  "errors.rateLimited": "Çok sık denendi, biraz bekleyin.",
+  "errors.server": "Bir sorun oluştu.",
+  "errors.generic": "İşlem tamamlanamadı.",
+  "outcome.NOT_SUITABLE": "Uygun değil",
+  "outcome.CAUTION": "Dikkat",
+  "outcome.NO_ISSUE_FOUND": "Engel bulunmadı",
+  "outcome.UNVERIFIED": "Doğrulanamadı",
+  "disclaimer": "Bu uygulama teşhis ya da tedavi amacı taşımaz; etiket bilgisini kaynaklı kurallarla karşılaştırır."
+}

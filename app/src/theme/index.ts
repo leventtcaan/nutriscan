@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, useColorScheme } from 'react-native';
+import type { Outcome } from '../api/types';
+
+interface BadgeColors {
+  background: string;
+  text: string;
+}
+
+export const colors = {
+  light: {
+    background: '#FAF8F3',
+    surface: '#FFFFFF',
+    border: '#D9D1C5',
+    text: '#25231F',
+    mutedText: '#575149',
+    button: '#37322C',
+    buttonPressed: '#51483C',
+    buttonText: '#FFFFFF',
+    note: { background: '#F4EDE0', text: '#5B462E' },
+    outcome: {
+      NOT_SUITABLE: { background: '#F7E5E2', text: '#782C2C' },
+      CAUTION: { background: '#FAECD5', text: '#66410F' },
+      NO_ISSUE_FOUND: { background: '#EBEBE8', text: '#444541' },
+      UNVERIFIED: { background: '#EAE8F1', text: '#4A405F' },
+    } satisfies Record<Outcome, BadgeColors>,
+  },
+  dark: {
+    background: '#1B1A19',
+    surface: '#252321',
+    border: '#4A443D',
+    text: '#F5F0E9',
+    mutedText: '#CEC3B5',
+    button: '#ECE1D1',
+    buttonPressed: '#D7C7B0',
+    buttonText: '#24211E',
+    note: { background: '#392F25', text: '#F2DDC1' },
+    outcome: {
+      NOT_SUITABLE: { background: '#472B2B', text: '#FFD9D5' },
+      CAUTION: { background: '#43341E', text: '#FFE3AE' },
+      NO_ISSUE_FOUND: { background: '#353531', text: '#F0F0E9' },
+      UNVERIFIED: { background: '#373043', text: '#EDE1FF' },
+    } satisfies Record<Outcome, BadgeColors>,
+  },
+};
+
+export const spacing = { xs: 8, sm: 12, md: 16, lg: 24, xl: 32 };
+
+export const typography = {
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700' },
+  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  body: { fontSize: 16, lineHeight: 24 },
+  note: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  button: { fontSize: 16, lineHeight: 24, fontWeight: '700' },
+} as const;
+
+export function useTheme() {
+  const isDark = useColorScheme() === 'dark';
+  return { colors: isDark ? colors.dark : colors.light, isDark };
+}
+
+export function useReducedMotion(): boolean {
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let useInitialPreference = true;
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
+      useInitialPreference = false;
+      setReduceMotion(enabled);
+    });
+
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (useInitialPreference) {
+        setReduceMotion(enabled);
+      }
+    }, () => undefined);
+
+    return () => {
+      useInitialPreference = false;
+      subscription.remove();
+    };
+  }, []);
+
+  return reduceMotion;
+}
