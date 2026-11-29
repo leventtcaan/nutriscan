@@ -139,6 +139,17 @@ class SafetyTests(unittest.TestCase):
 
         self.assertLess(seconds(1600) / seconds(400), 8)
 
+    def test_warning_left_inside_an_ingredient_is_still_a_warning(self):
+        """Safety net: whatever structure OCR leaves, a "X içerebilir" inside a mention also yields X as may-contain."""
+        for text in ("içindekiler: şeker (kakao (min. %30). süt içerebilir.) buğday unu.",
+                     "İçindekiler: şeker, çikolata (buğday unu, süt içerebilir). Glutensiz."):
+            with self.subTest(text=text):
+                _, may, _ = split_label(text)
+                self.assertIn("süt", norms(may))
+                result = analyze(text, {"sekerler_g_100": None, "tuz_g_100": None}, False, ["laktoz_intoleransi"],
+                                 dictionary=D, rules=RULES, include_drafts=True).results["laktoz_intoleransi"]["sonuc"]
+                self.assertIn(result, ("Dikkat", "Uygun değil"))
+
     def test_sentence_inside_a_bracketed_sub_list_still_splits(self):
         mentions, _, _ = split_label("İçindekiler: çikolata [şeker, aroma verici (vanilin). Kakao en az %53'tür.], tuz.")
         self.assertEqual(norms(mentions[0].children), ["şeker", "aroma verici", "kakao en az tür"])

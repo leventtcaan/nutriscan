@@ -270,6 +270,21 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns)
     return main_parts, may
 
 
+def _warnings_left_in_mentions(mentions, patterns: _Patterns):
+    """Safety net (red line 3): a "X içerebilir" that the splitting left inside an ingredient mention (odd OCR
+    parentheses, a warning nested in a sub-list) also yields X as a may-contain mention. It only adds mentions, so it
+    can only raise an outcome; the ingredient mention itself stays (and stays unknown)."""
+    out = []
+    for mention in flatten(mentions):
+        for verb in patterns.may_contain_verb.finditer(mention.norm):
+            before = re.split(r"[,;.()\[\]]", mention.norm[:verb.start()])[-1]
+            if prefix := list(patterns.may_contain_prefix.finditer(before)):
+                before = before[prefix[-1].end():]
+            listed = patterns.list_conjunction.sub(",", normalize(before))
+            out.extend(_mentions_from_list(listed, "may_contain", patterns) if listed else [])
+    return out
+
+
 def split_label(text: str):
     """Return (mentions, may_contain_mentions, full_normalised_text)."""
     patterns = load_patterns()
@@ -285,6 +300,7 @@ def split_label(text: str):
         main_parts.extend(ingredients)
         may.extend(may_mentions)
     mentions = _mentions_from_list(", ".join(main_parts), "ingredient", patterns)
+    may.extend(_warnings_left_in_mentions(mentions, patterns))
     # The claim rule still reads this text (D8): a negated claim ("glutensiz değil") must not be found in it anywhere.
     return mentions, may, re.sub(r"\s+", " ", patterns.negated_claim.sub(" ", normalize(text))).strip()
 
