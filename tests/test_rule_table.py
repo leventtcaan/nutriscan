@@ -145,6 +145,10 @@ class AmountReasonTest(unittest.TestCase):
         self.assertEqual(self.reason("hipertansiyon", {"sodyum_g_100": 0.016, "tuz_g_100": 1.0}, liquid=True),
                          "sodyum 0,016 g / 100 ml (≤ 0,04 g)")
 
+    def test_very_small_amount_is_written_without_an_exponent(self):
+        # "{:.10g}" alone gives "1e-05": not a Turkish decimal, and the explanation guard would read it as 1 and 05.
+        self.assertEqual(self.reason("hipertansiyon", {"sodyum_g_100": 0.00001}), "sodyum 0,00001 g / 100 g (≤ 0,04 g)")
+
     def test_float_noise_is_dropped_from_the_display_only(self):
         # 1.4 / 2.5 is 0.5599999999999999 in binary: the text says 0,56; the comparison still sees the raw value.
         self.assertEqual(self.reason("hipertansiyon", {"tuz_g_100": 1.4}),

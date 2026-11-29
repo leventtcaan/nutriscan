@@ -1,5 +1,6 @@
 """Rule table → outcome per condition. The decision comes only from data/kurallar/*.csv (decision record K5)."""
 import csv
+from decimal import Decimal
 
 from .. import codes, config
 from ..matching import SEMANTIC_METHOD, UNRECOGNISED_METHODS
@@ -106,7 +107,8 @@ def _band(value, spec, liquid):
 
 def _amount_tr(value):
     """Display only (D7): drop float noise and write the Turkish decimal comma; comparisons keep the raw value."""
-    return f"{value:.10g}".replace(".", ",")
+    text = format(Decimal(f"{value:.10g}").normalize(), "f")   # 10 significant digits, never an exponent ("1e-05")
+    return text.replace(".", ",")
 
 
 def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, liquid, derived):
