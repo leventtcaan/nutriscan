@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import type { ApiClient } from '../src/api/client';
 import conditionsFixture from '../src/api/mock/conditions.json';
 import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
@@ -7,6 +8,7 @@ import { WhyScreen } from '../src/features/why/WhyScreen';
 import { t } from '../src/i18n';
 import { findForbidden } from '../src/i18n/forbidden';
 import { resetSession, updateSession } from '../src/state/session';
+import serviceResponses from './reviewedServiceResponses.json';
 
 type JsonNode = { children?: (JsonNode | string)[] | null } | string | null;
 
@@ -65,6 +67,64 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
     expect(screen.getByText(t('outcomeLine.fallback.NOT_SUITABLE'))).toBeTruthy();
     expect(screen.getByText('Etikette uyarı var.')).toBeTruthy();
+  });
+
+  it('explains an ambiguous may-contain mention without claiming the rule is missing', async () => {
+    updateSession({ analysis: serviceResponses.ambiguousMayContain as AnalysisResponse });
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
+
+    expect(screen.getByText('Etiketteki 1 ifade tanınmadı; bu yüzden kesin sonuç verilemedi.')).toBeTruthy();
+    expect(screen.getByText('karoten')).toBeTruthy();
+    expect(screen.queryByText(/ayrı bir kural tanımlı değil/)).toBeNull();
+  });
+
+  it('labels an overridden claim with its own outcome under other checks', async () => {
+    updateSession({ analysis: serviceResponses.ambiguousMayContain as AnalysisResponse });
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
+
+    expect(screen.getByLabelText('Çölyak, Doğrulanamadı')).toBeTruthy();
+    const decisive = screen.getByRole('header', { name: 'Sonucu belirleyen' }).parent!;
+    const other = screen.getByRole('header', { name: 'Diğer kontroller' }).parent!;
+    const claim = /^Gluten kaynağı yok ve etikette 'glutensiz' beyanı var/u;
+    expect(within(decisive).getByText(/Etiketteki 1 ifade tanınmadı/u)).toBeTruthy();
+    expect(within(decisive).queryByText(claim)).toBeNull();
+    expect(within(other).getByText(claim)).toBeTruthy();
+    expect(within(other).getByText('Engel bulunmadı')).toBeTruthy();
+  });
+
+  it('keeps the missing-sodium notice and edit action in Why when the phosphate caution wins', async () => {
+    const onEditNutrient = jest.fn();
+    updateSession({ analysis: serviceResponses.missingSodiumWithCaution as AnalysisResponse });
+    await render(<WhyScreen conditionId="kronik_bobrek" onBack={jest.fn()} onEditNutrient={onEditNutrient} />);
+
+    expect(screen.getByLabelText('Kronik böbrek hastalığı, Dikkat')).toBeTruthy();
+    expect(screen.getByText(/^Fosfat katkısı var/u)).toBeTruthy();
+    expect(screen.getByText('Ayrıca tuz (ya da sodyum) değeri girilmediği için bu durumun bir kısmı değerlendirilemedi.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tuz değerini ekle' }));
+    expect(onEditNutrient).toHaveBeenCalledWith('salt_g');
+  });
+
+  it('opens a cited source by its title when the service response includes a URL', async () => {
+    const response = serviceResponses.registeredSource as AnalysisResponse;
+    const url = 'https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng';
+    const title = t('source.eu-1169-2011');
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    try {
+      updateSession({ analysis: response });
+      const withoutUrl = await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
+      expect(screen.getByText(title)).toBeTruthy();
+      expect(screen.queryByRole('link', { name: title })).toBeNull();
+      await withoutUrl.unmount();
+
+      const withUrl = JSON.parse(JSON.stringify(response)) as AnalysisResponse;
+      withUrl.results[0].reasons[0].source.url = url;
+      updateSession({ analysis: withUrl });
+      await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
+      await fireEvent.press(screen.getByRole('link', { name: title }));
+      expect(openURL).toHaveBeenCalledWith(url);
+    } finally {
+      openURL.mockRestore();
+    }
   });
 
   it('research information is under its own heading with "Bu bilgi sonucu etkilemez" (FR-8, K5)', async () => {

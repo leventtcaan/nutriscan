@@ -3,7 +3,9 @@ import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '
 import { t, type TrKey } from '../../i18n';
 import { displayText } from '../../i18n/displayText';
 import { nutrientLabel } from '../review/reviewModel';
-import { allUnverifiedSameCause, type CardLine, cardLine, OUTCOME_SEVERITY, summaryStrip } from './outcomeExplanation';
+import {
+  additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, OUTCOME_SEVERITY, summaryStrip,
+} from './outcomeExplanation';
 
 export { OUTCOME_SEVERITY } from './outcomeExplanation';
 
@@ -13,6 +15,7 @@ export interface ResultCard {
   outcome: Outcome;
   label: string;
   line: CardLine;
+  missingNutrition: ReturnType<typeof additionalMissingNutrition>;
   /** Fixed scope sentence; only for NO_ISSUE_FOUND, which must never read as "no problem" (07 §4.2). */
   scopeNote: string | null;
   accessibilityLabel: string;
@@ -57,6 +60,7 @@ export function viewFromAnalysis(
   }
 
   const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
+  const nutrient = (id: string) => nutrientLabel(id, true);
   const cards = sortResults(results, selectedOrder).map((result): ResultCard => {
     const { condition_id: conditionId, outcome } = result;
     const name = resultConditionName(names.get(conditionId));
@@ -66,7 +70,8 @@ export function viewFromAnalysis(
       name,
       outcome,
       label,
-      line: cardLine(result, mentions, (id) => nutrientLabel(id, true)),
+      line: cardLine(result, mentions, nutrient),
+      missingNutrition: additionalMissingNutrition(result, nutrient),
       scopeNote: outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null,
       accessibilityLabel: `${name}, ${label}`,
     };

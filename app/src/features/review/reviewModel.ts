@@ -25,6 +25,13 @@ export function nutrientLabel(id: string, short = false): string {
   return t(short ? `nutrition.short.${field.key}` : `nutrition.${field.key}`);
 }
 
+export function addNutrientLabel(field: string): string | null {
+  if (!NUTRITION_FIELDS.some(({ key }) => key === field)) return null;
+
+  const name = nutrientLabel(field, true);
+  return t('results.addNutrition', { field: name[0].toLocaleUpperCase('tr-TR') + name.slice(1) });
+}
+
 export function requiredNutritionFields(catalog: readonly ConditionInfo[], selected: readonly string[]): Set<string> {
   return new Set(catalog.filter((condition) => selected.includes(condition.condition_id))
     .flatMap((condition) => condition.required_nutrition ?? [])

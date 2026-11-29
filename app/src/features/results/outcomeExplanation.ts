@@ -19,6 +19,10 @@ export interface CardLine {
   action: ResultAction | null;
 }
 
+interface MissingNutritionLine extends CardLine {
+  action: Extract<ResultAction, { kind: 'add_nutrient' }>;
+}
+
 export function summaryStrip(results: readonly ConditionResult[]): { outcome: Outcome; count: number }[] {
   const counts = new Map<Outcome, number>();
   for (const { outcome } of results) {
@@ -40,7 +44,9 @@ function decidingReason(result: ConditionResult): Reason | undefined {
 }
 
 function mayContainPhrases(reasons: readonly Reason[], mentions: readonly Mention[]): string[] {
-  const ids = new Set(reasons.filter(({ rule_type }) => rule_type === 'uncertainty')
+  // The engine uses uncertainty for both unreadable mentions and its may-contain fallback.
+  const ids = new Set(reasons.filter(({ rule_type, detail }) => rule_type === 'uncertainty'
+    && detail.startsWith('içerebilir:') && detail.includes("'içerebilir' kuralı yok"))
     .flatMap(({ mention_ids }) => mention_ids ?? []));
   return [...new Set(mentions.flatMap(({ id, raw, kind }) => {
     const phrase = kind === 'may_contain' && ids.has(id) ? displayText(raw) : null;
@@ -58,21 +64,28 @@ function unverifiedCauses(result: ConditionResult, mentions: readonly Mention[])
   return causes.length > 0 ? causes : [{ kind: 'other', reason: decidingReason(result) }];
 }
 
+function describeMissingNutrition(items: readonly string[], label: Label, partial = false): MissingNutritionLine {
+  const fields = [...new Set(items)].map((item) => (
+    item === 'sodium_g' ? t('nutrition.saltOrSodium') : label(item)
+  )).join(', ');
+  return {
+    text: t(partial ? 'outcomeLine.partialMissingInputs' : 'outcomeLine.missingInputs', { fields }),
+    action: { kind: 'add_nutrient', field: items.includes('sodium_g') ? 'salt_g' : items[0] },
+  };
+}
+
+export function additionalMissingNutrition(result: ConditionResult, label: Label): MissingNutritionLine | null {
+  return OUTCOME_SEVERITY[result.outcome] < OUTCOME_SEVERITY.UNVERIFIED && result.missing_inputs?.length
+    ? describeMissingNutrition(result.missing_inputs, label, true)
+    : null;
+}
+
 function describeCause(cause: Cause, label: Label): CardLine {
   switch (cause.kind) {
     case 'no_rules':
       return { text: t('outcomeLine.noRules'), action: null };
     case 'missing_inputs':
-      if (cause.items.includes('sodium_g')) {
-        return {
-          text: t('outcomeLine.missingSodium'),
-          action: { kind: 'add_nutrient', field: 'salt_g' },
-        };
-      }
-      return {
-        text: t('outcomeLine.missingInputs', { fields: [...new Set(cause.items)].map(label).join(', ') }),
-        action: { kind: 'add_nutrient', field: cause.items[0] },
-      };
+      return describeMissingNutrition(cause.items, label);
     case 'unknown_mentions':
       return {
         text: t('outcomeLine.unknownMentions', { count: new Set(cause.items).size }),

@@ -22,14 +22,17 @@ interface ReviewScreenProps {
 
 const bases = ['per_100g', 'per_100ml'] as const;
 
-function updateDraft(patch: Partial<Draft>): void {
-  updateSession({ draft: { ...getSession().draft, ...patch } });
+function touchField(field: string, patch?: Partial<Draft>): void {
+  const { draft, reviewTouched } = getSession();
+  const touched = reviewTouched.has(field) ? reviewTouched : new Set([...reviewTouched, field]);
+  if (patch || touched !== reviewTouched) {
+    updateSession({ draft: patch ? { ...draft, ...patch } : draft, reviewTouched: touched });
+  }
 }
 
 export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
-  const { draft, analysis, catalog, selected } = useSession();
+  const { draft, analysis, catalog, selected, reviewTouched } = useSession();
   const { colors } = useTheme();
-  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [showOther, setShowOther] = useState(false);
   const ingredients = useRef<ComponentRef<typeof TextInput>>(null);
   const validation = validateDraft(draft);
@@ -46,10 +49,6 @@ export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
   const note = [typography.note, { color: colors.mutedText }];
   const inputColors = { backgroundColor: colors.surface, color: colors.text, borderColor: colors.controlBorder };
   const errorStyle = [typography.note, { color: colors.errorText }];
-
-  function markTouched(field: string) {
-    setTouched((current) => current.has(field) ? current : new Set([...current, field]));
-  }
 
   function focusMention(mention: string) {
     const start = draft.ingredientsText.toLocaleLowerCase('tr-TR').indexOf(mention.toLocaleLowerCase('tr-TR'));
@@ -69,7 +68,7 @@ export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
               key={basis}
               label={t(`review.basis.${basis}`)}
               selected={draft.basis === basis}
-              onPress={() => updateDraft({ basis })}
+              onPress={() => updateSession({ draft: { ...getSession().draft, basis } })}
             />
           ))}
         </View>
@@ -81,7 +80,7 @@ export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
     const label = nutrientLabel(key);
     const requested = requestedField?.key === key;
     const error = validation.fields[key];
-    const errorText = error && touched.has(key)
+    const errorText = error && reviewTouched.has(key)
       ? t(`review.error.${error}`, max === null ? undefined : { max })
       : undefined;
     return (
@@ -95,11 +94,8 @@ export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
           keyboardType="decimal-pad"
           style={[styles.input, inputColors, requested && { borderColor: colors.button, borderWidth: 2 }]}
           value={draft.nutrition[key] ?? ''}
-          onBlur={() => markTouched(key)}
-          onChangeText={(value) => {
-            markTouched(key);
-            updateDraft({ nutrition: { ...getSession().draft.nutrition, [key]: value } });
-          }}
+          onBlur={() => touchField(key)}
+          onChangeText={(value) => touchField(key, { nutrition: { ...getSession().draft.nutrition, [key]: value } })}
         />
         {errorText && <Text accessibilityLiveRegion="polite" style={errorStyle}>{errorText}</Text>}
       </View>
@@ -108,7 +104,7 @@ export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
 
   const invalidHidden = !showOther && otherFields.some(({ key }) => validation.fields[key]);
   const incomplete = validation.ingredients === 'empty';
-  const ingredientsError = validation.ingredients === 'tooLong' && (ingredientsRequested || touched.has('ingredients_text'))
+  const ingredientsError = validation.ingredients === 'tooLong' && (ingredientsRequested || reviewTouched.has('ingredients_text'))
     ? t('review.error.tooLong')
     : undefined;
   return (
@@ -146,11 +142,8 @@ export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
             placeholderTextColor={colors.mutedText}
             style={[styles.input, styles.ingredientsInput, inputColors]}
             value={draft.ingredientsText}
-            onBlur={() => markTouched('ingredients_text')}
-            onChangeText={(ingredientsText) => {
-              markTouched('ingredients_text');
-              updateDraft({ ingredientsText });
-            }}
+            onBlur={() => touchField('ingredients_text')}
+            onChangeText={(ingredientsText) => touchField('ingredients_text', { ingredientsText })}
           />
           <Text style={note}>
             {t('review.counter', { count: countIngredientsCharacters(draft.ingredientsText), max: MAX_INGREDIENTS_LENGTH })}

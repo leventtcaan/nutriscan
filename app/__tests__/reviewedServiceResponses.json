@@ -1,0 +1,260 @@
+{
+  "ambiguousMayContain": {
+    "request_id": "afdf0ed3-5807-4f6a-8cb8-450134f4b945",
+    "versions": {
+      "service": "0.1.0",
+      "kb": "20a3d60-2153af399e63",
+      "rules": "2ae9c3e5c5ab",
+      "thresholds": "03dd14233e85",
+      "explanation_prompt": null,
+      "embedding_model": null,
+      "llm_model": null
+    },
+    "mentions": [
+      {
+        "id": "m1",
+        "raw": "Tuz",
+        "normalized": "tuz",
+        "kind": "ingredient",
+        "parent_id": null,
+        "match": {
+          "concept_id": "en:salt",
+          "concept_name_tr": "tuz",
+          "method": "exact",
+          "score": 1.0,
+          "matched_alias": "tuz"
+        }
+      },
+      {
+        "id": "m2",
+        "raw": "karoten",
+        "normalized": "karoten",
+        "kind": "may_contain",
+        "parent_id": null,
+        "match": {
+          "concept_id": null,
+          "concept_name_tr": null,
+          "method": "ambiguous",
+          "score": null,
+          "matched_alias": "karoten",
+          "candidates": [
+            {
+              "concept_id": "E160A",
+              "alias": "karoten"
+            },
+            {
+              "concept_id": "en:carotene",
+              "alias": "karoten"
+            }
+          ]
+        }
+      }
+    ],
+    "results": [
+      {
+        "condition_id": "colyak",
+        "outcome": "UNVERIFIED",
+        "outcome_label_tr": "Doğrulanamadı",
+        "reasons": [
+          {
+            "rule_id": "CEL-03",
+            "rule_type": "claim",
+            "outcome": "NO_ISSUE_FOUND",
+            "detail": "Gluten kaynağı yok ve etikette 'glutensiz' beyanı var (≤ 20 mg/kg) (beyan: glutensiz)",
+            "mention_ids": [],
+            "source": {
+              "document": "eu-828-2014",
+              "section": "Ek, glutensiz beyanı",
+              "source_type": "regulation"
+            },
+            "rule_version": "1"
+          },
+          {
+            "rule_id": "-",
+            "rule_type": "uncertainty",
+            "outcome": "UNVERIFIED",
+            "detail": "tanınmayan içerik: karoten",
+            "mention_ids": [
+              "m2"
+            ],
+            "source": {
+              "document": "AGENTS.md kırmızı çizgi 3",
+              "source_type": "team_decision"
+            }
+          }
+        ],
+        "missing_inputs": [],
+        "unknown_mentions": [
+          "m2"
+        ],
+        "coverage": {
+          "active_rules": 4,
+          "note_tr": "Gluten, içerebilir uyarısı ve glutensiz beyanı."
+        }
+      }
+    ],
+    "explanation": {
+      "text_tr": "Çölyak için Doğrulanamadı: etiketteki bazı ifadeler tanınamadı. Etiket metnini kontrol edip düzeltebilirsiniz.",
+      "generator": "template",
+      "guard_passed": true
+    },
+    "disclaimer": "Bu bilgi tıbbi tavsiye değildir; teşhis ya da tedavi amacı taşımaz."
+  },
+  "missingSodiumWithCaution": {
+    "request_id": "0846a0b8-c99e-40c5-a5c6-905e6ad8b1d8",
+    "versions": {
+      "service": "0.1.0",
+      "kb": "20a3d60-2153af399e63",
+      "rules": "2ae9c3e5c5ab",
+      "thresholds": "03dd14233e85",
+      "explanation_prompt": null,
+      "embedding_model": null,
+      "llm_model": null
+    },
+    "mentions": [
+      {
+        "id": "m1",
+        "raw": "Tuz",
+        "normalized": "tuz",
+        "kind": "ingredient",
+        "parent_id": null,
+        "match": {
+          "concept_id": "en:salt",
+          "concept_name_tr": "tuz",
+          "method": "exact",
+          "score": 1.0,
+          "matched_alias": "tuz"
+        }
+      },
+      {
+        "id": "m2",
+        "raw": "E450",
+        "normalized": "e450",
+        "kind": "ingredient",
+        "parent_id": null,
+        "match": {
+          "concept_id": "E450",
+          "concept_name_tr": "Difosfat",
+          "method": "e_code",
+          "score": 1.0,
+          "matched_alias": "e450"
+        }
+      }
+    ],
+    "results": [
+      {
+        "condition_id": "kronik_bobrek",
+        "outcome": "CAUTION",
+        "outcome_label_tr": "Dikkat",
+        "reasons": [
+          {
+            "rule_id": "CKD-02",
+            "rule_type": "presence",
+            "outcome": "CAUTION",
+            "detail": "Fosfat katkısı var; etikette miktarı olmadığı için hesap yapılmaz (bulunan: E450)",
+            "mention_ids": [
+              "m2"
+            ],
+            "source": {
+              "document": "kdigo-2024",
+              "section": "[..]",
+              "source_type": "clinical_guideline"
+            },
+            "rule_version": "1"
+          },
+          {
+            "rule_id": "CKD-03",
+            "rule_type": "missing_data",
+            "outcome": "UNVERIFIED",
+            "detail": "Besin tablosu yoksa kullanıcıdan istenir; gelmezse sonuç verilmez (besin tablosu gerekli → kullanıcıdan istenir)",
+            "mention_ids": [],
+            "source": {
+              "document": "ekip-karari",
+              "section": "K5, eksik veri",
+              "source_type": "team_decision"
+            },
+            "rule_version": "1"
+          }
+        ],
+        "missing_inputs": [
+          "sodium_g"
+        ],
+        "unknown_mentions": [],
+        "coverage": {
+          "active_rules": 3,
+          "note_tr": "Sodyum ve fosfat katkıları."
+        }
+      }
+    ],
+    "explanation": {
+      "text_tr": "Kronik böbrek hastalığı için Dikkat: Fosfat katkısı var; etikette miktarı olmadığı için hesap yapılmaz (bulunan: E450). Kaynak: kdigo-2024.",
+      "generator": "template",
+      "guard_passed": true
+    },
+    "disclaimer": "Bu bilgi tıbbi tavsiye değildir; teşhis ya da tedavi amacı taşımaz."
+  },
+  "registeredSource": {
+    "request_id": "e4664c80-8d33-4db8-9edf-3900ec321bf4",
+    "versions": {
+      "service": "0.1.0",
+      "kb": "20a3d60-2153af399e63",
+      "rules": "2ae9c3e5c5ab",
+      "thresholds": "03dd14233e85",
+      "explanation_prompt": null,
+      "embedding_model": null,
+      "llm_model": null
+    },
+    "mentions": [
+      {
+        "id": "m1",
+        "raw": "Buğday unu",
+        "normalized": "buğday unu",
+        "kind": "ingredient",
+        "parent_id": null,
+        "match": {
+          "concept_id": "en:wheat-flour",
+          "concept_name_tr": "buğday unu",
+          "method": "exact",
+          "score": 1.0,
+          "matched_alias": "buğday unu"
+        }
+      }
+    ],
+    "results": [
+      {
+        "condition_id": "colyak",
+        "outcome": "NOT_SUITABLE",
+        "outcome_label_tr": "Uygun değil",
+        "reasons": [
+          {
+            "rule_id": "CEL-01",
+            "rule_type": "presence",
+            "outcome": "NOT_SUITABLE",
+            "detail": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: Buğday unu)",
+            "mention_ids": [
+              "m1"
+            ],
+            "source": {
+              "document": "eu-1169-2011",
+              "section": "Ek II md. 1",
+              "source_type": "regulation"
+            },
+            "rule_version": "1"
+          }
+        ],
+        "missing_inputs": [],
+        "unknown_mentions": [],
+        "coverage": {
+          "active_rules": 4,
+          "note_tr": "Gluten, içerebilir uyarısı ve glutensiz beyanı."
+        }
+      }
+    ],
+    "explanation": {
+      "text_tr": "Çölyak için Uygun değil: Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: Buğday unu). Kaynak: eu-1169-2011.",
+      "generator": "template",
+      "guard_passed": true
+    },
+    "disclaimer": "Bu bilgi tıbbi tavsiye değildir; teşhis ya da tedavi amacı taşımaz."
+  }
+}

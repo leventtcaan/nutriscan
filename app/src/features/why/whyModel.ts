@@ -2,7 +2,7 @@ import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '
 import { hasTranslation, t } from '../../i18n';
 import { displaySentence, displayText } from '../../i18n/displayText';
 import { nutrientLabel } from '../review/reviewModel';
-import { cardLine, ruleDetail, uncertaintyLines } from '../results/outcomeExplanation';
+import { additionalMissingNutrition, cardLine, ruleDetail, uncertaintyLines } from '../results/outcomeExplanation';
 import { coverageNoteText, resultConditionName } from '../results/resultsModel';
 
 type Reason = ConditionResult['reasons'][number];
@@ -38,6 +38,8 @@ export type WhyView = { status: 'missing' } | {
   accessibilityLabel: string;
   summary: string | null;
   reasons: string[];
+  otherReasons: { text: string; outcome: Outcome }[];
+  missingNutrition: ReturnType<typeof additionalMissingNutrition>;
   hasUncertainty: boolean;
   sources: WhySource[];
   matched: WhyMention[];
@@ -114,11 +116,17 @@ export function viewFromWhy(
   const summary = result.reasons.length > 0 || inferred.length > 0
     ? cardLine(result, response.mentions, nutrient).text
     : null;
-  const details = result.reasons.flatMap((reason) => {
+  const reasons = unique(inferred);
+  const otherReasons = new Map<string, { text: string; outcome: Outcome }>();
+  for (const reason of result.reasons) {
     const detail = ruleDetail(reason);
-    return detail ? [detail] : [];
-  });
-  const reasons = unique([...inferred, ...details]);
+    if (!detail) continue;
+    if (reason.outcome === result.outcome) {
+      if (!reasons.includes(detail)) reasons.push(detail);
+    } else {
+      otherReasons.set(JSON.stringify([reason.outcome, detail]), { text: detail, outcome: reason.outcome });
+    }
+  }
   if (!reasons.length && hasUncertainty && summary) reasons.push(summary);
   const summarySentence = summary && displaySentence(summary);
   const summaryInReasons = reasons.some((reason) => displaySentence(reason) === summarySentence);
@@ -150,6 +158,8 @@ export function viewFromWhy(
     accessibilityLabel: `${name}, ${label}`,
     summary: summaryInReasons ? null : summary,
     reasons,
+    otherReasons: [...otherReasons.values()],
+    missingNutrition: additionalMissingNutrition(result, nutrient),
     hasUncertainty,
     sources: ruleSources(result.reasons),
     matched,

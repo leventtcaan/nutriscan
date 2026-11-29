@@ -8,15 +8,17 @@ import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
 import { useSession } from '../../state/session';
 import { spacing, typography, useTheme } from '../../theme';
+import { addNutrientLabel } from '../review/reviewModel';
 import { viewFromWhy } from './whyModel';
 
 interface WhyScreenProps {
   conditionId: string;
   onBack: () => void;
+  onEditNutrient?: (field: string) => void;
   client?: ApiClient;
 }
 
-export function WhyScreen({ conditionId, onBack, client = api }: WhyScreenProps) {
+export function WhyScreen({ conditionId, onBack, onEditNutrient, client = api }: WhyScreenProps) {
   const { analysis, catalog } = useSession();
   const { colors } = useTheme();
   const [researchOpen, setResearchOpen] = useState(false);
@@ -52,6 +54,10 @@ export function WhyScreen({ conditionId, onBack, client = api }: WhyScreenProps)
       );
     }
 
+    const reasons = view.reasons.map((reason) => <Text key={reason} style={body}>{displaySentence(reason)}</Text>);
+    const { missingNutrition } = view;
+    const editLabel = missingNutrition && addNutrientLabel(missingNutrition.action.field);
+
     return (
       <>
         {(client.testRules || client.recordedExample) && (
@@ -64,8 +70,20 @@ export function WhyScreen({ conditionId, onBack, client = api }: WhyScreenProps)
           <OutcomeBadge outcome={view.outcome} />
         </View>
         {view.summary && <Text style={body}>{displaySentence(view.summary)}</Text>}
-        {view.reasons.length > 0 && section(t('why.reasons'), view.reasons.map((reason) => (
-          <Text key={reason} style={body}>{displaySentence(reason)}</Text>
+        {reasons.length > 0 && section(t(view.otherReasons.length > 0 ? 'why.decidingReasons' : 'why.reasons'), reasons)}
+        {missingNutrition && (
+          <View style={styles.item}>
+            <Text style={body}>{missingNutrition.text}</Text>
+            {editLabel && onEditNutrient && (
+              <Button label={editLabel} onPress={() => onEditNutrient(missingNutrition.action.field)} secondary />
+            )}
+          </View>
+        )}
+        {view.otherReasons.length > 0 && section(t('why.otherChecks'), view.otherReasons.map(({ text, outcome }) => (
+          <View key={JSON.stringify([outcome, text])} style={styles.item}>
+            <OutcomeBadge outcome={outcome} />
+            <Text style={muted}>{displaySentence(text)}</Text>
+          </View>
         )))}
         {(view.matched.length > 0 || view.unknown.length > 0) && section(t('why.matched'), (
           <>
@@ -90,7 +108,9 @@ export function WhyScreen({ conditionId, onBack, client = api }: WhyScreenProps)
         ))}
         {view.sources.length > 0 && section(t('why.sources'), view.sources.map(({ title, section: passage, rules, teamDecision, url }, index) => (
           <View key={index} style={styles.item}>
-            <Text style={body}>{title}</Text>
+            {url
+              ? <Button label={title} accessibilityRole="link" variant="text" onPress={() => openSource(url)} />
+              : <Text style={body}>{title}</Text>}
             {passage && <Text style={muted}>{passage}</Text>}
             {rules.map(({ id, version }, ruleIndex) => (
               <Text key={ruleIndex} style={muted}>
@@ -102,7 +122,6 @@ export function WhyScreen({ conditionId, onBack, client = api }: WhyScreenProps)
               </Text>
             ))}
             {teamDecision && <Text style={[muted, chip, styles.tag]}>{t('why.teamDecision')}</Text>}
-            {url && <Button label={t('why.openSource')} variant="text" onPress={() => openSource(url)} />}
           </View>
         )))}
         {view.hasUncertainty && <Text style={body}>{t('why.engineSource')}</Text>}

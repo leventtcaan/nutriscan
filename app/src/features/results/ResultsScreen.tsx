@@ -8,7 +8,7 @@ import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
 import { getSession, updateSession } from '../../state/session';
 import { spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
-import { buildAnalysisRequest, NUTRITION_FIELDS, nutrientLabel } from '../review/reviewModel';
+import { addNutrientLabel, buildAnalysisRequest } from '../review/reviewModel';
 import type { ResultAction } from './outcomeExplanation';
 import { type ResultCard, type ResultsView, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
@@ -120,11 +120,11 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
       );
     }
 
-    if (action?.kind === 'add_nutrient' && NUTRITION_FIELDS.some(({ key }) => key === action.field)) {
-      const field = nutrientLabel(action.field, true);
-      return (
+    if (action?.kind === 'add_nutrient') {
+      const label = addNutrientLabel(action.field);
+      return label && (
         <Button
-          label={t('results.addNutrition', { field: field[0].toLocaleUpperCase('tr-TR') + field.slice(1) })}
+          label={label}
           onPress={() => onNavigate({ screen: 'review', focusField: action.field })}
           secondary
         />
@@ -134,13 +134,16 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   }
 
   function renderCard(card: ResultCard) {
-    const action = renderAction(card.line.action);
+    const reason = displaySentence(card.line.text);
+    const missing = card.missingNutrition?.text;
+    const action = renderAction(card.missingNutrition?.action ?? card.line.action);
+    const announcement = [`${card.accessibilityLabel}.`, reason, missing, card.scopeNote].filter(Boolean).join(' ');
     return (
       <View key={card.conditionId} style={[styles.panel, { borderColor: colors.border }]}>
         <Pressable
           testID="result-card"
           accessibilityRole="button"
-          accessibilityLabel={card.accessibilityLabel}
+          accessibilityLabel={announcement}
           accessibilityHint={t('results.whyHint')}
           onPress={() => openWhy(card)}
           style={({ pressed }) => [
@@ -152,7 +155,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             <Text style={heading}>{card.name}</Text>
             <OutcomeBadge outcome={card.outcome} />
           </View>
-          <Text style={body}>{displaySentence(card.line.text)}</Text>
+          <Text style={body}>{reason}</Text>
+          {missing && <Text style={body}>{missing}</Text>}
           {card.scopeNote && <Text style={[typography.note, { color: colors.mutedText }]}>{card.scopeNote}</Text>}
           <Text style={[typography.note, styles.why, { color: colors.button }]}>{t('results.why')}</Text>
         </Pressable>

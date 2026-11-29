@@ -99,6 +99,33 @@ describe('ReviewScreen (07 §3 Düzeltme)', () => {
     expect(screen.getByLabelText(t('nutrition.sugars_g')).props.value).toBe('12');
   });
 
+  it.each([
+    ['sugars_g', false],
+    ['fat_g', true],
+  ] as const)('keeps the inline error for %s when Review is reopened', async (field, optional) => {
+    const otherNutrition = () => screen.getByRole('button', { name: t('review.otherNutrition') });
+    const fieldInput = () => screen.getByLabelText(t(`nutrition.${field}`));
+    const first = await render(<ReviewScreen onSubmit={jest.fn()} />);
+    await fireEvent.changeText(screen.getByLabelText(t('review.ingredientsLabel')), 'şeker');
+    if (optional) await fireEvent.press(otherNutrition());
+    await fireEvent.changeText(fieldInput(), '-1');
+    expect(screen.getByText(t('review.error.negative'))).toBeTruthy();
+    await first.unmount();
+
+    await render(<ReviewScreen onSubmit={jest.fn()} />);
+    if (optional) {
+      expect(otherNutrition().props.accessibilityState.expanded).toBe(false);
+      await fireEvent.press(otherNutrition());
+    }
+    expect(fieldInput().props.value).toBe('-1');
+    expect(fieldInput().props.accessibilityHint).toBe(t('review.error.negative'));
+    expect(screen.getByText(t('review.error.negative'))).toBeTruthy();
+    expect(analyzeButton()).toBeDisabled();
+    await fireEvent.changeText(fieldInput(), '1');
+    expect(screen.queryByText(t('review.error.negative'))).toBeNull();
+    expect(analyzeButton()).toBeEnabled();
+  });
+
   it('focuses salt when a sodium requirement is passed explicitly', async () => {
     await render(<ReviewScreen onSubmit={jest.fn()} focusField="sodium_g" />);
     expect(screen.getByText(t('review.requestedField'))).toBeTruthy();

@@ -4,6 +4,7 @@ import { spacing, touchTarget, typography, useTheme } from '../theme';
 interface ButtonProps {
   label: string;
   accessibilityLabel?: string;
+  accessibilityRole?: 'button' | 'link';
   onPress: () => void;
   disabled?: boolean;
   selected?: boolean;
@@ -14,14 +15,15 @@ interface ButtonProps {
 }
 
 export function Button({
-  label, accessibilityLabel, onPress, disabled = false, selected, secondary = false, expanded, variant, fullWidth,
+  label, accessibilityLabel, accessibilityRole = 'button', onPress, disabled = false, selected, secondary = false,
+  expanded, variant, fullWidth,
 }: ButtonProps) {
   const { colors } = useTheme();
   const outlined = secondary || variant !== undefined || selected === false || disabled;
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled, selected, expanded }}
       disabled={disabled}

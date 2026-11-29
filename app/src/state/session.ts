@@ -15,13 +15,15 @@ export interface Session {
   selected: string[];
   catalog: ConditionInfo[];
   draft: Draft;
+  reviewTouched: ReadonlySet<string>;
   /** Last answer, kept in memory only so the "Neden?" screen can read it; never written to disk. */
   analysis: AnalysisResponse | null;
 }
 
 export const emptyDraft: Draft = { ingredientsText: '', basis: 'per_100g', nutrition: {} };
 
-let session: Session = { selected: [], catalog: [], draft: emptyDraft, analysis: null };
+const emptyTouched: ReadonlySet<string> = new Set();
+let session: Session = { selected: [], catalog: [], draft: emptyDraft, reviewTouched: emptyTouched, analysis: null };
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -41,11 +43,11 @@ export function updateSession(patch: Partial<Session>): void {
 }
 
 export function resetDraft(): void {
-  updateSession({ draft: emptyDraft, analysis: null });
+  updateSession({ draft: emptyDraft, reviewTouched: emptyTouched, analysis: null });
 }
 
 export function resetSession(): void {
-  updateSession({ selected: [], catalog: [], draft: emptyDraft, analysis: null });
+  updateSession({ selected: [], catalog: [], draft: emptyDraft, reviewTouched: emptyTouched, analysis: null });
 }
 
 export function useSession(): Session {

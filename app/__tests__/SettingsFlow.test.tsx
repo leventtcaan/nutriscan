@@ -10,9 +10,11 @@ import Why from '../app/results/[conditionId]';
 import Review from '../app/review';
 import Settings from '../app/settings';
 import { api } from '../src/api';
+import type { AnalysisResponse } from '../src/api/types';
 import { t } from '../src/i18n';
 import { INFORMATION_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
 import { emptyDraft, getSession, resetSession, updateSession } from '../src/state/session';
+import serviceResponses from './reviewedServiceResponses.json';
 
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only',
@@ -103,7 +105,10 @@ describe('Onboarding and local privacy routes', () => {
     const condition = await screen.findByRole('checkbox', { name: 'Çölyak' });
     expect(condition.props.accessibilityState.checked).toBe(true);
     expect(screen.queryByRole('button', { name: t('information.accept') })).toBeNull();
-    await act(() => updateSession({ draft: { ...emptyDraft, ingredientsText: 'Buğday unu' } }));
+    await act(() => updateSession({
+      draft: { ...emptyDraft, ingredientsText: 'Buğday unu' },
+      reviewTouched: new Set(['ingredients_text']),
+    }));
 
     await press(t('settings.title'));
     expect(await screen.findByText(t('settings.noServerRecord'))).toBeTruthy();
@@ -117,7 +122,7 @@ describe('Onboarding and local privacy routes', () => {
     expect(await screen.findByText(t('information.subtitle'))).toBeTruthy();
     expect(navigation.getPathname()).toBe('/onboarding');
     expect(localValues.size).toBe(0);
-    expect(getSession()).toEqual({ selected: [], catalog: [], draft: emptyDraft, analysis: null });
+    expect(getSession()).toEqual({ selected: [], catalog: [], draft: emptyDraft, reviewTouched: new Set(), analysis: null });
     expect(await secureProfileStorage.load()).toEqual([]);
   });
 
@@ -171,7 +176,7 @@ it('returns from a result to the exact missing nutrient and starts a fresh manua
     conditions: ['diyabet', 'hipertansiyon'],
   });
   expectCleanScreen();
-  await press('Diyabet, Dikkat');
+  await press('Diyabet, Dikkat. Şekerler 48 g / 100 g (sınırın üstünde).');
   expect(await screen.findByText(t('source.eu-1924-2006'))).toBeTruthy();
   expectCleanScreen();
   await press(t('common.back'));
@@ -182,4 +187,25 @@ it('returns from a result to the exact missing nutrient and starts a fresh manua
   expect(screen.getByLabelText(t('nutrition.sugars_g'))).toBeTruthy();
   expect(screen.getByLabelText('Tuz (g)').props.autoFocus).toBe(false);
   expect(screen.getByLabelText('Tuz (g)').props.value).toBe('');
+  expect(getSession().reviewTouched.size).toBe(0);
+});
+
+it('opens Review on salt from the phosphate caution details', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PROFILE_KEY, JSON.stringify(['kronik_bobrek']));
+  jest.spyOn(api, 'createAnalysis').mockResolvedValue(serviceResponses.missingSodiumWithCaution as AnalysisResponse);
+  const navigation = await renderRouter(routes);
+
+  await press(t('profile.continue', { count: 1 }));
+  await fireEvent.changeText(await screen.findByLabelText(t('review.ingredientsLabel')), 'Tuz, E450.');
+  await press(t('review.analyze'));
+  const card = await screen.findByTestId('result-card');
+  await fireEvent.press(card);
+  expect(await screen.findByLabelText('Kronik böbrek hastalığı, Dikkat')).toBeTruthy();
+  expect(navigation.getPathname()).toBe('/results/kronik_bobrek');
+  await press('Tuz değerini ekle');
+
+  expect((await screen.findByLabelText('Tuz (g)')).props.autoFocus).toBe(true);
+  expect(navigation.getPathname()).toBe('/review');
+  expect(screen.getByLabelText(t('review.ingredientsLabel')).props.value).toBe('Tuz, E450.');
 });
