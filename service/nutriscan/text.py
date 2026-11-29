@@ -147,19 +147,25 @@ def _sentences(text: str, patterns: _Patterns):
 
 
 def _split_sentences(body: str):
-    """Split after '.' or '!' followed by whitespace, but not inside a closed pair of parentheses ("kakao (min. %30)").
-    An opening parenthesis that never closes (OCR loss) does not swallow the rest of the label."""
-    spans, stack = [], []
+    """Split after '.' or '!' followed by whitespace. Inside a closed pair of parentheses an abbreviation is kept
+    ("kakao (min. %30)", "(örn. vanilin)"): there the split needs a capital letter after it, as a new sentence has.
+    So a parenthesis that OCR lost, or a stray ")" later, can never swallow a real sentence ("… Süt içerebilir.")."""
+    inside = [0] * (len(body) + 1)              # how many closed pairs cover each position (difference array)
+    stack = []
     for index, ch in enumerate(body):
         if ch in "([":
             stack.append(index)
         elif ch in ")]" and stack:
-            spans.append((stack.pop(), index))
+            inside[stack.pop() + 1] += 1
+            inside[index] -= 1
+    for index in range(1, len(inside)):
+        inside[index] += inside[index - 1]
     sentences, start = [], 0
     for match in re.finditer(r"(?<=[.!])\s+", body):
-        if not any(open_at < match.start() < close_at for open_at, close_at in spans):
-            sentences.append(body[start:match.start()])
-            start = match.end()
+        if inside[match.start()] and not body[match.end():match.end() + 1].isupper():
+            continue
+        sentences.append(body[start:match.start()])
+        start = match.end()
     sentences.append(body[start:])
     return sentences
 
@@ -201,11 +207,8 @@ def _depth(text: str) -> int:
 
 
 def _split_top(s: str):
-    """Split on top-level commas and semicolons; also on a top-level ". " before a capital letter, which only remains
-    here inside a bracketed sub-list ("[…, Aroma Verici (Vanilin). Kakao Kuru Maddesi …]")."""
-    sentence_ends = {m.start() for m in re.finditer(r"\.(?=\s+[A-ZÇĞİÖŞÜ])", s) if not _depth(s[:m.start()])}
     items, start = [], 0
-    for index in sorted({*_top_separators(s), *sentence_ends}):
+    for index in _top_separators(s):
         items.append(s[start:index])
         start = index + 1
     items.append(s[start:])

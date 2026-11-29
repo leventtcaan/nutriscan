@@ -120,6 +120,25 @@ class SafetyTests(unittest.TestCase):
         _, may, _ = split_label("İçindekiler: kakao (yağı, şeker. Süt içerebilir.")
         self.assertEqual(norms(may), ["süt"])
 
+    def test_stray_closing_parenthesis_does_not_swallow_a_warning(self):
+        _, may, _ = split_label("İçindekiler: şeker, kakao (min. %30, buğday unu. Süt içerebilir. 1) Saklama koşulları.")
+        self.assertEqual(norms(may), ["süt"])
+
+    def test_long_label_splits_in_linear_time(self):
+        """Four times the text must not take ~16 times as long (quadratic); compared, not timed, so CI speed is moot."""
+        import time
+
+        def seconds(n):
+            text = "İçindekiler: çikolata [" + "Aroma (v). Kakao (w), " * n + "tuz]. Süt içerebilir."
+            runs = []
+            for _ in range(3):
+                started = time.perf_counter()
+                split_label(text)
+                runs.append(time.perf_counter() - started)
+            return min(runs)
+
+        self.assertLess(seconds(1600) / seconds(400), 8)
+
     def test_sentence_inside_a_bracketed_sub_list_still_splits(self):
         mentions, _, _ = split_label("İçindekiler: çikolata [şeker, aroma verici (vanilin). Kakao en az %53'tür.], tuz.")
         self.assertEqual(norms(mentions[0].children), ["şeker", "aroma verici", "kakao en az tür"])
