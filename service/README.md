@@ -21,7 +21,7 @@
 
 **LLM açıklaması** için depo kökünde `python -m pip install -e 'service[llm]'` çalıştır. Sağlayıcıda isteklerin saklanmayacağı
 ve eğitimde kullanılmayacağı koşulu sağlandığında, API'yi başlatmadan önce `NUTRISCAN_LLM_PROVIDER=anthropic` ayarla.
-İsteğe bağlı olarak `NUTRISCAN_LLM_MODEL` (varsayılan `claude-opus-5-5`), `NUTRISCAN_LLM_EFFORT` (varsayılan `low`)
+`NUTRISCAN_LLM_MODEL` **zorunludur** (model adı kodda sabit değildir, NFR-9; sağlayıcı ve model seçimi Ö-08). İsteğe bağlı: `NUTRISCAN_LLM_EFFORT` (varsayılan `low`)
 ve `NUTRISCAN_LLM_API_KEY` ayarlanabilir. `NUTRISCAN_LLM_DATA_AGREEMENT` zorunludur (Ö-08 koşulu): sağlayıcıyla yapılan
 saklamama sözleşmesinin referansı, ör. `zdr: <kuruluş/sözleşme referansı>`; boşsa API başlamaz. Değer loglanmaz. Anahtar belirtilmezse Anthropic SDK kendi ortam yapılandırmasını kullanır.
 

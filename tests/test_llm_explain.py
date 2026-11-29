@@ -4,6 +4,7 @@ The LLM only rewords the structured result. Whatever it returns must pass the sa
 timeout or refusal falls back to the template text. The provider never sees raw label text.
 """
 import logging
+import os
 import time
 import types
 import unittest
@@ -190,7 +191,8 @@ class DataAgreementTest(unittest.TestCase):
     def test_provider_from_the_environment_needs_a_declared_agreement(self):
         path = conditions_file()
         self.addCleanup(path.unlink)
-        env = {"NUTRISCAN_LLM_PROVIDER": "anthropic", "NUTRISCAN_LLM_API_KEY": "test-key-not-real"}
+        env = {"NUTRISCAN_LLM_PROVIDER": "anthropic", "NUTRISCAN_LLM_API_KEY": "test-key-not-real",
+               "NUTRISCAN_LLM_MODEL": "test-model"}
         # The SDK is an optional extra ([llm]) that CI does not install; a stand-in module keeps this test about the
         # agreement gate, not about whether the extra is present. No request is sent either way.
         created = []
@@ -204,6 +206,26 @@ class DataAgreementTest(unittest.TestCase):
             app = create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=0)
         self.assertEqual(TestClient(app).get("/healthz").json()["dependencies"]["llm"], "ok")
         self.assertEqual(created, [{"api_key": "test-key-not-real"}])   # refused once, built only after the agreement
+
+
+class ModelNameTest(unittest.TestCase):
+    """NFR-9 / Ö-08: no provider or model name is fixed in code; the deployment names the model."""
+
+    def test_provider_needs_a_model_name_from_the_environment(self):
+        path = conditions_file()
+        self.addCleanup(path.unlink)
+        sdk = types.SimpleNamespace(Anthropic=lambda **kw: object())
+        self.enterContext(mock.patch.dict("sys.modules", {"anthropic": sdk}))
+        env = {"NUTRISCAN_LLM_PROVIDER": "anthropic", "NUTRISCAN_LLM_DATA_AGREEMENT": "zdr: test"}
+        with mock.patch.dict("os.environ", env, clear=False):
+            os.environ.pop("NUTRISCAN_LLM_MODEL", None)
+            with self.assertRaises(RuntimeError) as ctx:
+                create_app(rules=DRAFT_ROWS, conditions_path=path, dictionary=DICTIONARY, rate_limit_per_minute=0)
+        self.assertIn("NUTRISCAN_LLM_MODEL", str(ctx.exception))
+
+    def test_adapter_has_no_default_model(self):
+        with self.assertRaises(TypeError):
+            AnthropicProvider(client=object())
 
 
 class ApiLlmTest(unittest.TestCase):

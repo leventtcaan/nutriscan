@@ -9,7 +9,6 @@ from . import Explanation, _lower_tr, guard
 
 _PROMPT_PATH = Path(__file__).with_name("prompts") / "aciklama_v1.md"
 PROMPT_VERSION = _PROMPT_PATH.stem
-DEFAULT_MODEL = "claude-opus-5-5"
 DEFAULT_EFFORT = "low"
 _log = logging.getLogger("nutriscan.api")
 _EXECUTOR = ThreadPoolExecutor(max_workers=8, thread_name_prefix="llm")   # wall-clock bound; late calls finish unseen
@@ -74,7 +73,7 @@ def build_prompt(results, mentions, condition_names) -> tuple[str, str]:
 
 
 class AnthropicProvider:
-    def __init__(self, model=DEFAULT_MODEL, effort=DEFAULT_EFFORT, client=None, api_key=None):
+    def __init__(self, model, effort=DEFAULT_EFFORT, client=None, api_key=None):
         for name in ("anthropic", "httpx", "httpx2", "httpcore"):      # SDK debug logs print request bodies (health data)
             logger = logging.getLogger(name)
             if logger.getEffectiveLevel() < logging.WARNING:
