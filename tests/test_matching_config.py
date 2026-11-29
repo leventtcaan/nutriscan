@@ -184,11 +184,16 @@ class ThresholdsFileTest(unittest.TestCase):
             "delta = 1": VALID + "delta = 1\n",
             "model blank": VALID + 'model = " "\n',
             "unknown key": VALID + "tua = 0.8\n",
+            "semantic not a table": VALID.replace("[semantic]\nenabled = false\ntop_k = 5", "semantic = 5"),
             "unknown top key": VALID.replace("fuzzy_cutoff", "fuzy_cutoff = 0.9\nfuzzy_cutoff"),
         }
         for name, body in cases.items():
             with self.subTest(name), self.assertRaises(ValueError):
                 self.load(body)
+
+    def test_unknown_key_is_named_with_its_table(self):
+        with self.assertRaisesRegex(ValueError, r"semantic\.tua"):
+            self.load(VALID + "tua = 0.8\n")
 
     def test_missing_settings_stop_loading(self):
         for name, body in {"no fuzzy_cutoff": VALID.replace("fuzzy_cutoff = 0.88", ""),

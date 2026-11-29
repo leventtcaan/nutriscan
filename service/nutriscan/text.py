@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from . import config
+from .config import PATTERNS_FILE
 
 _TR_LOWER = str.maketrans({"I": "ı", "İ": "i"})
 _TR_ASCII = str.maketrans("çğıöşü", "cgiosu")
@@ -55,14 +56,13 @@ def _alternatives(phrases):
     return "(?:" + "|".join(escaped) + ")" if escaped else r"(?!)"
 
 
-PATTERNS_FILE = "sozluk/dil_kaliplari.toml"
 PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
                 "list_conjunctions", "contains_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters")
 
 
 @cache
 def load_patterns() -> _Patterns:
-    with (config.data_dir() / PATTERNS_FILE).open("rb") as f:
+    with config.patterns_path().open("rb") as f:
         return compile_patterns(tomllib.load(f))
 
 
