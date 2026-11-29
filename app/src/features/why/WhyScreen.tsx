@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
+import type { Outcome } from '../../api/types';
 import { Button } from '../../components/Button';
 import { OutcomeBadge } from '../../components/OutcomeBadge';
 import { t } from '../../i18n';
@@ -37,6 +38,10 @@ export function WhyScreen({ conditionId, onBack, onEditNutrient, client = api }:
         {children}
       </View>
     );
+  }
+
+  function ownOutcome(outcome: Outcome) {
+    return t('why.otherCheckOutcome', { outcome: t(`outcome.${outcome}`) });
   }
 
   function openSource(url: string) {
@@ -81,7 +86,7 @@ export function WhyScreen({ conditionId, onBack, onEditNutrient, client = api }:
         )}
         {view.otherReasons.length > 0 && section(t('why.otherChecks'), view.otherReasons.map(({ text, outcome }) => (
           <View key={JSON.stringify([outcome, text])} style={styles.item}>
-            <OutcomeBadge outcome={outcome} />
+            <Text style={muted} accessibilityLabel={ownOutcome(outcome)}>{ownOutcome(outcome)}</Text>
             <Text style={muted}>{displaySentence(text)}</Text>
           </View>
         )))}

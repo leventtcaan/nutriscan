@@ -8,7 +8,7 @@ import {
 } from '../src/features/results/outcomeExplanation';
 import { t } from '../src/i18n';
 
-type Mention = { id: string; raw: string; kind: 'ingredient' | 'may_contain' };
+type Mention = { id: string; raw: string; kind: 'ingredient' | 'may_contain'; match?: { method: string } };
 
 const label = (field: string) => ({ sugars_g: 'şekerler', sodium_g: 'sodyum', salt_g: 'tuz' } as Record<string, string>)[field];
 
@@ -88,7 +88,7 @@ describe('cardLine for UNVERIFIED (§11.3, first matching row wins)', () => {
   });
 
   it('may-contain fallback: quotes the label phrase, no action', () => {
-    const mentions: Mention[] = [{ id: 'm9', raw: 'süt', kind: 'may_contain' }];
+    const mentions: Mention[] = [{ id: 'm9', raw: 'süt', kind: 'may_contain', match: { method: 'exact' } }];
     const r = result({
       condition_id: 'laktoz_intoleransi', outcome: 'UNVERIFIED',
       reasons: [engineReason("içerebilir: süt (bu durum için 'içerebilir' kuralı yok)", 'AGENTS.md kırmızı çizgi 3', ['m9'])],
@@ -126,6 +126,31 @@ describe('cardLine for decided outcomes', () => {
   });
 });
 
+describe('may-contain fallback is told apart by structured fields, not by detail text', () => {
+  const sentence = "Etikette 'süt içerebilir' uyarısı var; bu durum için ayrı bir kural tanımlı değil, ambalajı kontrol edin.";
+  const run = (detail: string, method: string, ruleType: 'uncertainty' | 'default' = 'uncertainty') => cardLine(
+    result({
+      condition_id: 'laktoz_intoleransi', outcome: 'UNVERIFIED',
+      reasons: [{ ...engineReason(detail, 'x', ['m9']), rule_type: ruleType }],
+    }),
+    [{ id: 'm9', raw: 'süt', kind: 'may_contain', match: { method } }] as never,
+    label,
+  ).text;
+
+  it('rewording the detail text does not change the result', () => {
+    expect(run("içerebilir: süt (bu durum için 'içerebilir' kuralı yok)", 'exact')).toBe(sentence);
+    expect(run('tamamen farklı bir motor cümlesi', 'exact')).toBe(sentence);
+  });
+
+  it.each(['ambiguous', 'unknown', 'abstain', 'noise'])('a %s may-contain mention is not the "no separate rule" case', (method) => {
+    expect(run("içerebilir: süt (bu durum için 'içerebilir' kuralı yok)", method)).not.toMatch(/ayrı bir kural tanımlı değil/);
+  });
+
+  it('needs rule_type uncertainty', () => {
+    expect(run("içerebilir: süt (bu durum için 'içerebilir' kuralı yok)", 'exact', 'default')).not.toBe(sentence);
+  });
+});
+
 describe('no engine strings reach the user (§11.1 madde 7, §11.4)', () => {
   const leaks = /AGENTS\.md|FR-\d|\beu-\d|kural yok\)|kapsam dışı\)|→ kullanıcıdan istenir|^[a-zçğıöşü]/u;
   it.each([
@@ -134,7 +159,7 @@ describe('no engine strings reach the user (§11.1 madde 7, §11.4)', () => {
     engineReason("içerebilir: süt (bu durum için 'içerebilir' kuralı yok)", 'AGENTS.md kırmızı çizgi 3', ['m1']),
   ])('engine reason %#', (reason) => {
     const r = result({ condition_id: 'x', outcome: 'UNVERIFIED', reasons: [reason], unknown_mentions: reason.detail.startsWith('tanınan') ? ['qq'] : undefined });
-    const line = cardLine(r, [{ id: 'm1', raw: 'süt', kind: 'may_contain' }] as never, label);
+    const line = cardLine(r, [{ id: 'm1', raw: 'süt', kind: 'may_contain', match: { method: 'exact' } }] as never, label);
     expect(line.text).not.toMatch(leaks);
   });
 });

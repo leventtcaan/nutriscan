@@ -89,7 +89,17 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(within(decisive).getByText(/Etiketteki 1 ifade tanınmadı/u)).toBeTruthy();
     expect(within(decisive).queryByText(claim)).toBeNull();
     expect(within(other).getByText(claim)).toBeTruthy();
-    expect(within(other).getByText('Engel bulunmadı')).toBeTruthy();
+    expect(within(other).getByText('Bu kontrolün kendi sonucu: Engel bulunmadı; nihai sonucu belirlemedi.')).toBeTruthy();
+  });
+
+  it('shows the outcome badge only once: other checks carry plain text, not a badge', async () => {
+    updateSession({ analysis: serviceResponses.ambiguousMayContain as AnalysisResponse });
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
+
+    for (const outcome of ['NOT_SUITABLE', 'CAUTION', 'UNVERIFIED', 'NO_ISSUE_FOUND'] as const) {
+      expect(screen.queryAllByText(t(`outcome.${outcome}`)).length).toBe(outcome === 'UNVERIFIED' ? 1 : 0);
+    }
+    expect(screen.getByLabelText('Bu kontrolün kendi sonucu: Engel bulunmadı; nihai sonucu belirlemedi.')).toBeTruthy();
   });
 
   it('keeps the missing-sodium notice and edit action in Why when the phosphate caution wins', async () => {

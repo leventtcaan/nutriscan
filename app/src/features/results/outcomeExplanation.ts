@@ -3,7 +3,7 @@ import { t } from '../../i18n';
 import { displayText } from '../../i18n/displayText';
 
 type Label = (field: string) => string;
-type Mention = Pick<AnalysisResponse['mentions'][number], 'id' | 'raw' | 'kind'>;
+type Mention = Pick<AnalysisResponse['mentions'][number], 'id' | 'raw' | 'kind' | 'match'>;
 type Reason = ConditionResult['reasons'][number];
 
 export const OUTCOME_SEVERITY: Record<Outcome, number> = {
@@ -43,15 +43,21 @@ function decidingReason(result: ConditionResult): Reason | undefined {
   return result.reasons.find((reason) => reason.outcome === result.outcome);
 }
 
+const UNRECOGNIZED_METHODS: readonly string[] = ['ambiguous', 'unknown', 'abstain', 'noise'];
+
 function mayContainPhrases(reasons: readonly Reason[], mentions: readonly Mention[]): string[] {
-  // The engine uses uncertainty for both unreadable mentions and its may-contain fallback.
-  const ids = new Set(reasons.filter(({ rule_type, detail }) => rule_type === 'uncertainty'
-    && detail.startsWith('içerebilir:') && detail.includes("'içerebilir' kuralı yok"))
-    .flatMap(({ mention_ids }) => mention_ids ?? []));
-  return [...new Set(mentions.flatMap(({ id, raw, kind }) => {
-    const phrase = kind === 'may_contain' && ids.has(id) ? displayText(raw) : null;
-    return phrase ? [phrase] : [];
-  }))];
+  // The engine uses uncertainty for both unreadable mentions and its may-contain fallback; only the structured
+  // fields tell them apart: no rule id, uncertainty type, and every cited mention a recognised may-contain one.
+  const byId = new Map(mentions.map((mention) => [mention.id, mention]));
+  const phrases = reasons.filter(({ rule_id, rule_type, mention_ids }) => rule_id === '-' && rule_type === 'uncertainty'
+    && mention_ids?.length
+    && mention_ids.every((id) => {
+      const mention = byId.get(id);
+      return mention?.kind === 'may_contain' && mention.match && !UNRECOGNIZED_METHODS.includes(mention.match.method);
+    }))
+    .flatMap(({ mention_ids }) => mention_ids ?? [])
+    .map((id) => displayText(byId.get(id)!.raw));
+  return [...new Set(phrases.flatMap((phrase) => (phrase ? [phrase] : [])))];
 }
 
 function unverifiedCauses(result: ConditionResult, mentions: readonly Mention[]): Cause[] {

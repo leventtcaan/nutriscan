@@ -116,6 +116,7 @@
   "why.engineSource": "Bu sonuç uygulamanın temel kuralından gelir: emin olunmayan durumda tahmin yapılmaz.",
   "why.decidingReasons": "Sonucu belirleyen",
   "why.otherChecks": "Diğer kontroller",
+  "why.otherCheckOutcome": "Bu kontrolün kendi sonucu: {outcome}; nihai sonucu belirlemedi.",
   "why.ruleId": "Kural {id}",
   "why.ruleVersion": "Sürüm {version}",
   "why.independentReview": "iki bağımsız inceleme",
