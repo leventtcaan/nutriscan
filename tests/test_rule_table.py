@@ -144,7 +144,8 @@ class SourceUrlTest(unittest.TestCase):
         # The catalog's url cell is free text: a note ("…csv; upstream …"), an empty cell or a non-web scheme is not a
         # link the app may open (format: uri), so the row carries no url rather than a broken one.
         for value in ("", "https://a.example/x.csv; upstream https://b.example", "ftp://a.example/x", "eur-lex.europa.eu", "https:///no-host",
-                      "javascript:alert(1)"):
+                      "javascript:alert(1)", "https://[bad", "https://a.example:99999/", "https://user:pw@a.example/",
+                      "https://a.example/\x01x", 'https://a.example/"x', "http://a.example/<x>", "http://a.example/ü"):
             with self.subTest(value=value):
                 self.assertNotIn("kaynak_url", self.load(value))
 

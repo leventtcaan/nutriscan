@@ -31,11 +31,23 @@ def load_rules(path=None, include_drafts=False):
     return rows if include_drafts else active_rules(rows)
 
 
+_NOT_IN_URI = set('"<>\\^`{|}')   # RFC 3986: never allowed unescaped
+
+
 def _web_address(value):
-    """The catalog's url cell is free text; only one plain http(s) address becomes a link (openapi Source.url)."""
+    """The catalog's url cell is free text; only one plain http(s) address becomes a link (openapi Source.url).
+
+    Anything else (a note, two addresses, another scheme, credentials, a character a URI may not hold) is left out,
+    and a malformed cell never stops the service from loading its rules."""
     value = (value or "").strip()
-    parts = urlsplit(value)
-    if parts.scheme in ("http", "https") and parts.netloc and not any(ch.isspace() for ch in value):
+    if not value.isascii() or not value.isprintable() or any(ch.isspace() or ch in _NOT_IN_URI for ch in value):
+        return None
+    try:
+        parts = urlsplit(value)
+        parts.port   # raises on a port that is out of range or not a number
+    except ValueError:
+        return None
+    if parts.scheme in ("http", "https") and parts.hostname and parts.username is None:
         return value
     return None
 
