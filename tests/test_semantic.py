@@ -1,0 +1,288 @@
+"""C5 semantic candidate search (issue #26, docs/tasarim/05-esleme-hatti.md §4, 04 §5).
+
+Qdrant only proposes candidates; the deterministic acceptance rule below decides, and every doubt ends in abstain, which
+the rule engine treats as unrecognised (red line 3). The embedding model is not chosen yet (#27): tests use a fake one.
+"""
+import hashlib
+import io
+import json
+import math
+import os
+import unittest
+import urllib.error
+import uuid
+from unittest import mock
+
+from nutriscan import config
+from nutriscan.config import SemanticSettings
+from nutriscan.matching import UNRECOGNISED_METHODS, Dictionary, Match
+from nutriscan.matching import semantic
+from nutriscan.matching.qdrant import QdrantIndex
+from nutriscan.matching.semantic import Hit, SemanticMatcher
+from nutriscan.pipeline import analyze, match_all
+from nutriscan.rules import load_rules
+from nutriscan.text import split_label
+
+SETTINGS = SemanticSettings(enabled=True, top_k=5, model="fake-model", revision="r1", tau=0.8, delta=0.05)
+DICTIONARY = Dictionary()
+
+
+class FakeEmbedder:
+    model, revision, dimension = "fake-model", "r1", 8
+
+    def __init__(self):
+        self.calls = []
+
+    def embed(self, texts):
+        self.calls.append(list(texts))
+        out = []
+        for t in texts:
+            digest = hashlib.sha256(t.encode("utf-8")).digest()
+            vector = [b - 128 for b in digest[:self.dimension]]
+            norm = math.sqrt(sum(v * v for v in vector)) or 1.0
+            out.append([v / norm for v in vector])
+        return out
+
+
+class FakeIndex:
+    def __init__(self, hits=(), error=None):
+        self.hits, self.error, self.queries = list(hits), error, []
+
+    def search(self, vector, top_k):
+        self.queries.append((vector, top_k))
+        if self.error:
+            raise self.error
+        return self.hits[:top_k]
+
+
+def matcher(hits=(), settings=SETTINGS, error=None, embedder=None):
+    return SemanticMatcher(DICTIONARY, embedder or FakeEmbedder(), FakeIndex(hits, error), settings)
+
+
+SUGAR, SALT, E330, ADDITIVE_CLASS = "en:sugar", "en:salt", "E330", "en:emulsifier"
+
+
+class AcceptanceRuleTest(unittest.TestCase):
+    def test_clear_best_candidate_is_accepted(self):
+        m = matcher([Hit(SUGAR, "şeker", 0.93), Hit(SALT, "tuz", 0.70)]).match("toz şekerim")
+        self.assertEqual((m.concept_id, m.method, m.score, m.alias), (SUGAR, "semantic", 0.93, "şeker"))
+        self.assertEqual(m.scored_candidates, [{"concept_id": SUGAR, "alias": "şeker", "score": 0.93},
+                                               {"concept_id": SALT, "alias": "tuz", "score": 0.7}])
+        self.assertEqual(m.candidates, [])      # engine reads candidates as ambiguous concepts: must stay empty
+
+    def test_below_tau_abstains(self):
+        m = matcher([Hit(SUGAR, "şeker", 0.79)]).match("toz şekerim")
+        self.assertEqual((m.method, m.concept_id), ("abstain", ""))
+        self.assertEqual(m.scored_candidates[0]["concept_id"], SUGAR)
+
+    def test_tau_itself_is_accepted(self):
+        self.assertEqual(matcher([Hit(SUGAR, "şeker", 0.8)]).match("x").method, "semantic")
+
+    def test_close_second_concept_abstains(self):
+        """Sorbic ↔ ascorbic acid: two near candidates of different concepts are a coin toss (05 §5)."""
+        m = matcher([Hit(SUGAR, "şeker", 0.90), Hit(SALT, "tuz", 0.86)]).match("x")
+        self.assertEqual((m.method, m.concept_id), ("abstain", ""))
+
+    def test_gap_equal_to_delta_is_accepted(self):
+        self.assertEqual(matcher([Hit(SUGAR, "şeker", 0.90), Hit(SALT, "tuz", 0.85)]).match("x").method, "semantic")
+
+    def test_two_aliases_of_the_same_concept_do_not_trigger_the_gap_rule(self):
+        hits = [Hit(SUGAR, "şeker", 0.90), Hit(SUGAR, "toz şeker", 0.89), Hit(SALT, "tuz", 0.70)]
+        self.assertEqual(matcher(hits).match("x").concept_id, SUGAR)
+
+    def test_gap_is_measured_against_the_first_other_concept(self):
+        hits = [Hit(SUGAR, "şeker", 0.90), Hit(SUGAR, "toz şeker", 0.89), Hit(SALT, "tuz", 0.88)]
+        self.assertEqual(matcher(hits).match("x").method, "abstain")
+
+    def test_hits_are_ranked_by_score_whatever_order_the_index_returns(self):
+        m = matcher([Hit(SALT, "tuz", 0.70), Hit(SUGAR, "şeker", 0.93)]).match("x")
+        self.assertEqual(m.concept_id, SUGAR)
+
+    def test_e_code_shaped_text_needs_an_additive(self):
+        self.assertEqual(matcher([Hit(SUGAR, "şeker", 0.95)]).match("e 9999").method, "abstain")
+        self.assertEqual(matcher([Hit(ADDITIVE_CLASS, "emülgatör", 0.95)]).match("e 9999").method, "abstain")
+        self.assertEqual(matcher([Hit(E330, "sitrik asit", 0.95)]).match("e 9999").concept_id, E330)
+
+    def test_candidate_missing_from_the_dictionary_abstains(self):
+        """A stale collection may hold a concept the current dictionary no longer has."""
+        self.assertEqual(matcher([Hit("en:unicorn", "tekboynuz", 0.99)]).match("x").method, "abstain")
+
+    def test_no_candidate_is_unknown(self):
+        m = matcher([]).match("x")
+        self.assertEqual((m.method, m.scored_candidates), ("unknown", []))
+
+    def test_index_failure_is_unknown_not_an_error(self):
+        for error in (urllib.error.URLError("down"), TimeoutError(), ConnectionError()):
+            with self.subTest(error=type(error).__name__):
+                self.assertEqual(matcher(error=error).match("x").method, "unknown")
+
+    def test_query_uses_top_k_and_the_mention_text(self):
+        embedder, index = FakeEmbedder(), FakeIndex([Hit(SUGAR, "şeker", 0.9)])
+        SemanticMatcher(DICTIONARY, embedder, index, SETTINGS).match("toz şekerim")
+        self.assertEqual(embedder.calls, [["toz şekerim"]])
+        self.assertEqual(index.queries[0][1], 5)
+
+    def test_at_most_five_candidates_are_reported(self):
+        """openapi Match.candidates maxItems 5, whatever top_k says."""
+        hits = [Hit(f"en:c{i}", f"a{i}", 0.5 - i / 100) for i in range(8)]
+        m = matcher(hits, settings=SemanticSettings(True, 8, "fake-model", "r1", 0.8, 0.05)).match("x")
+        self.assertEqual(len(m.scored_candidates), 5)
+
+    def test_scores_use_the_configured_precision(self):
+        m = matcher([Hit(SUGAR, "şeker", 0.93456)]).match("x")
+        self.assertEqual(m.score, 0.935)
+
+
+class MatcherSetupTest(unittest.TestCase):
+    def test_disabled_settings_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "enabled"):
+            matcher(settings=SemanticSettings(False, 5, None, None, None, None))
+
+    def test_embedder_must_be_the_configured_model_and_revision(self):
+        """versions.embedding_model must name the model that really produced the vectors."""
+        for model, revision in (("other", "r1"), ("fake-model", "r2")):
+            embedder = FakeEmbedder()
+            embedder.model, embedder.revision = model, revision
+            with self.subTest(model=model, revision=revision), self.assertRaisesRegex(ValueError, "model|revision"):
+                matcher(embedder=embedder)
+
+    def test_abstain_is_unrecognised(self):
+        self.assertIn("abstain", UNRECOGNISED_METHODS)
+
+
+class PipelineTest(unittest.TestCase):
+    def test_only_unknown_mentions_reach_the_semantic_step(self):
+        mentions, _, _ = split_label("şeker, toz şekerim, zeytin yaprağı özütü (E330)")
+        embedder = FakeEmbedder()
+        sm = SemanticMatcher(DICTIONARY, embedder, FakeIndex([Hit(SALT, "tuz", 0.95)]), SETTINGS)
+        methods = {m.norm: x.method for m, x in match_all(DICTIONARY, mentions, semantic=sm)}
+        self.assertEqual(methods["şeker"], "exact")
+        self.assertEqual(methods["toz şekerim"], "semantic")
+        self.assertEqual(methods["zeytin yaprağı özütü"], "function_label")     # checked before C5
+        self.assertEqual(methods["e330"], "e_code")
+        self.assertEqual(embedder.calls, [["toz şekerim"]])
+
+    def test_without_a_semantic_matcher_method_a_is_unchanged(self):
+        mentions, _, _ = split_label("şeker, toz şekerim")
+        methods = [x.method for _, x in match_all(DICTIONARY, mentions)]
+        self.assertEqual(methods, ["exact", "unknown"])
+
+    def test_abstained_candidate_never_counts_as_a_rule_hit(self):
+        """A rejected candidate must leave the mention unrecognised, not act like an ambiguous alias: here a
+        rejected "wheat" candidate would otherwise turn coeliac into Uygun değil."""
+        rows = load_rules(include_drafts=True)
+        text = "su, zeytin yaprağı özütü"
+        plain = analyze(text, {}, False, ["colyak"], rules=rows, include_drafts=True)
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat", "buğday", 0.5)]), SETTINGS)
+        abstained = analyze(text, {}, False, ["colyak"], rules=rows, include_drafts=True, semantic=sm)
+        self.assertEqual(abstained.matched[1][1].method, "abstain")
+        self.assertEqual(abstained.results, plain.results)
+        self.assertEqual(plain.results["colyak"]["sonuc"], "Doğrulanamadı")
+
+    def test_accepted_candidate_reaches_the_rule_table(self):
+        rows = load_rules(include_drafts=True)
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat", "buğday", 0.95)]), SETTINGS)
+        result = analyze("su, zeytin yaprağı özütü", {}, False, ["colyak"], rules=rows, include_drafts=True, semantic=sm)
+        self.assertEqual(result.results["colyak"]["sonuc"], "Uygun değil")
+
+
+class CollectionTest(unittest.TestCase):
+    def test_collection_name_follows_the_data_model(self):
+        self.assertEqual(semantic.collection_name("labse", "0123abcd"), "aliases__labse__0123abcd")
+        for model, sha in (("LaBSE/x", "0123abcd"), ("labse", "xyz"), ("", "0123abcd")):
+            with self.subTest(model=model, sha=sha), self.assertRaises(ValueError):
+                semantic.collection_name(model, sha)
+
+    def test_point_id_is_a_stable_hash_of_concept_and_text(self):
+        expected = uuid.UUID(hex=hashlib.sha1("en:sugar|şeker".encode("utf-8")).hexdigest()[:32])
+        self.assertEqual(semantic.point_id("en:sugar", "şeker"), str(expected))
+
+    def test_only_active_aliases_are_indexed(self):
+        rows = semantic.active_alias_rows()
+        texts = {(r["kavram_id"], r["metin"]) for r in rows}
+        self.assertIn(("E100", "E100"), texts)                           # OFF row
+        self.assertNotIn(("en:emulsifier", "emülgatör"), texts)          # team draft, not yet reviewed twice
+        with mock.patch.object(semantic, "_read_csv", side_effect=lambda p: (
+                [{"kavram_id": "en:sugar", "metin": "şekerr", "dil": "tr", "iliski": "SAME_AS", "kaynak": "ekip",
+                  "durum": "etkin", "onaylayan_1": "A", "onaylayan_2": "B"}]
+                if p == config.team_aliases_path() else [])):
+            self.assertEqual([r["metin"] for r in semantic.active_alias_rows()], ["şekerr"])
+
+    def test_points_carry_the_payload_of_the_data_model(self):
+        rows = [{"kavram_id": E330, "metin": "sitrik asit", "dil": "tr", "kaynak": "OFF"}]
+        embedder = FakeEmbedder()
+        points = semantic.alias_points(rows, embedder, DICTIONARY)
+        self.assertEqual(points[0]["id"], semantic.point_id(E330, "sitrik asit"))
+        self.assertEqual(points[0]["payload"], {"concept_id": E330, "alias_text": "sitrik asit", "lang": "tr",
+                                                "concept_type": "katki_maddesi", "source_id": "OFF"})
+        self.assertEqual(len(points[0]["vector"]), embedder.dimension)
+        self.assertEqual(embedder.calls, [["sitrik asit"]])               # one batch, normalised alias text
+
+
+class _Response(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class QdrantAdapterTest(unittest.TestCase):
+    """REST calls of the adapter, checked without a server (the real server is the integration test below)."""
+
+    def setUp(self):
+        self.requests = []
+
+    def opener(self, body):
+        def open_(request, timeout):
+            self.requests.append((request.get_method(), request.full_url, json.loads(request.data or b"null"), timeout))
+            return _Response(json.dumps(body).encode("utf-8"))
+        return open_
+
+    def test_search_queries_the_collection_and_reads_payloads(self):
+        body = {"result": {"points": [{"id": "x", "score": 0.91, "payload": {"concept_id": SUGAR, "alias_text": "şeker"}}]}}
+        index = QdrantIndex("http://q:6333/", "aliases__m__0123abcd", timeout=0.3, opener=self.opener(body))
+        self.assertEqual(index.search([0.1, 0.2], 5), [Hit(SUGAR, "şeker", 0.91)])
+        method, url, payload, timeout = self.requests[0]
+        self.assertEqual((method, url, timeout), ("POST", "http://q:6333/collections/aliases__m__0123abcd/points/query", 0.3))
+        self.assertEqual(payload, {"query": [0.1, 0.2], "limit": 5, "with_payload": True})
+
+    def test_create_and_upsert(self):
+        index = QdrantIndex("http://q:6333", "c", timeout=1, opener=self.opener({"result": True}))
+        index.create(8)
+        index.upsert([{"id": "i", "vector": [0.0] * 8, "payload": {}}])
+        (m1, u1, p1, _), (m2, u2, p2, _) = self.requests
+        self.assertEqual((m1, u1, p1), ("PUT", "http://q:6333/collections/c", {"vectors": {"size": 8, "distance": "Cosine"}}))
+        self.assertEqual((m2, u2), ("PUT", "http://q:6333/collections/c/points?wait=true"))
+        self.assertEqual(p2, {"points": [{"id": "i", "vector": [0.0] * 8, "payload": {}}]})
+
+    def test_address_and_timeout_come_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"NUTRISCAN_QDRANT_URL": "http://elsewhere:7000",
+                                          "NUTRISCAN_QDRANT_TIMEOUT_SECONDS": "0.25"}):
+            self.assertEqual(config.qdrant_url(), "http://elsewhere:7000")
+            self.assertEqual(config.qdrant_timeout_seconds(), 0.25)
+        with mock.patch.dict(os.environ, {"NUTRISCAN_QDRANT_TIMEOUT_SECONDS": "0"}), self.assertRaises(ValueError):
+            config.qdrant_timeout_seconds()
+
+
+@unittest.skipUnless(os.environ.get("NUTRISCAN_QDRANT_URL"), "set NUTRISCAN_QDRANT_URL to a running Qdrant (infra/docker-compose.yml)")
+class QdrantIntegrationTest(unittest.TestCase):
+    """One round trip against a real Qdrant: build a throwaway collection, search it, accept by the C5 rule."""
+
+    def test_round_trip(self):
+        embedder = FakeEmbedder()
+        name = semantic.collection_name("fake", uuid.uuid4().hex[:8])
+        index = QdrantIndex(config.qdrant_url(), name, timeout=config.qdrant_timeout_seconds())
+        rows = [{"kavram_id": SUGAR, "metin": "şeker", "dil": "tr", "kaynak": "test"},
+                {"kavram_id": SALT, "metin": "tuz", "dil": "tr", "kaynak": "test"}]
+        index.create(embedder.dimension)
+        try:
+            index.upsert(semantic.alias_points(rows, embedder, DICTIONARY))
+            m = SemanticMatcher(DICTIONARY, embedder, index, SETTINGS).match("şeker")   # same text → cosine 1.0
+            self.assertEqual((m.method, m.concept_id), ("semantic", SUGAR))
+        finally:
+            index.delete()
+
+
+if __name__ == "__main__":
+    unittest.main()
