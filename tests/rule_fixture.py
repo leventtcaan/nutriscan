@@ -13,6 +13,7 @@ from nutriscan import config
 from nutriscan.rules import load_rules
 
 FIXTURE_RULES = pathlib.Path(__file__).resolve().parent / "fixtures" / "kurallar.csv"
+FIXTURE_CONDITIONS = FIXTURE_RULES.parent / "durumlar.csv"   # the conditions table as of 9601bab, matching the rows
 DATA = pathlib.Path(__file__).resolve().parents[1] / "data"
 
 
