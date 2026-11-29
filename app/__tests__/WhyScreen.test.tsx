@@ -108,4 +108,10 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} client={product} />);
     expect(screen.queryByText(t('results.testRules'))).toBeNull();
   });
+
+  it('a reason without a rule id shows only its label', async () => {
+    await render(<WhyScreen conditionId="kronik_bobrek" onBack={jest.fn()} />);
+    expect(screen.queryByText(/· -$/)).toBeNull();
+    expect(screen.getAllByText('Doğrulanamadı').length).toBeGreaterThan(1);
+  });
 });

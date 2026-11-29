@@ -106,7 +106,22 @@ describe('"Neden?" view model (07 §3 Neden?, §4 rule 8)', () => {
     ]);
   });
 
-  it('a reason without mention ids adds no chip (amount rules)', () => {
+  it('simulator finding: an unknown mention named by an uncertainty reason is not a matched chip', () => {
+    const response = enriched();
+    const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+    celiac.reasons.push({ rule_id: '-', rule_type: 'uncertainty', outcome: 'UNVERIFIED', detail: 'tanınmayan içerik: xyzabc', mention_ids: ['m9'], source: { document: 'AGENTS.md kırmızı çizgi 3' } });
+    const view = content(response, 'colyak');
+    expect(view.matched.map((m) => m.id)).toEqual(['m1']);
+    expect(view.unknown).toEqual(['xyzabc']);
+  });
+
+  it('simulator finding: the "-" rule id placeholder is not shown', () => {
+    const view = content(copy(), 'kronik_bobrek');
+    expect(view.reasons[0].ruleId).toBeNull();
+    expect(content(copy(), 'colyak').reasons[0].ruleId).toBe('CEL-01');
+  });
+
+    it('a reason without mention ids adds no chip (amount rules)', () => {
     expect(content(copy(), 'diyabet').matched).toEqual([]);
   });
 

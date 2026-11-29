@@ -5,7 +5,8 @@ import { NUTRITION_FIELDS } from '../review/reviewModel';
 import { coverageNoteText } from '../results/resultsModel';
 
 export interface WhyReason {
-  ruleId: string;
+  /** null for the service's "-" placeholder (no rule behind an uncertainty or out-of-scope reason). */
+  ruleId: string | null;
   label: string;
   detail: string | null;
   source: string;
@@ -63,7 +64,7 @@ export function viewFromWhy(
   const mentionById = new Map(response.mentions.map((mention) => [mention.id, mention]));
 
   const reasons = result.reasons.map((reason): WhyReason => ({
-    ruleId: reason.rule_id,
+    ruleId: reason.rule_id === '-' ? null : reason.rule_id,
     label: t(`outcome.${reason.outcome}`),
     detail: allowedText(reason.detail),
     source: reason.source.section
@@ -82,7 +83,8 @@ export function viewFromWhy(
   const matched = unique(result.reasons.flatMap((reason) => reason.mention_ids ?? []))
     .flatMap((id): WhyMention[] => {
       const mention = mentionById.get(id);
-      if (!mention) {
+      // An uncertainty reason names the unrecognised mention too; it is listed under "Tanınmayan", never as matched.
+      if (!mention || !mention.match.concept_id) {
         return [];
       }
       const concept = mention.match.concept_name_tr ?? null;

@@ -62,7 +62,7 @@ export function WhyScreen({ conditionId, onBack, client = api }: WhyScreenProps)
             key={`${reason.ruleId}-${index}`}
             style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}
           >
-            <Text style={[styles.body, styles.strong, { color: colors.text }]}>{`${reason.label} · ${reason.ruleId}`}</Text>
+            <Text style={[styles.body, styles.strong, { color: colors.text }]}>{reason.ruleId === null ? reason.label : `${reason.label} · ${reason.ruleId}`}</Text>
             {reason.detail !== null && <Text style={body}>{reason.detail}</Text>}
             {view.sources.length > 1 && <Text style={muted}>{reason.source}</Text>}
           </View>
