@@ -8,6 +8,7 @@ from .matching import Dictionary, Match
 from .matching.semantic import SemanticMatcher
 from .rules import active_rules, evaluate, load_rules
 from .text import Mention, flatten, load_patterns, split_label
+from .types import SEVERITY_BY_LABEL as SEVERITY
 
 
 @dataclass
@@ -26,7 +27,10 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
             x = Match(method="function_label")      # "renklendirici (E102)": the head is a function name
         # A warning the splitter left inside an ingredient ("buğday içerebilir") is already a may-contain mention;
         # matching this copy would turn "may contain" into "contains".
-        if x.method == "unknown" and semantic is not None and not load_patterns().may_contain_verb.search(m.norm):
+        # A negated claim ("glutensiz değil") is kept as uncertain text on purpose; it is not an ingredient either.
+        patterns = load_patterns()
+        if (x.method == "unknown" and semantic is not None and not patterns.may_contain_verb.search(m.norm)
+                and not patterns.negated_claim.search(m.norm)):
             x = semantic.match(m.norm)
         out.append((m, x))
     return out
@@ -42,4 +46,11 @@ def analyze(ingredients_text: str, nutrition: dict, liquid: bool, conditions: li
     matched = match_all(dictionary, mentions, semantic)
     may_matched = match_all(dictionary, may, semantic)
     results = evaluate(dictionary, matched, may_matched, full, nutrition, liquid, conditions, rules)
+    if semantic is not None:
+        # Method B may raise risk, never lower it (red lines 1 and 3): per condition, method A's result stands unless
+        # B's is strictly more severe. This holds whatever the rule table's defaults and dependencies are.
+        lexical = evaluate(dictionary, match_all(dictionary, mentions), match_all(dictionary, may), full, nutrition,
+                           liquid, conditions, rules)
+        results = {cond: results[cond] if SEVERITY[results[cond]["sonuc"]] > SEVERITY[lexical[cond]["sonuc"]]
+                   else lexical[cond] for cond in results}
     return AnalysisResult(matched, may_matched, results)

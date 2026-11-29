@@ -293,6 +293,32 @@ class PipelineTest(unittest.TestCase):
                           semantic=sm)
         self.assertEqual(only_c5.results["hipertansiyon"]["sonuc"], "Doğrulanamadı")
 
+    def test_hybrid_result_is_never_milder_than_method_a(self):
+        """General guarantee: whatever the rule table looks like, B is at least as severe as A for every condition.
+        A C5-only hit on a presence rule that answers Doğrulanamadı must not hide a default that answers Dikkat."""
+        rows = load_rules(include_drafts=True)
+        cel = [r for r in rows if r["durum"] == "colyak"]
+        presence = {**next(r for r in cel if r["kural_turu"] == "varlik"), "kural_id": "T-01", "hedef": "en:sugar",
+                    "muaf": "", "bagimlilik": "", "sonuc": "Doğrulanamadı"}
+        default = {**next(r for r in cel if r["kural_turu"] == "varsayilan"), "kural_id": "T-02", "sonuc": "Dikkat"}
+        table = [presence, default]
+        text = "su, zeytin yaprağı özütü"
+        plain = analyze(text, {}, False, ["colyak"], rules=table, include_drafts=True).results["colyak"]["sonuc"]
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit(SUGAR, "şeker", 0.95)]), SETTINGS)
+        hybrid = analyze(text, {}, False, ["colyak"], rules=table, include_drafts=True, semantic=sm).results["colyak"]
+        self.assertEqual(plain, "Dikkat")
+        self.assertEqual(hybrid["sonuc"], "Dikkat")
+        self.assertTrue(hybrid["kurallar"])
+
+    def test_a_negated_claim_left_as_text_is_not_sent_to_c5(self):
+        """"Glutensiz değil" is kept as uncertain text on purpose; C5 must not read it as the ingredient gluten."""
+        embedder = FakeEmbedder()
+        sm = SemanticMatcher(DICTIONARY, embedder, FakeIndex([Hit("en:gluten", "gluten", 0.95)]), SETTINGS)
+        result = analyze("su, şeker. Glutensiz değil.", {}, False, ["colyak"], rules=load_rules(include_drafts=True),
+                         include_drafts=True, semantic=sm)
+        self.assertEqual([x.method for _, x in result.matched if "glutensiz" in _.norm], ["unknown"])
+        self.assertEqual(embedder.calls, [])
+
     def test_the_lexical_exemption_still_works(self):
         """Control: the same exemption reached by the dictionary (the label names it) is applied as before (D9)."""
         result = analyze("wheat glucose syrup (buğday), su. Glutensiz.", {}, False, ["colyak"],
