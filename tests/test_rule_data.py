@@ -1,4 +1,4 @@
-"""Checks for the first draft of the rule data (issue #12)."""
+"""Checks the rule data tables and their review constraints."""
 import csv
 import math
 import unittest
@@ -79,6 +79,7 @@ RULE_REVISIONS = {
         "aciklama_tr": "Sodyum bilgisi yoksa ürün miktarı ve kişinin günlük hedefi karşılaştırılamaz.",
     },
     "LAK-01": {
+        "hedef": "en:lactose|en:milk|en:milk-powder|en:whey|en:cream|en:yogurt|en:butter|en:cheese|en:casein|en:kefir|en:ice-cream",
         "aciklama_tr": "Laktoz veya olası süt/laktoz kaynağı eşleşti; laktoz miktarı etiketten belirlenemez ve tolerans kişiye, doza ve tüketim bağlamına göre değişir.",
         "kaynak_id": "efsa-laktoz-2010",
     },
@@ -97,6 +98,7 @@ RULE_REVISIONS = {
         "kaynak_id": "acmg-pku-2023",
     },
     "SUL-01": {
+        "hedef": "E220|E221|E222|E223|E224|E225|E226|E227|E228|en:sulfite",
         "sonuc": "Dikkat",
         "aciklama_tr": "Sülfit kaynağı etikette eşleşti; gerçek miktar ve kişisel hassasiyet eşiği bilinmediğinden bu uyarı ürün uygunluğunu tek başına belirlemez.",
     },
@@ -211,6 +213,41 @@ class RuleDataTest(unittest.TestCase):
                     self.assertLessEqual(set(row["hedef"].split("|")), concepts)
                 if row["muaf"]:
                     self.assertLessEqual(set(row["muaf"].split("|")), concepts)
+
+    def test_lactose_and_sulfite_rules_cover_reviewed_targets(self):
+        by_id = {row["kural_id"]: row for row in self.rules}
+        lactose_targets = {
+            "en:lactose", "en:milk", "en:milk-powder", "en:whey", "en:cream", "en:yogurt",
+            "en:butter", "en:cheese", "en:casein", "en:kefir", "en:ice-cream",
+        }
+        sulfite_targets = {
+            "E220", "E221", "E222", "E223", "E224", "E225", "E226", "E227", "E228", "en:sulfite",
+        }
+
+        with self.subTest(rule="LAK-01"):
+            self.assertEqual(set(by_id["LAK-01"]["hedef"].split("|")), lactose_targets)
+            self.assertNotIn("en:dairy", set(by_id["LAK-01"]["hedef"].split("|")))
+
+        with self.subTest(rule="SUL-01"):
+            self.assertEqual(set(by_id["SUL-01"]["hedef"].split("|")), sulfite_targets)
+
+        expected_may_contain = {
+            "LAK-03": ("laktoz_intoleransi", lactose_targets),
+            "SUL-03": ("sulfit_hassasiyeti", sulfite_targets),
+        }
+        for rule_id, (condition, targets) in expected_may_contain.items():
+            with self.subTest(rule=rule_id):
+                row = by_id[rule_id]
+                self.assertEqual(row["durum"], condition)
+                self.assertEqual(row["kural_turu"], "icerebilir")
+                self.assertEqual(set(row["hedef"].split("|")), targets)
+                self.assertEqual(row["sonuc"], "Dikkat")
+                self.assertEqual(row["kaynak_id"], "ekip-karari")
+                self.assertEqual(row["kaynak_turu"], "ekip_karari")
+                self.assertEqual(row["durum_satir"], "taslak")
+                self.assertEqual(row["bagimlilik"], "")
+                self.assertEqual(row["kontrol_eden_1"], "")
+                self.assertEqual(row["kontrol_eden_2"], "")
 
     def test_legacy_rule_fields_are_migrated(self):
         migrated_rules = {row["kural_id"]: row for row in self.rules}
