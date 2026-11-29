@@ -319,6 +319,30 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual([x.method for _, x in result.matched if "glutensiz" in _.norm], ["unknown"])
         self.assertEqual(embedder.calls, [])
 
+    def test_an_abstained_may_contain_warning_keeps_the_condition_unverified(self):
+        """D3 names abstain with ambiguous: a warning C5 could not settle must not let the label clear."""
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat", "buğday", 0.5)]), SETTINGS)
+        result = analyze("su, şeker. Zeytin yaprağı özütü içerebilir. Glutensiz.", {}, False, ["colyak"],
+                         rules=load_rules(include_drafts=True), include_drafts=True, semantic=sm)
+        self.assertEqual(result.may_matched[0][1].method, "abstain")
+        self.assertEqual(result.results["colyak"]["sonuc"], "Doğrulanamadı")
+
+    def test_a_claim_fragment_inside_the_list_is_not_sent_to_c5(self):
+        embedder = FakeEmbedder()
+        sm = SemanticMatcher(DICTIONARY, embedder, FakeIndex([Hit("en:gluten", "gluten", 0.95)]), SETTINGS)
+        analyze("su, glutensiz", {}, False, ["colyak"], rules=load_rules(include_drafts=True), include_drafts=True,
+                semantic=sm)
+        self.assertEqual(embedder.calls, [])
+
+    def test_on_a_tie_the_hybrid_reasons_are_kept(self):
+        """Same severity: show the rules C5's match fired too (06 reason contract); risk is unchanged."""
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat", "buğday", 0.95)]), SETTINGS)
+        result = analyze("buğday unu, zeytin yaprağı özütü", {}, False, ["colyak"],
+                         rules=load_rules(include_drafts=True), include_drafts=True, semantic=sm)
+        reasons = [r for r in result.results["colyak"]["kurallar"] if r["kural_id"] == "CEL-01"]
+        self.assertEqual(result.results["colyak"]["sonuc"], "Uygun değil")
+        self.assertIn("zeytin yaprağı özütü", reasons[0]["neden"])
+
     def test_the_lexical_exemption_still_works(self):
         """Control: the same exemption reached by the dictionary (the label names it) is applied as before (D9)."""
         result = analyze("wheat glucose syrup (buğday), su. Glutensiz.", {}, False, ["colyak"],

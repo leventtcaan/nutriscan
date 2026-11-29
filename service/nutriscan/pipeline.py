@@ -30,7 +30,8 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
         # A negated claim ("glutensiz değil") is kept as uncertain text on purpose; it is not an ingredient either.
         patterns = load_patterns()
         if (x.method == "unknown" and semantic is not None and not patterns.may_contain_verb.search(m.norm)
-                and not patterns.negated_claim.search(m.norm)):
+                and not patterns.negated_claim.search(m.norm)
+                and not any(claim.fullmatch(m.norm) for claim in patterns.claims.values())):   # "su, glutensiz"
             x = semantic.match(m.norm)
         out.append((m, x))
     return out
@@ -47,10 +48,11 @@ def analyze(ingredients_text: str, nutrition: dict, liquid: bool, conditions: li
     may_matched = match_all(dictionary, may, semantic)
     results = evaluate(dictionary, matched, may_matched, full, nutrition, liquid, conditions, rules)
     if semantic is not None:
-        # Method B may raise risk, never lower it (red lines 1 and 3): per condition, method A's result stands unless
-        # B's is strictly more severe. This holds whatever the rule table's defaults and dependencies are.
+        # Method B may raise risk, never lower it (red lines 1 and 3): per condition, method A's result stands when
+        # B's is milder (on a tie B's reasons are kept: they also name what C5 matched). This holds whatever the
+        # rule table's defaults and dependencies are.
         lexical = evaluate(dictionary, match_all(dictionary, mentions), match_all(dictionary, may), full, nutrition,
                            liquid, conditions, rules)
-        results = {cond: results[cond] if SEVERITY[results[cond]["sonuc"]] > SEVERITY[lexical[cond]["sonuc"]]
+        results = {cond: results[cond] if SEVERITY[results[cond]["sonuc"]] >= SEVERITY[lexical[cond]["sonuc"]]
                    else lexical[cond] for cond in results}
     return AnalysisResult(matched, may_matched, results)
