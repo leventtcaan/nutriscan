@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from .matching import Dictionary, Match
 from .matching.semantic import SemanticMatcher
 from .rules import active_rules, evaluate, load_rules
-from .text import Mention, flatten, split_label
+from .text import Mention, flatten, load_patterns, split_label
 
 
 @dataclass
@@ -24,7 +24,9 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
         x = dictionary.match(m.norm)
         if x.method == "unknown" and m.children and all(dictionary.match(c.norm).method == "e_code" for c in m.children):
             x = Match(method="function_label")      # "renklendirici (E102)": the head is a function name
-        if x.method == "unknown" and semantic is not None:
+        # A warning the splitter left inside an ingredient ("buğday içerebilir") is already a may-contain mention;
+        # matching this copy would turn "may contain" into "contains".
+        if x.method == "unknown" and semantic is not None and not load_patterns().may_contain_verb.search(m.norm):
             x = semantic.match(m.norm)
         out.append((m, x))
     return out

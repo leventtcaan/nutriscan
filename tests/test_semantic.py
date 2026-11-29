@@ -120,10 +120,18 @@ class AcceptanceRuleTest(unittest.TestCase):
         self.assertEqual((a.alias, a.scored_candidates), (b.alias, b.scored_candidates))
 
     def test_full_page_of_one_concept_cannot_establish_the_gap(self):
-        """Five aliases of one concept hide where the first other concept is; risk only goes up (red line 3)."""
+        """Five close aliases of one concept hide where the first other concept is; risk only goes up (red line 3)."""
         hits = [Hit(SUGAR, f"şeker {i}", 0.95 - i / 1000) for i in range(5)]
         self.assertEqual(matcher(hits).match("x").method, "abstain")
         self.assertEqual(matcher(hits[:4]).match("x").concept_id, SUGAR)     # fewer than top_k: nothing hidden
+
+    def test_full_page_decides_by_its_last_score(self):
+        """An unseen competitor scores at most the page's last score; the outcome must not depend on which of the
+        tied hits at the cut-off the index returned."""
+        far = [Hit(SUGAR, "şeker", 0.95)] + [Hit(SUGAR, f"şeker {i}", 0.70) for i in range(4)]
+        self.assertEqual(matcher(far).match("x").concept_id, SUGAR)      # 0.95 − 0.70 ≥ δ whoever is unseen
+        mixed = [Hit(SUGAR, "şeker", 0.95)] + [Hit(SUGAR, "şeker 1", 0.70)] * 3 + [Hit(SALT, "tuz", 0.70)]
+        self.assertEqual(matcher(mixed).match("x").concept_id, SUGAR)    # same answer when a tied other concept shows
 
     def test_tied_concepts_abstain_even_when_delta_is_zero(self):
         """Otherwise the index's return order would pick the concept (NFR-1)."""
@@ -193,6 +201,16 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(methods["e330"], "e_code")
         self.assertEqual(embedder.calls, [["toz şekerim"]])
 
+    def test_a_warning_left_inside_an_ingredient_is_not_sent_to_c5(self):
+        """"şeker (buğday içerebilir)": the warning is already a may-contain mention; matching the leftover ingredient
+        copy would turn "may contain wheat" into "contains wheat"."""
+        embedder = FakeEmbedder()
+        sm = SemanticMatcher(DICTIONARY, embedder, FakeIndex([Hit("en:wheat", "buğday", 0.95)]), SETTINGS)
+        result = analyze("şeker (buğday içerebilir)", {}, False, ["colyak"], rules=load_rules(include_drafts=True),
+                         include_drafts=True, semantic=sm)
+        self.assertEqual({m.norm: x.method for m, x in result.matched}["buğday içerebilir"], "unknown")
+        self.assertNotIn(["buğday içerebilir"], embedder.calls)
+
     def test_may_contain_mentions_also_reach_the_semantic_step(self):
         sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat", "buğday", 0.95)]), SETTINGS)
         result = analyze("su. Zeytin yaprağı özütü içerebilir.", {}, False, ["colyak"],
@@ -248,7 +266,7 @@ class CollectionTest(unittest.TestCase):
     def test_active_team_rows_need_two_different_reviewers(self):
         base = {"kavram_id": "en:sugar", "metin": "şekerr", "dil": "tr", "iliski": "SAME_AS", "kaynak": "ekip",
                 "durum": "etkin"}
-        for one, two in (("A", ""), ("", "B"), ("A", "A"), (" ", "B")):
+        for one, two in (("A", ""), ("", "B"), ("A", "A"), (" ", "B"), ("Hilal", "hilal")):
             row = {**base, "onaylayan_1": one, "onaylayan_2": two}
             with self.subTest(one=one, two=two), mock.patch.object(semantic, "_read_csv", side_effect=lambda p, row=row:
                                                                    [row] if p == config.team_aliases_path() else []):

@@ -71,10 +71,10 @@ class SemanticMatcher:
             return abstain
         runner_up = next((hit for hit in hits[1:] if hit.concept_id != best.concept_id), None)
         if runner_up is None and len(hits) >= self.top_k:
-            return abstain          # a full page of one concept hides where the first other concept is
+            runner_up = hits[-1]    # a full page of one concept: an unseen other concept scores at most the last hit
         if runner_up is not None:
-            # Compare decimal scores so an exact gap stays equal at the threshold. A tie between two concepts always
-            # abstains, even with delta = 0: otherwise the index's return order would choose the concept.
+            # Compare decimal scores so an exact gap stays equal at the threshold. A tie always abstains, even with
+            # delta = 0: otherwise the index's return order would choose the concept.
             gap = Decimal(str(best.score)) - Decimal(str(runner_up.score))
             if gap < self.delta or gap == 0:
                 return abstain
@@ -107,7 +107,7 @@ def point_id(concept_id: str, text: str) -> str:
 
 def _reviewed(row) -> bool:
     """K8 step 3: a team alias is active only after two different people reviewed it."""
-    first, second = row.get("onaylayan_1", "").strip(), row.get("onaylayan_2", "").strip()
+    first, second = (row.get(key, "").strip().casefold() for key in ("onaylayan_1", "onaylayan_2"))   # as kb validate
     return row["durum"].strip() == config.ACTIVE_ALIAS_STATUS and bool(first) and bool(second) and first != second
 
 
