@@ -2,7 +2,7 @@
 import csv
 
 from .. import codes, config
-from ..matching import UNRECOGNISED_METHODS
+from ..matching import SEMANTIC_METHOD, UNRECOGNISED_METHODS
 from ..text import flatten
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
@@ -60,11 +60,23 @@ def _hits(dictionary, matched, targets, exempt, *, offset=0):
         if not concept_ids:
             continue
         lineages = [{concept_id, *dictionary.ancestors(concept_id)} for concept_id in concept_ids]
-        if all(exempt & lineage for lineage in lineages):
+        if match.method == SEMANTIC_METHOD:
+            # Red lines 1 and 3: a similarity match (C5) may raise risk, never lower it. It counts for targets even
+            # inside an exemption and never grants one; only a label that names the exempt product does (D9).
+            if all(targets & lineage for lineage in lineages):
+                candidates.append((position, mention))
+        elif all(exempt & lineage for lineage in lineages):
             exempt_descendants.update(id(child) for child in flatten(mention.children))
         elif all(targets & lineage and not exempt & lineage for lineage in lineages):
             candidates.append((position, mention))
     return [(position, mention) for position, mention in candidates if id(mention) not in exempt_descendants]
+
+
+def _semantic_in_exemption(dictionary, matched, presence_rules):
+    exemptions = set().union(*(_targets_and_exemptions(r)[1] for r in presence_rules)) if presence_rules else set()
+    return [(position, mention) for position, (mention, match) in enumerate(matched)
+            if match.method == SEMANTIC_METHOD and match.concept_id
+            and exemptions & {match.concept_id, *dictionary.ancestors(match.concept_id)}]
 
 
 def _targets_and_exemptions(rule):
@@ -182,11 +194,14 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
                 positions = sorted({position for position, _ in may_hits})
                 fired.append(_fallback_reason(outcome, f"içerebilir: {found} ({MAY_CONTAIN_FALLBACK_REASON})",
                                               positions=positions))
-        if outcome == Outcome.NO_ISSUE_FOUND.value and unknown and presence_rules:
+        # A similarity match that lands on an exempt product cannot clear the label: the exemption is never granted
+        # (see _hits), so what the mention really is stays uncertain for this condition.
+        uncertain = unknown + _semantic_in_exemption(dictionary, matched, presence_rules)
+        if outcome == Outcome.NO_ISSUE_FOUND.value and uncertain and presence_rules:
             outcome = Outcome.UNVERIFIED.value
-            found = ", ".join(mention.raw for _, mention in unknown)
+            found = ", ".join(mention.raw for _, mention in uncertain)
             fired.append(_fallback_reason(outcome, f"{UNKNOWN_REASON}: {found}",
-                                          positions=(position for position, _ in unknown)))
+                                          positions=(position for position, _ in uncertain)))
         if outcome == Outcome.NO_ISSUE_FOUND.value and not has_recognised_ingredient:
             outcome = Outcome.UNVERIFIED.value
             fired.append(_fallback_reason(outcome, NOTHING_RECOGNISED_REASON))

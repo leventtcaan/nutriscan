@@ -8,7 +8,7 @@ from hashlib import sha1
 from typing import Protocol
 
 from .. import config, text
-from .lexical import Dictionary, Match, _read_csv
+from .lexical import SEMANTIC_METHOD, Dictionary, Match, _read_csv
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ class SemanticMatcher:
             # that ("sülfit karışımı" is not E220). Single substances are reached by C4 (E-number, alias) or not at
             # all.
             return abstain
-        return Match(concept_id=best.concept_id, method="semantic", score=scored_candidates[0]["score"],
+        return Match(concept_id=best.concept_id, method=SEMANTIC_METHOD, score=scored_candidates[0]["score"],
                      alias=best.alias, scored_candidates=scored_candidates)
 
 

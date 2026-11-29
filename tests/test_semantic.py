@@ -234,6 +234,47 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(abstained.results, plain.results)
         self.assertEqual(plain.results["colyak"]["sonuc"], "Doğrulanamadı")
 
+    def test_a_semantic_match_never_grants_an_exemption(self):
+        """Red lines 1 and 3: C5 may raise risk, never lower it. "nişasta şurubu (buğday)" → wheat glucose syrup by
+        similarity must not suppress the wheat sub-ingredient the label names."""
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat-glucose-syrup", "wheat glucose syrup",
+                                                                       0.95)]), SETTINGS)
+        result = analyze("nişasta şurubu (buğday), su. Glutensiz.", {}, False, ["colyak"],
+                         rules=load_rules(include_drafts=True), include_drafts=True, semantic=sm)
+        self.assertEqual(result.matched[0][1].concept_id, "en:wheat-glucose-syrup")
+        self.assertEqual(result.results["colyak"]["sonuc"], "Uygun değil")
+
+    def test_a_semantic_match_to_an_exempt_concept_alone_cannot_clear_the_label(self):
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat-glucose-syrup", "wheat glucose syrup",
+                                                                       0.95)]), SETTINGS)
+        result = analyze("nişasta şurubu, su. Glutensiz.", {}, False, ["colyak"],
+                         rules=load_rules(include_drafts=True), include_drafts=True, semantic=sm)
+        self.assertEqual(result.results["colyak"]["sonuc"], "Doğrulanamadı")
+
+    def test_a_semantic_match_below_an_exempt_concept_also_stays_uncertain(self):
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat-or-corn-dextrose", "dekstroz", 0.95)]),
+                             SETTINGS)
+        result = analyze("dekstroz şurubu, su. Glutensiz.", {}, False, ["colyak"],
+                         rules=load_rules(include_drafts=True), include_drafts=True, semantic=sm)
+        self.assertEqual(result.results["colyak"]["sonuc"], "Doğrulanamadı")
+
+    def test_a_semantic_match_inside_both_target_and_exemption_is_a_hit(self):
+        """With a rule whose exemption sits under its own target, the exemption is ignored for C5, not the target."""
+        rows = load_rules(include_drafts=True)
+        cel01 = next(r for r in rows if r["kural_id"] == "CEL-01")
+        rows = [r for r in rows if r["kural_id"] != "CEL-01"] + [{**cel01, "hedef": "en:glucose-syrup",
+                                                                  "muaf": "en:wheat-glucose-syrup"}]
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat-glucose-syrup", "wheat glucose syrup",
+                                                                       0.95)]), SETTINGS)
+        result = analyze("nişasta şurubu, su", {}, False, ["colyak"], rules=rows, include_drafts=True, semantic=sm)
+        self.assertEqual(result.results["colyak"]["sonuc"], cel01["sonuc"])
+
+    def test_the_lexical_exemption_still_works(self):
+        """Control: the same exemption reached by the dictionary (the label names it) is applied as before (D9)."""
+        result = analyze("wheat glucose syrup (buğday), su. Glutensiz.", {}, False, ["colyak"],
+                         rules=load_rules(include_drafts=True), include_drafts=True)
+        self.assertNotEqual(result.results["colyak"]["sonuc"], "Uygun değil")
+
     def test_accepted_candidate_reaches_the_rule_table(self):
         rows = load_rules(include_drafts=True)
         sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat", "buğday", 0.95)]), SETTINGS)

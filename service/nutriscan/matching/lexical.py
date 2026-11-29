@@ -8,6 +8,7 @@ from .. import config
 from ..text import e_code, load_patterns, normalize
 
 UNRECOGNISED_METHODS = frozenset({"unknown", "ambiguous", "abstain"})
+SEMANTIC_METHOD = "semantic"     # accepted C5 match: may raise risk, never grants an exemption (rules/engine.py)
 
 
 def _read_csv(path):
