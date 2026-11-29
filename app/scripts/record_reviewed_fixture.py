@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from api_fixtures import DICTIONARY, reviewed_rows  # noqa: E402
 from nutriscan.api import create_app  # noqa: E402
+from rule_fixture import FIXTURE_CONDITIONS  # noqa: E402   the conditions the fixture rows were written for
 
 # The request example of docs/tasarim/openapi.yaml without its 'may contain milk' sentence and salt value, so the
 # selection yields every label: NOT_SUITABLE, CAUTION, NO_ISSUE_FOUND, UNVERIFIED (one of them with missing_inputs).
@@ -27,7 +28,8 @@ BODY = {
                    "hipertansiyon"],
 }
 
-client = TestClient(create_app(rules=reviewed_rows(), dictionary=DICTIONARY, rate_limit_per_minute=0))
+client = TestClient(create_app(rules=reviewed_rows(), conditions_path=FIXTURE_CONDITIONS, dictionary=DICTIONARY,
+                              rate_limit_per_minute=0))
 response = client.post("/v1/analyses", json=BODY)
 response.raise_for_status()
 out = ROOT / "app" / "src" / "api" / "mock" / "analysis-reviewed.json"
