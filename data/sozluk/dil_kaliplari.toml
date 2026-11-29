@@ -10,6 +10,10 @@ contains_verbs = ["içerir"]
 plural_suffixes = ["leri", "lerı", "lari", "ları", "ler", "lar"]
 plural_exceptions = []
 noise_extra_letters = "çğıöşü"
+# İçindekiler listesinden sonraki bir cümlede geçerse o cümle içerik sayılmaz (saklama, tüketim, parti bilgisi);
+# cümledeki "içerebilir" uyarısı yine okunur. İlk cümle (liste) hiçbir zaman bu yolla atılmaz.
+instruction_markers = ["saklayınız", "saklanmalıdır", "muhafaza ediniz", "tüketilmelidir", "tüketiniz",
+                       "son tüketim tarihi", "parti no", "edildiğinden"]
 
 [claims]
 gluten_free = ["glutensiz"]
