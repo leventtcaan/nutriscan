@@ -121,5 +121,33 @@ class ColumnsTest(unittest.TestCase):
         self.assertEqual(reason["kaynak"], "Reg. (EU) No 1169/2011")
 
 
+class SourceUrlTest(unittest.TestCase):
+    """The catalog's url column reaches the rule row, so the API can link the source (openapi Source.url)."""
+
+    def load(self, url):
+        root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        copy_data_with_fixture(root, config.data_dir())
+        with open(root / "data" / "kaynaklar.csv", "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["kaynak_id", "baslik", "url", "surum_tarihi", "lisans", "lisans_durumu", "alinan_alanlar", "tur", "kontrol_eden"])
+            w.writerow(["eu-1169-2011", "Reg. (EU) No 1169/2011", url, "2026-10-22", "kamu", "dogrulandi", "", "mevzuat", ""])
+        with mock.patch.dict("os.environ", {"NUTRISCAN_DATA_DIR": str(root / "data")}):
+            rows = load_rules(include_drafts=True)
+        return next(r for r in rows if r["kural_id"] == "CEL-01")
+
+    def test_catalog_url_is_carried_to_the_row(self):
+        url = "https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng"
+        self.assertEqual(self.load(url).get("kaynak_url"), url)
+
+    def test_a_value_that_is_not_one_web_address_is_left_out(self):
+        # The catalog's url cell is free text: a note ("…csv; upstream …"), an empty cell or a non-web scheme is not a
+        # link the app may open (format: uri), so the row carries no url rather than a broken one.
+        for value in ("", "https://a.example/x.csv; upstream https://b.example", "ftp://a.example/x", "eur-lex.europa.eu", "https:///no-host",
+                      "javascript:alert(1)"):
+            with self.subTest(value=value):
+                self.assertNotIn("kaynak_url", self.load(value))
+
+
 if __name__ == "__main__":
     unittest.main()
