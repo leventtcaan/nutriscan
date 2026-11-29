@@ -162,6 +162,12 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(methods["e330"], "e_code")
         self.assertEqual(embedder.calls, [["toz şekerim"]])
 
+    def test_may_contain_mentions_also_reach_the_semantic_step(self):
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat", "buğday", 0.95)]), SETTINGS)
+        result = analyze("su. Zeytin yaprağı özütü içerebilir.", {}, False, ["colyak"],
+                         rules=load_rules(include_drafts=True), include_drafts=True, semantic=sm)
+        self.assertEqual([(m.norm, x.method) for m, x in result.may_matched], [("zeytin yaprağı özütü", "semantic")])
+
     def test_without_a_semantic_matcher_method_a_is_unchanged(self):
         mentions, _, _ = split_label("şeker, toz şekerim")
         methods = [x.method for _, x in match_all(DICTIONARY, mentions)]

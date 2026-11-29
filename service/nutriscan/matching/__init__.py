@@ -1,4 +1,5 @@
-"""Mention → concept matching. lexical: dictionary steps (C4); semantic candidate search (C5) comes in #26."""
+"""Dictionary matching (C4) and optional semantic candidate search (C5)."""
 from .lexical import UNRECOGNISED_METHODS, Dictionary, Match
+from . import semantic
 
-__all__ = ["Dictionary", "Match", "UNRECOGNISED_METHODS"]
+__all__ = ["Dictionary", "Match", "UNRECOGNISED_METHODS", "semantic"]

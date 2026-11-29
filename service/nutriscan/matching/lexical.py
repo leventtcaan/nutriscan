@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from .. import config
 from ..text import e_code, load_patterns, normalize
 
-UNRECOGNISED_METHODS = frozenset({"unknown", "ambiguous"})
+UNRECOGNISED_METHODS = frozenset({"unknown", "ambiguous", "abstain"})
 
 
 def _read_csv(path):
@@ -18,17 +18,18 @@ def _read_csv(path):
 @dataclass
 class Match:
     concept_id: str = ""
-    method: str = "unknown"        # e_code | exact | plural | fuzzy | function_label | noise | ambiguous | unknown
+    method: str = "unknown"        # e_code | exact | plural | fuzzy | function_label | noise | ambiguous | unknown | semantic | abstain
     score: float = 0.0
     alias: str = ""
     candidates: list = field(default_factory=list)
+    scored_candidates: list = field(default_factory=list)
 
 
 class Dictionary:
     def __init__(self, data_dir=None, fuzzy_cutoff=None):
         settings = config.thresholds(data_dir)
-        if settings.semantic.enabled:     # method B (05 §1) has no semantic step yet: refuse instead of running A
-            raise ValueError("semantic.enabled = true needs the semantic matching step (#26), which does not exist yet")
+        if settings.semantic.enabled:     # The service needs the embedding model from #27 to run method B.
+            raise ValueError("semantic.enabled = true requires service setup for semantic matching and an embedding model (#27)")
         self.fuzzy_cutoff = settings.fuzzy_cutoff if fuzzy_cutoff is None else fuzzy_cutoff
         self.concepts = {}
         for r in _read_csv(config.concepts_path(data_dir)):

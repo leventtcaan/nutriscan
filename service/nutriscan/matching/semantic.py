@@ -1,0 +1,125 @@
+"""Semantic candidate search and deterministic acceptance."""
+import math
+import re
+import uuid
+from dataclasses import dataclass
+from decimal import Decimal
+from hashlib import sha1
+from typing import Protocol
+
+from .. import config, text
+from .lexical import Dictionary, Match, _read_csv
+
+
+@dataclass(frozen=True)
+class Hit:
+    concept_id: str
+    alias: str
+    score: float
+
+
+class Embedder(Protocol):
+    model: str
+    revision: str
+    dimension: int
+
+    def embed(self, texts: list[str]) -> list[list[float]]: ...
+
+
+class VectorIndex(Protocol):
+    def search(self, vector: list[float], top_k: int) -> list[Hit]: ...
+
+
+class SemanticMatcher:
+    def __init__(self, dictionary: Dictionary, embedder: Embedder, index: VectorIndex,
+                 settings: config.SemanticSettings):
+        if not settings.enabled:
+            raise ValueError("semantic matching must be enabled")
+        if embedder.model != settings.model:
+            raise ValueError("embedder model must match semantic.model")
+        if embedder.revision != settings.revision:
+            raise ValueError("embedder revision must match semantic.revision")
+        if settings.tau is None or settings.delta is None:
+            raise ValueError("semantic.tau and semantic.delta are required when enabled")
+        self.dictionary = dictionary
+        self.embedder = embedder
+        self.index = index
+        self.top_k = settings.top_k
+        self.tau = settings.tau
+        self.delta = Decimal(str(settings.delta))
+
+    def match(self, norm: str) -> Match:
+        try:
+            vectors = self.embedder.embed([norm])
+            if not vectors or not vectors[0]:
+                return Match()
+            hits = self.index.search(vectors[0], self.top_k)
+        except OSError:
+            return Match()
+        if not hits or any(not math.isfinite(hit.score) for hit in hits):
+            return Match()
+
+        hits = sorted(hits, key=lambda hit: hit.score, reverse=True)
+        scored_candidates = [
+            {"concept_id": hit.concept_id, "alias": hit.alias,
+             "score": round(hit.score, config.MATCH_SCORE_DECIMALS)}
+            for hit in hits[:config.MAX_REPORTED_CANDIDATES]
+        ]
+        best = hits[0]
+        abstain = Match(method="abstain", scored_candidates=scored_candidates)
+        if best.score < self.tau:
+            return abstain
+        runner_up = next((hit for hit in hits[1:] if hit.concept_id != best.concept_id), None)
+        if runner_up is not None:
+            # Compare decimal scores so an exact gap stays equal at the threshold.
+            gap = Decimal(str(best.score)) - Decimal(str(runner_up.score))
+            if gap < self.delta:
+                return abstain
+        concept = self.dictionary.concepts.get(best.concept_id)
+        if concept is None:
+            return abstain
+        if text.e_code(norm) is not None and concept.get("tur") != config.ADDITIVE_CONCEPT_TYPE:
+            return abstain
+        return Match(concept_id=best.concept_id, method="semantic", score=scored_candidates[0]["score"],
+                     alias=best.alias, scored_candidates=scored_candidates)
+
+
+def collection_name(model_short: str, kb_sha8: str) -> str:
+    if not re.fullmatch(config.COLLECTION_MODEL_PATTERN, model_short):
+        raise ValueError("invalid short model name")
+    if not re.fullmatch(config.COLLECTION_SHA8_PATTERN, kb_sha8):
+        raise ValueError("invalid knowledge base hash")
+    return config.COLLECTION_NAME_FORMAT.format(model=model_short, sha8=kb_sha8)
+
+
+def point_id(concept_id: str, text: str) -> str:
+    digest = sha1(f"{concept_id}|{text}".encode("utf-8")).hexdigest()
+    return str(uuid.UUID(hex=digest[:config.UUID_HEX_LENGTH]))
+
+
+def active_alias_rows(data_dir=None) -> list[dict]:
+    rows = _read_csv(config.aliases_path(data_dir))
+    team_path = config.team_aliases_path(data_dir)
+    if team_path.exists():
+        rows.extend(row for row in _read_csv(team_path) if row["durum"].strip() == config.ACTIVE_ALIAS_STATUS)
+    return rows
+
+
+def alias_points(rows: list[dict], embedder: Embedder, dictionary: Dictionary) -> list[dict]:
+    aliases = [text.normalize(row["metin"]) for row in rows]
+    vectors = embedder.embed(aliases)
+    points = []
+    for row, alias, vector in zip(rows, aliases, vectors, strict=True):
+        concept_id = row["kavram_id"]
+        points.append({
+            "id": point_id(concept_id, row["metin"]),
+            "vector": vector,
+            "payload": {
+                "concept_id": concept_id,
+                "alias_text": alias,
+                "lang": row["dil"],
+                "concept_type": dictionary.concepts[concept_id]["tur"],
+                "source_id": row["kaynak"],
+            },
+        })
+    return points
