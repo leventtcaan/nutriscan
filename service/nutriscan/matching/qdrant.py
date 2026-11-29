@@ -1,7 +1,7 @@
 """Qdrant REST adapter for the semantic candidate index."""
 import json
 import urllib.request
-from http.client import IncompleteRead
+from http.client import HTTPException
 
 from .. import config
 from .semantic import Hit
@@ -22,7 +22,9 @@ class QdrantIndex:
 
     def search(self, vector: list[float], top_k: int) -> list[Hit]:
         try:
-            response = self._request("POST", "/points/query", {"query": vector, "limit": top_k, "with_payload": True})
+            response = self._request("POST", "/points/query", {"query": vector, "limit": top_k, "with_payload": True,
+                                                              # exact: the gap rule needs the true nearest competitor
+                                                              "params": {"exact": True}})
             points = json.loads(response)["result"]["points"]
             if not isinstance(points, list):
                 raise ValueError("points must be a list")
@@ -34,14 +36,16 @@ class QdrantIndex:
                     raise ValueError("invalid point fields")
                 hits.append(Hit(concept_id, alias, float(score)))
             return hits
-        except (IncompleteRead, ValueError, KeyError, TypeError, OverflowError) as error:
+        except (HTTPException, ValueError, KeyError, TypeError, OverflowError) as error:
             raise OSError("invalid Qdrant query response") from error
 
     def create(self, dimension: int) -> None:
         self._request("PUT", body={"vectors": {"size": dimension, "distance": "Cosine"}})
 
     def upsert(self, points: list[dict]) -> None:
-        self._request("PUT", "/points?wait=true", {"points": points})
+        """Bounded batches: the whole alias table in one body would exceed Qdrant's request size limit."""
+        for start in range(0, len(points), config.QDRANT_UPSERT_BATCH):
+            self._request("PUT", "/points?wait=true", {"points": points[start:start + config.QDRANT_UPSERT_BATCH]})
 
     def delete(self) -> None:
         self._request("DELETE")

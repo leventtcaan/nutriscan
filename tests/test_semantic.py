@@ -98,7 +98,7 @@ class AcceptanceRuleTest(unittest.TestCase):
         m = matcher([Hit(SALT, "tuz", 0.70), Hit(SUGAR, "şeker", 0.93)]).match("x")
         self.assertEqual(m.concept_id, SUGAR)
 
-    def test_e_code_shaped_text_needs_an_additive(self):
+    def test_unresolved_e_code_never_resolves_by_similarity(self):
         self.assertEqual(matcher([Hit(SUGAR, "şeker", 0.95)]).match("e 9999").method, "abstain")
         self.assertEqual(matcher([Hit(ADDITIVE_CLASS, "emülgatör", 0.95)]).match("e 9999").method, "abstain")
 
@@ -106,6 +106,18 @@ class AcceptanceRuleTest(unittest.TestCase):
         """Red line 4: "E9999" names one substance; a similar-looking E330 is a different chemical, not a match."""
         self.assertEqual(matcher([Hit(E330, "sitrik asit", 0.95)]).match("e 9999").method, "abstain")
         self.assertEqual(matcher([Hit(E330, "E330", 0.99)]).match("e 331").method, "abstain")
+
+    def test_a_single_substance_is_never_reached_by_similarity(self):
+        """Red line 4: only a label that names the one substance binds to it; "sülfit karışımı" is not E220."""
+        self.assertEqual(matcher([Hit("E220", "kükürt dioksit", 0.99)]).match("sülfit karışımı").method, "abstain")
+        self.assertEqual(matcher([Hit(E330, "sitrik asit", 0.99)]).match("limon asidi tozu").method, "abstain")
+        self.assertEqual(matcher([Hit(ADDITIVE_CLASS, "emülgatör", 0.99)]).match("emülsiyon yapıcı").concept_id,
+                         ADDITIVE_CLASS)                                  # a class stays a class: allowed
+
+    def test_equal_scores_of_one_concept_are_ordered_deterministically(self):
+        hits = [Hit(SUGAR, "toz şeker", 0.9), Hit(SUGAR, "şeker", 0.9)]
+        a, b = matcher(hits).match("x"), matcher(hits[::-1]).match("x")
+        self.assertEqual((a.alias, a.scored_candidates), (b.alias, b.scored_candidates))
 
     def test_full_page_of_one_concept_cannot_establish_the_gap(self):
         """Five aliases of one concept hide where the first other concept is; risk only goes up (red line 3)."""
@@ -225,13 +237,22 @@ class CollectionTest(unittest.TestCase):
     def test_only_active_aliases_are_indexed(self):
         rows = semantic.active_alias_rows()
         texts = {(r["kavram_id"], r["metin"]) for r in rows}
-        self.assertIn(("E100", "E100"), texts)                           # OFF row
+        self.assertIn(("en:salt", "tuz"), texts)                         # OFF row
         self.assertNotIn(("en:emulsifier", "emülgatör"), texts)          # team draft, not yet reviewed twice
         with mock.patch.object(semantic, "_read_csv", side_effect=lambda p: (
                 [{"kavram_id": "en:sugar", "metin": "şekerr", "dil": "tr", "iliski": "SAME_AS", "kaynak": "ekip",
                   "durum": "etkin", "onaylayan_1": "A", "onaylayan_2": "B"}]
                 if p == config.team_aliases_path() else [])):
             self.assertEqual([r["metin"] for r in semantic.active_alias_rows()], ["şekerr"])
+
+    def test_active_team_rows_need_two_different_reviewers(self):
+        base = {"kavram_id": "en:sugar", "metin": "şekerr", "dil": "tr", "iliski": "SAME_AS", "kaynak": "ekip",
+                "durum": "etkin"}
+        for one, two in (("A", ""), ("", "B"), ("A", "A"), (" ", "B")):
+            row = {**base, "onaylayan_1": one, "onaylayan_2": two}
+            with self.subTest(one=one, two=two), mock.patch.object(semantic, "_read_csv", side_effect=lambda p, row=row:
+                                                                   [row] if p == config.team_aliases_path() else []):
+                self.assertEqual(semantic.active_alias_rows(), [])
 
     def test_points_carry_the_payload_of_the_data_model(self):
         rows = [{"kavram_id": E330, "metin": "sitrik asit", "dil": "tr", "kaynak": "OFF"}]
@@ -270,7 +291,15 @@ class QdrantAdapterTest(unittest.TestCase):
         self.assertEqual(index.search([0.1, 0.2], 5), [Hit(SUGAR, "şeker", 0.91)])
         method, url, payload, timeout = self.requests[0]
         self.assertEqual((method, url, timeout), ("POST", "http://q:6333/collections/aliases__m__0123abcd/points/query", 0.3))
-        self.assertEqual(payload, {"query": [0.1, 0.2], "limit": 5, "with_payload": True})
+        self.assertEqual(payload, {"query": [0.1, 0.2], "limit": 5, "with_payload": True, "params": {"exact": True}})
+
+    def test_protocol_errors_count_as_unavailable(self):
+        import http.client
+
+        def broken(request, timeout):
+            raise http.client.BadStatusLine("garbage")
+        with self.assertRaises(OSError):
+            QdrantIndex("http://q", "c", timeout=1, opener=broken).search([0.1], 5)
 
     def test_create_and_upsert(self):
         index = QdrantIndex("http://q:6333", "c", timeout=1, opener=self.opener({"result": True}))
@@ -280,6 +309,14 @@ class QdrantAdapterTest(unittest.TestCase):
         self.assertEqual((m1, u1, p1), ("PUT", "http://q:6333/collections/c", {"vectors": {"size": 8, "distance": "Cosine"}}))
         self.assertEqual((m2, u2), ("PUT", "http://q:6333/collections/c/points?wait=true"))
         self.assertEqual(p2, {"points": [{"id": "i", "vector": [0.0] * 8, "payload": {}}]})
+
+    def test_upsert_is_sent_in_bounded_batches(self):
+        """10k aliases × 768 floats would exceed Qdrant's default request size in one body."""
+        index = QdrantIndex("http://q", "c", timeout=1, opener=self.opener({"result": True}))
+        points = [{"id": str(i), "vector": [0.0], "payload": {}} for i in range(2 * config.QDRANT_UPSERT_BATCH + 1)]
+        index.upsert(points)
+        sizes = [len(body["points"]) for _, _, body, _ in self.requests]
+        self.assertEqual(sizes, [config.QDRANT_UPSERT_BATCH, config.QDRANT_UPSERT_BATCH, 1])
 
     def test_address_and_timeout_come_from_the_environment(self):
         with mock.patch.dict(os.environ, {"NUTRISCAN_QDRANT_URL": "http://elsewhere:7000",

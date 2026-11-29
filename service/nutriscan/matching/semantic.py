@@ -59,7 +59,7 @@ class SemanticMatcher:
         if not hits or any(not math.isfinite(hit.score) for hit in hits):
             return Match()
 
-        hits = sorted(hits, key=lambda hit: hit.score, reverse=True)
+        hits = sorted(hits, key=lambda hit: (-hit.score, hit.concept_id, hit.alias))   # ties: same answer every run
         scored_candidates = [
             {"concept_id": hit.concept_id, "alias": hit.alias,
              "score": round(hit.score, config.MATCH_SCORE_DECIMALS)}
@@ -81,10 +81,12 @@ class SemanticMatcher:
         concept = self.dictionary.concepts.get(best.concept_id)
         if concept is None:
             return abstain
-        code = text.e_code(norm)
-        if code is not None and best.concept_id != code:
-            # Red line 4: a printed E-number names one substance; a look-alike is another one. This is stricter than
-            # 05 §4's "must be an additive" and already implies it (an E-number concept is an additive).
+        if text.e_code(norm) is not None:
+            return abstain          # a printed E-number C4 could not resolve names a substance we do not know (A8)
+        if concept.get("tur") == config.SINGLE_SUBSTANCE_CONCEPT_TYPE:
+            # Red line 4: a mention binds to one substance only when the label names it, and similarity cannot show
+            # that ("sülfit karışımı" is not E220). Single substances are reached by C4 (E-number, alias) or not at
+            # all.
             return abstain
         return Match(concept_id=best.concept_id, method="semantic", score=scored_candidates[0]["score"],
                      alias=best.alias, scored_candidates=scored_candidates)
@@ -103,11 +105,17 @@ def point_id(concept_id: str, text: str) -> str:
     return str(uuid.UUID(hex=digest[:config.UUID_HEX_LENGTH]))
 
 
+def _reviewed(row) -> bool:
+    """K8 step 3: a team alias is active only after two different people reviewed it."""
+    first, second = row.get("onaylayan_1", "").strip(), row.get("onaylayan_2", "").strip()
+    return row["durum"].strip() == config.ACTIVE_ALIAS_STATUS and bool(first) and bool(second) and first != second
+
+
 def active_alias_rows(data_dir=None) -> list[dict]:
     rows = _read_csv(config.aliases_path(data_dir))
     team_path = config.team_aliases_path(data_dir)
     if team_path.exists():
-        rows.extend(row for row in _read_csv(team_path) if row["durum"].strip() == config.ACTIVE_ALIAS_STATUS)
+        rows.extend(row for row in _read_csv(team_path) if _reviewed(row))
     return rows
 
 
