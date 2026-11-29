@@ -124,7 +124,13 @@ describe('"Neden?" view model (07 §3 Neden?, §4 rule 8)', () => {
     expect(view.missingInputs).toEqual([t('nutrition.sodium_g')]);
   });
 
-  it('research: CTD/JECFA records only from evidence; none → empty list', () => {
+  it('a coverage note with a forbidden word is replaced by a fixed line (review finding)', () => {
+    const response = copy();
+    response.results.find((r) => r.condition_id === 'colyak')!.coverage.note_tr = 'Tetikleyici maddeler kontrol edilir';
+    expect(content(response, 'colyak').coverageNote).toBe(t('coverage.hidden'));
+  });
+
+    it('research: CTD/JECFA records only from evidence; none → empty list', () => {
     expect(content(enriched(), 'colyak').research).toEqual([
       { source: 'CTD', relation: 'ilişki kaydı', version: '2026-10', url: 'https://ctdbase.org/x' },
     ]);
@@ -158,7 +164,14 @@ describe('unknownMentionTexts (07 §2 note 5: "Metni düzelt" lists them)', () =
     expect(unknownMentionTexts(response)).toEqual(['xyzabc', 'qwerty']);
   });
 
-  it('none in memory, or none named → empty', () => {
+  it('two unknown mentions with the same text are listed once', () => {
+    const response = enriched();
+    response.mentions.push({ id: 'm11', raw: 'xyzabc', normalized: 'xyzabc', kind: 'ingredient', parent_id: null, match: { method: 'unknown' } });
+    response.results.find((r) => r.condition_id === 'diyabet')!.unknown_mentions = ['m11'];
+    expect(unknownMentionTexts(response)).toEqual(['xyzabc']);
+  });
+
+    it('none in memory, or none named → empty', () => {
     expect(unknownMentionTexts(null)).toEqual([]);
     expect(unknownMentionTexts(copy())).toEqual([]);
   });

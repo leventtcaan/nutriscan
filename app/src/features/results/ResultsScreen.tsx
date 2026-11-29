@@ -47,7 +47,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         }
       } catch (error) {
         if (active) {
-          updateSession({ analysis: null });
+          // analysis was already cleared when this request started, so nothing stale is left for "Neden?".
           setView(viewFromAnalysisError(error));
         }
       } finally {

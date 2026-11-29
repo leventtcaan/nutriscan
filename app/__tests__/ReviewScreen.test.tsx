@@ -81,8 +81,17 @@ describe('ReviewScreen (07 §3 Düzeltme)', () => {
     expect(screen.getByLabelText(t('review.ingredientsLabel')).props.autoFocus).toBe(true);
   });
 
-  it('no unknown-mention line without that request or without unknown mentions', async () => {
+  it('no unknown-mention line without unknown mentions, or without the "Metni düzelt" request', async () => {
     await render(<ReviewScreen onSubmit={jest.fn()} focusField="ingredients_text" />);
+    expect(screen.queryByText(/Tanınmayan ifadeler/)).toBeNull();
+
+    const analysis = JSON.parse(JSON.stringify(require('../src/api/mock/analysis-reviewed.json')));
+    analysis.mentions.push({ id: 'm9', raw: 'xyzabc', normalized: 'xyzabc', kind: 'ingredient', parent_id: null, match: { method: 'unknown' } });
+    analysis.results[0].unknown_mentions = ['m9'];
+    updateSession({ analysis });
+    await render(<ReviewScreen onSubmit={jest.fn()} />);
+    expect(screen.queryByText(/Tanınmayan ifadeler/)).toBeNull();
+    await render(<ReviewScreen onSubmit={jest.fn()} focusField="sodium_g" />);
     expect(screen.queryByText(/Tanınmayan ifadeler/)).toBeNull();
   });
 });

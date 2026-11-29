@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { api } from '../../api';
+import type { ApiClient } from '../../api/client';
 import { Button } from '../../components/Button';
 import { OutcomeBadge } from '../../components/OutcomeBadge';
 import { t } from '../../i18n';
@@ -10,9 +12,11 @@ import { viewFromWhy } from './whyModel';
 interface WhyScreenProps {
   conditionId: string;
   onBack: () => void;
+  /** Only read for its testRules flag: this screen sends no request. */
+  client?: ApiClient;
 }
 
-export function WhyScreen({ conditionId, onBack }: WhyScreenProps) {
+export function WhyScreen({ conditionId, onBack, client = api }: WhyScreenProps) {
   const { analysis, catalog } = useSession();
   const { colors } = useTheme();
   const view = viewFromWhy(analysis, conditionId, catalog);
@@ -44,6 +48,11 @@ export function WhyScreen({ conditionId, onBack }: WhyScreenProps) {
 
     return (
       <>
+        {client.testRules && (
+          <Text style={[styles.body, styles.band, { color: colors.note.text, backgroundColor: colors.note.background }]}>
+            {t('results.testRules')}
+          </Text>
+        )}
         <View accessible accessibilityRole="header" accessibilityLabel={view.accessibilityLabel} style={styles.header}>
           <Text style={heading}>{view.name}</Text>
           <OutcomeBadge outcome={view.outcome} />
@@ -79,8 +88,8 @@ export function WhyScreen({ conditionId, onBack }: WhyScreenProps) {
         ))}
         {view.unknown.length > 0 && section(t('why.unknown'), (
           <View style={styles.chips}>
-            {view.unknown.map((text) => (
-              <View key={text} style={chip}>
+            {view.unknown.map((text, index) => (
+              <View key={`${index}-${text}`} style={chip}>
                 <Text style={body}>{text}</Text>
               </View>
             ))}
@@ -139,5 +148,6 @@ const styles = StyleSheet.create({
   item: { gap: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { gap: spacing.xs, borderWidth: 1, borderRadius: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  band: { ...typography.note, borderRadius: spacing.xs, padding: spacing.sm },
   disclaimer: { ...typography.note, borderTopWidth: 1, paddingTop: spacing.md },
 });

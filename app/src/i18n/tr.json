@@ -80,5 +80,6 @@
   "why.research": "Araştırma bilgisi",
   "why.researchNote": "Bu bilgi sonucu etkilemez.",
   "why.missing": "Bu durumun sonucu artık bellekte değil. Sonuç ekranına dönüp yeniden analiz edin.",
-  "why.back": "Sonuca dön"
+  "why.back": "Sonuca dön",
+  "coverage.hidden": "Bu durumun kapsam notu gösterilemedi."
 }

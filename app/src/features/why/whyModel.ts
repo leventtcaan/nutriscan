@@ -2,6 +2,7 @@ import type { AnalysisResponse, ConditionInfo, Outcome } from '../../api/types';
 import { t } from '../../i18n';
 import { findForbidden } from '../../i18n/forbidden';
 import { NUTRITION_FIELDS } from '../review/reviewModel';
+import { coverageNoteText } from '../results/resultsModel';
 
 export interface WhyReason {
   ruleId: string;
@@ -122,7 +123,7 @@ export function viewFromWhy(
     sources,
     matched,
     unknown,
-    coverageNote: result.coverage.note_tr,
+    coverageNote: coverageNoteText(result.coverage.note_tr),
     missingInputs,
     research,
   };

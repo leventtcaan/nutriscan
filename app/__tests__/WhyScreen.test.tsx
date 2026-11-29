@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ApiClient } from '../src/api/client';
 import conditionsFixture from '../src/api/mock/conditions.json';
 import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
 import type { AnalysisResponse } from '../src/api/types';
@@ -97,5 +98,14 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(screen.getByText(t('disclaimer'))).toBeTruthy();
     const texts = renderedStrings(screen.toJSON()).filter((s) => s !== t('disclaimer'));
     expect(texts.flatMap(findForbidden)).toEqual([]);
+  });
+
+  it('the test rule table banner is shown here too, so this screen alone never looks like a product result', async () => {
+    const testRules = { testRules: true, listConditions: jest.fn(), createAnalysis: jest.fn() } as ApiClient;
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} client={testRules} />);
+    expect(screen.getByText(t('results.testRules'))).toBeTruthy();
+    const product = { listConditions: jest.fn(), createAnalysis: jest.fn() } as ApiClient;
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} client={product} />);
+    expect(screen.queryByText(t('results.testRules'))).toBeNull();
   });
 });

@@ -195,3 +195,29 @@ describe('analysis errors added in #35', () => {
     });
   });
 });
+
+describe('review findings on the result card (#35)', () => {
+  it('a coverage note with a forbidden word is replaced by a fixed line; the card stays', () => {
+    const response = copy();
+    response.results.find((r) => r.condition_id === 'laktoz_intoleransi')!.coverage.note_tr = 'Bu ürün güvenlidir';
+    const card = content(response).cards.find((c) => c.conditionId === 'laktoz_intoleransi')!;
+    expect(card.coverageNote).toBe(t('coverage.hidden'));
+    expect(card.label).toBe('Engel bulunmadı');
+  });
+
+  it('the summary comes from a reason with the card\'s own outcome, not just the first reason', () => {
+    const response = copy();
+    const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+    const decisive = celiac.reasons[0];
+    celiac.reasons = [{ ...decisive, rule_id: 'CEL-02', outcome: 'NO_ISSUE_FOUND', detail: 'beyan bulunmadı' }, decisive];
+    const card = content(response).cards.find((c) => c.conditionId === 'colyak')!;
+    expect(card.summary).toBe(decisive.detail);
+  });
+
+  it('no reason with the card\'s outcome → the first reason is the summary', () => {
+    const response = copy();
+    const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+    celiac.reasons = [{ ...celiac.reasons[0], outcome: 'CAUTION', detail: 'ilk' }];
+    expect(content(response).cards.find((c) => c.conditionId === 'colyak')!.summary).toBe('ilk');
+  });
+});

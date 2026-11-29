@@ -39,6 +39,11 @@ function allowedText(text?: string): string | null {
   return text !== undefined && findForbidden(text).length === 0 ? text : null;
 }
 
+/** Server coverage note, or a fixed line when it carries a forbidden word: the note itself must always be visible (07 §4 rule 2). */
+export function coverageNoteText(note: string): string {
+  return allowedText(note) ?? t('coverage.hidden');
+}
+
 export function viewFromAnalysis(
   response: AnalysisResponse,
   catalog: readonly ConditionInfo[],
@@ -65,8 +70,9 @@ export function viewFromAnalysis(
       name,
       outcome,
       label,
-      summary: allowedText(reasons[0]?.detail),
-      coverageNote: coverage.note_tr,
+      // The line under the badge comes from a reason that set this outcome, so it never reads against the badge.
+      summary: allowedText((reasons.find((reason) => reason.outcome === outcome) ?? reasons[0])?.detail),
+      coverageNote: coverageNoteText(coverage.note_tr),
       missingFields,
       missingInputs,
       accessibilityLabel: `${name}, ${label}`,
