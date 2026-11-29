@@ -6,7 +6,8 @@ import { ApiError } from '../../api/errors';
 import type { ConditionInfo } from '../../api/types';
 import { Button } from '../../components/Button';
 import { t } from '../../i18n';
-import { spacing, typography, useReducedMotion, useTheme } from '../../theme';
+import { displayText } from '../../i18n/displayText';
+import { spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
 import { conditionRuleNote, requiredNutritionNote, type ConditionsView, viewFromError, viewFromResponse } from './conditionsView';
 
 interface ConditionListProps {
@@ -61,7 +62,8 @@ export function ConditionListScreen({
   }, [client, attempt, onLoaded]);
 
   const stale = view.status === 'error' && view.offline && (fallbackConditions?.length ?? 0) > 0;
-  const conditions = view.status === 'content' ? view.conditions : stale ? fallbackConditions : [];
+  const conditions = view.status === 'content' ? view.conditions : stale ? fallbackConditions ?? [] : [];
+  const inactiveCount = conditions.filter(({ active_rules }) => active_rules === 0).length;
   const usable = view.status === 'content' || Boolean(stale);
 
   useEffect(() => {
@@ -80,22 +82,22 @@ export function ConditionListScreen({
   function renderCondition({ item }: { item: ConditionInfo }) {
     const note = conditionRuleNote(item);
     const required = requiredNutritionNote(item);
+    const name = displayText(item.name_tr) ?? t('conditions.unknownName');
+    const coverage = displayText(item.coverage_note_tr) ?? t('coverage.hidden');
 
     const content = (
       <>
-        <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
-          {item.name_tr}
-        </Text>
-        <Text style={[styles.body, { color: colors.mutedText }]}>{item.coverage_note_tr}</Text>
-        {required !== null && <Text style={[styles.body, { color: colors.text }]}>{required}</Text>}
-        {note !== null && (
-          <Text style={[styles.note, { backgroundColor: colors.note.background, color: colors.note.text }]}>
-            {note}
-          </Text>
+        <Text style={[styles.heading, { color: colors.text }]}>{name}</Text>
+        <Text numberOfLines={onToggle ? 2 : undefined} style={[styles.meta, { color: colors.mutedText }]}>{coverage}</Text>
+        {(required || note) && (
+          <View style={styles.chips}>
+            {required && <Text style={[styles.chip, { color: colors.note.text, backgroundColor: colors.note.background }]}>{required}</Text>}
+            {note && <Text style={[styles.meta, { color: colors.mutedText }]}>{note}</Text>}
+          </View>
         )}
       </>
     );
-    const card = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }];
+    const card = [styles.row, { borderColor: colors.border }];
     if (!onToggle) {
       return <View style={card}>{content}</View>;
     }
@@ -104,8 +106,8 @@ export function ConditionListScreen({
     return (
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityLabel={item.name_tr}
-        accessibilityHint={[item.coverage_note_tr, note].filter(Boolean).join(' ')}
+        accessibilityLabel={name}
+        accessibilityHint={[coverage, required, note].filter(Boolean).join(' ')}
         accessibilityState={{ checked, disabled: selectionPending }}
         disabled={selectionPending}
         onPress={() => onToggle(item.condition_id)}
@@ -113,8 +115,7 @@ export function ConditionListScreen({
           ...card,
           styles.checkboxRow,
           {
-            borderColor: checked ? colors.button : colors.border,
-            backgroundColor: pressed ? colors.note.background : colors.surface,
+            backgroundColor: pressed ? colors.note.background : undefined,
           },
         ]}
       >
@@ -171,33 +172,40 @@ export function ConditionListScreen({
   }
 
   return (
-    <FlatList
-      style={[styles.list, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.listContent}
-      data={conditions}
-      keyExtractor={(item) => item.condition_id}
-      renderItem={renderCondition}
-      ListHeaderComponent={(
-        <View style={styles.intro}>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-            {t(onToggle ? 'profile.title' : 'conditions.title')}
-          </Text>
-          <Text style={[styles.body, { color: colors.mutedText }]}>
-            {t(onToggle ? 'profile.subtitle' : 'conditions.subtitle')}
-          </Text>
-          {stale && (
-            <Text accessibilityLiveRegion="polite" style={[styles.note, {
-              backgroundColor: colors.note.background,
-              color: colors.note.text,
-            }]}>
-              {t('profile.staleList')}
+    <View style={[styles.list, { backgroundColor: colors.background }]}>
+      <FlatList
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
+        data={conditions}
+        keyExtractor={(item) => item.condition_id}
+        renderItem={renderCondition}
+        ListHeaderComponent={(
+          <View style={styles.intro}>
+            {!onToggle && (
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('conditions.title')}</Text>
+            )}
+            <Text style={[styles.body, { color: colors.mutedText }]}>
+              {t(onToggle ? 'profile.subtitle' : 'conditions.subtitle')}
             </Text>
-          )}
-        </View>
-      )}
-      ListEmptyComponent={renderFeedback()}
-      ListFooterComponent={footer === undefined || footer === null ? undefined : <>{footer}</>}
-    />
+            {stale && (
+              <Text accessibilityLiveRegion="polite" style={[styles.note, {
+                backgroundColor: colors.note.background,
+                color: colors.note.text,
+              }]}>
+                {t('profile.staleList')}
+              </Text>
+            )}
+            {inactiveCount > 0 && (
+              <Text style={[styles.meta, { color: colors.mutedText }]}>
+                {t('conditions.noRulesSummary', { count: inactiveCount })}
+              </Text>
+            )}
+          </View>
+        )}
+        ListEmptyComponent={renderFeedback()}
+      />
+      {footer}
+    </View>
   );
 }
 
@@ -220,14 +228,13 @@ const styles = StyleSheet.create({
   title: typography.title,
   heading: typography.heading,
   body: typography.body,
-  card: {
-    borderWidth: 1,
-    borderRadius: spacing.md,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    gap: spacing.xs,
+  meta: typography.note,
+  row: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: spacing.sm,
+    gap: 4,
   },
-  checkboxRow: { flexDirection: 'row', alignItems: 'flex-start', minHeight: 48, gap: spacing.sm },
+  checkboxRow: { ...touchTarget, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   checkbox: {
     width: 24,
     height: 24,
@@ -237,7 +244,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkmark: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
-  checkboxContent: { flex: 1, gap: spacing.xs },
+  checkboxContent: { flex: 1, gap: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  chip: { ...typography.note, borderRadius: spacing.sm, paddingHorizontal: spacing.xs },
   note: {
     ...typography.note,
     borderRadius: spacing.xs,

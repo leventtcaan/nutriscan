@@ -9,16 +9,16 @@ interface BadgeColors {
 
 export const colors = {
   light: {
-    background: '#FAF8F3',
+    background: '#FAF9F6',
     surface: '#FFFFFF',
     border: '#D9D1C5',
     controlBorder: '#8A8175',
     text: '#25231F',
     mutedText: '#575149',
-    button: '#37322C',
-    buttonPressed: '#51483C',
+    button: '#29486D',
+    buttonPressed: '#203A5B',
     buttonText: '#FFFFFF',
-    note: { background: '#F4EDE0', text: '#5B462E' },
+    note: { background: '#ECEFF3', text: '#3B4A5D' },
     errorText: '#782C2C',
     outcome: {
       NOT_SUITABLE: { background: '#F7E5E2', text: '#782C2C' },
@@ -34,10 +34,10 @@ export const colors = {
     controlBorder: '#8F8275',
     text: '#F5F0E9',
     mutedText: '#CEC3B5',
-    button: '#ECE1D1',
-    buttonPressed: '#D7C7B0',
+    button: '#BBD5F3',
+    buttonPressed: '#A5C6EB',
     buttonText: '#24211E',
-    note: { background: '#392F25', text: '#F2DDC1' },
+    note: { background: '#293340', text: '#DAE4F0' },
     errorText: '#FFD9D5',
     outcome: {
       NOT_SUITABLE: { background: '#472B2B', text: '#FFD9D5' },
@@ -49,6 +49,7 @@ export const colors = {
 };
 
 export const spacing = { xs: 8, sm: 12, md: 16, lg: 24, xl: 32 };
+export const touchTarget = { minHeight: 48, minWidth: 48 } as const;
 
 export const typography = {
   title: { fontSize: 30, lineHeight: 36, fontWeight: '700' },

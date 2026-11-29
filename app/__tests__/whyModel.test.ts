@@ -48,52 +48,54 @@ describe('"Neden?" view model (07 §3 Neden?, §4 rule 8)', () => {
     const view = content(response, 'colyak');
     expect(view.name).toBe(names.colyak);
     expect(view.outcome).toBe('NO_ISSUE_FOUND');
-    expect(view.label).toBe('Engel bulunmadı');
+    expect(view.summary).toBe(t('outcomeLine.fallback.NO_ISSUE_FOUND'));
     expect(view.accessibilityLabel).toBe(`${names.colyak}, Engel bulunmadı`);
   });
 
-  it('falls back to the condition id when the catalog lacks the name', () => {
+  it('uses a readable fallback when the catalog lacks the name', () => {
     const view = viewFromWhy(copy(), 'colyak', []);
-    expect(view.status === 'content' && view.name).toBe('colyak');
+    expect(view.status === 'content' && view.name).toBe(t('conditions.unknownName'));
   });
 
-  it('reasons: rule id, the reason\'s own outcome label, detail and "document · section" source', () => {
+  it('uses the rule detail and puts rule identity and version next to a readable source title', () => {
     const view = content(copy(), 'colyak');
-    expect(view.reasons).toEqual([{
-      ruleId: 'CEL-01',
-      label: 'Uygun değil',
-      detail: 'Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: buğday unu)',
-      source: 'eu-1169-2011 · Ek II md. 1',
+    expect(view.reasons).toEqual(['Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: buğday unu)']);
+    expect(view.sources).toEqual([{
+      title: t('source.eu-1169-2011'), section: 'Ek II md. 1', url: null, teamDecision: false,
+      rules: [{ id: 'CEL-01', version: '1' }],
     }]);
   });
 
-  it('a source without a section shows the document alone', () => {
-    const view = content(copy(), 'kronik_bobrek');
-    expect(view.reasons[0].source).toBe('FR-13');
+  it('retains the title of a source without a section', () => {
+    const response = copy();
+    response.results[0].reasons[0].source = { document: 'eu-1169-2011' };
+    expect(content(response, 'colyak').sources[0]).toMatchObject({ title: t('source.eu-1169-2011'), section: null });
   });
 
-  it('sources: distinct, in order of first appearance, with their url when given', () => {
+  it('sources: distinct, in order of first appearance, with their link and each rule trace', () => {
     const response = copy();
     const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
     const first = celiac.reasons[0];
     celiac.reasons = [
       first,
-      { ...first, rule_id: 'CEL-02', source: { document: 'tgk-2017', section: null, url: 'https://example.test/tgk' } },
+      { ...first, rule_id: 'CEL-02', source: { document: 'tgk-etiketleme-2017', section: null, url: 'https://example.test/tgk' } },
       { ...first, rule_id: 'CEL-03' },
     ];
     expect(content(response, 'colyak').sources).toEqual([
-      { text: 'eu-1169-2011 · Ek II md. 1', url: null },
-      { text: 'tgk-2017', url: 'https://example.test/tgk' },
+      { title: t('source.eu-1169-2011'), section: 'Ek II md. 1', url: null, teamDecision: false,
+        rules: [{ id: 'CEL-01', version: '1' }, { id: 'CEL-03', version: '1' }] },
+      { title: t('source.tgk-etiketleme-2017'), section: null, url: 'https://example.test/tgk', teamDecision: false,
+        rules: [{ id: 'CEL-02', version: '1' }] },
     ]);
   });
 
-  it('a server detail with a forbidden word is hidden; the reason row stays (07 §4 rule 4, Q5)', () => {
+  it('a forbidden detail is replaced by an outcome-appropriate summary, with the source trace preserved', () => {
     const response = copy();
     response.results.find((r) => r.condition_id === 'colyak')!.reasons[0].detail = 'Bu ürün güvenlidir';
     const view = content(response, 'colyak');
-    expect(view.reasons).toHaveLength(1);
-    expect(view.reasons[0].detail).toBeNull();
-    expect(view.reasons[0].ruleId).toBe('CEL-01');
+    expect(view.reasons).toEqual([]);
+    expect(view.summary).toBe(t('outcomeLine.fallback.NOT_SUITABLE'));
+    expect(view.sources[0].rules).toEqual([{ id: 'CEL-01', version: '1' }]);
   });
 
   it('matched mentions: the mentions the reasons name, deduplicated, with concept and allergen group', () => {
@@ -117,8 +119,10 @@ describe('"Neden?" view model (07 §3 Neden?, §4 rule 8)', () => {
 
   it('simulator finding: the "-" rule id placeholder is not shown', () => {
     const view = content(copy(), 'kronik_bobrek');
-    expect(view.reasons[0].ruleId).toBeNull();
-    expect(content(copy(), 'colyak').reasons[0].ruleId).toBe('CEL-01');
+    expect(view.reasons).toEqual([t('outcomeLine.noRules')]);
+    expect(view.hasUncertainty).toBe(true);
+    expect(view.sources).toEqual([]);
+    expect(content(copy(), 'colyak').sources[0].rules[0].id).toBe('CEL-01');
   });
 
     it('a reason without mention ids adds no chip (amount rules)', () => {
@@ -136,13 +140,14 @@ describe('"Neden?" view model (07 §3 Neden?, §4 rule 8)', () => {
     const view = content(copy(), 'hipertansiyon');
     const recorded = reviewedFixture.results.find((r) => r.condition_id === 'hipertansiyon')!;
     expect(view.coverageNote).toBe(recorded.coverage.note_tr);
-    expect(view.missingInputs).toEqual([t('nutrition.sodium_g')]);
+    expect(view.reasons).toEqual(['Sonuç için tuz (ya da sodyum) değeri gerekiyor.']);
   });
 
   it('a coverage note with a forbidden word is replaced by a fixed line (review finding)', () => {
     const response = copy();
     response.results.find((r) => r.condition_id === 'colyak')!.coverage.note_tr = 'Tetikleyici maddeler kontrol edilir';
-    expect(content(response, 'colyak').coverageNote).toBe(t('coverage.hidden'));
+    const view = viewFromWhy(response, 'colyak', []);
+    expect(view.status === 'content' && view.coverageNote).toBe(t('coverage.hidden'));
   });
 
     it('research: CTD/JECFA records only from evidence; none → empty list', () => {

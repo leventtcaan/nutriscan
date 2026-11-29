@@ -1,4 +1,5 @@
-import type { AnalysisRequest } from '../../api/types';
+import type { AnalysisRequest, ConditionInfo } from '../../api/types';
+import { t } from '../../i18n';
 import type { Draft, NutritionField } from '../../state/session';
 
 export const MAX_INGREDIENTS_LENGTH = 8000;
@@ -13,6 +14,29 @@ export const NUTRITION_FIELDS: readonly { key: NutritionField; max: number | nul
   { key: 'salt_g', max: 100 },
   { key: 'sodium_g', max: 40 },
 ];
+
+export function nutritionInputField(requirement: string): string {
+  return requirement === 'sodium_g' ? 'salt_g' : requirement;
+}
+
+export function nutrientLabel(id: string, short = false): string {
+  const field = NUTRITION_FIELDS.find(({ key }) => key === id);
+  if (!field) return t('nutrition.unknown');
+  return t(short ? `nutrition.short.${field.key}` : `nutrition.${field.key}`);
+}
+
+export function addNutrientLabel(field: string): string | null {
+  if (!NUTRITION_FIELDS.some(({ key }) => key === field)) return null;
+
+  const name = nutrientLabel(field, true);
+  return t('results.addNutrition', { field: name[0].toLocaleUpperCase('tr-TR') + name.slice(1) });
+}
+
+export function requiredNutritionFields(catalog: readonly ConditionInfo[], selected: readonly string[]): Set<string> {
+  return new Set(catalog.filter((condition) => selected.includes(condition.condition_id))
+    .flatMap((condition) => condition.required_nutrition ?? [])
+    .map(nutritionInputField));
+}
 
 export function countIngredientsCharacters(text: string): number {
   return Array.from(text).length;

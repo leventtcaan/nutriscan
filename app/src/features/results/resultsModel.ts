@@ -1,31 +1,36 @@
 import { ApiError } from '../../api/errors';
 import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '../../api/types';
 import { t, type TrKey } from '../../i18n';
-import { findForbidden } from '../../i18n/forbidden';
-import { NUTRITION_FIELDS } from '../review/reviewModel';
+import { displayText } from '../../i18n/displayText';
+import { nutrientLabel } from '../review/reviewModel';
+import {
+  additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, OUTCOME_SEVERITY, summaryStrip,
+} from './outcomeExplanation';
 
-export const OUTCOME_SEVERITY: Record<Outcome, number> = {
-  NOT_SUITABLE: 1,
-  CAUTION: 2,
-  UNVERIFIED: 3,
-  NO_ISSUE_FOUND: 4,
-};
+export { OUTCOME_SEVERITY } from './outcomeExplanation';
 
 export interface ResultCard {
   conditionId: string;
   name: string;
   outcome: Outcome;
   label: string;
-  summary: string | null;
-  coverageNote: string;
-  missingFields: string[];
-  missingInputs: string[];
+  line: CardLine;
+  missingNutrition: ReturnType<typeof additionalMissingNutrition>;
+  /** Fixed scope sentence; only for NO_ISSUE_FOUND, which must never read as "no problem" (07 §4.2). */
+  scopeNote: string | null;
   accessibilityLabel: string;
 }
 
 export type ResultsView = { status: 'loading' } | { status: 'empty' }
-  | { status: 'error'; message: string; action: 'retry' | 'review' | 'profile'; retryAfterSeconds?: number }
-  | { status: 'content'; cards: ResultCard[]; explanation: string | null; showUnknownBanner: boolean };
+  | { status: 'error'; message: string; action: 'retry' | 'review' | 'profile'; retryAfterSeconds?: number; focusField?: string }
+  | {
+    status: 'content';
+    cards: ResultCard[];
+    explanation: string | null;
+    summary: ReturnType<typeof summaryStrip>;
+    sharedCause: ReturnType<typeof allUnverifiedSameCause>;
+    ingredients: string;
+  };
 
 export function sortResults(results: readonly ConditionResult[], selectedOrder: readonly string[]): ConditionResult[] {
   const rank = new Map(selectedOrder.map((id, index) => [id, index]));
@@ -35,46 +40,39 @@ export function sortResults(results: readonly ConditionResult[], selectedOrder: 
   ));
 }
 
-function allowedText(text?: string): string | null {
-  return text !== undefined && findForbidden(text).length === 0 ? text : null;
+export function coverageNoteText(note: string): string {
+  return displayText(note) ?? t('coverage.hidden');
 }
 
-/** Server coverage note, or a fixed line when it carries a forbidden word: the note itself must always be visible (07 §4 rule 2). */
-export function coverageNoteText(note: string): string {
-  return allowedText(note) ?? t('coverage.hidden');
+export function resultConditionName(name?: string): string {
+  return displayText(name) ?? t('conditions.unknownName');
 }
 
 export function viewFromAnalysis(
   response: AnalysisResponse,
   catalog: readonly ConditionInfo[],
   selectedOrder: readonly string[],
+  ingredients = '',
 ): ResultsView {
-  const { results, explanation } = response;
+  const { results, explanation, mentions } = response;
   if (results.length === 0) {
     return { status: 'empty' };
   }
 
   const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
+  const nutrient = (id: string) => nutrientLabel(id, true);
   const cards = sortResults(results, selectedOrder).map((result): ResultCard => {
-    const { condition_id: conditionId, outcome, reasons, coverage } = result;
-    const name = names.get(conditionId) ?? conditionId;
+    const { condition_id: conditionId, outcome } = result;
+    const name = resultConditionName(names.get(conditionId));
     const label = t(`outcome.${outcome}`);
-    const missingFields = [...(result.missing_inputs ?? [])];
-    const missingInputs = missingFields.map((id) => {
-      const field = NUTRITION_FIELDS.find(({ key }) => key === id);
-      return field ? t(`nutrition.${field.key}`) : id;
-    });
-
     return {
       conditionId,
       name,
       outcome,
       label,
-      // The line under the badge comes from a reason that set this outcome, so it never reads against the badge.
-      summary: allowedText((reasons.find((reason) => reason.outcome === outcome) ?? reasons[0])?.detail),
-      coverageNote: coverageNoteText(coverage.note_tr),
-      missingFields,
-      missingInputs,
+      line: cardLine(result, mentions, nutrient),
+      missingNutrition: additionalMissingNutrition(result, nutrient),
+      scopeNote: outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null,
       accessibilityLabel: `${name}, ${label}`,
     };
   });
@@ -82,9 +80,10 @@ export function viewFromAnalysis(
   return {
     status: 'content',
     cards,
-    explanation: allowedText(explanation?.text_tr),
-    showUnknownBanner: results.every(({ outcome }) => outcome === 'UNVERIFIED')
-      && results.some(({ unknown_mentions }) => (unknown_mentions?.length ?? 0) > 0),
+    explanation: explanation?.generator === 'llm' ? displayText(explanation.text_tr) : null,
+    summary: summaryStrip(results),
+    sharedCause: cards.length > 1 ? allUnverifiedSameCause(results, mentions) : null,
+    ingredients: ingredients.trim(),
   };
 }
 
@@ -98,7 +97,7 @@ export function viewFromAnalysisError(error: unknown): ResultsView {
       message = 'errors.invalidResponse';
     } else if (error.kind === 'http') {
       if (error.status === 413) {
-        return { status: 'error', message: t('errors.tooLong'), action: 'review' };
+        return { status: 'error', message: t('errors.tooLong'), action: 'review', focusField: 'ingredients_text' };
       }
       if (error.status === 422) {
         return { status: 'error', message: t('errors.invalidRequest'), action: 'profile' };

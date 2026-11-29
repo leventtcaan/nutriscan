@@ -2,6 +2,7 @@ import { ApiError } from '../src/api/errors';
 import conditionsFixture from '../src/api/mock/conditions.json';
 import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
 import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '../src/api/types';
+import { viewFromWhy } from '../src/features/why/whyModel';
 import { t } from '../src/i18n';
 import {
   OUTCOME_SEVERITY,
@@ -87,36 +88,40 @@ describe('sorting (07 §4 rule 6)', () => {
 });
 
 describe('card content (07 §4 rule 5)', () => {
-  it('uses the profile name, the first reason as summary and the coverage note', () => {
+  it('uses the profile name and the reason that set the outcome', () => {
     const colyak = content(reviewed).cards.find((c) => c.conditionId === 'colyak')!;
     expect(colyak.name).toBe('Çölyak');
-    expect(colyak.summary).toBe(reviewed.results[0].reasons[0].detail);
-    expect(colyak.coverageNote).toBe(reviewed.results[0].coverage.note_tr);
+    expect(colyak.line.text).toBe(reviewed.results[0].reasons[0].detail);
     expect(colyak.accessibilityLabel).toBe('Çölyak, Uygun değil');
   });
 
-  it('falls back to the id when the condition is not in the catalog', () => {
+  it('uses a human-readable fallback when the condition is not in the catalog', () => {
     const response = copy();
     response.results = [result('yeni_durum', 'UNVERIFIED')];
-    expect(content(response, ['yeni_durum']).cards[0].name).toBe('yeni_durum');
+    expect(content(response, ['yeni_durum']).cards[0].name).toBe(t('conditions.unknownName'));
   });
 
   it('turns missing_inputs into labelled fields (FR-7)', () => {
     const ht = content(reviewed).cards.find((c) => c.conditionId === 'hipertansiyon')!;
-    expect(ht.missingFields).toEqual(['sodium_g']);
-    expect(ht.missingInputs).toEqual([t('nutrition.sodium_g')]);
+    expect(ht.line).toEqual({
+      action: { kind: 'add_nutrient', field: 'salt_g' },
+      text: 'Sonuç için tuz (ya da sodyum) değeri gerekiyor.',
+    });
   });
 
-  it('a card without reasons has no summary', () => {
+  it('a card without reasons gives a neutral explanation', () => {
     const response = copy();
     response.results = [result('colyak', 'UNVERIFIED')];
-    expect(content(response, ['colyak']).cards[0].summary).toBeNull();
+    expect(content(response, ['colyak']).cards[0].line).toEqual({ text: t('outcomeLine.uncertain'), action: null });
   });
 });
 
 describe('server text guard (07 §4 rule 4, second line of defence)', () => {
-  it('shows the explanation when it is clean', () => {
-    expect(content(reviewed).explanation).toBe(reviewed.explanation!.text_tr);
+  it('shows a clean LLM explanation', () => {
+    const response = copy();
+    const text = 'Sonuçların ayrıntıları kartlarda yer alıyor.';
+    response.explanation = { text_tr: text, generator: 'llm' };
+    expect(content(response).explanation).toBe(text);
   });
 
   it('hides the explanation when the response has none', () => {
@@ -125,36 +130,46 @@ describe('server text guard (07 §4 rule 4, second line of defence)', () => {
     expect(content(response).explanation).toBeNull();
   });
 
-  it('hides an explanation or a summary that contains a forbidden word', () => {
+  it('hides an explanation with a forbidden word and uses the outcome fallback for a blocked summary', () => {
     const response = copy();
     response.explanation = { text_tr: 'Bu ürün güvenlidir.', generator: 'llm' };
     response.results[0].reasons[0].detail = 'zararlı içerik';
     const view = content(response);
     expect(view.explanation).toBeNull();
-    expect(view.cards.find((c) => c.conditionId === 'colyak')!.summary).toBeNull();
+    expect(view.cards.find((c) => c.conditionId === 'colyak')!.line.text).toBe(t('outcomeLine.fallback.NOT_SUITABLE'));
   });
 });
 
-describe('unknown-mention banner (07 §3 edge case 3)', () => {
-  it('shows when every result is UNVERIFIED and some have unknown mentions', () => {
+describe('shared results and unknown-mention action (07 §11.3)', () => {
+  it('keeps distinct cards if only one unverified result names unknown mentions', () => {
     const response = copy();
     response.results = [
       { ...result('colyak', 'UNVERIFIED'), unknown_mentions: ['m2'] },
       result('diyabet', 'UNVERIFIED'),
     ];
-    expect(content(response, ['colyak', 'diyabet']).showUnknownBanner).toBe(true);
+    const view = content(response, ['colyak', 'diyabet']);
+    expect(view.sharedCause).toBeNull();
+    expect(view.cards.map(({ line }) => line.action)).toEqual([{ kind: 'fix_text' }, null]);
   });
 
-  it('does not show when everything is UNVERIFIED only for lack of rules', () => {
+  it('groups results with zero active rules and gives no edit action', () => {
     const response = copy();
-    response.results = [result('colyak', 'UNVERIFIED'), result('diyabet', 'UNVERIFIED')];
-    expect(content(response, ['colyak', 'diyabet']).showUnknownBanner).toBe(false);
+    const coverage = { active_rules: 0, note_tr: 'Kapsam notu.' };
+    response.results = [
+      { ...result('colyak', 'UNVERIFIED'), coverage },
+      { ...result('diyabet', 'UNVERIFIED'), coverage },
+    ];
+    const view = content(response, ['colyak', 'diyabet']);
+    expect(view.sharedCause).toBe('no_rules');
+    expect(view.cards.map(({ line }) => line.action)).toEqual([null, null]);
   });
 
-  it('does not show when some result is not UNVERIFIED', () => {
+  it('does not combine an unverified result with a different outcome', () => {
     const response = copy();
     response.results = [{ ...result('colyak', 'UNVERIFIED'), unknown_mentions: ['m2'] }, result('diyabet', 'CAUTION')];
-    expect(content(response, ['colyak', 'diyabet']).showUnknownBanner).toBe(false);
+    const view = content(response, ['colyak', 'diyabet']);
+    expect(view.sharedCause).toBeNull();
+    expect(view.cards.map(({ line }) => line.action)).toEqual([null, { kind: 'fix_text' }]);
   });
 });
 
@@ -175,7 +190,9 @@ describe('empty and error states (07 §3 Sonuç)', () => {
     [new ApiError('invalid_response', 'x'), 'errors.invalidResponse', 'retry'],
     [new Error('boom'), 'errors.generic', 'retry'],
   ] as const)('%p → %s, action %s', (error, key, action) => {
-    expect(viewFromAnalysisError(error)).toEqual({ status: 'error', message: t(key), action });
+    expect(viewFromAnalysisError(error)).toEqual({
+      status: 'error', message: t(key), action, ...(key === 'errors.tooLong' && { focusField: 'ingredients_text' }),
+    });
   });
 });
 
@@ -197,11 +214,12 @@ describe('analysis errors added in #35', () => {
 });
 
 describe('review findings on the result card (#35)', () => {
-  it('a coverage note with a forbidden word is replaced by a fixed line; the card stays', () => {
+  it('a blocked coverage note has a fallback in Why while the result badge stays', () => {
     const response = copy();
     response.results.find((r) => r.condition_id === 'laktoz_intoleransi')!.coverage.note_tr = 'Bu ürün güvenlidir';
     const card = content(response).cards.find((c) => c.conditionId === 'laktoz_intoleransi')!;
-    expect(card.coverageNote).toBe(t('coverage.hidden'));
+    const why = viewFromWhy(response, 'laktoz_intoleransi', []);
+    expect(why.status === 'content' && why.coverageNote).toBe(t('coverage.hidden'));
     expect(card.label).toBe('Engel bulunmadı');
   });
 
@@ -211,13 +229,25 @@ describe('review findings on the result card (#35)', () => {
     const decisive = celiac.reasons[0];
     celiac.reasons = [{ ...decisive, rule_id: 'CEL-02', outcome: 'NO_ISSUE_FOUND', detail: 'beyan bulunmadı' }, decisive];
     const card = content(response).cards.find((c) => c.conditionId === 'colyak')!;
-    expect(card.summary).toBe(decisive.detail);
+    expect(card.line.text).toBe(decisive.detail);
   });
 
-  it('no reason with the card\'s outcome → the first reason is the summary', () => {
+  it('a reason for a different outcome cannot explain the result', () => {
     const response = copy();
     const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
     celiac.reasons = [{ ...celiac.reasons[0], outcome: 'CAUTION', detail: 'ilk' }];
-    expect(content(response).cards.find((c) => c.conditionId === 'colyak')!.summary).toBe('ilk');
+    expect(content(response).cards.find((c) => c.conditionId === 'colyak')!.line.text).toBe(t('outcomeLine.fallback.NOT_SUITABLE'));
+  });
+});
+
+describe('NO_ISSUE_FOUND always carries its scope (07 §4.2, §11.1 madde 4)', () => {
+  it('adds the fixed scope note to every "Engel bulunmadı" card and to no other card', () => {
+    const response = JSON.parse(JSON.stringify(reviewed)) as AnalysisResponse;
+    response.results[0].outcome = 'NO_ISSUE_FOUND';
+    const view = content(response);
+    for (const card of view.cards) {
+      expect(card.scopeNote).toBe(card.outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null);
+    }
+    expect(view.cards.some((c) => c.outcome === 'NO_ISSUE_FOUND')).toBe(true);
   });
 });

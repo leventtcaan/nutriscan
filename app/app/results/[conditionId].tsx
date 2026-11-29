@@ -6,7 +6,11 @@ export default function Why() {
   const { conditionId } = useLocalSearchParams<{ conditionId: string }>();
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1 }}>
-      <WhyScreen conditionId={conditionId} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <WhyScreen
+        conditionId={conditionId}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        onEditNutrient={(focus) => router.dismissTo({ pathname: '/review', params: { focus } })}
+      />
     </SafeAreaView>
   );
 }

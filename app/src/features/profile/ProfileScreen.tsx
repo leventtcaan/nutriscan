@@ -126,7 +126,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
       fallbackConditions={catalog}
       selectionPending={!ready}
       footer={(
-        <View style={styles.footer}>
+        <View testID="profile-action-bar" style={[styles.footer, { borderColor: colors.border }]}>
           {removedCount > 0 && (
             <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.mutedText }]}>
               {t('profile.removed', { count: removedCount })}
@@ -137,7 +137,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
               {t(storageError)}
             </Text>
           )}
-          <Button label={t('profile.continue')} disabled={!canContinue} onPress={onContinue} />
+          <Button label={t('profile.continue', { count: selected.length })} disabled={!canContinue} onPress={onContinue} fullWidth />
           {ready && listUsable && selected.length === 0 && (
             <Text style={[styles.body, { color: colors.mutedText }]}>{t('profile.selectFirst')}</Text>
           )}
@@ -148,6 +148,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
 }
 
 const styles = StyleSheet.create({
-  footer: { gap: spacing.sm, marginTop: spacing.md },
+  footer: { gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, padding: spacing.md,
+    paddingHorizontal: spacing.lg, width: '100%', maxWidth: 640, alignSelf: 'center' },
   body: typography.body,
 });
