@@ -26,15 +26,17 @@ class Match:
 
 class Dictionary:
     def __init__(self, data_dir=None, fuzzy_cutoff=None):
-        data_dir = data_dir or config.data_dir()
-        self.fuzzy_cutoff = config.thresholds().fuzzy_cutoff if fuzzy_cutoff is None else fuzzy_cutoff
+        settings = config.thresholds()
+        if settings.semantic.enabled:     # method B (05 §1) has no semantic step yet: refuse instead of running A
+            raise ValueError("semantic.enabled = true needs the semantic matching step (#26), which does not exist yet")
+        self.fuzzy_cutoff = settings.fuzzy_cutoff if fuzzy_cutoff is None else fuzzy_cutoff
         self.concepts = {}
-        for r in _read_csv(data_dir / "sozluk" / "kavram.csv"):
+        for r in _read_csv(config.concepts_path(data_dir)):
             r["parents"] = [p for p in r["ust_kavramlar"].split("|") if p]
             self.concepts[r["kavram_id"]] = r
         self.index = {}       # normalised alias → concept ids (Turkish aliases first)
-        rows = _read_csv(data_dir / "sozluk" / "esanlamli.csv")
-        team = data_dir / "sozluk" / "ekip_esanlamli.csv"     # team Turkish aliases (K8 step 3); all still drafts, see audit B3
+        rows = _read_csv(config.aliases_path(data_dir))
+        team = config.team_aliases_path(data_dir)     # team Turkish aliases (K8 step 3); all still drafts, see audit B3
         if team.exists():
             rows += _read_csv(team)
         for r in sorted(rows, key=lambda r: r["dil"] != "tr"):
