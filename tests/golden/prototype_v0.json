@@ -95,7 +95,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 48 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 48 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -108,7 +108,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.12 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,3 g → sodyum 0,12 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -121,7 +121,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.12 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,3 g → sodyum 0,12 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -257,7 +257,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 2.1 g / 100 g (≤ 5.0)",
+      "neden": "şekerler 2,1 g / 100 g (≤ 5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -270,7 +270,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.56 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 1,4 g → sodyum 0,56 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -283,7 +283,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.56 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 1,4 g → sodyum 0,56 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -417,7 +417,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 11 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 11 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -593,7 +593,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 10.6 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 10,6 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -606,7 +606,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0 g → sodyum 0 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -629,7 +629,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0 g → sodyum 0 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -847,7 +847,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 4.4 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 4,4 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -860,7 +860,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.016 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,04 g → sodyum 0,016 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -886,7 +886,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.016 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,04 g → sodyum 0,016 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1128,7 +1128,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 0 g / 100 ml (≤ 0.5)",
+      "neden": "şekerler 0 g / 100 ml (≤ 0,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1141,7 +1141,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.04 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,1 g → sodyum 0,04 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1169,7 +1169,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.04 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,1 g → sodyum 0,04 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1373,7 +1373,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 56 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 56 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1386,7 +1386,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.428 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 1,07 g → sodyum 0,428 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1399,7 +1399,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.428 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 1,07 g → sodyum 0,428 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1619,7 +1619,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 3.1 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 3,1 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1632,7 +1632,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.04 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,1 g → sodyum 0,04 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1655,7 +1655,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.04 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,1 g → sodyum 0,04 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1841,7 +1841,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 56.3 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 56,3 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1854,7 +1854,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.044 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,11 g → sodyum 0,044 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -1877,7 +1877,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.044 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,11 g → sodyum 0,044 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2079,7 +2079,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 51 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 51 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2092,7 +2092,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.208 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,52 g → sodyum 0,208 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2105,7 +2105,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.208 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,52 g → sodyum 0,208 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2319,7 +2319,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 0 g / 100 ml (≤ 0.5)",
+      "neden": "şekerler 0 g / 100 ml (≤ 0,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2332,7 +2332,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.028 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,07 g → sodyum 0,028 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2355,7 +2355,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.028 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,07 g → sodyum 0,028 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2559,7 +2559,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 56.3 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 56,3 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2572,7 +2572,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.043 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,1075 g → sodyum 0,043 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2595,7 +2595,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.043 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,1075 g → sodyum 0,043 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2725,7 +2725,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 1 g / 100 ml (≤ 2.5)",
+      "neden": "şekerler 1 g / 100 ml (≤ 2,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2738,7 +2738,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.4 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 1 g → sodyum 0,4 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -2751,7 +2751,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.4 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 1 g → sodyum 0,4 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -3059,7 +3059,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 33.1 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 33,1 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -3072,7 +3072,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.1016 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,254 g → sodyum 0,1016 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -3098,7 +3098,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.1016 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,254 g → sodyum 0,1016 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -3692,7 +3692,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 51 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 51 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -3705,7 +3705,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.052 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,13 g → sodyum 0,052 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -3730,7 +3730,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.052 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,13 g → sodyum 0,052 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4039,7 +4039,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 2.5 g / 100 ml (≤ 2.5)",
+      "neden": "şekerler 2,5 g / 100 ml (≤ 2,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4052,7 +4052,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.048 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,12 g → sodyum 0,048 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4076,7 +4076,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.048 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,12 g → sodyum 0,048 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4382,7 +4382,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 48 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 48 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4395,7 +4395,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.14 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,35 g → sodyum 0,14 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4408,7 +4408,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.14 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,35 g → sodyum 0,14 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4601,7 +4601,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 3.1 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 3,1 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4614,7 +4614,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.004 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,01 g → sodyum 0,004 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4638,7 +4638,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.004 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,01 g → sodyum 0,004 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4791,7 +4791,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 1.333333333 g / 100 ml (≤ 2.5)",
+      "neden": "şekerler 1,333333333 g / 100 ml (≤ 2,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4804,7 +4804,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.008 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,02 g → sodyum 0,008 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4817,7 +4817,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.008 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,02 g → sodyum 0,008 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -4993,7 +4993,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 38 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 38 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5006,7 +5006,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.104 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,26 g → sodyum 0,104 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5030,7 +5030,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.104 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,26 g → sodyum 0,104 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5366,7 +5366,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 4.6 g / 100 g (≤ 5.0)",
+      "neden": "şekerler 4,6 g / 100 g (≤ 5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5379,7 +5379,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.92 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 2,3 g → sodyum 0,92 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5403,7 +5403,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.92 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 2,3 g → sodyum 0,92 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5572,7 +5572,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 2 g / 100 ml (≤ 2.5)",
+      "neden": "şekerler 2 g / 100 ml (≤ 2,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5585,7 +5585,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.445 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 1,1125 g → sodyum 0,445 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5598,7 +5598,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.445 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 1,1125 g → sodyum 0,445 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5838,7 +5838,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 0 g / 100 ml (≤ 0.5)",
+      "neden": "şekerler 0 g / 100 ml (≤ 0,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5859,7 +5859,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.008 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,02 g → sodyum 0,008 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -5882,7 +5882,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.008 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,02 g → sodyum 0,008 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -6070,7 +6070,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 3.1 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 3,1 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -6083,7 +6083,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 2.36 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 5,9 g → sodyum 2,36 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -6096,7 +6096,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 2.36 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 5,9 g → sodyum 2,36 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -6566,7 +6566,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 7.3 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 7,3 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -6579,7 +6579,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 1.2 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 3 g → sodyum 1,2 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -6603,7 +6603,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 1.2 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 3 g → sodyum 1,2 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -7077,7 +7077,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 35 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 35 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -7090,7 +7090,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.2 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,5 g → sodyum 0,2 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -7113,7 +7113,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.2 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,5 g → sodyum 0,2 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -7576,7 +7576,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 24 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 24 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -7589,7 +7589,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.28 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,7 g → sodyum 0,28 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -7612,7 +7612,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.28 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,7 g → sodyum 0,28 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -7742,7 +7742,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 44.6 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 44,6 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -7755,7 +7755,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.16 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,4 g → sodyum 0,16 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -7768,7 +7768,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.16 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,4 g → sodyum 0,16 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8062,7 +8062,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 51 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 51 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8075,7 +8075,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.205 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,5125 g → sodyum 0,205 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8088,7 +8088,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.205 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,5125 g → sodyum 0,205 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8268,7 +8268,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 7.5 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 7,5 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8281,7 +8281,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0 g → sodyum 0 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8304,7 +8304,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0 g → sodyum 0 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8410,7 +8410,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 4.72 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 4,72 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8423,7 +8423,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.08 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,2 g → sodyum 0,08 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8436,7 +8436,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.08 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,2 g → sodyum 0,08 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8535,7 +8535,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 1.3 g / 100 ml (≤ 2.5)",
+      "neden": "şekerler 1,3 g / 100 ml (≤ 2,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8548,7 +8548,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.008 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,02 g → sodyum 0,008 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8561,7 +8561,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.008 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,02 g → sodyum 0,008 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8785,7 +8785,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 42 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 42 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8798,7 +8798,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.152 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,38 g → sodyum 0,152 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8811,7 +8811,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.152 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,38 g → sodyum 0,152 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -8987,7 +8987,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 0 g / 100 ml (≤ 0.5)",
+      "neden": "şekerler 0 g / 100 ml (≤ 0,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -9000,7 +9000,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.072 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,18 g → sodyum 0,072 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -9023,7 +9023,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.072 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,18 g → sodyum 0,072 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -9441,7 +9441,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 10.6 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 10,6 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -9887,7 +9887,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 2.6 g / 100 g (≤ 5.0)",
+      "neden": "şekerler 2,6 g / 100 g (≤ 5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -9900,7 +9900,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.72 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 1,8 g → sodyum 0,72 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -9923,7 +9923,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.72 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 1,8 g → sodyum 0,72 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10360,7 +10360,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 26.4 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 26,4 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10373,7 +10373,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.32 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,8 g → sodyum 0,32 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10396,7 +10396,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.32 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,8 g → sodyum 0,32 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10598,7 +10598,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 47 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 47 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10611,7 +10611,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0 g / 100 g (≤ 0.04)",
+      "neden": "tuz 0 g → sodyum 0 g / 100 g (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10636,7 +10636,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0 g / 100 g (≤ 0.04)",
+      "neden": "tuz 0 g → sodyum 0 g / 100 g (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10754,7 +10754,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 4.8 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 4,8 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10767,7 +10767,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.04 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,1 g → sodyum 0,04 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10791,7 +10791,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.04 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,1 g → sodyum 0,04 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10923,7 +10923,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 1.7 g / 100 ml (≤ 2.5)",
+      "neden": "şekerler 1,7 g / 100 ml (≤ 2,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10936,7 +10936,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.079 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,1975 g → sodyum 0,079 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -10949,7 +10949,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.079 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,1975 g → sodyum 0,079 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11101,7 +11101,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 31 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 31 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11114,7 +11114,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.004 g / 100 g (≤ 0.04)",
+      "neden": "tuz 0,01 g → sodyum 0,004 g / 100 g (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11127,7 +11127,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.004 g / 100 g (≤ 0.04)",
+      "neden": "tuz 0,01 g → sodyum 0,004 g / 100 g (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11213,7 +11213,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 4.7 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 4,7 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11226,7 +11226,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.039 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,0975 g → sodyum 0,039 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11239,7 +11239,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.039 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,0975 g → sodyum 0,039 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11455,7 +11455,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 9.9 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 9,9 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11468,7 +11468,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.004 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,01 g → sodyum 0,004 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11494,7 +11494,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.004 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,01 g → sodyum 0,004 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11718,7 +11718,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 60 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 60 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11731,7 +11731,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.12 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,3 g → sodyum 0,12 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11744,7 +11744,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.12 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,3 g → sodyum 0,12 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11962,7 +11962,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 2 g / 100 ml (≤ 2.5)",
+      "neden": "şekerler 2 g / 100 ml (≤ 2,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11975,7 +11975,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.48 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 1,2 g → sodyum 0,48 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -11988,7 +11988,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.48 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 1,2 g → sodyum 0,48 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -12210,7 +12210,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 7 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 7 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -12223,7 +12223,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.004 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,01 g → sodyum 0,004 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -12250,7 +12250,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.004 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,01 g → sodyum 0,004 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -12990,7 +12990,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 75 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 75 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13003,7 +13003,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.04 g / 100 g (≤ 0.04)",
+      "neden": "tuz 0,1 g → sodyum 0,04 g / 100 g (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13033,7 +13033,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.04 g / 100 g (≤ 0.04)",
+      "neden": "tuz 0,1 g → sodyum 0,04 g / 100 g (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13169,7 +13169,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 5.1 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 5,1 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13182,7 +13182,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.08 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,2 g → sodyum 0,08 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13205,7 +13205,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.08 g / 100 ml (≤ 0.12)",
+      "neden": "tuz 0,2 g → sodyum 0,08 g / 100 ml (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13439,7 +13439,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 8.4 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 8,4 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13452,7 +13452,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.52 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 1,3 g → sodyum 0,52 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13465,7 +13465,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.52 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 1,3 g → sodyum 0,52 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13796,7 +13796,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 31 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 31 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13809,7 +13809,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.184 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,46 g → sodyum 0,184 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -13832,7 +13832,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.184 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,46 g → sodyum 0,184 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14021,7 +14021,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 36 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 36 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14034,7 +14034,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.376 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,94 g → sodyum 0,376 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14047,7 +14047,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.376 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,94 g → sodyum 0,376 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14150,7 +14150,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "şekerler 1.4 g / 100 ml (≤ 2.5)",
+      "neden": "şekerler 1,4 g / 100 ml (≤ 2,5 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14163,7 +14163,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0 g → sodyum 0 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14176,7 +14176,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0 g → sodyum 0 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14360,7 +14360,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 55 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 55 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14373,7 +14373,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.104 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,26 g → sodyum 0,104 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14396,7 +14396,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.104 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,26 g → sodyum 0,104 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14745,7 +14745,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 32 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 32 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14758,7 +14758,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.24 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,6 g → sodyum 0,24 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -14781,7 +14781,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.24 g / 100 g (sınırın üstünde)",
+      "neden": "tuz 0,6 g → sodyum 0,24 g / 100 g (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -15021,7 +15021,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 49 g / 100 g (sınırın üstünde)",
+      "neden": "şekerler 49 g / 100 g (5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -15034,7 +15034,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.09 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,225 g → sodyum 0,09 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -15057,7 +15057,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.09 g / 100 g (≤ 0.12)",
+      "neden": "tuz 0,225 g → sodyum 0,09 g / 100 g (≤ 0,12 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -15195,7 +15195,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 22.8 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 22,8 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -15208,7 +15208,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.72 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 1,8 g → sodyum 0,72 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -15221,7 +15221,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Dikkat",
-      "neden": "sodyum 0.72 g / 100 ml (sınırın üstünde)",
+      "neden": "tuz 1,8 g → sodyum 0,72 g / 100 ml (0,12 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -15575,7 +15575,7 @@
      {
       "kural_id": "DM-01",
       "sonuc": "Dikkat",
-      "neden": "şekerler 12 g / 100 ml (sınırın üstünde)",
+      "neden": "şekerler 12 g / 100 ml (2,5 g sınırının üstünde)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -15588,7 +15588,7 @@
      {
       "kural_id": "CKD-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.012 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,03 g → sodyum 0,012 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
@@ -15612,7 +15612,7 @@
      {
       "kural_id": "HT-01",
       "sonuc": "Engel bulunmadı",
-      "neden": "sodyum 0.012 g / 100 ml (≤ 0.04)",
+      "neden": "tuz 0,03 g → sodyum 0,012 g / 100 ml (≤ 0,04 g)",
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []

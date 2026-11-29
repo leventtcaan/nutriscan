@@ -173,7 +173,7 @@ class RawAmountTest(unittest.TestCase):
     def test_reason_shows_the_value_that_crossed_the_limit(self):
         result = run("İçindekiler: tuz.", {"sekerler_g_100": None, "tuz_g_100": 0.300001})["hipertansiyon"]
         self.assertEqual(result["sonuc"], "Dikkat")
-        self.assertIn("sodyum 0.1200004 g", result["kurallar"][0]["neden"])
+        self.assertIn("sodyum 0,1200004 g", result["kurallar"][0]["neden"])
 
     def test_sodium_below_limit(self):
         self.assertEqual(outcome("İçindekiler: tuz.", "kronik_bobrek", {"sekerler_g_100": None, "tuz_g_100": 0.29}),

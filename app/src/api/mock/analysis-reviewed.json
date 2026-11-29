@@ -147,7 +147,7 @@
           "rule_id": "DM-01",
           "rule_type": "amount",
           "outcome": "CAUTION",
-          "detail": "şekerler 48 g / 100 g (sınırın üstünde)",
+          "detail": "şekerler 48 g / 100 g (5 g sınırının üstünde)",
           "mention_ids": [],
           "source": {
             "document": "eu-1924-2006",

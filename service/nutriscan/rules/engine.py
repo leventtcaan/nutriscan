@@ -88,17 +88,28 @@ def _fallback_reason(outcome, reason, source="AGENTS.md kırmızı çizgi 3", *,
 
 
 def _band(value, spec, liquid):
-    """spec: 'kati:0.5=X|5=Y|>=Z;sivi:...' or 'her_ikisi:...' → outcome."""
+    """spec: 'kati:0.5=X|5=Y|>=Z;sivi:...' or 'her_ikisi:...' → (outcome, limit, above).
+
+    limit is the band's upper bound, or for the open last band ('>') the bound the value crossed; above tells them apart."""
     parts = dict(p.split(":", 1) for p in spec.split(";"))
     bands = parts.get("her_ikisi") or parts.get("sivi" if liquid else "kati")
+    previous = None
     for step in bands.split("|") if bands else ():
         limit, outcome = step.split("=")
-        if limit == ">" or value <= float(limit):
-            return outcome, (None if limit == ">" else float(limit))
-    return None, None
+        if limit == ">":
+            return outcome, previous, True
+        if value <= float(limit):
+            return outcome, float(limit), False
+        previous = float(limit)
+    return None, None, False
 
 
-def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, liquid):
+def _amount_tr(value):
+    """Display only (D7): drop float noise and write the Turkish decimal comma; comparisons keep the raw value."""
+    return f"{value:.10g}".replace(".", ",")
+
+
+def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, liquid, derived):
     kind = row["kural_turu"]
     outcome = row["sonuc"]
     hit = None
@@ -125,13 +136,20 @@ def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, 
         value = nutrition.get(row["hedef"])
         if value is None:
             return None
-        outcome, limit = _band(value, row["bantlar"], liquid)
+        outcome, limit, above = _band(value, row["bantlar"], liquid)
         if outcome is None:
             return None
         unit = "ml" if liquid else "g"
-        # Display drops float noise only; comparisons use the raw value (D7).
-        detail = f"{codes.nutrient_label_tr(row['hedef'])} {value:.10g} g / 100 {unit}"
-        detail += f" (≤ {limit})" if limit is not None else " (sınırın üstünde)"
+        detail = f"{codes.nutrient_label_tr(row['hedef'])} {_amount_tr(value)} g / 100 {unit}"
+        if source := derived.get(row["hedef"]):
+            field, entered = source
+            detail = f"{codes.nutrient_label_tr(field)} {_amount_tr(entered)} g → {detail}"
+        if limit is None:
+            detail += " (sınırın üstünde)"   # an open band with no bound before it; not in any table today
+        elif above:
+            detail += f" ({_amount_tr(limit)} g sınırının üstünde)"
+        else:
+            detail += f" (≤ {_amount_tr(limit)} g)"
     elif hit:
         detail = f"{row['aciklama_tr']} ({hit})"
     else:
@@ -145,8 +163,10 @@ def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, 
 def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, conditions, rules):
     """matched / may_matched: [(Mention, Match)]; nutrition: {'sekerler_g_100': float|None, 'tuz_g_100': ...}."""
     nutrition = dict(nutrition)
+    derived = {}   # field → (entered field, entered value): the reason shows what the user typed
     if nutrition.get("sodyum_g_100") is None and nutrition.get("tuz_g_100") is not None:
         nutrition["sodyum_g_100"] = nutrition["tuz_g_100"] / SALT_TO_SODIUM
+        derived["sodyum_g_100"] = ("tuz_g_100", nutrition["tuz_g_100"])
     unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method in UNRECOGNISED_METHODS]
     unknown += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched))
                 if match.method in UNSETTLED_METHODS]   # D3: ambiguous or abstain; a plain unknown warning is not counted
@@ -172,7 +192,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
 
         def fired_reasons(rows):
             for row in rows:
-                if reason := _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, liquid):
+                if reason := _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, liquid, derived):
                     yield reason
 
         fired = list(fired_reasons(first_pass))
