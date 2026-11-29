@@ -1,5 +1,5 @@
 import { AccessibilityInfo } from 'react-native';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ApiClient } from '../src/api/client';
 import { ApiError } from '../src/api/errors';
 import { createMockClient } from '../src/api/mock';
@@ -8,7 +8,7 @@ import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { t } from '../src/i18n';
 import { findForbidden } from '../src/i18n/forbidden';
-import { resetSession, updateSession } from '../src/state/session';
+import { getSession, resetSession, updateSession } from '../src/state/session';
 
 const allIds = reviewedFixture.results.map((r) => r.condition_id);
 const names = Object.fromEntries(conditionsFixture.conditions.map((c) => [c.condition_id, c.name_tr]));
@@ -165,5 +165,98 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await render(<ResultsScreen client={real} onNavigate={jest.fn()} />);
     await screen.findAllByTestId('result-card');
     expect(screen.queryByText(t('results.recordedExample'))).toBeNull();
+  });
+});
+
+describe('ResultsScreen → "Neden?" and the real service (#35)', () => {
+  it('every card opens its "Neden?" screen, by tapping the card or its "Neden?" button', async () => {
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={onNavigate} />);
+    const cards = await screen.findAllByTestId('result-card');
+    expect(screen.getAllByRole('button', { name: t('results.whyLabel', { name: names.colyak }) })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: t('results.whyLabel', { name: names.diyabet }) }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'why', conditionId: 'diyabet' });
+    await fireEvent.press(cards[0]);
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'why', conditionId: 'colyak' });
+  });
+
+  it('a successful answer stays in memory for "Neden?"; an error leaves none behind', async () => {
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(getSession().analysis?.results.map((r) => r.condition_id)).toEqual(allIds);
+
+    await render(<ResultsScreen client={failingOnce(new ApiError('network', 'x'))} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t('errors.network'))).toBeTruthy();
+    expect(getSession().analysis).toBeNull();
+  });
+
+  it('"Metni düzelt" opens the review on the ingredients text', async () => {
+    const response = JSON.parse(JSON.stringify(reviewedFixture));
+    for (const r of response.results) {
+      r.outcome = 'UNVERIFIED';
+      r.outcome_label_tr = 'Doğrulanamadı';
+    }
+    response.results[0].unknown_mentions = ['m1'];
+    const client: ApiClient = { listConditions: jest.fn(), createAnalysis: jest.fn().mockResolvedValue(response) };
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={client} onNavigate={onNavigate} />);
+    await fireEvent.press(await screen.findByRole('button', { name: t('results.fixText') }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'review', focusField: 'ingredients_text' });
+  });
+
+  it('a malformed answer is an error with its own message, never a result', async () => {
+    const client = failingOnce(new ApiError('invalid_response', 'x'));
+    await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t('errors.invalidResponse'))).toBeTruthy();
+    expect(screen.queryAllByTestId('result-card')).toHaveLength(0);
+  });
+
+  it.each([
+    [new ApiError('timeout', 'x'), 'errors.network'],
+    [new ApiError('http', 'x', { status: 500 }), 'errors.server'],
+    [new ApiError('http', 'x', { status: 503 }), 'errors.server'],
+    [new ApiError('http', 'x', { status: 400 }), 'errors.generic'],
+  ] as const)('%p → %s with retry, no card', async (error, key) => {
+    await render(<ResultsScreen client={failingOnce(error)} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t(key))).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('common.retry') })).toBeTruthy();
+    expect(screen.queryAllByTestId('result-card')).toHaveLength(0);
+  });
+
+  it('429 with Retry-After: retry is disabled and counts down, then works', async () => {
+    jest.useFakeTimers();
+    try {
+      const client = failingOnce(new ApiError('http', 'x', { status: 429, retryAfterSeconds: 2 }));
+      await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+      await act(async () => { await jest.advanceTimersByTimeAsync(0); });
+      expect(screen.getByText(t('errors.rateLimited'))).toBeTruthy();
+      const waiting = screen.getByRole('button', { name: t('results.retryIn', { seconds: 2 }) });
+      expect(waiting.props.accessibilityState).toMatchObject({ disabled: true });
+      await fireEvent.press(waiting);
+      expect(client.calls).toBe(1);
+      await act(async () => { await jest.advanceTimersByTimeAsync(1000); });
+      expect(screen.getByRole('button', { name: t('results.retryIn', { seconds: 1 }) })).toBeTruthy();
+      await act(async () => { await jest.advanceTimersByTimeAsync(1000); });
+      const ready = screen.getByRole('button', { name: t('common.retry') });
+      expect(ready.props.accessibilityState?.disabled ?? false).toBe(false);
+      await fireEvent.press(ready);
+      await act(async () => { await jest.advanceTimersByTimeAsync(10); });
+      expect(client.calls).toBe(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('a client on the test rule table is labelled; a product client is not', async () => {
+    const mock = createMockClient({ delayMs: 0, mode: 'reviewed' });
+    const testRules: ApiClient = { testRules: true, listConditions: mock.listConditions, createAnalysis: mock.createAnalysis };
+    await render(<ResultsScreen client={testRules} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.getByText(t('results.testRules'))).toBeTruthy();
+
+    const product: ApiClient = { listConditions: mock.listConditions, createAnalysis: mock.createAnalysis };
+    await render(<ResultsScreen client={product} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.queryByText(t('results.testRules'))).toBeNull();
   });
 });

@@ -178,3 +178,20 @@ describe('empty and error states (07 §3 Sonuç)', () => {
     expect(viewFromAnalysisError(error)).toEqual({ status: 'error', message: t(key), action });
   });
 });
+
+describe('analysis errors added in #35', () => {
+  it('invalid_response → its own message, retry', () => {
+    expect(viewFromAnalysisError(new ApiError('invalid_response', 'x'))).toEqual({
+      status: 'error', message: t('errors.invalidResponse'), action: 'retry',
+    });
+  });
+
+  it('429 carries Retry-After seconds into the view; without it no countdown', () => {
+    expect(viewFromAnalysisError(new ApiError('http', 'x', { status: 429, retryAfterSeconds: 7 }))).toEqual({
+      status: 'error', message: t('errors.rateLimited'), action: 'retry', retryAfterSeconds: 7,
+    });
+    expect(viewFromAnalysisError(new ApiError('http', 'x', { status: 429 }))).toEqual({
+      status: 'error', message: t('errors.rateLimited'), action: 'retry',
+    });
+  });
+});

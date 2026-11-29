@@ -1,0 +1,165 @@
+import conditionsFixture from '../src/api/mock/conditions.json';
+import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
+import type { AnalysisResponse, ConditionInfo } from '../src/api/types';
+import { t } from '../src/i18n';
+import { unknownMentionTexts, viewFromWhy } from '../src/features/why/whyModel';
+
+const catalog = conditionsFixture.conditions as ConditionInfo[];
+const names = Object.fromEntries(catalog.map((c) => [c.condition_id, c.name_tr]));
+
+function copy(): AnalysisResponse {
+  return JSON.parse(JSON.stringify(reviewedFixture)) as AnalysisResponse;
+}
+
+function content(response: AnalysisResponse | null, conditionId: string) {
+  const view = viewFromWhy(response, conditionId, catalog);
+  if (view.status !== 'content') {
+    throw new Error(`expected content, got ${view.status}`);
+  }
+  return view;
+}
+
+/** Adds an unknown mention, an allergen group and a research record to the recorded answer. */
+function enriched(): AnalysisResponse {
+  const response = copy();
+  response.mentions.push({
+    id: 'm9', raw: 'xyzabc', normalized: 'xyzabc', kind: 'ingredient', parent_id: null,
+    match: { concept_id: null, concept_name_tr: null, method: 'unknown', score: null, matched_alias: null },
+  });
+  const wheat = response.mentions.find((m) => m.id === 'm1')!;
+  wheat.allergen_group = 'gluten içeren tahıllar';
+  const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+  celiac.unknown_mentions = ['m9'];
+  celiac.evidence = [{ concept_id: 'en:wheat-flour', source: 'CTD', relation: 'ilişki kaydı', source_version: '2026-10', url: 'https://ctdbase.org/x' }];
+  return response;
+}
+
+describe('"Neden?" view model (07 §3 Neden?, §4 rule 8)', () => {
+  it('missing: no analysis in memory, or the condition is not in it', () => {
+    expect(viewFromWhy(null, 'colyak', catalog)).toEqual({ status: 'missing' });
+    expect(viewFromWhy(copy(), 'olmayan_durum', catalog)).toEqual({ status: 'missing' });
+  });
+
+  it('header: name from the catalog, label from the outcome enum (never from outcome_label_tr)', () => {
+    const response = copy();
+    const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+    celiac.outcome = 'NO_ISSUE_FOUND';
+    celiac.outcome_label_tr = 'Uygun değil';
+    const view = content(response, 'colyak');
+    expect(view.name).toBe(names.colyak);
+    expect(view.outcome).toBe('NO_ISSUE_FOUND');
+    expect(view.label).toBe('Engel bulunmadı');
+    expect(view.accessibilityLabel).toBe(`${names.colyak}, Engel bulunmadı`);
+  });
+
+  it('falls back to the condition id when the catalog lacks the name', () => {
+    const view = viewFromWhy(copy(), 'colyak', []);
+    expect(view.status === 'content' && view.name).toBe('colyak');
+  });
+
+  it('reasons: rule id, the reason\'s own outcome label, detail and "document · section" source', () => {
+    const view = content(copy(), 'colyak');
+    expect(view.reasons).toEqual([{
+      ruleId: 'CEL-01',
+      label: 'Uygun değil',
+      detail: 'Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: buğday unu)',
+      source: 'eu-1169-2011 · Ek II md. 1',
+    }]);
+  });
+
+  it('a source without a section shows the document alone', () => {
+    const view = content(copy(), 'kronik_bobrek');
+    expect(view.reasons[0].source).toBe('FR-13');
+  });
+
+  it('sources: distinct, in order of first appearance, with their url when given', () => {
+    const response = copy();
+    const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+    const first = celiac.reasons[0];
+    celiac.reasons = [
+      first,
+      { ...first, rule_id: 'CEL-02', source: { document: 'tgk-2017', section: null, url: 'https://example.test/tgk' } },
+      { ...first, rule_id: 'CEL-03' },
+    ];
+    expect(content(response, 'colyak').sources).toEqual([
+      { text: 'eu-1169-2011 · Ek II md. 1', url: null },
+      { text: 'tgk-2017', url: 'https://example.test/tgk' },
+    ]);
+  });
+
+  it('a server detail with a forbidden word is hidden; the reason row stays (07 §4 rule 4, Q5)', () => {
+    const response = copy();
+    response.results.find((r) => r.condition_id === 'colyak')!.reasons[0].detail = 'Bu ürün güvenlidir';
+    const view = content(response, 'colyak');
+    expect(view.reasons).toHaveLength(1);
+    expect(view.reasons[0].detail).toBeNull();
+    expect(view.reasons[0].ruleId).toBe('CEL-01');
+  });
+
+  it('matched mentions: the mentions the reasons name, deduplicated, with concept and allergen group', () => {
+    const response = enriched();
+    const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+    celiac.reasons = [celiac.reasons[0], { ...celiac.reasons[0], rule_id: 'CEL-09', mention_ids: ['m1', 'm5.1', 'yok'] }];
+    expect(content(response, 'colyak').matched).toEqual([
+      { id: 'm1', text: 'buğday unu', concept: null, allergenGroup: 'gluten içeren tahıllar' },
+      { id: 'm5.1', text: 'E102', concept: 'Tartrazin', allergenGroup: null },
+    ]);
+  });
+
+  it('a reason without mention ids adds no chip (amount rules)', () => {
+    expect(content(copy(), 'diyabet').matched).toEqual([]);
+  });
+
+  it('unknown mentions: the raw text of the ids this result names; unresolvable ids are skipped', () => {
+    const response = enriched();
+    response.results.find((r) => r.condition_id === 'colyak')!.unknown_mentions = ['m9', 'yok'];
+    expect(content(response, 'colyak').unknown).toEqual(['xyzabc']);
+    expect(content(response, 'diyabet').unknown).toEqual([]);
+  });
+
+  it('coverage note and missing inputs (as screen labels) are carried', () => {
+    const view = content(copy(), 'kronik_bobrek');
+    const recorded = reviewedFixture.results.find((r) => r.condition_id === 'kronik_bobrek')!;
+    expect(view.coverageNote).toBe(recorded.coverage.note_tr);
+    expect(view.missingInputs).toEqual([t('nutrition.sodium_g')]);
+  });
+
+  it('research: CTD/JECFA records only from evidence; none → empty list', () => {
+    expect(content(enriched(), 'colyak').research).toEqual([
+      { source: 'CTD', relation: 'ilişki kaydı', version: '2026-10', url: 'https://ctdbase.org/x' },
+    ]);
+    expect(content(copy(), 'colyak').research).toEqual([]);
+  });
+
+  it('a research relation with a forbidden word is hidden', () => {
+    const response = enriched();
+    response.results.find((r) => r.condition_id === 'colyak')!.evidence![0].relation = 'kanseri tetikler';
+    expect(content(response, 'colyak').research[0].relation).toBeNull();
+  });
+
+  it('empty reasons give an empty list (the screen then shows only the coverage section)', () => {
+    const response = copy();
+    response.results.find((r) => r.condition_id === 'colyak')!.reasons = [];
+    const view = content(response, 'colyak');
+    expect(view.reasons).toEqual([]);
+    expect(view.sources).toEqual([]);
+    expect(view.coverageNote.length).toBeGreaterThan(0);
+  });
+});
+
+describe('unknownMentionTexts (07 §2 note 5: "Metni düzelt" lists them)', () => {
+  it('distinct raw texts of every unknown mention named by any result, in mention order', () => {
+    const response = enriched();
+    response.mentions.push({
+      id: 'm10', raw: 'qwerty', normalized: 'qwerty', kind: 'ingredient', parent_id: null,
+      match: { method: 'unknown' },
+    });
+    response.results.find((r) => r.condition_id === 'diyabet')!.unknown_mentions = ['m10', 'm9'];
+    expect(unknownMentionTexts(response)).toEqual(['xyzabc', 'qwerty']);
+  });
+
+  it('none in memory, or none named → empty', () => {
+    expect(unknownMentionTexts(null)).toEqual([]);
+    expect(unknownMentionTexts(copy())).toEqual([]);
+  });
+});

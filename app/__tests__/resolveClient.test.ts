@@ -1,4 +1,4 @@
-import { resolveApiConfig } from '../src/api';
+import { resolveApiConfig, resolveTestRules } from '../src/api';
 
 describe('API selection from EXPO_PUBLIC_API_URL', () => {
   it.each([
@@ -31,5 +31,16 @@ describe('API selection from EXPO_PUBLIC_API_URL', () => {
   it('throws on an unrecognised value instead of silently using the mock', () => {
     expect(() => resolveApiConfig('localhost:8000')).toThrow();
     expect(() => resolveApiConfig('mock:typo')).toThrow();
+  });
+});
+
+describe('EXPO_PUBLIC_TEST_RULES (demo against the test rule table)', () => {
+  it.each([[undefined, false], ['', false], ['0', false], ['1', true]])('%p → %p', (value, expected) => {
+    expect(resolveTestRules(value)).toBe(expected);
+  });
+
+  it('throws on any other value instead of guessing', () => {
+    expect(() => resolveTestRules('yes')).toThrow();
+    expect(() => resolveTestRules('true ')).toThrow();
   });
 });

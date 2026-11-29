@@ -70,4 +70,77 @@ describe('HTTP API client', () => {
     const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });
     await expect(client.listConditions()).rejects.toMatchObject({ kind: 'invalid_response' });
   });
+
+  describe('createAnalysis answer checks (#35: a result is shown only if it matches the contract and the request)', () => {
+    const request = { ingredients_text: 'buğday unu', conditions: ['colyak', 'diyabet'] };
+    const reason = { rule_id: 'CEL-01', rule_type: 'presence', outcome: 'NOT_SUITABLE', detail: 'x', source: { document: 'eu-1169-2011' } };
+    const ok = (condition_id: string, outcome = 'UNVERIFIED') => ({
+      condition_id, outcome, outcome_label_tr: 'Doğrulanamadı', reasons: [reason], coverage: { active_rules: 0, note_tr: 'n' },
+    });
+    const valid = { request_id: 'r', versions: {}, mentions: [], results: [ok('colyak'), ok('diyabet')] };
+
+    it('accepts a contract-shaped answer for exactly the requested conditions', async () => {
+      const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(200, valid));
+      const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });
+      await expect(client.createAnalysis(request)).resolves.toEqual(valid);
+    });
+
+    it.each([
+      ['no results array', { ...valid, results: undefined }],
+      ['no mentions array', { ...valid, mentions: undefined }],
+      ['no request_id', { ...valid, request_id: undefined }],
+      ['unknown outcome', { ...valid, results: [ok('colyak', 'SAFE'), ok('diyabet')] }],
+      ['reasons not an array', { ...valid, results: [{ ...ok('colyak'), reasons: null }, ok('diyabet')] }],
+      ['reason without detail', { ...valid, results: [{ ...ok('colyak'), reasons: [{ ...reason, detail: 1 }] }, ok('diyabet')] }],
+      ['reason without source document', { ...valid, results: [{ ...ok('colyak'), reasons: [{ ...reason, source: {} }] }, ok('diyabet')] }],
+      ['coverage without note', { ...valid, results: [{ ...ok('colyak'), coverage: { active_rules: 0 } }, ok('diyabet')] }],
+      ['a requested condition is missing', { ...valid, results: [ok('colyak')] }],
+      ['a condition that was not requested', { ...valid, results: [ok('colyak'), ok('diyabet'), ok('laktoz_intoleransi')] }],
+      ['a duplicated condition', { ...valid, results: [ok('colyak'), ok('colyak')] }],
+    ])('rejects %s as invalid_response', async (_name, body) => {
+      const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(200, body));
+      const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });
+      await expect(client.createAnalysis(request)).rejects.toMatchObject({ kind: 'invalid_response' });
+    });
+
+    it('times out an analysis like any request', async () => {
+      const fetchImpl = jest.fn((_url: string, init: RequestInit) => new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+      }));
+      const client = createHttpClient({ baseUrl: 'http://x', fetchImpl, timeoutMs: 20 });
+      await expect(client.createAnalysis(request)).rejects.toMatchObject({ kind: 'timeout' });
+    });
+
+    it('a 500 with a non-JSON body is still an http error with its status', async () => {
+      const fetchImpl = jest.fn().mockResolvedValue(new Response('Internal Server Error', { status: 500 }));
+      const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });
+      await expect(client.createAnalysis(request)).rejects.toMatchObject({ kind: 'http', status: 500 });
+    });
+  });
+
+  describe('Retry-After on 429', () => {
+    const problem = { type: 'about:blank', title: 'Too Many Requests', status: 429 };
+    it.each([
+      ['12', 12],
+      ['0', 0],
+      [null, undefined],
+      ['soon', undefined],
+      ['-3', undefined],
+      ['Wed, 21 Oct 2026 07:28:00 GMT', undefined],
+    ])('Retry-After %p → retryAfterSeconds %p', async (header, expected) => {
+      const headers: Record<string, string> = { 'content-type': 'application/problem+json' };
+      if (header !== null) headers['retry-after'] = header;
+      const fetchImpl = jest.fn().mockResolvedValue(new Response(JSON.stringify(problem), { status: 429, headers }));
+      const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });
+      const err = await client.listConditions().catch((e) => e);
+      expect(err).toMatchObject({ kind: 'http', status: 429 });
+      expect(err.retryAfterSeconds).toBe(expected);
+    });
+  });
+
+  it('the testRules option is exposed on the client (default off)', () => {
+    const fetchImpl = jest.fn();
+    expect(createHttpClient({ baseUrl: 'http://x', fetchImpl }).testRules).toBeFalsy();
+    expect(createHttpClient({ baseUrl: 'http://x', fetchImpl, testRules: true }).testRules).toBe(true);
+  });
 });

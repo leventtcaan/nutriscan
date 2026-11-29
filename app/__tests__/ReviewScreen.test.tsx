@@ -70,4 +70,19 @@ describe('ReviewScreen (07 §3 Düzeltme)', () => {
     expect(screen.getByText(t('review.requestedField'))).toBeTruthy();
     expect(screen.getByLabelText(t('nutrition.sodium_g')).props.autoFocus).toBe(true);
   });
+
+  it('"Metni düzelt": ingredients field in focus and the unknown mentions of the last answer listed', async () => {
+    const analysis = JSON.parse(JSON.stringify(require('../src/api/mock/analysis-reviewed.json')));
+    analysis.mentions.push({ id: 'm9', raw: 'xyzabc', normalized: 'xyzabc', kind: 'ingredient', parent_id: null, match: { method: 'unknown' } });
+    analysis.results[0].unknown_mentions = ['m9'];
+    updateSession({ analysis });
+    await render(<ReviewScreen onSubmit={jest.fn()} focusField="ingredients_text" />);
+    expect(screen.getByText(t('review.unknownMentions', { mentions: 'xyzabc' }))).toBeTruthy();
+    expect(screen.getByLabelText(t('review.ingredientsLabel')).props.autoFocus).toBe(true);
+  });
+
+  it('no unknown-mention line without that request or without unknown mentions', async () => {
+    await render(<ReviewScreen onSubmit={jest.fn()} focusField="ingredients_text" />);
+    expect(screen.queryByText(/Tanınmayan ifadeler/)).toBeNull();
+  });
 });
