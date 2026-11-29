@@ -27,6 +27,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
   const profile = useRef<ProfileLoad | null>(null);
   const [ready, setReady] = useState(false);
   const [removedCount, setRemovedCount] = useState(0);
+  const [listUsable, setListUsable] = useState(false);
   const [storageError, setStorageError] = useState<'profile.storageReadError' | 'profile.storageWriteError' | null>(null);
 
   const save = useCallback(async (current: ProfileLoad, ids: string[]) => {
@@ -109,7 +110,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
     }
   }
 
-  const canContinue = ready && selected.length > 0;
+  const canContinue = ready && listUsable && selected.length > 0;
 
   return (
     <ConditionListScreen
@@ -117,6 +118,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
       selectedIds={selected}
       onToggle={onToggle}
       onLoaded={onLoaded}
+      onAvailabilityChange={setListUsable}
       fallbackConditions={catalog}
       selectionPending={!ready}
       footer={(

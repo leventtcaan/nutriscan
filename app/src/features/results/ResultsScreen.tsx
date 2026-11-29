@@ -114,6 +114,11 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
 
     return (
       <>
+        {client.recordedExample && (
+          <Text style={[styles.body, styles.example, { color: colors.note.text, backgroundColor: colors.note.background }]}>
+            {t('results.recordedExample')}
+          </Text>
+        )}
         {view.showUnknownBanner && (
           <View style={[styles.panel, { backgroundColor: colors.note.background, borderColor: colors.border }]}>
             <Text style={[styles.body, { color: colors.note.text }]}>{t('results.unknownBanner')}</Text>
@@ -183,5 +188,6 @@ const styles = StyleSheet.create({
   panel: { gap: spacing.sm, borderWidth: 1, borderRadius: spacing.md, padding: spacing.md },
   cardHeader: { gap: spacing.xs },
   explanation: { gap: spacing.xs },
+  example: { ...typography.note, borderRadius: spacing.xs, padding: spacing.sm },
   disclaimer: { ...typography.note, borderTopWidth: 1, paddingTop: spacing.md },
 });

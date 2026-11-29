@@ -60,5 +60,7 @@
   "outcome.CAUTION": "Dikkat",
   "outcome.NO_ISSUE_FOUND": "Engel bulunmadı",
   "outcome.UNVERIFIED": "Doğrulanamadı",
-  "disclaimer": "Bu uygulama teşhis ya da tedavi amacı taşımaz; etiket bilgisini kaynaklı kurallarla karşılaştırır."
+  "disclaimer": "Bu uygulama teşhis ya da tedavi amacı taşımaz; etiket bilgisini kaynaklı kurallarla karşılaştırır.",
+  "profile.requiredNutrition": "Gereken besin değeri: {fields}",
+  "results.recordedExample": "Örnek sonuç: kayıtlı test verisi gösteriliyor; girdiğiniz etiket değerlendirilmedi."
 }

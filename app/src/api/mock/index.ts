@@ -26,6 +26,7 @@ export function createMockClient({ mode = 'ok', delayMs = 600 }: MockClientOptio
   }
 
   return {
+    recordedExample: true,
     async listConditions() {
       await waitForResponse();
       const response = copyFixture(conditionsFixture);

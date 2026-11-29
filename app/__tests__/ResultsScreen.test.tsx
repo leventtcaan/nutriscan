@@ -154,4 +154,16 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await fireEvent.press(screen.getByRole('button', { name: t('results.newLabel') }));
     expect(onNavigate).toHaveBeenCalledWith({ screen: 'new' });
   });
+
+  it('review finding: a mock (recorded) answer is labelled as an example, a real client answer is not', async () => {
+    await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.getByText(t('results.recordedExample'))).toBeTruthy();
+
+    const mock = createMockClient({ delayMs: 0, mode: 'reviewed' });
+    const real: ApiClient = { listConditions: mock.listConditions, createAnalysis: mock.createAnalysis };
+    await render(<ResultsScreen client={real} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.queryByText(t('results.recordedExample'))).toBeNull();
+  });
 });

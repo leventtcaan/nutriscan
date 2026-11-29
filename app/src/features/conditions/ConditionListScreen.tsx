@@ -7,13 +7,14 @@ import type { ConditionInfo } from '../../api/types';
 import { Button } from '../../components/Button';
 import { t } from '../../i18n';
 import { spacing, typography, useReducedMotion, useTheme } from '../../theme';
-import { conditionRuleNote, type ConditionsView, viewFromError, viewFromResponse } from './conditionsView';
+import { conditionRuleNote, requiredNutritionNote, type ConditionsView, viewFromError, viewFromResponse } from './conditionsView';
 
 interface ConditionListProps {
   client?: ApiClient;
   selectedIds?: readonly string[];
   onToggle?: (id: string) => void;
   onLoaded?: (conditions: ConditionInfo[]) => void;
+  onAvailabilityChange?: (usable: boolean) => void;
   fallbackConditions?: readonly ConditionInfo[];
   footer?: ReactNode;
   selectionPending?: boolean;
@@ -24,6 +25,7 @@ export function ConditionListScreen({
   selectedIds,
   onToggle,
   onLoaded,
+  onAvailabilityChange,
   fallbackConditions,
   footer,
   selectionPending = false,
@@ -60,6 +62,11 @@ export function ConditionListScreen({
 
   const stale = view.status === 'error' && view.offline && (fallbackConditions?.length ?? 0) > 0;
   const conditions = view.status === 'content' ? view.conditions : stale ? fallbackConditions : [];
+  const usable = view.status === 'content' || Boolean(stale);
+
+  useEffect(() => {
+    onAvailabilityChange?.(usable);
+  }, [usable, onAvailabilityChange]);
 
   // accessibilityLiveRegion is Android-only; announce error/empty feedback explicitly so VoiceOver users hear it too.
   useEffect(() => {
@@ -72,6 +79,7 @@ export function ConditionListScreen({
 
   function renderCondition({ item }: { item: ConditionInfo }) {
     const note = conditionRuleNote(item);
+    const required = requiredNutritionNote(item);
 
     const content = (
       <>
@@ -79,6 +87,7 @@ export function ConditionListScreen({
           {item.name_tr}
         </Text>
         <Text style={[styles.body, { color: colors.mutedText }]}>{item.coverage_note_tr}</Text>
+        {required !== null && <Text style={[styles.body, { color: colors.text }]}>{required}</Text>}
         {note !== null && (
           <Text style={[styles.note, { backgroundColor: colors.note.background, color: colors.note.text }]}>
             {note}

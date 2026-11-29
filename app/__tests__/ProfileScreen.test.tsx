@@ -105,4 +105,21 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     expect(client.listConditions).toHaveBeenCalledWith();
     expect(client.createAnalysis).not.toHaveBeenCalled();
   });
+
+  it('review finding: "continue" stays disabled when the refreshed list is unusable (empty or non-network error)', async () => {
+    updateSession({ catalog: fixture.conditions });
+    const storage = createMemoryProfileStorage([first.condition_id]);
+    await render(<ProfileScreen client={createMockClient({ delayMs: 0, mode: 'empty' })} storage={storage} onContinue={jest.fn()} />);
+    await screen.findByText(t('conditions.empty'));
+    expect(screen.getByRole('button', { name: t('profile.continue') }).props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('review finding: each row names the nutrition values it needs (07 §2 note 2)', async () => {
+    await render(
+      <ProfileScreen client={createMockClient({ delayMs: 0 })} storage={createMemoryProfileStorage()} onContinue={jest.fn()} />,
+    );
+    await screen.findByRole('checkbox', { name: first.name_tr });
+    expect(screen.getAllByText(t('profile.requiredNutrition', { fields: t('nutrition.sugars_g') }))).toHaveLength(1);
+    expect(screen.getAllByText(t('profile.requiredNutrition', { fields: t('nutrition.sodium_g') }))).toHaveLength(2);
+  });
 });

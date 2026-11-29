@@ -41,4 +41,10 @@ describe('mock API: reviewed-fixture mode', () => {
     expect((await createMockClient({ delayMs: 0, mode: 'results-empty' }).createAnalysis(body)).results).toEqual([]);
     await expect(createMockClient({ delayMs: 0, mode: 'results-error' }).createAnalysis(body)).rejects.toMatchObject({ kind: 'network' });
   });
+
+  it.each(['ok', 'reviewed', 'empty', 'error', 'slow', 'results-empty', 'results-error'] as const)(
+    'every mock mode marks its answers as recorded examples (%s)', (mode) => {
+      expect(createMockClient({ mode }).recordedExample).toBe(true);
+    },
+  );
 });

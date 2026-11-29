@@ -8,12 +8,13 @@ export default function Results() {
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1 }}>
       <ResultsScreen onNavigate={(to) => {
         if (to.screen === 'review') {
-          router.navigate({ pathname: '/review', params: to.focusField ? { focus: to.focusField } : {} });
+          // dismissTo pops back to the existing review screen instead of stacking a new one above the result.
+          router.dismissTo({ pathname: '/review', params: to.focusField ? { focus: to.focusField } : {} });
         } else if (to.screen === 'profile') {
           router.dismissTo('/');
         } else {
           resetDraft();
-          router.navigate('/review');
+          router.dismissTo('/review');
         }
       }} />
     </SafeAreaView>
