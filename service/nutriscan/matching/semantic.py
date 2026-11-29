@@ -70,15 +70,21 @@ class SemanticMatcher:
         if best.score < self.tau:
             return abstain
         runner_up = next((hit for hit in hits[1:] if hit.concept_id != best.concept_id), None)
+        if runner_up is None and len(hits) >= self.top_k:
+            return abstain          # a full page of one concept hides where the first other concept is
         if runner_up is not None:
-            # Compare decimal scores so an exact gap stays equal at the threshold.
+            # Compare decimal scores so an exact gap stays equal at the threshold. A tie between two concepts always
+            # abstains, even with delta = 0: otherwise the index's return order would choose the concept.
             gap = Decimal(str(best.score)) - Decimal(str(runner_up.score))
-            if gap < self.delta:
+            if gap < self.delta or gap == 0:
                 return abstain
         concept = self.dictionary.concepts.get(best.concept_id)
         if concept is None:
             return abstain
-        if text.e_code(norm) is not None and concept.get("tur") != config.ADDITIVE_CONCEPT_TYPE:
+        code = text.e_code(norm)
+        if code is not None and best.concept_id != code:
+            # Red line 4: a printed E-number names one substance; a look-alike is another one. This is stricter than
+            # 05 §4's "must be an additive" and already implies it (an E-number concept is an additive).
             return abstain
         return Match(concept_id=best.concept_id, method="semantic", score=scored_candidates[0]["score"],
                      alias=best.alias, scored_candidates=scored_candidates)

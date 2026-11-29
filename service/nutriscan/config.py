@@ -14,7 +14,6 @@ PATTERNS_FILE = "sozluk/dil_kaliplari.toml"
 THRESHOLDS_FILE = "config/esikler.toml"
 MATCH_SCORE_DECIMALS = 3          # digits kept in a score shown in the response
 MAX_REPORTED_CANDIDATES = 5
-ADDITIVE_CONCEPT_TYPE = "katki_maddesi"
 ACTIVE_ALIAS_STATUS = "etkin"
 COLLECTION_MODEL_PATTERN = r"[a-z0-9-]+"
 COLLECTION_SHA8_PATTERN = r"[0-9a-f]{8}"

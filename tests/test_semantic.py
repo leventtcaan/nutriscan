@@ -101,7 +101,26 @@ class AcceptanceRuleTest(unittest.TestCase):
     def test_e_code_shaped_text_needs_an_additive(self):
         self.assertEqual(matcher([Hit(SUGAR, "şeker", 0.95)]).match("e 9999").method, "abstain")
         self.assertEqual(matcher([Hit(ADDITIVE_CLASS, "emülgatör", 0.95)]).match("e 9999").method, "abstain")
-        self.assertEqual(matcher([Hit(E330, "sitrik asit", 0.95)]).match("e 9999").concept_id, E330)
+
+    def test_a_printed_e_code_is_never_replaced_by_another_one(self):
+        """Red line 4: "E9999" names one substance; a similar-looking E330 is a different chemical, not a match."""
+        self.assertEqual(matcher([Hit(E330, "sitrik asit", 0.95)]).match("e 9999").method, "abstain")
+        self.assertEqual(matcher([Hit(E330, "E330", 0.99)]).match("e 331").method, "abstain")
+
+    def test_full_page_of_one_concept_cannot_establish_the_gap(self):
+        """Five aliases of one concept hide where the first other concept is; risk only goes up (red line 3)."""
+        hits = [Hit(SUGAR, f"şeker {i}", 0.95 - i / 1000) for i in range(5)]
+        self.assertEqual(matcher(hits).match("x").method, "abstain")
+        self.assertEqual(matcher(hits[:4]).match("x").concept_id, SUGAR)     # fewer than top_k: nothing hidden
+
+    def test_tied_concepts_abstain_even_when_delta_is_zero(self):
+        """Otherwise the index's return order would pick the concept (NFR-1)."""
+        zero = SemanticSettings(True, 5, "fake-model", "r1", 0.8, 0.0)
+        for hits in ([Hit(SUGAR, "şeker", 0.9), Hit(SALT, "tuz", 0.9)], [Hit(SALT, "tuz", 0.9), Hit(SUGAR, "şeker", 0.9)]):
+            with self.subTest(first=hits[0].concept_id):
+                self.assertEqual(matcher(hits, settings=zero).match("x").method, "abstain")
+        self.assertEqual(matcher([Hit(SUGAR, "şeker", 0.9), Hit(SALT, "tuz", 0.89)], settings=zero).match("x").method,
+                         "semantic")
 
     def test_candidate_missing_from_the_dictionary_abstains(self):
         """A stale collection may hold a concept the current dictionary no longer has."""
