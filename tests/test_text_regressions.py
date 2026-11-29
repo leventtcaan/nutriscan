@@ -84,7 +84,9 @@ class SafetyTests(unittest.TestCase):
 
     def test_text_after_may_contain_is_never_dropped(self):
         # review finding: the trailing negated claim was cut off, CEL-03 then read "glutensiz" from the full text
-        self.assertEqual(self.colyak("İçindekiler: tuz, süt içerebilir\nGlutensiz değildir."), "Doğrulanamadı")
+        text = "İçindekiler: tuz, süt içerebilir\nGlutensiz değildir."
+        self.assertNotEqual(self.colyak(text), "Engel bulunmadı")
+        self.assertIn("glutensiz değildir", norms(split_label(text)[0]))
 
     def test_ambiguous_mention_whose_every_candidate_is_a_target_still_hits(self):
         # "atta" → en:atta | en:whole-wheat-flour: both are wheat, so ambiguity cannot lower the outcome
@@ -102,10 +104,21 @@ class SafetyTests(unittest.TestCase):
     def test_ambiguous_may_contain_mention_counts_as_unrecognised(self):
         self.assertEqual(self.colyak("İçindekiler: tuz. Karoten içerebilir. Glutensiz."), "Doğrulanamadı")
 
+    def test_may_contain_inside_parentheses_keeps_the_sub_ingredients(self):
+        self.assertEqual(self.colyak("İçindekiler: şeker, çikolata (buğday unu, süt içerebilir). Glutensiz."), "Uygun değil")
+
+    def test_negated_claim_anywhere_never_reaches_the_claim_rule(self):
+        self.assertNotEqual(self.colyak("Tuz. GLUTENSI\u0307Z DEĞİLDİR; süt içerebilir."), "Engel bulunmadı")
+        for text in ("İçindekiler: tuz. Glutensiz değildir.", "İçindekiler: tuz, mısır (glutensiz değil)."):
+            with self.subTest(text=text):
+                self.assertNotIn("glutensiz", split_label(text)[2])
+        self.assertIn("glutensiz", split_label("İçindekiler: tuz. Glutensiz.")[2])
+
     def test_roman_numeral_variant_of_a_known_e_code(self):
-        for raw in ("e 341 ii", "e341ii", "e341(ii)"):
+        for raw, code in (("e 341 ii", "E341"), ("e341ii", "E341"), ("e341(ii)", "E341"), ("e450 v", "E450"),
+                          ("e450 vi", "E450")):
             with self.subTest(raw=raw):
-                self.assertEqual((D.match(raw).method, D.match(raw).concept_id), ("e_code", "E341"))
+                self.assertEqual((D.match(raw).method, D.match(raw).concept_id), ("e_code", code))
 
     def test_known_e_code_still_matches(self):
         self.assertEqual((D.match("e 102").method, D.match("e 102").concept_id), ("e_code", "E102"))

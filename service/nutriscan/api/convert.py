@@ -48,7 +48,7 @@ def mentions_to_api(analysis, dictionary):
         })
         if getattr(match, "candidates", None):
             mentions[-1]["match"]["candidates"] = [{"concept_id": candidate, "alias": match.alias}
-                                                   for candidate in match.candidates]
+                                                   for candidate in match.candidates[:5]]   # openapi maxItems
     return mentions, mention_ids_by_position
 
 

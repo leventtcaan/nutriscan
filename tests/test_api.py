@@ -103,6 +103,11 @@ class ReviewedRulesTest(ApiTestCase):
         self.assertEqual(res["outcome"], "UNVERIFIED")
         self.assertIn("uncertainty", [r["rule_type"] for r in res["reasons"]])
 
+    def test_ambiguous_may_contain_mention_is_listed_as_unknown(self):
+        body = analyse(self.c, "İçindekiler: tuz. Karoten içerebilir. Glutensiz.", ["colyak"]).json()
+        karoten = next(m["id"] for m in body["mentions"] if m["normalized"] == "karoten")
+        self.assertEqual((body["results"][0]["outcome"], body["results"][0]["unknown_mentions"]), ("UNVERIFIED", [karoten]))
+
     def test_results_follow_request_order(self):
         body = analyse(self.c, "İçindekiler: şeker.", ["laktoz_intoleransi", "colyak", "diyabet"]).json()
         self.assertEqual([r["condition_id"] for r in body["results"]], ["laktoz_intoleransi", "colyak", "diyabet"])
@@ -137,6 +142,31 @@ class MentionsTest(ApiTestCase):
         self.assertEqual((match["method"], match["concept_id"]), ("ambiguous", None))
         self.assertEqual([c["concept_id"] for c in match["candidates"]], ["E160A", "en:carotene"])
         self.assertNotIn("candidates", body["mentions"][0]["match"])
+
+    def test_candidate_list_respects_the_contract_limit(self):
+        body = analyse(self.c, "İçindekiler: cream with milk fat.", ["colyak"]).json()
+        self.assertLessEqual(len(body["mentions"][0]["match"]["candidates"]), 5)
+
+    def test_app_reads_the_language_patterns_at_startup(self):
+        import pathlib, tempfile
+        from unittest import mock
+        from api_fixtures import client
+        from nutriscan import text as text_module
+        from rule_fixture import copy_data_with_fixture
+        text_module.load_patterns()                                   # a warm cache from an earlier app or request
+        with tempfile.TemporaryDirectory() as tmp:
+            data = copy_data_with_fixture(pathlib.Path(tmp))
+            path = data / "sozluk" / "dil_kaliplari.toml"
+            path.write_text(path.read_text(encoding="utf-8").replace('"bulunabilir"', '"bulunabilir", "barındırabilir"', 1),
+                            encoding="utf-8")
+            try:
+                with mock.patch.dict("os.environ", {"NUTRISCAN_DATA_DIR": str(data)}):
+                    c, conditions = client()
+                    body = analyse(c, "İçindekiler: şeker. Süt barındırabilir.", ["colyak"]).json()
+                    conditions.unlink()
+            finally:
+                text_module.reload_patterns()
+        self.assertEqual([m["kind"] for m in body["mentions"]], ["ingredient", "may_contain"])
 
 
 class ErrorsTest(ApiTestCase):

@@ -100,6 +100,12 @@ class ValidatorTest(unittest.TestCase):
         path.write_text(path.read_text(encoding="utf-8").replace("negations =", "negasyon ="), encoding="utf-8")
         self.assertError("patterns_missing_key")
 
+    def test_language_pattern_file_with_a_wrong_value_shape_is_an_error(self):
+        path = self.copy.data / "sozluk" / "dil_kaliplari.toml"
+        text = path.read_text(encoding="utf-8").split("[claims]")[0]
+        path.write_text("claims = 1\n" + text, encoding="utf-8")
+        self.assertError("patterns_invalid")
+
     # --- rule table: structure ---------------------------------------------------------------------------------------
     def test_missing_column(self):
         header, rows = self.copy.rows("kurallar/kurallar.csv")

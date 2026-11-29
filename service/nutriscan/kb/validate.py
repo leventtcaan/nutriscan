@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .. import codes, config
 from .. import rules as rule_table
-from ..text import PATTERN_KEYS, PATTERNS_FILE, normalize
+from ..text import PATTERN_KEYS, PATTERNS_FILE, compile_patterns, normalize
 from ..types import SEVERITY_BY_LABEL, Outcome
 
 _CONDITIONS = "kurallar/durumlar.csv"
@@ -301,9 +301,14 @@ def _check_patterns(data_dir, report):
     except (OSError, tomllib.TOMLDecodeError) as error:
         report._add("patterns_unreadable", PATTERNS_FILE, None, f"Dil kalıpları okunamadı: {error}.")
         return
-    for key in PATTERN_KEYS:
-        if key not in values:
-            report._add("patterns_missing_key", PATTERNS_FILE, key, f"Dil kalıplarında {key!r} anahtarı yok.")
+    missing = [key for key in PATTERN_KEYS if key not in values]
+    for key in missing:
+        report._add("patterns_missing_key", PATTERNS_FILE, key, f"Dil kalıplarında {key!r} anahtarı yok.")
+    if not missing:
+        try:
+            compile_patterns(values)                    # the same code the service runs on the first analysis
+        except (KeyError, TypeError, AttributeError, ValueError, re.error) as error:
+            report._add("patterns_invalid", PATTERNS_FILE, None, f"Dil kalıpları geçersiz: {error!r}.")
 
 
 def validate(data_dir: Path) -> Report:

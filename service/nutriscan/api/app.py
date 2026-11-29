@@ -17,7 +17,7 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from .. import config, kb, pipeline
+from .. import config, kb, pipeline, text
 from .. import rules as rule_table
 from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, DEFAULT_MODEL, AnthropicProvider, LlmExplainer, Provider
@@ -240,6 +240,8 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     rows_by_id = {row["kural_id"]: row for row in active_rows}
     conditions = _load_conditions(config.conditions_path() if conditions_path is None else conditions_path,
                                   all_rows, active_rows)
+    text.reload_patterns()          # this app's language patterns are the ones on disk now, matching versions.kb
+    text.load_patterns()
     dictionary = Dictionary() if dictionary is None else dictionary
     condition_names = {condition_id: condition["name_tr"] for condition_id, condition in conditions.items()}
     terms = vocabulary(dictionary)
@@ -274,7 +276,8 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
                                     dictionary=dictionary, rules=active_rows)
         mentions, mention_ids_by_position = mentions_to_api(analysis, dictionary)
         unknown_mentions = [mention["id"] for mention in mentions
-                            if mention["kind"] == "ingredient" and mention["match"]["method"] in UNRECOGNISED_METHODS]
+                            if mention["match"]["method"] == "ambiguous"       # same set as the engine's uncertainty check
+                            or (mention["kind"] == "ingredient" and mention["match"]["method"] in UNRECOGNISED_METHODS)]
         results = [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
                                            rows_by_id, unknown_mentions, mention_ids_by_position)
                    for condition_id in payload.conditions]

@@ -39,6 +39,7 @@ def normalize(text: str) -> str:
 class _Patterns:
     header: re.Pattern
     claims: dict[str, re.Pattern]
+    negated_claim: re.Pattern
     may_contain_verb: re.Pattern
     may_contain_prefix: re.Pattern
     list_conjunction: re.Pattern
@@ -61,8 +62,11 @@ PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain
 @cache
 def load_patterns() -> _Patterns:
     with (config.data_dir() / PATTERNS_FILE).open("rb") as f:
-        values = tomllib.load(f)
+        return compile_patterns(tomllib.load(f))
 
+
+def compile_patterns(values: dict) -> _Patterns:
+    """Raises KeyError, TypeError, AttributeError or re.error when the file's values have the wrong shape."""
     def words(key):
         return _alternatives(map(normalize, values[key]))
 
@@ -76,6 +80,9 @@ def load_patterns() -> _Patterns:
     return _Patterns(
         header=re.compile(rf"^{headers}\s*:\s*"),
         claims=claims,
+        negated_claim=re.compile(
+            rf"\b{_alternatives(normalize(p) for phrases in values['claims'].values() for p in phrases)}"
+            rf"(?: {suffixes})? {negations}\b"),
         may_contain_verb=re.compile(rf"(?<=\s){words('may_contain_verbs')}\b"),
         may_contain_prefix=re.compile(rf"\b{words('may_contain_prefix')}\b"),
         list_conjunction=re.compile(rf"\s+{words('list_conjunctions')}\s+"),
@@ -148,6 +155,16 @@ def _top_separators(text: str):
             yield index
 
 
+def _depth(text: str) -> int:
+    depth = 0
+    for ch in text:
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth = max(0, depth - 1)
+    return depth
+
+
 def _split_top(s: str):
     items, start = [], 0
     for index in _top_separators(s):
@@ -184,7 +201,11 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns)
     if len(searchable) != len(sentence):        # offsets would not line up: keep the whole sentence (unknown → risk up)
         return [sentence.rstrip(".")], []
     searchable = _PERCENT.sub(lambda match: " " * len(match[0]), searchable)
-    while verb := patterns.may_contain_verb.search(searchable):
+    position = 0
+    while verb := patterns.may_contain_verb.search(searchable, position):
+        if _depth(searchable[:verb.start()]):    # inside "(…)": the parentheses keep their sub-ingredients (risk up)
+            position = verb.end()
+            continue
         separators = list(_top_separators(searchable))
         before = searchable[:verb.start()]
         if prefix := patterns.may_contain_prefix.search(before):
@@ -199,7 +220,7 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns)
         listed = patterns.list_conjunction.sub(",", listed)
         may.extend(_mentions_from_list(listed, "may_contain", patterns))
         tail = verb.end()                  # whatever follows the verb stays in the list: dropping it could hide a claim
-        sentence, searchable = sentence[tail:], searchable[tail:]
+        sentence, searchable, position = sentence[tail:], searchable[tail:], 0
     main_parts.append(sentence.rstrip("."))
     return main_parts, may
 
@@ -219,7 +240,8 @@ def split_label(text: str):
         main_parts.extend(ingredients)
         may.extend(may_mentions)
     mentions = _mentions_from_list(", ".join(main_parts), "ingredient", patterns)
-    return mentions, may, normalize(text)
+    # The claim rule still reads this text (D8): a negated claim ("glutensiz değil") must not be found in it anywhere.
+    return mentions, may, re.sub(r"\s+", " ", patterns.negated_claim.sub(" ", normalize(text))).strip()
 
 
 def flatten(mentions):
