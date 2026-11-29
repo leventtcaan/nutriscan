@@ -121,6 +121,40 @@ class ColumnsTest(unittest.TestCase):
         self.assertEqual(reason["kaynak"], "Reg. (EU) No 1169/2011")
 
 
+class AmountReasonTest(unittest.TestCase):
+    """The amount reason is read by people (07 §11): Turkish decimals, the limit that was crossed, the salt it came from.
+    Comparisons still use the raw value (D7); only the text changes."""
+
+    def reason(self, condition, nutrition, liquid=False):
+        result = analyze("İçindekiler: şeker, su.", {"sekerler_g_100": None, "tuz_g_100": None, **nutrition}, liquid,
+                         [condition], dictionary=D, rules=RULES, include_drafts=True).results[condition]
+        return next(r["neden"] for r in result["kurallar"] if r["kural_id"] != "-")
+
+    def test_sodium_from_salt_shows_the_salt_and_turkish_decimals(self):
+        self.assertEqual(self.reason("kronik_bobrek", {"tuz_g_100": 0.3}),
+                         "tuz 0,3 g → sodyum 0,12 g / 100 g (≤ 0,12 g)")
+
+    def test_value_above_every_band_names_the_limit_it_crossed(self):
+        self.assertEqual(self.reason("diyabet", {"sekerler_g_100": 48}), "şekerler 48 g / 100 g (5 g sınırının üstünde)")
+
+    def test_liquid_basis_uses_the_liquid_limit(self):
+        self.assertEqual(self.reason("diyabet", {"sekerler_g_100": 3}, liquid=True),
+                         "şekerler 3 g / 100 ml (2,5 g sınırının üstünde)")
+
+    def test_declared_sodium_is_shown_without_a_salt_step(self):
+        self.assertEqual(self.reason("hipertansiyon", {"sodyum_g_100": 0.016, "tuz_g_100": 1.0}, liquid=True),
+                         "sodyum 0,016 g / 100 ml (≤ 0,04 g)")
+
+    def test_very_small_amount_is_written_without_an_exponent(self):
+        # "{:.10g}" alone gives "1e-05": not a Turkish decimal, and the explanation guard would read it as 1 and 05.
+        self.assertEqual(self.reason("hipertansiyon", {"sodyum_g_100": 0.00001}), "sodyum 0,00001 g / 100 g (≤ 0,04 g)")
+
+    def test_float_noise_is_dropped_from_the_display_only(self):
+        # 1.4 / 2.5 is 0.5599999999999999 in binary: the text says 0,56; the comparison still sees the raw value.
+        self.assertEqual(self.reason("hipertansiyon", {"tuz_g_100": 1.4}),
+                         "tuz 1,4 g → sodyum 0,56 g / 100 g (0,12 g sınırının üstünde)")
+
+
 class SourceUrlTest(unittest.TestCase):
     """The catalog's url column reaches the rule row, so the API can link the source (openapi Source.url)."""
 

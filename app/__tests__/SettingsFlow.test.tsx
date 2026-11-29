@@ -176,7 +176,7 @@ it('returns from a result to the exact missing nutrient and starts a fresh manua
     conditions: ['diyabet', 'hipertansiyon'],
   });
   expectCleanScreen();
-  await press('Diyabet, Dikkat. Şekerler 48 g / 100 g (sınırın üstünde).');
+  await press('Diyabet, Dikkat. Şekerler 48 g / 100 g (5 g sınırının üstünde).');
   expect(await screen.findByText(t('source.eu-1924-2006'))).toBeTruthy();
   expectCleanScreen();
   await press(t('common.back'));
