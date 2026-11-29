@@ -10,6 +10,8 @@ CONCEPTS_FILE = "sozluk/kavram.csv"
 ALIASES_FILE = "sozluk/esanlamli.csv"
 TEAM_ALIASES_FILE = "sozluk/ekip_esanlamli.csv"
 PATTERNS_FILE = "sozluk/dil_kaliplari.toml"
+THRESHOLDS_FILE = "config/esikler.toml"
+MATCH_SCORE_DECIMALS = 3          # digits kept in a fuzzy score shown in the response; not a threshold
 
 
 @dataclass(frozen=True)
@@ -53,8 +55,8 @@ def patterns_path(data_dir=None) -> pathlib.Path:
     return _data_path(PATTERNS_FILE, data_dir)
 
 
-def thresholds_path() -> pathlib.Path:
-    return data_dir() / "config" / "esikler.toml"
+def thresholds_path(data_dir=None) -> pathlib.Path:
+    return _data_path(THRESHOLDS_FILE, data_dir)
 
 
 def explanation_settings_path() -> pathlib.Path:
@@ -117,8 +119,8 @@ def load_thresholds(path: str | pathlib.Path) -> Thresholds:
     return Thresholds(fuzzy_cutoff=float(fuzzy_cutoff), semantic=_load_semantic(values.get("semantic")))
 
 
-def thresholds() -> Thresholds:
-    return load_thresholds(thresholds_path())
+def thresholds(data_dir=None) -> Thresholds:
+    return load_thresholds(thresholds_path(data_dir))
 
 
 def rules_file_name() -> str:

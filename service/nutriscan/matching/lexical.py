@@ -26,7 +26,7 @@ class Match:
 
 class Dictionary:
     def __init__(self, data_dir=None, fuzzy_cutoff=None):
-        settings = config.thresholds()
+        settings = config.thresholds(data_dir)
         if settings.semantic.enabled:     # method B (05 §1) has no semantic step yet: refuse instead of running A
             raise ValueError("semantic.enabled = true needs the semantic matching step (#26), which does not exist yet")
         self.fuzzy_cutoff = settings.fuzzy_cutoff if fuzzy_cutoff is None else fuzzy_cutoff
@@ -84,5 +84,5 @@ class Dictionary:
             close = difflib.get_close_matches(norm, keys, n=1, cutoff=self.fuzzy_cutoff)
             if close:
                 ratio = difflib.SequenceMatcher(None, norm, close[0]).ratio()
-                return self._match_alias(close[0], "fuzzy", round(ratio, 3))
+                return self._match_alias(close[0], "fuzzy", round(ratio, config.MATCH_SCORE_DECIMALS))
         return Match()

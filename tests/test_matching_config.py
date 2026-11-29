@@ -42,9 +42,37 @@ def _docstring_nodes(tree):
     return nodes
 
 
-def _constants(path):
-    """(constant node, name of the module-level assignment it sits in or '') for every literal outside docstrings."""
+MODEL_ID = re.compile(r"^[\w.-]+/[\w.-]+$")      # "sentence-transformers/LaBSE": a model name is a setting too
+
+
+def _group_index_ids(tree):
+    """Regex group numbers (match.group(2)) name a part of a pattern, not a setting."""
+    return {id(arg) for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "group"
+            for arg in node.args}
+
+
+def hardcoded_settings(path):
+    """(line, value) for every number other than 0/1, every data-file name and every model id in a source file."""
+    found = []
     tree = ast.parse(path.read_text(encoding="utf-8"))
+    groups = _group_index_ids(tree)
+    for node, _ in _constants(path, tree):
+        value = node.value
+        if isinstance(value, bool) or id(node) in groups:
+            continue
+        if isinstance(value, (int, float)) and value not in (0, 1):
+            found.append((node.lineno, value))
+        elif isinstance(value, str) and (value.lower().endswith((".csv", ".toml", ".json"))
+                                         or "sozluk" in value.lower() or "config/" in value.lower()
+                                         or MODEL_ID.fullmatch(value)):
+            found.append((node.lineno, value))
+    return sorted(found, key=lambda item: item[0])
+
+
+def _constants(path, tree=None):
+    """(constant node, name of the module-level assignment it sits in or '') for every literal outside docstrings."""
+    tree = tree or ast.parse(path.read_text(encoding="utf-8"))
     docstrings = _docstring_nodes(tree)
     owners = {}
     for statement in tree.body:
@@ -63,22 +91,21 @@ class SourceScanTest(unittest.TestCase):
         names = {p.name for p in C3_C4_SOURCES}
         self.assertTrue({"text.py", "lexical.py"} <= names, names)
 
-    def test_no_data_file_name_in_c3_c4(self):
+    def test_no_number_file_name_or_model_id_in_c3_c4(self):
+        """Only 0 and 1 may appear (no match / exact match, n=1 best candidate, x[-1]): they are definitions."""
         for path in C3_C4_SOURCES:
-            for node, _ in _constants(path):
-                if isinstance(node.value, str):
-                    value = node.value.lower()
-                    with self.subTest(file=path.name, line=node.lineno, value=node.value):
-                        self.assertFalse(value.endswith((".csv", ".toml", ".json")) or "sozluk" in value
-                                         or "config/" in value, "file names belong in nutriscan/config.py")
+            with self.subTest(file=path.name):
+                self.assertEqual(hardcoded_settings(path), [], "settings belong in config.py / esikler.toml")
 
-    def test_no_threshold_literal_in_c3_c4(self):
-        """Only 0.0 (no match) and 1.0 (exact match) may appear: they are definitions, not tunable cut-offs."""
-        for path in C3_C4_SOURCES:
-            for node, _ in _constants(path):
-                if isinstance(node.value, float):
-                    with self.subTest(file=path.name, line=node.lineno, value=node.value):
-                        self.assertIn(node.value, (0.0, 1.0), "thresholds belong in data/config/esikler.toml")
+    def test_the_scan_finds_planted_settings(self):
+        """The scan itself must not be blind (a docstring mention and a regex group number are not settings)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            planted = pathlib.Path(tmp) / "planted.py"
+            planted.write_text('"""Doc mentions kavram.csv and 0.88."""\nCUT = 0.88\nF = "sozluk/kavram.csv"\n'
+                               'OK = round(r, 3) + x[-1] + m.group(2)\nMODEL = "sentence-transformers/LaBSE"\n'
+                               "c = close(a, b, cutoff=0.5)\nD = root / \"SOZLUK\"\n", encoding="utf-8")
+            self.assertEqual(hardcoded_settings(planted), [(2, 0.88), (3, "sozluk/kavram.csv"), (4, 3),
+                                                           (5, "sentence-transformers/LaBSE"), (6, 0.5), (7, "SOZLUK")])
 
     def test_no_turkish_word_in_c3_c4(self):
         for path in C3_C4_SOURCES:
@@ -234,6 +261,10 @@ class ThresholdsFileTest(unittest.TestCase):
             config.thresholds()
         load.assert_called_once_with(config.thresholds_path())
 
+    def test_nan_cutoff_stops_loading(self):
+        with self.assertRaisesRegex(ValueError, "fuzzy_cutoff"):
+            self.load(VALID.replace("0.88", "nan"))
+
     def test_matcher_refuses_method_b_until_semantic_search_exists(self):
         """Red line 3 / 05 §1: a run configured as method B must not quietly produce method A results."""
         on = self.load(VALID.replace("enabled = false",
@@ -242,6 +273,37 @@ class ThresholdsFileTest(unittest.TestCase):
             with self.subTest(cutoff=cutoff), mock.patch.object(config, "thresholds", return_value=on), \
                     self.assertRaisesRegex(ValueError, "semantic"):
                 Dictionary(fuzzy_cutoff=cutoff)
+
+    def test_dictionary_reads_its_settings_from_the_folder_it_was_given(self):
+        """Dictionary(data_dir=X) used X's concepts but the repository's esikler.toml: one setting from each place."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "sozluk").mkdir()
+            (root / "config").mkdir()
+            (root / "sozluk" / "kavram.csv").write_text(
+                "kavram_id,tur,ad_tr,ad_en,e_kodu,wikidata,ust_kavramlar,kaynak\n"
+                "X:bugday,bilesen,buğday,wheat,,,,test\n", encoding="utf-8")
+            (root / "sozluk" / "esanlamli.csv").write_text(
+                "kavram_id,metin,dil,iliski,kaynak\nX:bugday,buğday,tr,SAME_AS,test\n", encoding="utf-8")
+            (root / "config" / "esikler.toml").write_text(VALID.replace("0.88", "0.5"), encoding="utf-8")
+            dictionary = Dictionary(data_dir=root)
+            self.assertEqual(dictionary.fuzzy_cutoff, 0.5)
+            match = dictionary.match("buğxyz")          # ratio 0.5 with "buğday": accepted only by the folder's 0.5
+            self.assertEqual((match.method, match.concept_id), ("fuzzy", "X:bugday"))
+            (root / "config" / "esikler.toml").write_text(VALID.replace(
+                "enabled = false", 'enabled = true\nmodel = "m"\nrevision = "r"\ntau = 0.8\ndelta = 0.05'),
+                encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "semantic"):     # the method-B guard reads the same folder
+                Dictionary(data_dir=root)
+
+    def test_thresholds_path_follows_a_given_folder(self):
+        other = pathlib.Path("/elsewhere")
+        self.assertEqual(config.thresholds_path(other), other / "config" / "esikler.toml")
+
+    def test_fuzzy_score_precision_comes_from_config(self):
+        with mock.patch.object(config, "MATCH_SCORE_DECIMALS", 1):
+            self.assertEqual(Dictionary().match("şekerr").score, 0.9)     # ratio 0.909…
+        self.assertEqual(Dictionary().match("şekerr").score, 0.909)
 
     def test_dictionary_takes_its_cutoff_from_the_file(self):
         with mock.patch.object(config, "thresholds", return_value=self.load(VALID.replace("0.88", "0.5"))):
