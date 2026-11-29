@@ -2829,8 +2829,8 @@
   },
   "mentions": [
    [
-    "Bitter Çikolata Kapli Seu Dolgulu Kek İçindekiler: Pastorize edilmiş süt",
-    "bitter çikolata kapli seu dolgulu kek içindekiler: pastorize edilmiş süt",
+    "Pastorize edilmiş süt",
+    "pastorize edilmiş süt",
     "ingredient",
     "",
     "unknown",
@@ -3080,7 +3080,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Bitter Çikolata Kapli Seu Dolgulu Kek İçindekiler: Pastorize edilmiş süt, emulgator: lesitin, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
+      "neden": "tanınmayan içerik: Pastorize edilmiş süt, emulgator: lesitin, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -3148,7 +3148,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Bitter Çikolata Kapli Seu Dolgulu Kek İçindekiler: Pastorize edilmiş süt, emulgator: lesitin, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
+      "neden": "tanınmayan içerik: Pastorize edilmiş süt, emulgator: lesitin, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -8385,9 +8385,9 @@
     "Yağlı inek sütü",
     "yağlı inek sütü",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cow's-milk",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -8418,7 +8418,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -8427,21 +8427,11 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Yağlı inek sütü",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -8450,34 +8440,18 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınan içerik yok",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": []
      }
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
-      "kural_id": "LAK-02",
-      "sonuc": "Engel bulunmadı",
-      "neden": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
-      "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Yağlı inek sütü",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
+      "kural_id": "LAK-01",
+      "sonuc": "Dikkat",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Yağlı inek sütü)",
+      "kaynak": "efsa-laktoz-2010",
+      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        0
       ]
@@ -8498,7 +8472,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -8507,16 +8481,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Yağlı inek sütü",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    }
@@ -10918,25 +10882,25 @@
     "Pastörize inek *milk*",
     "pastörize inek milk",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cow's-milk",
+    "exact",
+    1.0
    ],
    [
     "kefir mayası",
     "kefir mayası",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:kefir-ferment",
+    "exact",
+    1.0
    ],
    [
     "kefir kültürü",
     "kefir kültürü",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:kefir-ferment",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -10954,7 +10918,7 @@
     ]
    },
    "diyabet": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "DM-01",
@@ -10963,19 +10927,11 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (SUGARS-FREE; LOW SUGARS); TGK Beslenme ve Sağlık Beyanları Yönetmeliği (RG 29960) Ek-1. Önceki parametre: kati:0.5=Engel bulunmadı|5=Engel bulunmadı|>=Dikkat;sivi:0.5=Engel bulunmadı|2.5=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınan içerik yok",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": []
      }
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -10984,23 +10940,11 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Pastörize inek *milk*, kefir mayası, kefir kültürü",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0,
-       1,
-       2
-      ]
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -11009,38 +10953,20 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınan içerik yok",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": []
      }
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
-      "kural_id": "LAK-02",
-      "sonuc": "Engel bulunmadı",
-      "neden": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
-      "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Pastörize inek *milk*, kefir mayası, kefir kültürü",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
+      "kural_id": "LAK-01",
+      "sonuc": "Dikkat",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Pastörize inek *milk*)",
+      "kaynak": "efsa-laktoz-2010",
+      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       0,
-       1,
-       2
+       0
       ]
      }
     ]
@@ -11059,7 +10985,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -11068,18 +10994,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Pastörize inek *milk*, kefir mayası, kefir kültürü",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0,
-       1,
-       2
-      ]
      }
     ]
    }
@@ -11274,9 +11188,9 @@
     "Semi Skimmed UHT Milk",
     "semi skimmed uht milk",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:semi-skimmed-milk",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -11307,7 +11221,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -11316,21 +11230,11 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Semi Skimmed UHT Milk",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -11339,34 +11243,18 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınan içerik yok",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": []
      }
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
-      "kural_id": "LAK-02",
-      "sonuc": "Engel bulunmadı",
-      "neden": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
-      "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Semi Skimmed UHT Milk",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
+      "kural_id": "LAK-01",
+      "sonuc": "Dikkat",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Semi Skimmed UHT Milk)",
+      "kaynak": "efsa-laktoz-2010",
+      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        0
       ]
@@ -11387,7 +11275,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -11396,16 +11284,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Semi Skimmed UHT Milk",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    }
@@ -12458,14 +12336,6 @@
   },
   "mentions": [
    [
-    "ACILI KETÇAP İÇİNDEKİLER",
-    "acılı ketçap içindekiler",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
     "Su",
     "su",
     "ingredient",
@@ -12570,24 +12440,8 @@
     0.0
    ],
    [
-    "Serin ve kuru yerde muhafaza ediniz",
-    "serin ve kuru yerde muhafaza ediniz",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
     "Güneş ışığından koruyunuz",
     "güneş ışığından koruyunuz",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
-    "Açıldıktan sonra buzdolabında saklayınız",
-    "açıldıktan sonra buzdolabında saklayınız",
     "ingredient",
     "",
     "unknown",
@@ -12821,13 +12675,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: ACILI KETÇAP İÇİNDEKİLER, domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Serin ve kuru yerde muhafaza ediniz, Güneş ışığından koruyunuz, Açıldıktan sonra buzdolabında saklayınız, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
+      "neden": "tanınmayan içerik: domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
+       1,
        2,
-       3,
+       7,
        8,
        9,
        10,
@@ -12852,10 +12706,7 @@
        29,
        30,
        31,
-       32,
-       33,
-       34,
-       35
+       32
       ]
      }
     ]
@@ -12887,13 +12738,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: ACILI KETÇAP İÇİNDEKİLER, domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Serin ve kuru yerde muhafaza ediniz, Güneş ışığından koruyunuz, Açıldıktan sonra buzdolabında saklayınız, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
+      "neden": "tanınmayan içerik: domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
+       1,
        2,
-       3,
+       7,
        8,
        9,
        10,
@@ -12918,10 +12769,7 @@
        29,
        30,
        31,
-       32,
-       33,
-       34,
-       35
+       32
       ]
      }
     ]
@@ -13277,52 +13125,20 @@
   },
   "mentions": [
    [
-    "DOST TAM YAĞLI HOMOJENİZE YOĞURT İÇİNDEKİLER",
-    "dost tam yağlı homojenize yoğurt içindekiler",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
     "Pastörize inek sütü",
     "pastörize inek sütü",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cow's-milk",
+    "exact",
+    1.0
    ],
    [
     "yoğurt kültürü",
     "yoğurt kültürü",
     "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
-    "Son Tüketim Tarihi (STT) ve Parti No (P) ambalaj üzerinde olup",
-    "son tüketim tarihi (stt) ve parti no (p) ambalaj üzerinde olup",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
-    "son tüketim tarihine kadar tüketilmelidir",
-    "son tüketim tarihine kadar tüketilmelidir",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
-    "Buzdolabında (+4°C'de) saklayınız",
-    "buzdolabında (+4°c de) saklayınız",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:yogurt-culture",
+    "exact",
+    1.0
    ],
    [
     "Homojenize edildiğinden yağı üzerinde birikmez",
@@ -13374,23 +13190,17 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: DOST TAM YAĞLI HOMOJENİZE YOĞURT İÇİNDEKİLER, Pastörize inek sütü, yoğurt kültürü, Son Tüketim Tarihi (STT) ve Parti No (P) ambalaj üzerinde olup, son tüketim tarihine kadar tüketilmelidir, Buzdolabında (+4°C'de) saklayınız, Homojenize edildiğinden yağı üzerinde birikmez",
+      "neden": "tanınmayan içerik: Homojenize edildiğinden yağı üzerinde birikmez",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       1,
-       2,
-       3,
-       4,
-       5,
-       6
+       2
       ]
      }
     ]
    },
    "hipertansiyon": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "HT-01",
@@ -13399,42 +13209,20 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: WHO Guideline: Sodium intake for adults and children (2012); Reg. (EC) 1924/2006 Ek; Reg. (EU) 1169/2011 Ek I. Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınan içerik yok",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": []
      }
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
-      "kural_id": "LAK-02",
-      "sonuc": "Engel bulunmadı",
-      "neden": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
-      "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: DOST TAM YAĞLI HOMOJENİZE YOĞURT İÇİNDEKİLER, Pastörize inek sütü, yoğurt kültürü, Son Tüketim Tarihi (STT) ve Parti No (P) ambalaj üzerinde olup, son tüketim tarihine kadar tüketilmelidir, Buzdolabında (+4°C'de) saklayınız, Homojenize edildiğinden yağı üzerinde birikmez",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
+      "kural_id": "LAK-01",
+      "sonuc": "Dikkat",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Pastörize inek sütü)",
+      "kaynak": "efsa-laktoz-2010",
+      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       0,
-       1,
-       2,
-       3,
-       4,
-       5,
-       6
+       0
       ]
      }
     ]
@@ -13466,17 +13254,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: DOST TAM YAĞLI HOMOJENİZE YOĞURT İÇİNDEKİLER, Pastörize inek sütü, yoğurt kültürü, Son Tüketim Tarihi (STT) ve Parti No (P) ambalaj üzerinde olup, son tüketim tarihine kadar tüketilmelidir, Buzdolabında (+4°C'de) saklayınız, Homojenize edildiğinden yağı üzerinde birikmez",
+      "neden": "tanınmayan içerik: Homojenize edildiğinden yağı üzerinde birikmez",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       1,
-       2,
-       3,
-       4,
-       5,
-       6
+       2
       ]
      }
     ]
@@ -14217,14 +13999,6 @@
     "",
     "unknown",
     0.0
-   ],
-   [
-    "Lütfen Karıştırarak Tüketiniz",
-    "lütfen karıştırarak tüketiniz",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
    ]
   ],
   "results": {
@@ -14323,7 +14097,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Toz Şeker, Kakao (%5) Alerjen Uyarısı, trans yağ içermez, *Ürünümüz domuz yağı ve katkılarını içermez, *Ürünümüz yüksek oranda fındık içermesi ve emülgatör kullanılmaması sebebiyle çabuk yağlanacaktır, Lütfen Karıştırarak Tüketiniz",
+      "neden": "tanınmayan içerik: Toz Şeker, Kakao (%5) Alerjen Uyarısı, trans yağ içermez, *Ürünümüz domuz yağı ve katkılarını içermez, *Ürünümüz yüksek oranda fındık içermesi ve emülgatör kullanılmaması sebebiyle çabuk yağlanacaktır",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -14331,8 +14105,7 @@
        4,
        9,
        10,
-       11,
-       12
+       11
       ]
      }
     ]

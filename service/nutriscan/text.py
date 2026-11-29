@@ -40,6 +40,9 @@ def normalize(text: str) -> str:
 @dataclass(frozen=True)
 class _Patterns:
     header: re.Pattern
+    instruction: re.Pattern
+    instruction_vocabulary: frozenset[str]
+    instruction_phrase: re.Pattern
     claims: dict[str, re.Pattern]
     negated_claim: re.Pattern
     may_contain_verb: re.Pattern
@@ -57,7 +60,8 @@ def _alternatives(phrases):
 
 
 PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
-                "list_conjunctions", "contains_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters")
+                "list_conjunctions", "contains_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters",
+                "instruction_markers", "instruction_words")
 
 
 @cache
@@ -95,7 +99,14 @@ def compile_patterns(values: dict) -> _Patterns:
     }
     extra_letters = re.escape(values["noise_extra_letters"])
     return _Patterns(
-        header=re.compile(rf"^{headers}\s*:\s*"),
+        header=re.compile(rf"\b{headers}\s*:\s*"),
+        instruction=re.compile(rf"\b{words('instruction_markers')}\b"),
+        # Markers count word by word; a multi-word instruction phrase counts only as a whole ("serin ve kuru yerde").
+        instruction_vocabulary=frozenset(
+            [w for phrase in values["instruction_markers"] for w in normalize(phrase).split()]
+            + [normalize(p) for p in values["instruction_words"] if " " not in p.strip()]),
+        instruction_phrase=re.compile(
+            rf"\b{_alternatives(normalize(p) for p in values['instruction_words'] if ' ' in p.strip())}\b"),
         claims=claims,
         negated_claim=re.compile(
             rf"\b{_alternatives(normalize(p) for phrases in values['claims'].values() for p in phrases)}"
@@ -129,6 +140,7 @@ class Mention:
     kind: str = "ingredient"          # ingredient | may_contain
     parent: str = ""                  # head text when the mention sits inside parentheses
     children: list = field(default_factory=list)
+    declared: bool = False            # came from an allergen statement ("buğday içerir"), not a bare qualifier
 
 
 @dataclass
@@ -140,10 +152,17 @@ class Claim:
 
 def _sentences(text: str, patterns: _Patterns):
     body = unicodedata.normalize("NFC", text).strip()
+    sentences = _split_sentences(body)
     folded = _fold_header(body)
-    if len(folded) == len(body) and (header := patterns.header.match(folded)):
-        body = body[header.end():]
-    return _split_sentences(body)
+    header = patterns.header.search(folded, 0, len(sentences[0])) if len(folded) == len(body) else None
+    # Only a title is dropped: the header must stand outside parentheses with no top-level "," or ";" and no
+    # "içerir"/"içerebilir" before it. "Süt, sos (içindekiler: su)" and "Süt içerir İçindekiler: …" keep everything
+    # (red line 3).
+    title = normalize(sentences[0][:header.start()]) if header else ""
+    if (header and not _depth(folded[:header.start()]) and not any(_top_separators(folded[:header.start()]))
+            and not patterns.contains.search(title) and not patterns.may_contain_verb.search(title)):
+        sentences[0] = sentences[0][header.end():]
+    return sentences
 
 
 def _split_sentences(body: str):
@@ -223,11 +242,12 @@ def _mentions_from_list(text: str, kind: str, patterns: _Patterns, parent: str =
         if not inner and ":" in head:              # "emülgatör: lesitin" → class: member
             head, inner = head.split(":", 1)
         c = patterns.contains.fullmatch(normalize(head))
-        if c and not inner:                        # allergen statement "gluten içerir" → the substance itself
+        declared = bool(c and not inner)
+        if declared:                               # allergen statement "gluten içerir" → the substance itself
             head = c.group(1)
         if not head.strip() and inner:          # "(E102)" alone
             head, inner = inner, ""
-        mention = Mention(raw=head.strip(), norm=normalize(head), kind=kind, parent=parent)
+        mention = Mention(raw=head.strip(), norm=normalize(head), kind=kind, parent=parent, declared=declared)
         if inner:
             mention.children = _mentions_from_list(inner, kind, patterns, parent=mention.norm)
         if mention.norm:

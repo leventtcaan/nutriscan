@@ -10,6 +10,16 @@ contains_verbs = ["içerir"]
 plural_suffixes = ["leri", "lerı", "lari", "ları", "ler", "lar"]
 plural_exceptions = []
 noise_extra_letters = "çğıöşü"
+# Saklama, tüketim ve parti notları. Bir ifade yalnız şu durumda içerikten çıkar: sözlükte okunamamış, alt bileşeni
+# yok, aşağıdaki işaretlerden birini taşıyor ve BÜTÜN kelimeleri işaret ya da talimat kelimesi. Başka her kelime
+# (sözlükte olmayan bir gıda adı da) ifadeyi tanınmayan içerik olarak bırakır (kırmızı çizgi 3). Bu listelere gıda adı
+# yazılmaz. Birden çok kelimelik satır yalnız bütün olarak sayılır ("kuru" tek başına bir gıdanın başı olabilir).
+instruction_markers = ["saklayınız", "saklanmalıdır", "muhafaza ediniz", "tüketilmelidir", "tüketiniz",
+                       "son tüketim tarihi", "parti no"]
+instruction_words = ["son", "tüketim", "tarihi", "tarihine", "stt", "skt", "ve", "parti", "no", "ambalaj",
+                     "ambalajın", "üzerinde", "olup", "kadar", "buzdolabında", "de", "da", "serin ve kuru yerde", "serin yerde",
+                     "açıldıktan", "sonra", "lütfen", "karıştırarak", "muhafaza", "ediniz", "güneş", "ışığından",
+                     "uzak", "oda", "sıcaklığında"]
 
 [claims]
 gluten_free = ["glutensiz"]
