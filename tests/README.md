@@ -7,7 +7,7 @@ Karar belgesi §7. Ayrı bir deney fazı değil; kodun testleridir.
 - `kurallar/` — 20 ürün × durum senaryosu; beklenen sonuç kılavuza göre yazılır. Ölçüt: kaçırılan uyarı (en kritik), gereksiz uyarı, "Doğrulanamadı" oranı.
 
 ## Etiket nasıl eklenir (`eslesme/etiketler.csv`)
-Mutfaktaki bir paketin arkasını **olduğu gibi** yaz; düzeltme yapma (yazım hatası da gerçek veridir).
+Bir paketin arkasını **olduğu gibi** yaz; düzeltme yapma (yazım hatası da gerçek veridir). Bu dosya **geliştirme** örneğidir: sınavın test kümesi yalnız saha fotoğraflarından kurulur (`docs/tasarim/09-degerlendirme-protokolu.md` §2).
 
 | Sütun | Ne yazılır |
 |---|---|

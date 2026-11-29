@@ -25,4 +25,4 @@ ve eğitimde kullanılmayacağı koşulu sağlandığında, API'yi başlatmadan 
 ve `NUTRISCAN_LLM_API_KEY` ayarlanabilir. `NUTRISCAN_LLM_DATA_AGREEMENT` zorunludur (Ö-08 koşulu): sağlayıcıyla yapılan
 saklamama sözleşmesinin referansı, ör. `zdr: <kuruluş/sözleşme referansı>`; boşsa API başlamaz. Değer loglanmaz. Anahtar belirtilmezse Anthropic SDK kendi ortam yapılandırmasını kullanır.
 
-**Durum:** Anlamsal arama (#26) henüz yok. Açıklama: şablon (#32), isteğe bağlı LLM (#38). Tasarım `docs/tasarim/02-mimari.md` dosyasında.
+**Durum:** Anlamsal arama (#26) kodda var, model ve eşik seçimi (#27) bekleniyor; serviste kapalı. Açıklama: şablon (#32), isteğe bağlı LLM (#38). Tasarım `docs/tasarim/02-mimari.md` dosyasında.
