@@ -42,6 +42,7 @@ class _Patterns:
     header: re.Pattern
     instruction: re.Pattern
     instruction_vocabulary: frozenset[str]
+    instruction_phrase: re.Pattern
     claims: dict[str, re.Pattern]
     negated_claim: re.Pattern
     may_contain_verb: re.Pattern
@@ -100,8 +101,12 @@ def compile_patterns(values: dict) -> _Patterns:
     return _Patterns(
         header=re.compile(rf"\b{headers}\s*:\s*"),
         instruction=re.compile(rf"\b{words('instruction_markers')}\b"),
-        instruction_vocabulary=frozenset(w for key in ("instruction_markers", "instruction_words")
-                                         for phrase in values[key] for w in normalize(phrase).split()),
+        # Markers count word by word; a multi-word instruction phrase counts only as a whole ("serin ve kuru yerde").
+        instruction_vocabulary=frozenset(
+            [w for phrase in values["instruction_markers"] for w in normalize(phrase).split()]
+            + [normalize(p) for p in values["instruction_words"] if " " not in p.strip()]),
+        instruction_phrase=re.compile(
+            rf"\b{_alternatives(normalize(p) for p in values['instruction_words'] if ' ' in p.strip())}\b"),
         claims=claims,
         negated_claim=re.compile(
             rf"\b{_alternatives(normalize(p) for phrases in values['claims'].values() for p in phrases)}"
@@ -151,7 +156,8 @@ def _sentences(text: str, patterns: _Patterns):
     folded = _fold_header(body)
     header = patterns.header.search(folded, 0, len(sentences[0])) if len(folded) == len(body) else None
     # Only a title is dropped: the header must stand outside parentheses with no top-level "," or ";" and no
-    # "içerir"/"içerebilir" before it ("Süt, sos (içindekiler: su)", "Süt içerir İçindekiler: …" keep it; red line 3).
+    # "içerir"/"içerebilir" before it. "Süt, sos (içindekiler: su)" and "Süt içerir İçindekiler: …" keep everything
+    # (red line 3).
     title = normalize(sentences[0][:header.start()]) if header else ""
     if (header and not _depth(folded[:header.start()]) and not any(_top_separators(folded[:header.start()]))
             and not patterns.contains.search(title) and not patterns.may_contain_verb.search(title)):

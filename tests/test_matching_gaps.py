@@ -178,6 +178,10 @@ class HeaderAndInstructionsTest(unittest.TestCase):
             "su, şeker, kaymak saklayınız": "kaymak",               # a food the dictionary does not know
             "su. Yumurtalı tüketiniz": "yumurtalı",
             "su, sütlü çikolata muhafaza ediniz, şeker": "sütlü",
+            "İçindekiler: şeker, E250 tüketiniz": "e250",            # an additive joined to a note by OCR
+            "Su. E 330 saklayınız": "330",
+            "Su. B12 saklayınız": "b12",
+            "şeker, kuru muhafaza ediniz": "kuru",                    # "kuru üzüm" split by a line break
         }
         for text, word in cases.items():
             with self.subTest(text=text):
@@ -194,6 +198,9 @@ class HeaderAndInstructionsTest(unittest.TestCase):
         note = Mention(raw="Serin yerde saklayınız", norm="serin yerde saklayınız")
         self.assertTrue(_instruction_only(note, Match()))
         self.assertFalse(_instruction_only(note, Match("en:milk", "exact", 1.0)))                   # already read
+
+    def test_kuru_counts_only_inside_its_phrase(self):
+        self.assertEqual(self.kept("Su. Serin ve kuru yerde muhafaza ediniz.")[0], ["su"])
 
     def test_a_title_with_a_declaration_or_warning_is_not_dropped(self):
         self.assertTrue(any("süt" in n for n in self.kept("Süt içerir İçindekiler: su, şeker")[0]))

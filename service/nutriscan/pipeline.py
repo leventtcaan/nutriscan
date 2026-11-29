@@ -13,6 +13,7 @@ from .types import SEVERITY_BY_LABEL as SEVERITY
 
 
 CERTAIN_HEAD_METHODS = frozenset({"exact", "plural"})
+E_NUMBER = re.compile(r"\be\s*-?\s*\d")             # same shape text.e_code reads
 
 
 @dataclass
@@ -30,8 +31,11 @@ def _instruction_only(m: Mention, x: Match) -> bool:
     patterns = load_patterns()
     if x.method != "unknown" or m.children or not patterns.instruction.search(m.norm):
         return False
-    words = re.findall(r"[^\W\d_]{2,}", m.norm)            # single letters ("(p)", "°c") are noise
-    return all(word in patterns.instruction_vocabulary for word in words)
+    if E_NUMBER.search(m.norm):
+        return False                                       # "E250 tüketiniz": an additive joined to a note by OCR
+    tokens = re.findall(r"[^\W_]+", patterns.instruction_phrase.sub(" ", m.norm))
+    # Numbers ("2027") and single letters ("(p)", "°c") are notes' noise; a token mixing both ("b12") is not.
+    return all(t in patterns.instruction_vocabulary or t.isdigit() or (len(t) == 1 and t.isalpha()) for t in tokens)
 
 
 def match_all(dictionary: Dictionary, mentions: list[Mention],
