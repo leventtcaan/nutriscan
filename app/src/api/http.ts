@@ -19,6 +19,19 @@ function isProblem(value: unknown): value is Problem {
   );
 }
 
+function isConditionsResponse(value: unknown): value is ConditionsResponse {
+  if (typeof value !== 'object' || value === null || !('conditions' in value) || !Array.isArray(value.conditions)) {
+    return false;
+  }
+  return value.conditions.every((row: unknown) => (
+    typeof row === 'object' && row !== null &&
+    'condition_id' in row && typeof row.condition_id === 'string' &&
+    'name_tr' in row && typeof row.name_tr === 'string' &&
+    'active_rules' in row && typeof row.active_rules === 'number' &&
+    'coverage_note_tr' in row && typeof row.coverage_note_tr === 'string'
+  ));
+}
+
 export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000 }: HttpClientOptions): ApiClient {
   const base = baseUrl.replace(/\/+$/, '');
 
@@ -70,10 +83,16 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
   }
 
   return {
-    listConditions: () => request<ConditionsResponse>('/v1/conditions', {
-      method: 'GET',
-      headers: { accept: 'application/json' },
-    }),
+    listConditions: async () => {
+      const body = await request<unknown>('/v1/conditions', {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+      });
+      if (!isConditionsResponse(body)) {
+        throw new ApiError('invalid_response', 'The condition list does not match the contract.');
+      }
+      return body;
+    },
     createAnalysis: async (body) => request<AnalysisResponse>('/v1/analyses', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },

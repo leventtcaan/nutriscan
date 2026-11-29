@@ -37,10 +37,17 @@ export function createMockClient({ mode = 'ok', delayMs = 600 }: MockClientOptio
       await waitForResponse();
       const response = copyFixture(analysisFixture as AnalysisResponse);
       const resultsById = new Map(response.results.map((result) => [result.condition_id, result]));
+      const recordedIds = response.results.map((result) => result.condition_id);
       response.results = requestedConditions.flatMap((id) => {
         const result = resultsById.get(id);
         return result ? [result] : [];
       });
+      // The recorded explanation describes the recorded selection only; any other selection gets none (07 §3: section hidden).
+      const sameSelection = recordedIds.length === requestedConditions.length
+        && recordedIds.every((id) => requestedConditions.includes(id));
+      if (!sameSelection) {
+        delete response.explanation;
+      }
       return response;
     },
   };

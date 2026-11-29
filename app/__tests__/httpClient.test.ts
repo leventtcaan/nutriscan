@@ -53,6 +53,18 @@ describe('HTTP API client', () => {
     await expect(client.listConditions()).rejects.toMatchObject({ kind: 'timeout' });
   });
 
+  it.each([
+    [{ versions: {} }],
+    [{ versions: {}, conditions: [null] }],
+    [{ versions: {}, conditions: [{ condition_id: 'colyak' }] }],
+    [{ versions: {}, conditions: [{ condition_id: 'colyak', active_rules: 0, coverage_note_tr: 'x' }] }],
+    [{ versions: {}, conditions: [{ condition_id: 'colyak', name_tr: 'Çölyak', active_rules: '0', coverage_note_tr: 'x' }] }],
+  ])('rejects a malformed condition list as invalid_response: %j', async (body) => {
+    const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(200, body));
+    const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });
+    await expect(client.listConditions()).rejects.toMatchObject({ kind: 'invalid_response' });
+  });
+
   it('rejects a 200 body that is not JSON as invalid_response', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } }));
     const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });

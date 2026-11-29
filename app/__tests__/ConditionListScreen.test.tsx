@@ -1,3 +1,4 @@
+import { AccessibilityInfo } from 'react-native';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { ConditionListScreen } from '../src/features/conditions/ConditionListScreen';
 import { createMockClient } from '../src/api/mock';
@@ -26,6 +27,18 @@ describe('ConditionListScreen', () => {
     await render(<ConditionListScreen client={createMockClient({ delayMs: 0, mode: 'empty' })} />);
     expect(await screen.findByText(t('conditions.empty'))).toBeTruthy();
     expect(screen.getByRole('button', { name: t('common.retry') })).toBeTruthy();
+  });
+
+  it('announces the error and empty feedback to screen readers', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    await render(<ConditionListScreen client={createMockClient({ delayMs: 0, mode: 'error' })} />);
+    await screen.findByText(t('errors.network'));
+    expect(announce).toHaveBeenCalledWith(t('errors.network'));
+    announce.mockClear();
+    await render(<ConditionListScreen client={createMockClient({ delayMs: 0, mode: 'empty' })} />);
+    await screen.findByText(t('conditions.empty'));
+    expect(announce).toHaveBeenCalledWith(t('conditions.empty'));
+    announce.mockRestore();
   });
 
   it('shows the error state and recovers on retry', async () => {

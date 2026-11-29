@@ -1,8 +1,8 @@
 {
-  "request_id": "17d7c6bf-4f58-4451-8872-b17441f57065",
+  "request_id": "e4065b19-4c98-4fcc-9a64-ce2046e0fbea",
   "versions": {
     "service": "0.1.0",
-    "kb": "cad3c3a-e63968a2db02",
+    "kb": "b79bfc7-e63968a2db02",
     "rules": "4f53cda18c2b",
     "thresholds": "80d90999c86d",
     "explanation_prompt": null,
@@ -171,10 +171,130 @@
         "active_rules": 0,
         "note_tr": "Besin tablosundaki şekerler ve şeker beyanı sınırları."
       }
+    },
+    {
+      "condition_id": "kronik_bobrek",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Etiketten elde edilen sodyum ve beyan edilen fosfat katkıları. Fosfat satırı kaynak incelemesi bekliyor."
+      }
+    },
+    {
+      "condition_id": "fenilketonuri",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Etiketteki fenilalanin kaynağı beyanı ve ilgili katkılar."
+      }
+    },
+    {
+      "condition_id": "sulfit_hassasiyeti",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Etikette beyan edilen sülfitler."
+      }
+    },
+    {
+      "condition_id": "laktoz_intoleransi",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Etikette beyan edilen süt ve laktoz içeren içerikler."
+      }
+    },
+    {
+      "condition_id": "hipertansiyon",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Besin tablosundaki sodyum veya tuzdan türetilen sodyum için beyan sınırları."
+      }
     }
   ],
   "explanation": {
-    "text_tr": "Çölyak için Doğrulanamadı: bu durum için henüz iki kişinin incelediği bir kural yok, bu yüzden sonuç verilemiyor. Diyabet için Doğrulanamadı: bu durum için henüz iki kişinin incelediği bir kural yok, bu yüzden sonuç verilemiyor.",
+    "text_tr": "Çölyak: Doğrulanamadı. Diyabet: Doğrulanamadı. Kronik böbrek hastalığı: Doğrulanamadı. Fenilketonüri: Doğrulanamadı. Sülfit hassasiyeti: Doğrulanamadı. Laktoz intoleransı: Doğrulanamadı. Hipertansiyon: Doğrulanamadı.",
     "generator": "template",
     "guard_passed": true
   },

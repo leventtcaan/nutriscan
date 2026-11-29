@@ -1,4 +1,5 @@
-const forbiddenWords = /(?:^|[^\p{L}\p{M}\p{N}_])(güvenli|zararlı|tetikle|tedavi|önle|teşhis)/gu;
+// Stems stop before the vowel that Turkish suffixes change (tetikle-r / tetikli-yor, önle-r / önlü-yor).
+const forbiddenWords = /(?:^|[^\p{L}\p{M}\p{N}_])(güvenli|zararlı|tetikl|tedavi|önl|teşhis)/gu;
 
 export const FORBIDDEN_ALLOWLIST_KEYS: readonly string[] = ['disclaimer'];
 

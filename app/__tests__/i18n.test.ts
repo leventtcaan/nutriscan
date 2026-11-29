@@ -39,6 +39,8 @@ describe('forbidden-word scan (07 §4 rule 4, red line 2)', () => {
     'kalp krizini önler',
     'önleyici etki',
     'teşhis koyar',
+    'migreni tetikliyor',
+    'KRİZİ ÖNLÜYOR',
   ])('flags %p', (text) => {
     expect(findForbidden(text).length).toBeGreaterThan(0);
   });

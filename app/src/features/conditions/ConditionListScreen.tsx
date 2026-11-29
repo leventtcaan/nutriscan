@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { ConditionInfo } from '../../api/types';
@@ -35,6 +35,15 @@ export function ConditionListScreen({ client = api }: { client?: ApiClient }) {
       active = false;
     };
   }, [client, attempt]);
+
+  // accessibilityLiveRegion is Android-only; announce error/empty feedback explicitly so VoiceOver users hear it too.
+  useEffect(() => {
+    if (view.status === 'error') {
+      AccessibilityInfo.announceForAccessibility(view.message);
+    } else if (view.status === 'empty') {
+      AccessibilityInfo.announceForAccessibility(t('conditions.empty'));
+    }
+  }, [view]);
 
   function renderCondition({ item }: { item: ConditionInfo }) {
     const note = conditionRuleNote(item);

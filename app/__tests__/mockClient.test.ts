@@ -17,6 +17,19 @@ describe('mock API client', () => {
     expect(typeof res.request_id).toBe('string');
   });
 
+  it('returns one result for every listed condition, in request order', async () => {
+    const client = createMockClient({ delayMs: 0 });
+    const ids = conditionsFixture.conditions.map((c) => c.condition_id).reverse();
+    const res = await client.createAnalysis({ ingredients_text: 'şeker', conditions: ids });
+    expect(res.results.map((r) => r.condition_id)).toEqual(ids);
+  });
+
+  it('drops the recorded explanation when the selection differs from the recorded one', async () => {
+    const client = createMockClient({ delayMs: 0 });
+    const res = await client.createAnalysis({ ingredients_text: 'şeker', conditions: ['hipertansiyon'] });
+    expect(res.explanation).toBeUndefined();
+  });
+
   it('error mode rejects with a network ApiError', async () => {
     const client = createMockClient({ delayMs: 0, mode: 'error' });
     await expect(client.listConditions()).rejects.toBeInstanceOf(ApiError);
