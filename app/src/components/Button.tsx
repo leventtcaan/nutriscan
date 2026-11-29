@@ -3,20 +3,21 @@ import { spacing, typography, useTheme } from '../theme';
 
 interface ButtonProps {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   disabled?: boolean;
   selected?: boolean;
   secondary?: boolean;
 }
 
-export function Button({ label, onPress, disabled = false, selected, secondary = false }: ButtonProps) {
+export function Button({ label, accessibilityLabel, onPress, disabled = false, selected, secondary = false }: ButtonProps) {
   const { colors } = useTheme();
   const outlined = secondary || selected === false || disabled;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}

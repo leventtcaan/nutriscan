@@ -172,9 +172,52 @@ describe('empty and error states (07 §3 Sonuç)', () => {
     [new ApiError('http', 'x', { status: 413 }), 'errors.tooLong', 'review'],
     [new ApiError('http', 'x', { status: 422 }), 'errors.invalidRequest', 'profile'],
     [new ApiError('http', 'x', { status: 500 }), 'errors.server', 'retry'],
-    [new ApiError('invalid_response', 'x'), 'errors.generic', 'retry'],
+    [new ApiError('invalid_response', 'x'), 'errors.invalidResponse', 'retry'],
     [new Error('boom'), 'errors.generic', 'retry'],
   ] as const)('%p → %s, action %s', (error, key, action) => {
     expect(viewFromAnalysisError(error)).toEqual({ status: 'error', message: t(key), action });
+  });
+});
+
+describe('analysis errors added in #35', () => {
+  it('invalid_response → its own message, retry', () => {
+    expect(viewFromAnalysisError(new ApiError('invalid_response', 'x'))).toEqual({
+      status: 'error', message: t('errors.invalidResponse'), action: 'retry',
+    });
+  });
+
+  it('429 carries Retry-After seconds into the view; without it no countdown', () => {
+    expect(viewFromAnalysisError(new ApiError('http', 'x', { status: 429, retryAfterSeconds: 7 }))).toEqual({
+      status: 'error', message: t('errors.rateLimited'), action: 'retry', retryAfterSeconds: 7,
+    });
+    expect(viewFromAnalysisError(new ApiError('http', 'x', { status: 429 }))).toEqual({
+      status: 'error', message: t('errors.rateLimited'), action: 'retry',
+    });
+  });
+});
+
+describe('review findings on the result card (#35)', () => {
+  it('a coverage note with a forbidden word is replaced by a fixed line; the card stays', () => {
+    const response = copy();
+    response.results.find((r) => r.condition_id === 'laktoz_intoleransi')!.coverage.note_tr = 'Bu ürün güvenlidir';
+    const card = content(response).cards.find((c) => c.conditionId === 'laktoz_intoleransi')!;
+    expect(card.coverageNote).toBe(t('coverage.hidden'));
+    expect(card.label).toBe('Engel bulunmadı');
+  });
+
+  it('the summary comes from a reason with the card\'s own outcome, not just the first reason', () => {
+    const response = copy();
+    const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+    const decisive = celiac.reasons[0];
+    celiac.reasons = [{ ...decisive, rule_id: 'CEL-02', outcome: 'NO_ISSUE_FOUND', detail: 'beyan bulunmadı' }, decisive];
+    const card = content(response).cards.find((c) => c.conditionId === 'colyak')!;
+    expect(card.summary).toBe(decisive.detail);
+  });
+
+  it('no reason with the card\'s outcome → the first reason is the summary', () => {
+    const response = copy();
+    const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+    celiac.reasons = [{ ...celiac.reasons[0], outcome: 'CAUTION', detail: 'ilk' }];
+    expect(content(response).cards.find((c) => c.conditionId === 'colyak')!.summary).toBe('ilk');
   });
 });

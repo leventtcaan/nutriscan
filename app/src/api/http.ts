@@ -6,6 +6,65 @@ interface HttpClientOptions {
   baseUrl: string;
   fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
   timeoutMs?: number;
+  testRules?: boolean;
+}
+
+const OUTCOMES: readonly string[] = ['NOT_SUITABLE', 'CAUTION', 'UNVERIFIED', 'NO_ISSUE_FOUND'];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isOutcome(value: unknown): boolean {
+  return typeof value === 'string' && OUTCOMES.includes(value);
+}
+
+/** Absent, or an array of strings. */
+function isOptionalStrings(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) && value.every((item) => typeof item === 'string'));
+}
+
+// Every field the result and "Neden?" screens read is checked here, so a malformed answer is an error, never a crash
+// or a partly drawn result.
+function isReason(value: unknown): boolean {
+  return isRecord(value) && typeof value.rule_id === 'string' && isOutcome(value.outcome) &&
+    typeof value.detail === 'string' && isOptionalStrings(value.mention_ids) &&
+    isRecord(value.source) && typeof value.source.document === 'string';
+}
+
+function isMention(value: unknown): boolean {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.raw === 'string' && isRecord(value.match);
+}
+
+function isConditionResult(value: unknown): boolean {
+  return isRecord(value) &&
+    typeof value.condition_id === 'string' &&
+    isOutcome(value.outcome) &&
+    Array.isArray(value.reasons) && value.reasons.every(isReason) &&
+    isOptionalStrings(value.missing_inputs) && isOptionalStrings(value.unknown_mentions) &&
+    (value.evidence === undefined || (Array.isArray(value.evidence) && value.evidence.every(isRecord))) &&
+    isRecord(value.coverage) && typeof value.coverage.note_tr === 'string' &&
+    typeof value.coverage.active_rules === 'number';
+}
+
+/** The answer must match the contract and cover exactly the requested conditions: no missing, extra or repeated one. */
+function isAnalysisResponse(value: unknown, requested: readonly string[]): value is AnalysisResponse {
+  if (!isRecord(value) || typeof value.request_id !== 'string' ||
+    !Array.isArray(value.mentions) || !value.mentions.every(isMention) || !Array.isArray(value.results) ||
+    !value.results.every(isConditionResult)) {
+    return false;
+  }
+  const ids = (value.results as { condition_id: string }[]).map((result) => result.condition_id);
+  // An empty list is the "nothing to show" state of the result screen, never a result.
+  if (ids.length === 0) {
+    return true;
+  }
+  return ids.length === requested.length && new Set(ids).size === ids.length &&
+    requested.every((id) => ids.includes(id));
+}
+
+function parseRetryAfter(value: string | null): number | undefined {
+  return value !== null && /^\d+$/.test(value.trim()) ? Number(value.trim()) : undefined;
 }
 
 function isProblem(value: unknown): value is Problem {
@@ -32,7 +91,7 @@ function isConditionsResponse(value: unknown): value is ConditionsResponse {
   ));
 }
 
-export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000 }: HttpClientOptions): ApiClient {
+export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000, testRules }: HttpClientOptions): ApiClient {
   const base = baseUrl.replace(/\/+$/, '');
 
   async function readResponse<T>(url: string, init: RequestInit): Promise<T> {
@@ -56,6 +115,7 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
       throw new ApiError('http', 'The server returned an HTTP error.', {
         status: response.status,
         problem: isProblem(body) ? body : undefined,
+        retryAfterSeconds: parseRetryAfter(response.headers.get('retry-after')),
       });
     }
 
@@ -83,6 +143,7 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
   }
 
   return {
+    testRules,
     listConditions: async () => {
       const body = await request<unknown>('/v1/conditions', {
         method: 'GET',
@@ -93,10 +154,16 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
       }
       return body;
     },
-    createAnalysis: async (body) => request<AnalysisResponse>('/v1/analyses', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(body),
-    }),
+    createAnalysis: async (body) => {
+      const answer = await request<unknown>('/v1/analyses', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!isAnalysisResponse(answer, body.conditions)) {
+        throw new ApiError('invalid_response', 'The analysis does not match the contract or the request.');
+      }
+      return answer;
+    },
   };
 }

@@ -84,7 +84,7 @@ ona söyle (issue aç ya da gruptan yaz).
 3. [x] [#38](https://github.com/leventtcaan/nutriscan/issues/38) LLM ile açıklama (zaman kalırsa). *önce #32*
 
 **Ozan**
-1. [ ] [#35](https://github.com/leventtcaan/nutriscan/issues/35) Uygulamayı gerçek servise bağla, sonuç ve "Neden?" ekranı. *önce #17, #20* *(devralındı: Levent, 29 Kas)*
+1. [x] [#35](https://github.com/leventtcaan/nutriscan/issues/35) Uygulamayı gerçek servise bağla, sonuç ve "Neden?" ekranı. *önce #17, #20* *(devralındı: Levent, 29 Kas)*
 2. [ ] [#36](https://github.com/leventtcaan/nutriscan/issues/36) OCR'ı uygulamaya ekle (deneme olumluysa). *önce #28*
 
 **Hilal**

@@ -10,6 +10,8 @@ export default function Results() {
         if (to.screen === 'review') {
           // dismissTo pops back to the existing review screen instead of stacking a new one above the result.
           router.dismissTo({ pathname: '/review', params: to.focusField ? { focus: to.focusField } : {} });
+        } else if (to.screen === 'why') {
+          router.push({ pathname: '/results/[conditionId]', params: { conditionId: to.conditionId } });
         } else if (to.screen === 'profile') {
           router.dismissTo('/');
         } else {

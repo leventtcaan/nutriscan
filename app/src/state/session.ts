@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { components } from '../api/schema';
-import type { ConditionInfo } from '../api/types';
+import type { AnalysisResponse, ConditionInfo } from '../api/types';
 
 type Nutrition = components['schemas']['Nutrition'];
 export type NutritionField = Exclude<keyof Nutrition, 'basis'>;
@@ -15,11 +15,13 @@ export interface Session {
   selected: string[];
   catalog: ConditionInfo[];
   draft: Draft;
+  /** Last answer, kept in memory only so the "Neden?" screen can read it; never written to disk. */
+  analysis: AnalysisResponse | null;
 }
 
 export const emptyDraft: Draft = { ingredientsText: '', basis: 'per_100g', nutrition: {} };
 
-let session: Session = { selected: [], catalog: [], draft: emptyDraft };
+let session: Session = { selected: [], catalog: [], draft: emptyDraft, analysis: null };
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -39,11 +41,11 @@ export function updateSession(patch: Partial<Session>): void {
 }
 
 export function resetDraft(): void {
-  updateSession({ draft: emptyDraft });
+  updateSession({ draft: emptyDraft, analysis: null });
 }
 
 export function resetSession(): void {
-  updateSession({ selected: [], catalog: [], draft: emptyDraft });
+  updateSession({ selected: [], catalog: [], draft: emptyDraft, analysis: null });
 }
 
 export function useSession(): Session {

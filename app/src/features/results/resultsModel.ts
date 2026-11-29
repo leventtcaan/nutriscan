@@ -24,7 +24,7 @@ export interface ResultCard {
 }
 
 export type ResultsView = { status: 'loading' } | { status: 'empty' }
-  | { status: 'error'; message: string; action: 'retry' | 'review' | 'profile' }
+  | { status: 'error'; message: string; action: 'retry' | 'review' | 'profile'; retryAfterSeconds?: number }
   | { status: 'content'; cards: ResultCard[]; explanation: string | null; showUnknownBanner: boolean };
 
 export function sortResults(results: readonly ConditionResult[], selectedOrder: readonly string[]): ConditionResult[] {
@@ -37,6 +37,11 @@ export function sortResults(results: readonly ConditionResult[], selectedOrder: 
 
 function allowedText(text?: string): string | null {
   return text !== undefined && findForbidden(text).length === 0 ? text : null;
+}
+
+/** Server coverage note, or a fixed line when it carries a forbidden word: the note itself must always be visible (07 §4 rule 2). */
+export function coverageNoteText(note: string): string {
+  return allowedText(note) ?? t('coverage.hidden');
 }
 
 export function viewFromAnalysis(
@@ -65,8 +70,9 @@ export function viewFromAnalysis(
       name,
       outcome,
       label,
-      summary: allowedText(reasons[0]?.detail),
-      coverageNote: coverage.note_tr,
+      // The line under the badge comes from a reason that set this outcome, so it never reads against the badge.
+      summary: allowedText((reasons.find((reason) => reason.outcome === outcome) ?? reasons[0])?.detail),
+      coverageNote: coverageNoteText(coverage.note_tr),
       missingFields,
       missingInputs,
       accessibilityLabel: `${name}, ${label}`,
@@ -88,6 +94,8 @@ export function viewFromAnalysisError(error: unknown): ResultsView {
   if (error instanceof ApiError) {
     if (error.kind === 'network' || error.kind === 'timeout') {
       message = 'errors.network';
+    } else if (error.kind === 'invalid_response') {
+      message = 'errors.invalidResponse';
     } else if (error.kind === 'http') {
       if (error.status === 413) {
         return { status: 'error', message: t('errors.tooLong'), action: 'review' };
@@ -96,6 +104,14 @@ export function viewFromAnalysisError(error: unknown): ResultsView {
         return { status: 'error', message: t('errors.invalidRequest'), action: 'profile' };
       }
       if (error.status === 429) {
+        if (error.retryAfterSeconds !== undefined) {
+          return {
+            status: 'error',
+            message: t('errors.rateLimited'),
+            action: 'retry',
+            retryAfterSeconds: error.retryAfterSeconds,
+          };
+        }
         message = 'errors.rateLimited';
       } else if (error.status !== undefined && error.status >= 500) {
         message = 'errors.server';

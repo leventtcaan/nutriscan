@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { Button } from '../../components/Button';
 import { OutcomeBadge } from '../../components/OutcomeBadge';
 import { t } from '../../i18n';
-import { getSession } from '../../state/session';
+import { getSession, updateSession } from '../../state/session';
 import { spacing, typography, useReducedMotion, useTheme } from '../../theme';
 import { buildAnalysisRequest } from '../review/reviewModel';
 import { type ResultsView, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
-type Destination = { screen: 'review'; focusField?: string } | { screen: 'profile' } | { screen: 'new' };
+type Destination = { screen: 'review'; focusField?: string } | { screen: 'profile' } | { screen: 'new' }
+  | { screen: 'why'; conditionId: string };
 
 interface ResultsScreenProps {
   client?: ApiClient;
@@ -21,6 +22,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const [view, setView] = useState<ResultsView>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
 
@@ -28,6 +30,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     let active = true;
     setView({ status: 'loading' });
     setWaiting(false);
+    updateSession({ analysis: null });
     const waitingTimer = setTimeout(() => {
       if (active) {
         setWaiting(true);
@@ -39,10 +42,12 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         const { draft, selected, catalog } = getSession();
         const response = await client.createAnalysis(buildAnalysisRequest(draft, selected));
         if (active) {
+          updateSession({ analysis: response });
           setView(viewFromAnalysis(response, catalog, selected));
         }
       } catch (error) {
         if (active) {
+          // analysis was already cleared when this request started, so nothing stale is left for "Neden?".
           setView(viewFromAnalysisError(error));
         }
       } finally {
@@ -56,6 +61,25 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
       clearTimeout(waitingTimer);
     };
   }, [client, attempt]);
+
+  const retryAfter = view.status === 'error' ? view.retryAfterSeconds : undefined;
+  useEffect(() => {
+    if (retryAfter === undefined) {
+      setCooldown(0);
+      return undefined;
+    }
+    setCooldown(retryAfter);
+    const timer = setInterval(() => {
+      setCooldown((current) => {
+        if (current <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return current - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [retryAfter, view]);
 
   useEffect(() => {
     if (view.status === 'error') {
@@ -71,6 +95,10 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
 
   function backToReview() {
     onNavigate({ screen: 'review' });
+  }
+
+  function fixText() {
+    onNavigate({ screen: 'review', focusField: 'ingredients_text' });
   }
 
   function renderResults() {
@@ -101,7 +129,11 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         <>
           <Text accessibilityLiveRegion="polite" style={body}>{message}</Text>
           {action === 'retry' && (
-            <Button label={t('common.retry')} onPress={() => setAttempt((current) => current + 1)} />
+            <Button
+              label={cooldown > 0 ? t('results.retryIn', { seconds: cooldown }) : t('common.retry')}
+              disabled={cooldown > 0}
+              onPress={() => setAttempt((current) => current + 1)}
+            />
           )}
           {action === 'profile' ? (
             <Button label={t('results.backToProfile')} onPress={() => onNavigate({ screen: 'profile' })} />
@@ -114,6 +146,11 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
 
     return (
       <>
+        {client.testRules && (
+          <Text style={[styles.body, styles.example, { color: colors.note.text, backgroundColor: colors.note.background }]}>
+            {t('results.testRules')}
+          </Text>
+        )}
         {client.recordedExample && (
           <Text style={[styles.body, styles.example, { color: colors.note.text, backgroundColor: colors.note.background }]}>
             {t('results.recordedExample')}
@@ -122,15 +159,16 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         {view.showUnknownBanner && (
           <View style={[styles.panel, { backgroundColor: colors.note.background, borderColor: colors.border }]}>
             <Text style={[styles.body, { color: colors.note.text }]}>{t('results.unknownBanner')}</Text>
-            <Button label={t('results.fixText')} onPress={backToReview} secondary />
+            <Button label={t('results.fixText')} onPress={fixText} secondary />
           </View>
         )}
         {view.cards.map((card) => (
-          <View
+          <Pressable
             key={card.conditionId}
             testID="result-card"
             accessibilityLabel={card.accessibilityLabel}
             accessible={false}
+            onPress={() => onNavigate({ screen: 'why', conditionId: card.conditionId })}
             style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}
           >
             <View accessible accessibilityRole="header" style={styles.cardHeader}>
@@ -149,7 +187,13 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
                 />
               </>
             )}
-          </View>
+            <Button
+              label={t('results.why')}
+              accessibilityLabel={t('results.whyLabel', { name: card.name })}
+              onPress={() => onNavigate({ screen: 'why', conditionId: card.conditionId })}
+              secondary
+            />
+          </Pressable>
         ))}
         {view.explanation !== null && (
           <View style={styles.explanation}>

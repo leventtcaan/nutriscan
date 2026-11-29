@@ -34,9 +34,40 @@ API seçimi `EXPO_PUBLIC_API_URL` ile (derlemede gömülür, değiştirince `exp
 | `mock:error` · `mock:empty` · `mock:slow` | Hata, boş liste / boş sonuç, 5 sn gecikme (ekran durumlarını görmek için) |
 | `mock:results-empty` · `mock:results-error` | Durum listesi normal; analiz boş sonuç ya da ağ hatası döner (Sonuç ekranının halleri) |
 | `mock:reviewed` | Test kural tablosuyla kaydedilmiş sonuç: dört etiketin hepsi (aşağıya bakın) |
-| `http://…` · `https://…` | Gerçek servis (#35), ör. `http://localhost:8000` |
+| `http://…` · `https://…` | Gerçek servis, ör. `http://localhost:8000` (düz HTTP yalnız loopback ve özel ağ adresine) |
 
 Tanınmayan değer uygulamayı başlatırken hata verir; sessizce sahte API'ye düşülmez.
+
+`EXPO_PUBLIC_TEST_RULES=1` sonuç ekranına "Test kural tablosu… ürün sonucu değildir" bandını koyar; yalnız aşağıdaki demo
+servisiyle birlikte kullanılır (`0` ya da boş: bant yok; başka değer: başlangıçta hata).
+
+## Gerçek servisle çalıştırma (simülatör)
+
+İki yol var; ikisinde de uygulama sunucudan gelen yanıtı sözleşmeye (`openapi.yaml`) ve isteğe göre denetler: bir durum
+eksik, fazla ya da biçim bozuksa sonuç gösterilmez, "Sunucudan beklenmeyen bir yanıt geldi" hatası çıkar.
+
+**1. Ürün modu (bugünkü gerçek):** bilgi tabanında henüz iki kişinin incelediği etkin kural olmadığı için (kırmızı çizgi 1)
+her durum **Doğrulanamadı** döner. Bu bir hata değil, servisin bugünkü dürüst cevabıdır.
+
+```bash
+cd service && ../.venv/bin/uvicorn nutriscan.api.main:app --port 8000 --no-access-log
+cd app && EXPO_PUBLIC_API_URL=http://localhost:8000 npx expo start -c --ios
+```
+
+**2. Demo: test kural tablosu.** Dört etiketi ağ üzerinden göstermek için servis kendi koduyla (`create_app`), test fikstür
+tablosu (`tests/fixtures/kurallar.csv`) iki test gözden geçireniyle "etkin" sayılarak açılır (`tests/api_fixtures.py` ile
+aynı yol). **Ürün sonucu değildir**; uygulamada bant görünür.
+
+```bash
+.venv/bin/python app/scripts/demo_service.py 8000
+cd app && EXPO_PUBLIC_API_URL=http://localhost:8000 EXPO_PUBLIC_TEST_RULES=1 npx expo start -c --ios
+```
+
+iOS simülatörü Mac'teki `localhost`'a doğrudan ulaşır. Gerçek telefonda Mac'in yerel ağ adresi (ör. `http://192.168.1.5:8000`)
+kullanılır ve servis `--host 0.0.0.0` ile açılmalıdır (demo betiği yalnız loopback dinler).
+
+Hata hallerini görmek için: servisi kapatmak → "Sunucuya ulaşılamadı"; `NUTRISCAN_RATE_LIMIT_PER_MINUTE=1` ile ikinci analiz →
+429 ve geri sayımlı "Tekrar dene"; 8000 karakterden uzun metin uygulamada zaten engellenir.
 
 ## Kontroller
 
