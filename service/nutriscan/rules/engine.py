@@ -54,7 +54,7 @@ def active_rules(rows):
 
 def _hits(dictionary, matched, targets, exempt, *, offset=0):
     candidates = []
-    exempt_descendants = set()
+    exempt_descendants, similarity_hits = set(), set()
     for position, (mention, match) in enumerate(matched, start=offset):
         # An ambiguous alias counts only when every concept it may mean gives the same answer, so ambiguity never
         # lowers an outcome ("atta" → two wheat flours still hits gluten); otherwise it stays uncertainty (D3).
@@ -67,11 +67,13 @@ def _hits(dictionary, matched, targets, exempt, *, offset=0):
             # inside an exemption and never grants one; only a label that names the exempt product does (D9).
             if all(targets & lineage for lineage in lineages):
                 candidates.append((position, mention))
+                similarity_hits.add(id(mention))       # an exempt parent covers its named source, not C5's guess
         elif all(exempt & lineage for lineage in lineages):
             exempt_descendants.update(id(child) for child in flatten(mention.children))
         elif all(targets & lineage and not exempt & lineage for lineage in lineages):
             candidates.append((position, mention))
-    return [(position, mention) for position, mention in candidates if id(mention) not in exempt_descendants]
+    return [(position, mention) for position, mention in candidates
+            if id(mention) not in exempt_descendants or id(mention) in similarity_hits]
 
 
 def _targets_and_exemptions(rule):

@@ -343,6 +343,13 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(result.results["colyak"]["sonuc"], "Uygun değil")
         self.assertIn("zeytin yaprağı özütü", reasons[0]["neden"])
 
+    def test_a_semantic_child_under_a_lexical_exemption_still_counts(self):
+        """The exemption the label names covers its own source, not what C5 guesses a child to be."""
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit("en:wheat", "buğday", 0.95)]), SETTINGS)
+        result = analyze("wheat glucose syrup (zeytin yaprağı özütü), su", {}, False, ["colyak"],
+                         rules=load_rules(include_drafts=True), include_drafts=True, semantic=sm)
+        self.assertEqual(result.results["colyak"]["sonuc"], "Uygun değil")
+
     def test_the_lexical_exemption_still_works(self):
         """Control: the same exemption reached by the dictionary (the label names it) is applied as before (D9)."""
         result = analyze("wheat glucose syrup (buğday), su. Glutensiz.", {}, False, ["colyak"],
