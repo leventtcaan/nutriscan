@@ -1,25 +1,88 @@
 """Label text → mentions: normalise Turkish text, split the ingredient list, separate 'may contain' statements."""
 import re
+import tomllib
+import unicodedata
 from dataclasses import dataclass, field
+from functools import cache
+
+from . import config
 
 _TR_LOWER = str.maketrans({"I": "ı", "İ": "i"})
+_TR_ASCII = str.maketrans("çğıöşü", "cgiosu")
 _PERCENT = re.compile(r"%\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*%")
 _E_CODE = re.compile(r"^e\s*-?\s*(\d{3,4})\s*([a-z])?(?:\s*\(?([ivx]+)\)?)?$")
-_CLAIM = re.compile(r"^(glutensiz|laktozsuz|şeker ilavesiz|ilave şeker içermez|katkısız|koruyucu içermez)( ürün(dür)?)?$")
-_MAY_CONTAIN = re.compile(r"(?:eser\s+miktarda\s+)?(.+?)\s+(?:içerebilir|bulunabilir)")
+_MARKUP = re.compile(r"[\"'“”‘’*•·_]")
+
+
+def _lower(text: str) -> str:
+    return text.translate(_TR_LOWER).lower()
+
+
+def _fold_header(text: str) -> str:
+    return _lower(text).translate(_TR_ASCII)
 
 
 def normalize(text: str) -> str:
     """Turkish-aware lower case; drop percentages, quotes and edge punctuation; collapse spaces."""
-    s = text.translate(_TR_LOWER).lower()
+    s = _lower(unicodedata.normalize("NFC", text))
     s = _PERCENT.sub(" ", s)
     s = re.sub(r"[(\[]\s*[)\]]", " ", s)          # parentheses left empty after removing a percentage
-    s = re.sub(r"[\"'“”‘’*•·_]", " ", s)
+    s = _MARKUP.sub(" ", s)
     s = re.sub(r"\s+", " ", s)
     if s.count("(") != s.count(")"):          # leftovers of a broken parenthesis: "su)" → "su"
         s = s.replace("(", " ").replace(")", " ")
         s = re.sub(r"\s+", " ", s)
     return s.strip(" .;:-")
+
+
+@dataclass(frozen=True)
+class _Patterns:
+    header: re.Pattern
+    claims: dict[str, re.Pattern]
+    may_contain_verb: re.Pattern
+    may_contain_prefix: re.Pattern
+    list_conjunction: re.Pattern
+    contains: re.Pattern
+    plural_suffix: re.Pattern
+    plural_exceptions: frozenset[str]
+    noise: re.Pattern
+
+
+def _alternatives(phrases):
+    escaped = [r"\s+".join(map(re.escape, phrase.split())) for phrase in phrases]
+    return "(?:" + "|".join(escaped) + ")" if escaped else r"(?!)"
+
+
+@cache
+def load_patterns() -> _Patterns:
+    with (config.data_dir() / "sozluk" / "dil_kaliplari.toml").open("rb") as f:
+        values = tomllib.load(f)
+
+    def words(key):
+        return _alternatives(map(normalize, values[key]))
+
+    headers = _alternatives(map(_fold_header, values["headers"]))
+    suffixes, negations = words("claim_suffixes"), words("negations")
+    claims = {
+        code: re.compile(rf"{_alternatives(map(normalize, phrases))}(?: {suffixes})?(?P<negation> {negations})?")
+        for code, phrases in values["claims"].items()
+    }
+    extra_letters = re.escape(values["noise_extra_letters"])
+    return _Patterns(
+        header=re.compile(rf"^{headers}\s*:\s*"),
+        claims=claims,
+        may_contain_verb=re.compile(rf"(?<=\s){words('may_contain_verbs')}\b"),
+        may_contain_prefix=re.compile(rf"\b{words('may_contain_prefix')}\b"),
+        list_conjunction=re.compile(rf"\s+{words('list_conjunctions')}\s+"),
+        contains=re.compile(rf"(.+?)\s+{words('contains_verbs')}"),
+        plural_suffix=re.compile(rf"{words('plural_suffixes')}$"),
+        plural_exceptions=frozenset(map(normalize, values["plural_exceptions"])),
+        noise=re.compile(rf"[\d\s.,/()\[\]-]*[a-z{extra_letters}]?"),
+    )
+
+
+def reload_patterns() -> None:
+    load_patterns.cache_clear()
 
 
 def e_code(norm: str):
@@ -39,59 +102,118 @@ class Mention:
     children: list = field(default_factory=list)
 
 
-def _split_top(s: str):
-    """Split on commas/semicolons that are not inside parentheses."""
-    items, depth, cur = [], 0, ""
-    for ch in s:
+@dataclass
+class Claim:
+    code: str
+    text: str
+    negated: bool
+
+
+def _sentences(text: str, patterns: _Patterns):
+    body = unicodedata.normalize("NFC", text).strip()
+    folded = _fold_header(body)
+    if len(folded) == len(body) and (header := patterns.header.match(folded)):
+        body = body[header.end():]
+    return re.split(r"(?<=[.!])\s+", body)
+
+
+def _sentence_claim(sentence: str, patterns: _Patterns) -> Claim | None:
+    raw = sentence.rstrip(".!")
+    norm = normalize(raw)
+    for code, pattern in patterns.claims.items():
+        if match := pattern.fullmatch(norm):
+            return Claim(code, raw, match.group("negation") is not None)
+    return None
+
+
+def extract_claims(text: str) -> list[Claim]:
+    patterns = load_patterns()
+    return [claim for sentence in _sentences(text, patterns) if (claim := _sentence_claim(sentence, patterns))]
+
+
+def _top_separators(text: str):
+    """Yield commas and semicolons outside parentheses and brackets."""
+    depth = 0
+    for index, ch in enumerate(text):
         if ch in "([":
             depth += 1
         elif ch in ")]":
             depth = max(0, depth - 1)
         if ch in ",;" and depth == 0:
-            items.append(cur)
-            cur = ""
-        else:
-            cur += ch
-    items.append(cur)
+            yield index
+
+
+def _split_top(s: str):
+    items, start = [], 0
+    for index in _top_separators(s):
+        items.append(s[start:index])
+        start = index + 1
+    items.append(s[start:])
     return [i.strip() for i in items if i.strip()]
 
 
-def _mentions_from_list(text: str, kind: str, parent: str = ""):
+def _mentions_from_list(text: str, kind: str, patterns: _Patterns, parent: str = ""):
     out = []
     for item in _split_top(text):
         m = re.match(r"^(.*?)\s*[(\[](.*)[)\]]\s*$", item)
         head, inner = (m.group(1), m.group(2)) if m else (item, "")
         if not inner and ":" in head:              # "emülgatör: lesitin" → class: member
             head, inner = head.split(":", 1)
-        c = re.match(r"^(.+?)\s+içerir$", normalize(head))
+        c = patterns.contains.fullmatch(normalize(head))
         if c and not inner:                        # allergen statement "gluten içerir" → the substance itself
             head = c.group(1)
         if not head.strip() and inner:          # "(E102)" alone
             head, inner = inner, ""
         mention = Mention(raw=head.strip(), norm=normalize(head), kind=kind, parent=parent)
         if inner:
-            mention.children = _mentions_from_list(inner, kind, parent=mention.norm)
+            mention.children = _mentions_from_list(inner, kind, patterns, parent=mention.norm)
         if mention.norm:
             out.append(mention)
     return out
 
 
+def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns):
+    main_parts, may = [], []
+    # Mask percentages and markup without moving the offsets used to slice the raw sentence.
+    searchable = _MARKUP.sub(" ", _lower(sentence))
+    if len(searchable) != len(sentence):        # offsets would not line up: keep the whole sentence (unknown → risk up)
+        return [sentence.rstrip(".")], []
+    searchable = _PERCENT.sub(lambda match: " " * len(match[0]), searchable)
+    while verb := patterns.may_contain_verb.search(searchable):
+        separators = list(_top_separators(searchable))
+        before = searchable[:verb.start()]
+        if prefix := patterns.may_contain_prefix.search(before):
+            start, list_start = prefix.start(), prefix.end()
+        else:
+            start = max((i + 1 for i in separators if i < verb.start()), default=0) if first_sentence else 0
+            list_start = start
+        listed = normalize(sentence[list_start:verb.start()])
+        if not listed:
+            break
+        main_parts.append(sentence[:start])
+        listed = patterns.list_conjunction.sub(",", listed)
+        may.extend(_mentions_from_list(listed, "may_contain", patterns))
+        tail = next((i + 1 for i in separators if i >= verb.end()), len(sentence))
+        sentence, searchable = sentence[tail:], searchable[tail:]
+    main_parts.append(sentence.rstrip("."))
+    return main_parts, may
+
+
 def split_label(text: str):
     """Return (mentions, may_contain_mentions, full_normalised_text)."""
-    body = re.sub(r"^\s*(içindekiler|i̇çindekiler|bileşenler)\s*:\s*", "", text.strip(), flags=re.I)
+    patterns = load_patterns()
     main_parts, may = [], []
-    for sentence in re.split(r"(?<=[.!])\s+", body):
-        low = normalize(sentence)
-        if _CLAIM.match(low):
-            continue                       # a claim ("Glutensiz.") is not an ingredient; rules read it from full text
-        if "içerebilir" in low or "bulunabilir" in low:
-            mm = _MAY_CONTAIN.search(low)
-            if mm:
-                listed = re.sub(r"\s+ve\s+|\s+veya\s+", ",", mm.group(1))
-                may.extend(_mentions_from_list(listed, "may_contain"))
-        else:
-            main_parts.append(sentence.rstrip("."))
-    mentions = _mentions_from_list(", ".join(main_parts), "ingredient")
+    for index, sentence in enumerate(_sentences(text, patterns)):
+        claim = _sentence_claim(sentence, patterns)
+        # Keep negated claims as ingredients so the full-text rule check cannot clear the label.
+        if claim:
+            if claim.negated:
+                main_parts.append(sentence.rstrip("."))
+            continue
+        ingredients, may_mentions = _split_may_contain(sentence, index == 0, patterns)
+        main_parts.extend(ingredients)
+        may.extend(may_mentions)
+    mentions = _mentions_from_list(", ".join(main_parts), "ingredient", patterns)
     return mentions, may, normalize(text)
 
 

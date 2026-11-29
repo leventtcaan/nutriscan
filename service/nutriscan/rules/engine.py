@@ -2,6 +2,7 @@
 import csv
 
 from .. import codes, config
+from ..matching import UNRECOGNISED_METHODS
 from ..text import flatten
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
@@ -134,7 +135,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
     nutrition = dict(nutrition)
     if nutrition.get("sodyum_g_100") is None and nutrition.get("tuz_g_100") is not None:
         nutrition["sodyum_g_100"] = nutrition["tuz_g_100"] / SALT_TO_SODIUM
-    unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method == "unknown"]
+    unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method in UNRECOGNISED_METHODS]
     has_recognised_ingredient = any(x.concept_id for _, x in matched)
     results = {}
     for cond in conditions:

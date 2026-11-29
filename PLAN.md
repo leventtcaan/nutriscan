@@ -31,7 +31,7 @@ ona söyle (issue aç ya da gruptan yaz).
 
 **Ozan**
 1. [x] [#11](https://github.com/leventtcaan/nutriscan/issues/11) Expo uygulamasını kur (şimdilik sahte API ile). *(devralındı: Levent, 29 Kas)*
-2. [ ] [#10](https://github.com/leventtcaan/nutriscan/issues/10) Metin bölmedeki hataları düzelt ("içerebilir", "glutensiz değil", büyük İ). *önce #7* *(devralındı: Levent, 29 Kas)*
+2. [x] [#10](https://github.com/leventtcaan/nutriscan/issues/10) Metin bölmedeki hataları düzelt ("içerebilir", "glutensiz değil", büyük İ). *önce #7* *(devralındı: Levent, 29 Kas)*
 
 **Hilal**
 1. [x] [#12](https://github.com/leventtcaan/nutriscan/issues/12) Kural tablosunu yeni biçime taşı (17 satır, hepsi "taslak").

@@ -21,7 +21,7 @@ from .. import config, kb, pipeline
 from .. import rules as rule_table
 from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, DEFAULT_MODEL, AnthropicProvider, LlmExplainer, Provider
-from ..matching import Dictionary
+from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .schemas import AnalysisRequest, Problem
 from .versions import build_versions
@@ -274,7 +274,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
                                     dictionary=dictionary, rules=active_rows)
         mentions, mention_ids_by_position = mentions_to_api(analysis, dictionary)
         unknown_mentions = [mention["id"] for mention in mentions
-                            if mention["kind"] == "ingredient" and mention["match"]["method"] == "unknown"]
+                            if mention["kind"] == "ingredient" and mention["match"]["method"] in UNRECOGNISED_METHODS]
         results = [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
                                            rows_by_id, unknown_mentions, mention_ids_by_position)
                    for condition_id in payload.conditions]

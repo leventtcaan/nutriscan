@@ -59,7 +59,7 @@ class SafetyTests(unittest.TestCase):
                        dictionary=D, rules=RULES, include_drafts=True).results["colyak"]["sonuc"]
 
     def test_ambiguous_mention_counts_as_unrecognised(self):
-        self.assertEqual(self.colyak("İçindekiler: tuz, karoten."), "Doğrulanamadı")
+        self.assertEqual(self.colyak("İçindekiler: tuz, karoten. Glutensiz."), "Doğrulanamadı")
 
     def test_negated_gluten_free_claim_never_clears_the_label(self):
         self.assertNotEqual(self.colyak("İçindekiler: tuz. Glutensiz değildir."), "Engel bulunmadı")

@@ -8018,6 +8018,14 @@
     0.0
    ],
    [
+    "içerebilir: fındık",
+    "içerebilir: fındık",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
     "Sütlü çikolatadaki kakao kuru maddesi en az 25% 'tir",
     "sütlü çikolatadaki kakao kuru maddesi en az tir",
     "ingredient",
@@ -8130,7 +8138,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: 35%) Kaplı Karamel (28%, Kızartılmış Yerfıstığı, 22%) ve Nuga (14%, İçindekiler, buğday veya mısırdan, peynir altı suyu permeati, yumurta beyazı tozu, Sütlü çikolatadaki kakao kuru maddesi en az 25% 'tir, Domuz yağı içermez Sütlü çikolata kakao yağına ek olarak bitkisel yağ da içermektedir",
+      "neden": "tanınmayan içerik: 35%) Kaplı Karamel (28%, Kızartılmış Yerfıstığı, 22%) ve Nuga (14%, İçindekiler, buğday veya mısırdan, peynir altı suyu permeati, yumurta beyazı tozu, içerebilir: fındık, Sütlü çikolatadaki kakao kuru maddesi en az 25% 'tir, Domuz yağı içermez Sütlü çikolata kakao yağına ek olarak bitkisel yağ da içermektedir",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -8142,7 +8150,8 @@
        12,
        20,
        21,
-       22
+       22,
+       23
       ]
      }
     ]
@@ -9128,14 +9137,6 @@
   },
   "mentions": [
    [
-    "Icindekiler",
-    "ıcindekiler",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
     "Su",
     "su",
     "ingredient",
@@ -9531,32 +9532,31 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Icindekiler, renklendird, asitlik düzenleyici ffosforik asit), maks, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
+      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit), maks, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       4,
-       6,
-       9,
+       3,
+       5,
+       8,
+       10,
        11,
        12,
        13,
-       14,
+       15,
        16,
-       17,
+       18,
        19,
        20,
-       21,
-       23,
-       25,
-       27,
+       22,
+       24,
+       26,
+       32,
        33,
-       34,
+       35,
        36,
        37,
-       38,
-       41
+       40
       ]
      }
     ]
@@ -9588,32 +9588,31 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Icindekiler, renklendird, asitlik düzenleyici ffosforik asit), maks, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
+      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit), maks, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       4,
-       6,
-       9,
+       3,
+       5,
+       8,
+       10,
        11,
        12,
        13,
-       14,
+       15,
        16,
-       17,
+       18,
        19,
        20,
-       21,
-       23,
-       25,
-       27,
+       22,
+       24,
+       26,
+       32,
        33,
-       34,
+       35,
        36,
        37,
-       38,
-       41
+       40
       ]
      }
     ]
