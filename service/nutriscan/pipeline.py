@@ -25,7 +25,8 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
         x = dictionary.match(m.norm)
         if m.children:
             children = [dictionary.match(c.norm) for c in m.children]
-            if x.concept_id and all(c.concept_id for c in children):     # an unread child: which source is it?
+            # Only a bare qualifier names the source: an unread child or a declaration ("buğday içerir") does not.
+            if x.concept_id and all(c.concept_id for c in children) and not any(c.declared for c in m.children):
                 concept_id = dictionary.specialise(x.concept_id, [c.concept_id for c in children])
                 if concept_id != x.concept_id:
                     x = replace(x, concept_id=concept_id)

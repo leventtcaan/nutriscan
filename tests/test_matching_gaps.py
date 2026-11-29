@@ -68,6 +68,11 @@ class SourceSpecialisationTest(unittest.TestCase):
     def test_unmatched_child_keeps_the_head(self):
         self.assertEqual(head_match("glikoz şurubu (zxqv)")["glikoz şurubu"].concept_id, "en:glucose-syrup")
 
+    def test_a_declared_allergen_is_not_a_source_qualifier(self):
+        """"(buğday içerir)" declares wheat, it does not say which syrup this is: no exemption by inference."""
+        self.assertEqual(head_match("glikoz şurubu (buğday içerir)")["glikoz şurubu"].concept_id, "en:glucose-syrup")
+        self.assertEqual(outcome("İçindekiler: glikoz şurubu (buğday içerir), şeker.", "colyak"), "Uygun değil")
+
     def test_a11_turkish_label_is_exempt_but_plain_wheat_is_not(self):
         self.assertEqual(outcome("İçindekiler: glikoz şurubu (buğday), şeker.", "colyak"), "Dikkat")
         self.assertEqual(outcome("İçindekiler: glikoz şurubu, buğday unu, şeker.", "colyak"), "Uygun değil")
@@ -111,6 +116,13 @@ class HeaderAndInstructionsTest(unittest.TestCase):
         self.assertEqual(self.norms("Kakaolu Bisküvi İçindekiler: un, şeker")[0], ["un", "şeker"])
         self.assertEqual(self.norms("Kakaolu Bisküvi ingredients : un, şeker")[0], ["un", "şeker"])
 
+    def test_a_nested_header_is_not_a_title(self):
+        self.assertEqual(self.norms("Süt, sos (içindekiler: su), tuz")[0][0], "süt")
+        self.assertEqual(self.norms("Sos (içindekiler: su), tuz")[0][0], "sos")      # no comma before it either
+
+    def test_a_header_after_a_top_level_comma_keeps_what_is_before_it(self):
+        self.assertIn("süt", self.norms("Süt, İçindekiler: şeker")[0])
+
     def test_header_at_the_start_still_works(self):
         self.assertEqual(self.norms("İçindekiler: un, şeker")[0], ["un", "şeker"])
 
@@ -125,6 +137,12 @@ class HeaderAndInstructionsTest(unittest.TestCase):
         ingredients, may = self.norms("İçindekiler: süt, şeker. Serin yerde saklayınız, fındık içerebilir.")
         self.assertEqual(ingredients, ["süt", "şeker"])
         self.assertEqual(may, ["fındık"])
+
+    def test_only_the_instruction_clause_is_dropped(self):
+        """"Süt içerir; serin yerde saklayınız.": the declaration beside the instruction is still an ingredient."""
+        self.assertEqual(self.norms("İçindekiler: şeker. Süt içerir; serin yerde saklayınız.")[0], ["şeker", "süt"])
+        self.assertEqual(outcome("İçindekiler: şeker. Süt içerir; serin yerde saklayınız.", "laktoz_intoleransi"),
+                         "Dikkat")
 
     def test_sentence_without_an_instruction_marker_stays(self):
         self.assertEqual(self.norms("İçindekiler: süt. Buğday unu, tuz.")[0], ["süt", "buğday unu", "tuz"])

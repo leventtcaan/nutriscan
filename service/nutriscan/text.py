@@ -132,6 +132,7 @@ class Mention:
     kind: str = "ingredient"          # ingredient | may_contain
     parent: str = ""                  # head text when the mention sits inside parentheses
     children: list = field(default_factory=list)
+    declared: bool = False            # came from an allergen statement ("buğday içerir"), not a bare qualifier
 
 
 @dataclass
@@ -145,7 +146,10 @@ def _sentences(text: str, patterns: _Patterns):
     body = unicodedata.normalize("NFC", text).strip()
     sentences = _split_sentences(body)
     folded = _fold_header(body)
-    if len(folded) == len(body) and (header := patterns.header.search(folded, 0, len(sentences[0]))):
+    header = patterns.header.search(folded, 0, len(sentences[0])) if len(folded) == len(body) else None
+    # Only a title is dropped: the header must stand outside parentheses with no top-level "," or ";" before it
+    # ("Süt, sos (içindekiler: su)" keeps everything; red line 3).
+    if header and not _depth(folded[:header.start()]) and not any(_top_separators(folded[:header.start()])):
         sentences[0] = sentences[0][header.end():]
     return sentences
 
@@ -227,11 +231,12 @@ def _mentions_from_list(text: str, kind: str, patterns: _Patterns, parent: str =
         if not inner and ":" in head:              # "emülgatör: lesitin" → class: member
             head, inner = head.split(":", 1)
         c = patterns.contains.fullmatch(normalize(head))
-        if c and not inner:                        # allergen statement "gluten içerir" → the substance itself
+        declared = bool(c and not inner)
+        if declared:                               # allergen statement "gluten içerir" → the substance itself
             head = c.group(1)
         if not head.strip() and inner:          # "(E102)" alone
             head, inner = inner, ""
-        mention = Mention(raw=head.strip(), norm=normalize(head), kind=kind, parent=parent)
+        mention = Mention(raw=head.strip(), norm=normalize(head), kind=kind, parent=parent, declared=declared)
         if inner:
             mention.children = _mentions_from_list(inner, kind, patterns, parent=mention.norm)
         if mention.norm:
@@ -310,9 +315,13 @@ def split_label(text: str):
         ingredients, may_mentions = _split_may_contain(sentence, index == 0, patterns, instruction=instruction)
         may.extend(may_mentions)
         if instruction:
-            # Nested warnings in the discarded text still go through the warning safety net.
-            discarded = _mentions_from_list(", ".join(ingredients), "ingredient", patterns)
-            may.extend(_warnings_left_in_mentions(discarded, patterns))
+            # Only the clauses that carry a marker are dropped: "Süt içerir; serin yerde saklayınız" keeps "Süt içerir"
+            # (red line 3). Nested warnings in the dropped clauses still go through the warning safety net.
+            clauses = _split_top(", ".join(ingredients))
+            dropped = [c for c in clauses if patterns.instruction.search(normalize(c))]
+            main_parts.extend(c for c in clauses if c not in dropped)
+            may.extend(_warnings_left_in_mentions(_mentions_from_list(", ".join(dropped), "ingredient", patterns),
+                                                  patterns))
         else:
             main_parts.extend(ingredients)
     mentions = _mentions_from_list(", ".join(main_parts), "ingredient", patterns)
