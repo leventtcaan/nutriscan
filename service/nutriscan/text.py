@@ -11,6 +11,7 @@ _TR_LOWER = str.maketrans({"I": "ı", "İ": "i"})
 _TR_ASCII = str.maketrans("çğıöşü", "cgiosu")
 _PERCENT = re.compile(r"%\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*%")
 _E_CODE = re.compile(r"^e\s*-?\s*(\d{3,4})\s*([a-z])?(?:\s*\(?([ivx]+)\)?)?$")
+_NEGATION_GAP = r"[\s,;:—–-]+"            # "glutensiz değil", "glutensiz — değildir"
 _MARKUP = re.compile(r"[\"'“”‘’*•·_]")
 
 
@@ -66,14 +67,30 @@ def load_patterns() -> _Patterns:
 
 
 def compile_patterns(values: dict) -> _Patterns:
-    """Raises KeyError, TypeError, AttributeError or re.error when the file's values have the wrong shape."""
+    """Raises KeyError, TypeError, ValueError or re.error when the file's values have the wrong shape."""
+    def phrases(value, key):
+        if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+            raise ValueError(f"{key}: a list of non-blank strings is expected")
+
+    for key in PATTERN_KEYS:
+        if key == "claims":
+            if not isinstance(values[key], dict) or not values[key]:
+                raise ValueError("claims: a table of claim codes is expected")
+            for code, items in values[key].items():
+                phrases(items, f"claims.{code}")
+        elif key == "noise_extra_letters":
+            if not isinstance(values[key], str):
+                raise ValueError(f"{key}: a string is expected")
+        elif key != "plural_exceptions" or values[key]:
+            phrases(values[key], key)
+
     def words(key):
         return _alternatives(map(normalize, values[key]))
 
     headers = _alternatives(map(_fold_header, values["headers"]))
     suffixes, negations = words("claim_suffixes"), words("negations")
     claims = {
-        code: re.compile(rf"{_alternatives(map(normalize, phrases))}(?: {suffixes})?(?P<negation> {negations})?")
+        code: re.compile(rf"{_alternatives(map(normalize, phrases))}(?: {suffixes})?(?P<negation>{_NEGATION_GAP}{negations})?")
         for code, phrases in values["claims"].items()
     }
     extra_letters = re.escape(values["noise_extra_letters"])
@@ -82,7 +99,7 @@ def compile_patterns(values: dict) -> _Patterns:
         claims=claims,
         negated_claim=re.compile(
             rf"\b{_alternatives(normalize(p) for phrases in values['claims'].values() for p in phrases)}"
-            rf"(?: {suffixes})? {negations}\b"),
+            rf"(?: {suffixes})?{_NEGATION_GAP}{negations}\b"),
         may_contain_verb=re.compile(rf"(?<=\s){words('may_contain_verbs')}\b"),
         may_contain_prefix=re.compile(rf"\b{words('may_contain_prefix')}\b"),
         list_conjunction=re.compile(rf"\s+{words('list_conjunctions')}\s+"),
@@ -201,17 +218,21 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns)
     if len(searchable) != len(sentence):        # offsets would not line up: keep the whole sentence (unknown → risk up)
         return [sentence.rstrip(".")], []
     searchable = _PERCENT.sub(lambda match: " " * len(match[0]), searchable)
-    position = 0
+    position, consumed = 0, False
     while verb := patterns.may_contain_verb.search(searchable, position):
         if _depth(searchable[:verb.start()]):    # inside "(…)": the parentheses keep their sub-ingredients (risk up)
             position = verb.end()
             continue
         separators = list(_top_separators(searchable))
         before = searchable[:verb.start()]
-        if prefix := patterns.may_contain_prefix.search(before):
-            start, list_start = prefix.start(), prefix.end()
+        prefixes = [m for m in patterns.may_contain_prefix.finditer(before) if not _depth(before[:m.start()])]
+        if prefixes:                             # "eser miktarda" outside parentheses: the warning starts there
+            start, list_start = prefixes[-1].start(), prefixes[-1].end()
         else:
-            start = max((i + 1 for i in separators if i < verb.start()), default=0) if first_sentence else 0
+            # Inside the ingredient list (first sentence), or after an earlier warning in the same sentence, a
+            # warning covers only its own clause: the part after the last top-level comma or semicolon.
+            clause = first_sentence or consumed
+            start = max((i + 1 for i in separators if i < verb.start()), default=0) if clause else 0
             list_start = start
         listed = normalize(sentence[list_start:verb.start()])
         if not listed:
@@ -220,7 +241,7 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns)
         listed = patterns.list_conjunction.sub(",", listed)
         may.extend(_mentions_from_list(listed, "may_contain", patterns))
         tail = verb.end()                  # whatever follows the verb stays in the list: dropping it could hide a claim
-        sentence, searchable, position = sentence[tail:], searchable[tail:], 0
+        sentence, searchable, position, consumed = sentence[tail:], searchable[tail:], 0, True
     main_parts.append(sentence.rstrip("."))
     return main_parts, may
 

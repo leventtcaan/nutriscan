@@ -107,6 +107,19 @@ class SafetyTests(unittest.TestCase):
     def test_may_contain_inside_parentheses_keeps_the_sub_ingredients(self):
         self.assertEqual(self.colyak("İçindekiler: şeker, çikolata (buğday unu, süt içerebilir). Glutensiz."), "Uygun değil")
 
+    def test_trace_prefix_inside_parentheses_does_not_scope_the_warning(self):
+        _, may, _ = split_label("İçindekiler: tuz. Süt (eser miktarda kakao), fındık içerebilir.")
+        self.assertEqual(norms(may), ["süt", "fındık"])
+        self.assertEqual(norms(may[0].children), ["eser miktarda kakao"])
+
+    def test_second_warning_in_a_sentence_covers_only_its_own_clause(self):
+        mentions, may, _ = split_label("İçindekiler: tuz. Süt içerebilir; buğday unu içerir; fındık içerebilir.")
+        self.assertEqual(norms(mentions), ["tuz", "buğday unu"])
+        self.assertEqual(norms(may), ["süt", "fındık"])
+
+    def test_negated_claim_with_punctuation_is_still_negated(self):
+        self.assertNotIn("glutensiz", split_label("İçindekiler: tuz. GLUTENSİZ — DEĞİLDİR.")[2])
+
     def test_negated_claim_anywhere_never_reaches_the_claim_rule(self):
         self.assertNotEqual(self.colyak("Tuz. GLUTENSI\u0307Z DEĞİLDİR; süt içerebilir."), "Engel bulunmadı")
         for text in ("İçindekiler: tuz. Glutensiz değildir.", "İçindekiler: tuz, mısır (glutensiz değil)."):

@@ -100,6 +100,17 @@ class ValidatorTest(unittest.TestCase):
         path.write_text(path.read_text(encoding="utf-8").replace("negations =", "negasyon ="), encoding="utf-8")
         self.assertError("patterns_missing_key")
 
+    def test_language_pattern_list_given_as_a_string_or_with_a_blank_entry_is_an_error(self):
+        path = self.copy.data / "sozluk" / "dil_kaliplari.toml"
+        original = path.read_text(encoding="utf-8")
+        for broken in (original.replace('may_contain_verbs = ["içerebilir", "bulunabilir"]', 'may_contain_verbs = "içerebilir"'),
+                       original.replace('may_contain_verbs = ["içerebilir", "bulunabilir"]', 'may_contain_verbs = ["içerebilir", " "]'),
+                       original.replace('gluten_free = ["glutensiz"]', 'gluten_free = "glutensiz"')):
+            with self.subTest(broken=broken[:0]):
+                self.assertNotEqual(broken, original)
+                path.write_text(broken, encoding="utf-8")
+                self.assertError("patterns_invalid")
+
     def test_language_pattern_file_with_a_wrong_value_shape_is_an_error(self):
         path = self.copy.data / "sozluk" / "dil_kaliplari.toml"
         text = path.read_text(encoding="utf-8").split("[claims]")[0]
