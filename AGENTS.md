@@ -40,6 +40,9 @@ Levent (Claude Code) · Hilal (Codex) · Ozan (Antigravity). Alan sahipliği kar
   çakışma varsa yalnız kendi dosyalarında çöz, başkasının dosyasındaki çakışmayı ona sor.
 - **Bilmediğin bir durumla karşılaşırsan** (beklenmedik test, eksik veri, belgeyle çelişen kod) tahmin edip ilerleme; dur ve sor.
 - Bir iş bitmeden PLAN'daki sıradaki işe geçme; bir PR birleşmeden ona bağlı işe başlama.
+- **Kural içeriğini değiştiren PR** (bir satırın sonucu, bantları, bağımlılığı, hedefi ya da `durumlar.csv`'de `gereken_besin`)
+  gövdesinde değişen sonuçları önce → sonra listeler, uygulamaya ve demoya etkisini yazar, `python -m nutriscan.kb validate` ve
+  `cd app && npx jest` koşar; tasarım paketiyle çelişiyorsa `docs/tasarim/12-karar-onerileri.md`'ye Ö maddesi önerir.
 
 ### Devralma: bir iş yolu tıkadığında
 Ekip aynı hızda çalışmadığı için, başlanmamış bir iş başka işleri bekletiyorsa başka bir ekip üyesi onu üstlenebilir.
