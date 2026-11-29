@@ -20,7 +20,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from .. import config, kb, pipeline, text
 from .. import rules as rule_table
 from ..explain import TemplateExplainer, vocabulary
-from ..explain.llm import DEFAULT_EFFORT, DEFAULT_MODEL, AnthropicProvider, LlmExplainer, Provider
+from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
 from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .schemas import AnalysisRequest, Problem
@@ -197,8 +197,11 @@ def _llm_provider_from_env():
         if not (os.environ.get("NUTRISCAN_LLM_DATA_AGREEMENT") or "").strip():
             raise RuntimeError("NUTRISCAN_LLM_DATA_AGREEMENT must name the provider's no-retention agreement "
                                "(e.g. 'zdr: <reference>') before the LLM provider is enabled.")
+        model = (os.environ.get("NUTRISCAN_LLM_MODEL") or "").strip()
+        if not model:   # NFR-9: the deployment names the model; no model name is fixed in code (Ö-08 open)
+            raise RuntimeError("NUTRISCAN_LLM_MODEL must name the model before the LLM provider is enabled.")
         return AnthropicProvider(
-            model=os.environ.get("NUTRISCAN_LLM_MODEL", DEFAULT_MODEL),
+            model=model,
             effort=os.environ.get("NUTRISCAN_LLM_EFFORT", DEFAULT_EFFORT),
             api_key=os.environ.get("NUTRISCAN_LLM_API_KEY") or None,
         )
