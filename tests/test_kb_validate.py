@@ -91,6 +91,15 @@ class ValidatorTest(unittest.TestCase):
         (self.copy.data / "kaynaklar.csv").unlink(missing_ok=True)
         self.assertWarning("sources_file_missing")
 
+    def test_missing_language_pattern_file_is_an_error(self):
+        (self.copy.data / "sozluk" / "dil_kaliplari.toml").unlink()
+        self.assertError("patterns_unreadable")
+
+    def test_language_pattern_file_without_a_required_key_is_an_error(self):
+        path = self.copy.data / "sozluk" / "dil_kaliplari.toml"
+        path.write_text(path.read_text(encoding="utf-8").replace("negations =", "negasyon ="), encoding="utf-8")
+        self.assertError("patterns_missing_key")
+
     # --- rule table: structure ---------------------------------------------------------------------------------------
     def test_missing_column(self):
         header, rows = self.copy.rows("kurallar/kurallar.csv")

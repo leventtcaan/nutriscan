@@ -131,6 +131,14 @@ class MentionsTest(ApiTestCase):
         self.assertTrue(sugar["match"]["concept_name_tr"])
 
 
+    def test_ambiguous_match_lists_its_candidates(self):
+        body = analyse(self.c, "İçindekiler: tuz, karoten.", ["colyak"]).json()
+        match = body["mentions"][1]["match"]
+        self.assertEqual((match["method"], match["concept_id"]), ("ambiguous", None))
+        self.assertEqual([c["concept_id"] for c in match["candidates"]], ["E160A", "en:carotene"])
+        self.assertNotIn("candidates", body["mentions"][0]["match"])
+
+
 class ErrorsTest(ApiTestCase):
     def assertProblem(self, r, status):
         self.assertEqual(r.status_code, status, r.text)

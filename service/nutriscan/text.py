@@ -53,9 +53,14 @@ def _alternatives(phrases):
     return "(?:" + "|".join(escaped) + ")" if escaped else r"(?!)"
 
 
+PATTERNS_FILE = "sozluk/dil_kaliplari.toml"
+PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
+                "list_conjunctions", "contains_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters")
+
+
 @cache
 def load_patterns() -> _Patterns:
-    with (config.data_dir() / "sozluk" / "dil_kaliplari.toml").open("rb") as f:
+    with (config.data_dir() / PATTERNS_FILE).open("rb") as f:
         values = tomllib.load(f)
 
     def words(key):
@@ -193,7 +198,7 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns)
         main_parts.append(sentence[:start])
         listed = patterns.list_conjunction.sub(",", listed)
         may.extend(_mentions_from_list(listed, "may_contain", patterns))
-        tail = next((i + 1 for i in separators if i >= verb.end()), len(sentence))
+        tail = verb.end()                  # whatever follows the verb stays in the list: dropping it could hide a claim
         sentence, searchable = sentence[tail:], searchable[tail:]
     main_parts.append(sentence.rstrip("."))
     return main_parts, may

@@ -66,6 +66,8 @@ class Dictionary:
         if patterns.noise.fullmatch(norm):
             return Match(method="noise")          # "6", "12", "b" — split leftovers, not ingredients
         code = e_code(norm)
+        if code and code not in self.concepts and code[-1] == "I" and code[:-1] in self.concepts:
+            code = code[:-1]                      # "e 341 ii": the first roman numeral was read as a letter suffix
         if code and code in self.concepts:
             return Match(code, "e_code", 1.0, norm)
         if norm in self.index:

@@ -11,8 +11,9 @@ from unittest import mock
 
 from nutriscan import config
 from nutriscan import text as text_module
-from nutriscan.matching import Dictionary
+from nutriscan.matching import Dictionary, Match
 from nutriscan.pipeline import analyze
+from nutriscan.rules import evaluate
 from nutriscan.text import extract_claims, split_label
 from rule_fixture import copy_data_with_fixture, fixture_rules
 
@@ -80,6 +81,31 @@ class SafetyTests(unittest.TestCase):
         mentions, may, _ = split_label("İçindekiler: şeker, süt içerebilir, tuz")
         self.assertEqual(norms(mentions), ["şeker", "tuz"])
         self.assertEqual(norms(may), ["süt"])
+
+    def test_text_after_may_contain_is_never_dropped(self):
+        # review finding: the trailing negated claim was cut off, CEL-03 then read "glutensiz" from the full text
+        self.assertEqual(self.colyak("İçindekiler: tuz, süt içerebilir\nGlutensiz değildir."), "Doğrulanamadı")
+
+    def test_ambiguous_mention_whose_every_candidate_is_a_target_still_hits(self):
+        # "atta" → en:atta | en:whole-wheat-flour: both are wheat, so ambiguity cannot lower the outcome
+        self.assertEqual(self.colyak("İçindekiler: atta, tuz."), "Uygun değil")
+        self.assertEqual(self.colyak("İçindekiler: tuz. Atta içerebilir. Glutensiz."), "Dikkat")
+
+    def test_ambiguous_mention_with_one_wheat_candidate_is_uncertain_not_a_hit(self):
+        # no alias in the data does this today; a guess between wheat and sugar must not decide the outcome (red line 1)
+        mentions, may, full = split_label("İçindekiler: x, tuz. Glutensiz.")
+        guess = Match(method="ambiguous", alias="x", candidates=["en:sugar", "en:wheat-flour"])
+        matched = [(mentions[0], guess), (mentions[1], D.match("tuz"))]
+        result = evaluate(D, matched, [], full, {}, False, ["colyak"], RULES)["colyak"]["sonuc"]
+        self.assertEqual(result, "Doğrulanamadı")
+
+    def test_ambiguous_may_contain_mention_counts_as_unrecognised(self):
+        self.assertEqual(self.colyak("İçindekiler: tuz. Karoten içerebilir. Glutensiz."), "Doğrulanamadı")
+
+    def test_roman_numeral_variant_of_a_known_e_code(self):
+        for raw in ("e 341 ii", "e341ii", "e341(ii)"):
+            with self.subTest(raw=raw):
+                self.assertEqual((D.match(raw).method, D.match(raw).concept_id), ("e_code", "E341"))
 
     def test_known_e_code_still_matches(self):
         self.assertEqual((D.match("e 102").method, D.match("e 102").concept_id), ("e_code", "E102"))
