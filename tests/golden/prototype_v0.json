@@ -9201,19 +9201,11 @@
     1.0
    ],
    [
-    "maks",
-    "maks",
+    "maks. 0",
+    "maks. 0",
     "ingredient",
     "",
     "unknown",
-    0.0
-   ],
-   [
-    "0",
-    "0",
-    "ingredient",
-    "",
-    "noise",
     0.0
    ],
    [
@@ -9532,31 +9524,31 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit), maks, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
+      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit), maks. 0, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        3,
        5,
        8,
+       9,
        10,
        11,
        12,
-       13,
+       14,
        15,
-       16,
+       17,
        18,
        19,
-       20,
-       22,
-       24,
-       26,
+       21,
+       23,
+       25,
+       31,
        32,
-       33,
+       34,
        35,
        36,
-       37,
-       40
+       39
       ]
      }
     ]
@@ -9588,31 +9580,31 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit), maks, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
+      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit), maks. 0, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        3,
        5,
        8,
+       9,
        10,
        11,
        12,
-       13,
+       14,
        15,
-       16,
+       17,
        18,
        19,
-       20,
-       22,
-       24,
-       26,
+       21,
+       23,
+       25,
+       31,
        32,
-       33,
+       34,
        35,
        36,
-       37,
-       40
+       39
       ]
      }
     ]
@@ -12698,8 +12690,8 @@
     0.0
    ],
    [
-    "73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş, tarafından) BIM Birleşik Mağazalar A.Ş",
-    "73 sancaktepe/istanbul bu ürün (khc turkey gıda sanayi a.ş, tarafından) bım birleşik mağazalar a.ş",
+    "73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş",
+    "73 sancaktepe/istanbul bu ürün (khc turkey gıda sanayi a.ş. tarafından) bım birleşik mağazalar a.ş",
     "ingredient",
     "",
     "unknown",
@@ -12829,7 +12821,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: ACILI KETÇAP İÇİNDEKİLER, domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Serin ve kuru yerde muhafaza ediniz, Güneş ışığından koruyunuz, Açıldıktan sonra buzdolabında saklayınız, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş, tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
+      "neden": "tanınmayan içerik: ACILI KETÇAP İÇİNDEKİLER, domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Serin ve kuru yerde muhafaza ediniz, Güneş ışığından koruyunuz, Açıldıktan sonra buzdolabında saklayınız, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -12895,7 +12887,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: ACILI KETÇAP İÇİNDEKİLER, domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Serin ve kuru yerde muhafaza ediniz, Güneş ışığından koruyunuz, Açıldıktan sonra buzdolabında saklayınız, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş, tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
+      "neden": "tanınmayan içerik: ACILI KETÇAP İÇİNDEKİLER, domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Serin ve kuru yerde muhafaza ediniz, Güneş ışığından koruyunuz, Açıldıktan sonra buzdolabında saklayınız, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [

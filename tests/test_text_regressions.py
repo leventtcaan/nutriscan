@@ -107,6 +107,24 @@ class SafetyTests(unittest.TestCase):
     def test_may_contain_inside_parentheses_keeps_the_sub_ingredients(self):
         self.assertEqual(self.colyak("İçindekiler: şeker, çikolata (buğday unu, süt içerebilir). Glutensiz."), "Uygun değil")
 
+    def test_abbreviation_inside_parentheses_does_not_end_the_ingredient_list(self):
+        for text in ("Su, kakao (min. %30), buğday unu, tuz, süt içerebilir.",
+                     "Su, şeker, aroma verici (örn. vanilin), buğday unu, tuz, süt içerebilir."):
+            with self.subTest(text=text):
+                mentions, may, _ = split_label(text)
+                self.assertIn("buğday unu", norms(mentions))
+                self.assertEqual(norms(may), ["süt"])
+                self.assertEqual(self.colyak(text), "Uygun değil")
+
+    def test_unclosed_parenthesis_does_not_swallow_the_next_sentence(self):
+        _, may, _ = split_label("İçindekiler: kakao (yağı, şeker. Süt içerebilir.")
+        self.assertEqual(norms(may), ["süt"])
+
+    def test_sentence_inside_a_bracketed_sub_list_still_splits(self):
+        mentions, _, _ = split_label("İçindekiler: çikolata [şeker, aroma verici (vanilin). Kakao en az %53'tür.], tuz.")
+        self.assertEqual(norms(mentions[0].children), ["şeker", "aroma verici", "kakao en az tür"])
+        self.assertEqual(norms(mentions[0].children[1].children), ["vanilin"])
+
     def test_trace_prefix_inside_parentheses_does_not_scope_the_warning(self):
         _, may, _ = split_label("İçindekiler: tuz. Süt (eser miktarda kakao), fındık içerebilir.")
         self.assertEqual(norms(may), ["süt", "fındık"])
