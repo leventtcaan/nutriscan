@@ -309,3 +309,59 @@ gerçek ekran okuyucuyla; bilgi tabanı genişledikçe durum listesi kapsamını
 | Q7 | Ekran görüntüleri ve OCR deneme fotoğrafları (ürün ambalajı) repoya girer mi, yoksa yalnız PR/yerel mi? Ürün fotoğrafı lisans/telif açısından `data/kaynaklar.md` kuralına tabi mi? | Hilal (lisans envanteri) + Levent |
 | Q8 | Yanıtı gecikmeli gösterme: 02 §4'teki "explanation gelmeden kartları göster" tek istekle mümkün değil; v1'de tek yanıt beklenir mi? (öneri: evet, zaman aşımı 2 sn sunucuda) | Levent (API sahibi) |
 | Q9 | Bilgilendirme ve Neden? ekranındaki sabit metinlerin (teşhis/tedavi değildir, kapsam sınırları) son hali kim yazar ve inceler? | Levent yazar, Hilal ve Ozan bağımsız inceler (kırmızı çizgi 2) |
+
+## 11. Tasarım v2 (29 Kasım 2026)
+
+> Dayanak: özgünlük analizi ve rakip/UX araştırması (Yuka, Fig, Sifter, Fooducate, Open Food Facts, Soosee, Ürün Dedektörü,
+> ÇabukBak, LLM tabanlı tarayıcılar; WCAG 2.2, Apple HIG, App Store 1.4.1; Song 2021 *PLOS Med*, van der Bles 2020 *PNAS*,
+> Holleman 2023 *Food Control*, Groetch 2024). §1–§10 geçerlidir; bu bölüm onları **daraltmadan** değiştirir ve önceliklidir.
+> Sözleşme (`openapi.yaml`) değişmez: her şey yanıttaki yapılandırılmış alanlardan istemcide kurulur.
+
+### 11.1 İlkeler
+1. **Kişiye göre, skorsuz.** Ürüne tek puan/harf yok; durum başına dört etiketten biri (§4 rozet kuralları aynen).
+2. **Önce en ağır sonuç.** Sonuç ekranının üstünde **özet şeridi**: sayaçlı ve sıralı, ör. `1 Uygun değil · 2 Dikkat ·
+   1 Doğrulanamadı · 1 Engel bulunmadı` (sıfır sayılar gösterilmez; şerit bir rozet değildir, yalnız sayar).
+3. **"Doğrulanamadı" bir iş listesidir.** Nedeni yapılandırılmış alanlardan çıkarılır ve tek eylemle verilir (11.3).
+4. **"Engel bulunmadı" yeşil tik değildir** (§4.2); kapsam notu her zaman görünür.
+5. **Kaynak insan dilinde, iz ikinci katmanda.** `source.document` başlık olarak; altında küçük meta satırı: kural kimliği ·
+   sürüm · "iki bağımsız inceleme" · `source_type` "Ekip kararı" ise ayrı etiket.
+6. **Yalnız gereken sorulur.** Besin alanları seçili durumların `required_nutrition` birleşimiyle sınırlı ve en üstte;
+   diğerleri kapalı "Diğer besin değerleri" bölümünde. Hata, kullanıcı bir alana dokunmadan ya da "Analiz et"e basmadan gösterilmez.
+7. **Motor dizgesi kullanıcıya sızmaz.** `rule_id = "-"` (belirsizlik) gerekçelerinin `detail` ve `source` alanları gösterilmez;
+   yerine 11.3'teki cümleler. Diğer gerekçelerde `detail` gösterilir (kural yazarının cümlesi).
+8. **Sakin dil, tam cümle, büyük harfle başlar.** Yasak sözcük taraması (§4.4) yeni metinleri de kapsar.
+9. **Gizlilik görünür bir özelliktir.** Tarama geçmişi yokluğu ayarlarda ve sonuç altında bir cümleyle söylenir.
+10. **Kaçınılır:** tek skor, yeşil onay, sohbet kutusu, dekoratif ikon, eş ağırlıkta kart yığını, tıklanamayan kaynak rozeti,
+    paywall, tüm formu doldurtmak, kural yokken yedi kez tekrarlanan uyarı bandı.
+
+### 11.2 Ekranlar
+| Ekran | Amaç (tek cümle) | v2 değişikliği |
+|---|---|---|
+| Bilgilendirme | Uygulamanın ne olduğunu ve ne olmadığını bir kez söylemek | Üç kısa madde: "Etikette yazanı onaylı kurallarla karşılaştırır" · "Emin olmadığında tahmin etmez, *Doğrulanamadı* der" · "Teşhis ya da tedavi amacı taşımaz". Başlıkta ad + altbaşlık ("NutriScan · Kaynaklı etiket kontrolü"). |
+| Profil | Hangi durumlar için okunacağını seçmek | Kompakt satır (≥ 44 pt): ad + tek satır kapsam + gerekiyorsa "Besin değeri ister: şekerler" çipi. `active_rules = 0` durumları için satırda yalnız küçük "Kural hazırlanıyor" etiketi; **ayrıntı tek bir bilgi satırında** ekranın üstünde ("3 durum için onaylı kural henüz yok; bu durumların sonucu Doğrulanamadı olur"). Altta sabit eylem çubuğu: "Etiketi oku (3 durum)". |
+| İçerik girişi | Etiket metnini en az zahmetle almak | Kamera (OCR geldiğinde) ve "Metni yaz/yapıştır" eşit ağırlıkta iki giriş; vizör yatay metin bandı ("İçindekiler bölümünü çerçeveleyin"), barkod kutusu değil; altında "Fotoğraf cihazdan çıkmaz". OCR öncesi yalnız elle giriş görünür; kamera için yer tutucu gösterilmez. |
+| Düzeltme | Metni ve gereken besin değerlerini doğrulamak | (a) İçindekiler metni; sonuçtan "Metni düzelt" ile dönüldüyse tanınmayan ifadeler metnin üstünde dokunulabilir çipler. (b) "Seçtiğiniz durumlar için gerekenler" başlığıyla yalnız gereken alanlar + 100 g / 100 ml; (c) kapalı "Diğer besin değerleri". Boş metinde "Analiz et" pasif, açıklaması düğmenin altında nötr renkte. |
+| Sonuç | Hangi durumda ne çıktığını bir bakışta göstermek | Üstte ürün bağlamı (metnin ilk ~60 karakteri, "Metni gör" ile açılır) + özet şeridi. Kartlar §4.6 sırasıyla. Kart: durum adı · rozet · **tek cümle gerekçe** (11.3) · gerekiyorsa tek eylem düğmesi · sağda "Gerekçe ve kaynak ›" (tüm kart dokunulabilir). Durum açıklaması (kapsam) kartta tekrar edilmez, Neden?'e taşınır. Altta: Açıklama bloğu (varsa) · bilgilendirme · gizlilik cümlesi · "Yeni etiket". |
+| Neden? | Sonucun izini sürmek | Sıra: rozet + tek cümle · **Neden bu sonuç** (gerekçeler, tam cümle) · **Etiketteki ifade** (eşleşen ifade çipleri, alerjen grubu etiketi) · **Kaynak** (başlık + bölüm; meta satırı: kural kimliği · sürüm · iki bağımsız inceleme; "Ekip kararı" etiketi) · **Kapsam** (bu durum için neye bakıldığı, `coverage_note_tr`) · **Araştırma bilgisi** (kapalı, "sonucu etkilemez"). Belirsizlik gerekçelerinde kaynak bölümü yerine "Bu sonuç uygulamanın temel kuralından gelir: emin olunmayan durumda tahmin yapılmaz." |
+| Ayarlar | Gizliliği ve bilgilendirmeyi erişilebilir kılmak | "Profilim" · "Bilgilendirme" · "Gizlilik: tarama geçmişi ve fotoğraf ne cihazda ne sunucuda saklanır; profil yalnız bu telefonda" · "Verilerimi sil" (§5). |
+
+### 11.3 "Doğrulanamadı" ve belirsizlik cümleleri (istemci eşlemesi)
+Öncelik sırası (ilk tutan kullanılır; birden çok tutuyorsa Neden?'de hepsi listelenir):
+
+| Koşul (yanıt alanı) | Kart cümlesi | Eylem |
+|---|---|---|
+| `coverage.active_rules = 0` | "Bu durum için onaylı kural henüz yok." | yok |
+| `missing_inputs` dolu | "Sonuç için {alanlar} değeri gerekiyor." | "{İlk alan} değerini ekle" → Düzeltme, yalnız o alan açık ve odakta |
+| `unknown_mentions` dolu | "Etiketteki {n} ifade tanınmadı; bu yüzden kesin sonuç verilemedi." | "Metni düzelt" → Düzeltme, ifadeler çip olarak işaretli |
+| `rule_type = uncertainty` ve gerekçenin `mention_ids`'i "içerebilir" ifadelerine gidiyor | "Etikette '{ifade} içerebilir' uyarısı var; bu durum için ayrı bir kural tanımlı değil, ambalajı kontrol edin." | yok |
+| Diğer `UNVERIFIED` (ör. `default` kuralı) | Gerekçenin `detail` cümlesi (kural yazarının metni) | yok |
+
+Hepsi `UNVERIFIED` ve hepsinin nedeni aynıysa kartlar yerine **tek toplu kart** (ör. "Seçtiğiniz 5 durumun hiçbiri için onaylı kural
+henüz yok"), §3 uç durum 3 ile tutarlı.
+
+### 11.4 Kabul ölçütleri (görsel ve uygulama)
+- Her ekran için dört hal (loading / empty / error / content) ve 11.3'ün her satırı için birer ekran görüntüsü (`plan/demo/tasarim-v2/`).
+- Ürün modunda (etkin kural yok) Profil ve Sonuç ekranında tekrarlanan uyarı yok; tek bilgi satırı/tek toplu kart.
+- Hiçbir kullanıcı metninde `rule_id`, ham `source.document` kimliği (`eu-…`), `AGENTS.md`, `FR-` görünmez (birim testi).
+- Rozet kontrastı açık/koyu temada ≥ 4,5:1 (birim testi jeton değerleri üzerinden); dokunma hedefleri ≥ 44 pt.
+- Düzeltme ekranında yalnız gereken besin alanları açık; boş metinde kırmızı hata yok.
