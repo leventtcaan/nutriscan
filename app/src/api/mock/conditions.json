@@ -1,0 +1,75 @@
+{
+  "versions": {
+    "service": "0.1.0",
+    "kb": "cad3c3a-e63968a2db02",
+    "rules": "4f53cda18c2b",
+    "thresholds": "80d90999c86d",
+    "explanation_prompt": null,
+    "embedding_model": null,
+    "llm_model": null
+  },
+  "conditions": [
+    {
+      "condition_id": "colyak",
+      "name_tr": "Çölyak",
+      "active_rules": 0,
+      "draft_rules": 5,
+      "coverage_note_tr": "Gluten içeren tahıllar, muafiyetler ve etiket beyanları.",
+      "required_nutrition": []
+    },
+    {
+      "condition_id": "diyabet",
+      "name_tr": "Diyabet",
+      "active_rules": 0,
+      "draft_rules": 2,
+      "coverage_note_tr": "Besin tablosundaki şekerler ve şeker beyanı sınırları.",
+      "required_nutrition": [
+        "sugars_g"
+      ]
+    },
+    {
+      "condition_id": "kronik_bobrek",
+      "name_tr": "Kronik böbrek hastalığı",
+      "active_rules": 0,
+      "draft_rules": 3,
+      "coverage_note_tr": "Etiketten elde edilen sodyum ve beyan edilen fosfat katkıları. Fosfat satırı kaynak incelemesi bekliyor.",
+      "required_nutrition": [
+        "sodium_g"
+      ]
+    },
+    {
+      "condition_id": "fenilketonuri",
+      "name_tr": "Fenilketonüri",
+      "active_rules": 0,
+      "draft_rules": 2,
+      "coverage_note_tr": "Etiketteki fenilalanin kaynağı beyanı ve ilgili katkılar.",
+      "required_nutrition": []
+    },
+    {
+      "condition_id": "sulfit_hassasiyeti",
+      "name_tr": "Sülfit hassasiyeti",
+      "active_rules": 0,
+      "draft_rules": 2,
+      "coverage_note_tr": "Etikette beyan edilen sülfitler.",
+      "required_nutrition": []
+    },
+    {
+      "condition_id": "laktoz_intoleransi",
+      "name_tr": "Laktoz intoleransı",
+      "active_rules": 0,
+      "draft_rules": 2,
+      "coverage_note_tr": "Etikette beyan edilen süt ve laktoz içeren içerikler.",
+      "required_nutrition": []
+    },
+    {
+      "condition_id": "hipertansiyon",
+      "name_tr": "Hipertansiyon",
+      "active_rules": 0,
+      "draft_rules": 2,
+      "coverage_note_tr": "Besin tablosundaki sodyum veya tuzdan türetilen sodyum için beyan sınırları.",
+      "required_nutrition": [
+        "sodium_g"
+      ]
+    }
+  ]
+}

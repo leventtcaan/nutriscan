@@ -1,0 +1,182 @@
+{
+  "request_id": "17d7c6bf-4f58-4451-8872-b17441f57065",
+  "versions": {
+    "service": "0.1.0",
+    "kb": "cad3c3a-e63968a2db02",
+    "rules": "4f53cda18c2b",
+    "thresholds": "80d90999c86d",
+    "explanation_prompt": null,
+    "embedding_model": null,
+    "llm_model": null
+  },
+  "mentions": [
+    {
+      "id": "m1",
+      "raw": "buğday unu",
+      "normalized": "buğday unu",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:wheat-flour",
+        "concept_name_tr": "buğday unu",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "buğday unu"
+      }
+    },
+    {
+      "id": "m2",
+      "raw": "şeker",
+      "normalized": "şeker",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:sugar",
+        "concept_name_tr": "Şeker",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "şeker"
+      }
+    },
+    {
+      "id": "m3",
+      "raw": "glikoz şurubu",
+      "normalized": "glikoz şurubu",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:glucose-syrup",
+        "concept_name_tr": "glikoz şurubu",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "glikoz şurubu"
+      }
+    },
+    {
+      "id": "m4",
+      "raw": "bitkisel yağ",
+      "normalized": "bitkisel yağ",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:vegetable-oil",
+        "concept_name_tr": "Bitkisel yağ",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "bitkisel yağ"
+      }
+    },
+    {
+      "id": "m4.1",
+      "raw": "palm",
+      "normalized": "palm",
+      "kind": "ingredient",
+      "parent_id": "m4",
+      "match": {
+        "concept_id": "en:palm",
+        "concept_name_tr": "palm",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "palm"
+      }
+    },
+    {
+      "id": "m5",
+      "raw": "renklendirici",
+      "normalized": "renklendirici",
+      "kind": "ingredient",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:colour",
+        "concept_name_tr": "Colour",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "renklendirici"
+      }
+    },
+    {
+      "id": "m5.1",
+      "raw": "E102",
+      "normalized": "e102",
+      "kind": "ingredient",
+      "parent_id": "m5",
+      "match": {
+        "concept_id": "E102",
+        "concept_name_tr": "Tartrazin",
+        "method": "e_code",
+        "score": 1.0,
+        "matched_alias": "e102"
+      }
+    },
+    {
+      "id": "m6",
+      "raw": "süt",
+      "normalized": "süt",
+      "kind": "may_contain",
+      "parent_id": null,
+      "match": {
+        "concept_id": "en:milk",
+        "concept_name_tr": "Süt",
+        "method": "exact",
+        "score": 1.0,
+        "matched_alias": "süt"
+      }
+    }
+  ],
+  "results": [
+    {
+      "condition_id": "colyak",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Gluten içeren tahıllar, muafiyetler ve etiket beyanları."
+      }
+    },
+    {
+      "condition_id": "diyabet",
+      "outcome": "UNVERIFIED",
+      "outcome_label_tr": "Doğrulanamadı",
+      "reasons": [
+        {
+          "rule_id": "-",
+          "rule_type": "uncertainty",
+          "outcome": "UNVERIFIED",
+          "detail": "bu durum için etkin kural yok (kapsam dışı)",
+          "mention_ids": [],
+          "source": {
+            "document": "FR-13",
+            "source_type": "team_decision"
+          }
+        }
+      ],
+      "missing_inputs": [],
+      "unknown_mentions": [],
+      "coverage": {
+        "active_rules": 0,
+        "note_tr": "Besin tablosundaki şekerler ve şeker beyanı sınırları."
+      }
+    }
+  ],
+  "explanation": {
+    "text_tr": "Çölyak için Doğrulanamadı: bu durum için henüz iki kişinin incelediği bir kural yok, bu yüzden sonuç verilemiyor. Diyabet için Doğrulanamadı: bu durum için henüz iki kişinin incelediği bir kural yok, bu yüzden sonuç verilemiyor.",
+    "generator": "template",
+    "guard_passed": true
+  },
+  "disclaimer": "Bu bilgi tıbbi tavsiye değildir; teşhis ya da tedavi amacı taşımaz."
+}

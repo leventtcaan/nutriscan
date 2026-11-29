@@ -1,0 +1,83 @@
+import type { ApiClient } from './client';
+import { ApiError } from './errors';
+import type { AnalysisResponse, ConditionsResponse, Problem } from './types';
+
+interface HttpClientOptions {
+  baseUrl: string;
+  fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
+  timeoutMs?: number;
+}
+
+function isProblem(value: unknown): value is Problem {
+  return (
+    typeof value === 'object' && value !== null &&
+    'type' in value && typeof value.type === 'string' &&
+    'title' in value && typeof value.title === 'string' &&
+    'status' in value && typeof value.status === 'number' &&
+    (!('detail' in value) || typeof value.detail === 'string') &&
+    (!('instance' in value) || typeof value.instance === 'string')
+  );
+}
+
+export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000 }: HttpClientOptions): ApiClient {
+  const base = baseUrl.replace(/\/+$/, '');
+
+  async function readResponse<T>(url: string, init: RequestInit): Promise<T> {
+    let response: Response;
+    try {
+      response = await fetchImpl(url, init);
+    } catch {
+      throw new ApiError('network', 'Network request failed.');
+    }
+
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      if (response.ok) {
+        throw new ApiError('invalid_response', 'The response body is not JSON.');
+      }
+    }
+
+    if (!response.ok) {
+      throw new ApiError('http', 'The server returned an HTTP error.', {
+        status: response.status,
+        problem: isProblem(body) ? body : undefined,
+      });
+    }
+
+    return body as T;
+  }
+
+  async function request<T>(path: string, init: RequestInit): Promise<T> {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new ApiError('timeout', 'The request timed out.'));
+        controller.abort();
+      }, timeoutMs);
+    });
+
+    try {
+      return await Promise.race([
+        readResponse<T>(`${base}${path}`, { ...init, signal: controller.signal }),
+        timeout,
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return {
+    listConditions: () => request<ConditionsResponse>('/v1/conditions', {
+      method: 'GET',
+      headers: { accept: 'application/json' },
+    }),
+    createAnalysis: async (body) => request<AnalysisResponse>('/v1/analyses', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  };
+}
