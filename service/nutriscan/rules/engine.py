@@ -72,13 +72,6 @@ def _hits(dictionary, matched, targets, exempt, *, offset=0):
     return [(position, mention) for position, mention in candidates if id(mention) not in exempt_descendants]
 
 
-def _semantic_in_exemption(dictionary, matched, presence_rules):
-    exemptions = set().union(*(_targets_and_exemptions(r)[1] for r in presence_rules)) if presence_rules else set()
-    return [(position, mention) for position, (mention, match) in enumerate(matched)
-            if match.method == SEMANTIC_METHOD and match.concept_id
-            and exemptions & {match.concept_id, *dictionary.ancestors(match.concept_id)}]
-
-
 def _targets_and_exemptions(rule):
     targets = {part.strip() for part in rule["hedef"].split("|") if part.strip()}
     exempt = {part.strip() for part in rule["muaf"].split("|") if part.strip()}
@@ -153,7 +146,8 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
     unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method in UNRECOGNISED_METHODS]
     unknown += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched))
                 if match.method == "ambiguous"]          # D3; an unknown may-contain item is not counted (as before)
-    has_recognised_ingredient = any(x.concept_id for _, x in matched)
+    semantic = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method == SEMANTIC_METHOD]
+    has_recognised_ingredient = any(x.concept_id and x.method != SEMANTIC_METHOD for _, x in matched)
     results = {}
     for cond in conditions:
         condition_rules = sorted((r for r in rules if r["durum"] == cond), key=lambda r: r["kural_id"])
@@ -194,9 +188,9 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
                 positions = sorted({position for position, _ in may_hits})
                 fired.append(_fallback_reason(outcome, f"içerebilir: {found} ({MAY_CONTAIN_FALLBACK_REASON})",
                                               positions=positions))
-        # A similarity match that lands on an exempt product cannot clear the label: the exemption is never granted
-        # (see _hits), so what the mention really is stays uncertain for this condition.
-        uncertain = unknown + _semantic_in_exemption(dictionary, matched, presence_rules)
+        # A similarity match (C5) may add a hit but never clears the label: the mention the dictionary could not
+        # read stays uncertain, whatever C5 says it is (red lines 1 and 3; decision on #26).
+        uncertain = unknown + semantic
         if outcome == Outcome.NO_ISSUE_FOUND.value and uncertain and presence_rules:
             outcome = Outcome.UNVERIFIED.value
             found = ", ".join(mention.raw for _, mention in uncertain)

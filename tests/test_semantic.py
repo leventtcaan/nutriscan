@@ -269,6 +269,30 @@ class PipelineTest(unittest.TestCase):
         result = analyze("nişasta şurubu, su", {}, False, ["colyak"], rules=rows, include_drafts=True, semantic=sm)
         self.assertEqual(result.results["colyak"]["sonuc"], cel01["sonuc"])
 
+    def test_a_semantic_match_never_clears_lexical_uncertainty(self):
+        """C5 may add a risk hit but cannot turn "Doğrulanamadı" into "Engel bulunmadı": a mention the dictionary
+        could not read stays uncertain whatever similarity says (decision on #26, red lines 1 and 3)."""
+        rows = load_rules(include_drafts=True)
+        text = "su, zeytin yaprağı özütü. Glutensiz."
+        plain = analyze(text, {}, False, ["colyak"], rules=rows, include_drafts=True).results["colyak"]["sonuc"]
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit(SUGAR, "şeker", 0.95)]), SETTINGS)
+        hybrid = analyze(text, {}, False, ["colyak"], rules=rows, include_drafts=True, semantic=sm)
+        self.assertEqual(hybrid.matched[1][1].method, "semantic")
+        self.assertEqual(plain, "Doğrulanamadı")
+        self.assertEqual(hybrid.results["colyak"]["sonuc"], plain)
+
+    def test_semantic_matches_alone_are_not_recognised_content(self):
+        """D2: a label with no dictionary-recognised ingredient stays unverified even where a nutrient band would
+        otherwise clear it; similarity does not count as recognising the label (control: "şeker" clears it)."""
+        from rule_fixture import fixture_rules
+        rows, low_salt = fixture_rules(), {"tuz_g_100": 0.01}
+        known = analyze("şeker", low_salt, False, ["hipertansiyon"], rules=rows, include_drafts=True)
+        self.assertEqual(known.results["hipertansiyon"]["sonuc"], "Engel bulunmadı")
+        sm = SemanticMatcher(DICTIONARY, FakeEmbedder(), FakeIndex([Hit(SUGAR, "şeker", 0.95)]), SETTINGS)
+        only_c5 = analyze("zeytin yaprağı özütü", low_salt, False, ["hipertansiyon"], rules=rows, include_drafts=True,
+                          semantic=sm)
+        self.assertEqual(only_c5.results["hipertansiyon"]["sonuc"], "Doğrulanamadı")
+
     def test_the_lexical_exemption_still_works(self):
         """Control: the same exemption reached by the dictionary (the label names it) is applied as before (D9)."""
         result = analyze("wheat glucose syrup (buğday), su. Glutensiz.", {}, False, ["colyak"],
