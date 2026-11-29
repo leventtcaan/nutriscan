@@ -63,8 +63,9 @@ def hardcoded_settings(path):
             continue
         if isinstance(value, (int, float)) and value not in (0, 1):
             found.append((node.lineno, value))
-        elif isinstance(value, str) and (value.lower().endswith((".csv", ".toml", ".json")) or "sozluk" in value
-                                         or "config/" in value or MODEL_ID.fullmatch(value)):
+        elif isinstance(value, str) and (value.lower().endswith((".csv", ".toml", ".json"))
+                                         or "sozluk" in value.lower() or "config/" in value.lower()
+                                         or MODEL_ID.fullmatch(value)):
             found.append((node.lineno, value))
     return sorted(found, key=lambda item: item[0])
 
@@ -102,9 +103,9 @@ class SourceScanTest(unittest.TestCase):
             planted = pathlib.Path(tmp) / "planted.py"
             planted.write_text('"""Doc mentions kavram.csv and 0.88."""\nCUT = 0.88\nF = "sozluk/kavram.csv"\n'
                                'OK = round(r, 3) + x[-1] + m.group(2)\nMODEL = "sentence-transformers/LaBSE"\n'
-                               "c = close(a, b, cutoff=0.5)\n", encoding="utf-8")
+                               "c = close(a, b, cutoff=0.5)\nD = root / \"SOZLUK\"\n", encoding="utf-8")
             self.assertEqual(hardcoded_settings(planted), [(2, 0.88), (3, "sozluk/kavram.csv"), (4, 3),
-                                                           (5, "sentence-transformers/LaBSE"), (6, 0.5)])
+                                                           (5, "sentence-transformers/LaBSE"), (6, 0.5), (7, "SOZLUK")])
 
     def test_no_turkish_word_in_c3_c4(self):
         for path in C3_C4_SOURCES:
