@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .. import config
 from ..api import create_app
-from .llm import DEFAULT_EFFORT, DEFAULT_MODEL, AnthropicProvider
+from .llm import DEFAULT_EFFORT, AnthropicProvider
 
 
 def request_body(label, conditions):
@@ -60,7 +60,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--labels", type=Path, required=True)
     parser.add_argument("--provider", choices=["anthropic"], required=True)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--model", required=True)
     parser.add_argument("--effort", default=DEFAULT_EFFORT)
     args = parser.parse_args()
 

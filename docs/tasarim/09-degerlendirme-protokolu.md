@@ -90,6 +90,16 @@ Tüm oranlar Wilson %95 güven aralığıyla verilir. Raporda alt tabaka tablola
   açıktır** (Ö-09) ve test çalıştırılmadan önce bu dosyaya ve commit'e yazılmalıdır.
 - **Önceden kayıt:** H1, H2, Δ, metrikler, eşikler (`esikler.toml`) ve ayrım karmaları test çalıştırılmadan önce
   tek bir commit'te dondurulur (`eval/onkayit.md`). Bu, sonuca bakıp eşik değiştirme riskini kapatır.
+- **B'nin anlamsal adımındaki güvenlik sınırı (ön kayıt, 29 Kasım 2026):** B, A'nın sözlük sonucunu aynen korur (ör. `E102`
+  eşleşmesi); yalnız A'nın eşleştiremediği ifadelerde devreye giren **anlamsal adım** bir ifadeyi **tek maddeye**
+  (`tur = katki_maddesi`) ya da etikette basılı ama sözlükte çözülemeyen bir **E-numarasına** bağlamaz, orada çekimser kalır
+  (`service/nutriscan/matching/semantic.py`, kırmızı çizgi 4: kimyasala yalnız etiket maddeyi adıyla söylüyorsa inilir;
+  benzerlik bunu gösteremez). TÜBİTAK 2.3'teki "sözlükteki tüm yazılışlar" ifadesi aday indeksini tarif eder; kabul kuralı
+  bu sınırı ekler.
+  **Etkilenen alt küme B çalıştırılmadan tanımlanır:** A'nın (dondurulmuş sözlük) eşleştiremediği ve (i) altın kavramı
+  `tur = katki_maddesi` olan ya da (ii) ham metninde A'nın çözemediği basılı bir E-numarası bulunan test ifadeleri. Küme
+  altın etiket ve A çıktısından hesaplanır, B'nin adaylarına ya da çekimser kararlarına bakılmaz; kimlik listesi ön kayıt
+  commit'ine girer. Rapor H1'i hem tüm kümede hem bu alt küme çıkarılmış kümede verir; alt küme ayrıca betimsel sayılır.
 
 ## 5. Kural sınavı (senaryolar)
 
