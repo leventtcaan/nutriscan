@@ -1,16 +1,11 @@
-import type { AnalysisResponse, ConditionInfo, Outcome } from '../../api/types';
-import { t } from '../../i18n';
-import { findForbidden } from '../../i18n/forbidden';
-import { NUTRITION_FIELDS } from '../review/reviewModel';
-import { coverageNoteText } from '../results/resultsModel';
+import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '../../api/types';
+import { hasTranslation, t } from '../../i18n';
+import { displaySentence, displayText } from '../../i18n/displayText';
+import { nutrientLabel } from '../review/reviewModel';
+import { cardLine, ruleDetail, uncertaintyLines } from '../results/outcomeExplanation';
+import { coverageNoteText, resultConditionName } from '../results/resultsModel';
 
-export interface WhyReason {
-  /** null for the service's "-" placeholder (no rule behind an uncertainty or out-of-scope reason). */
-  ruleId: string | null;
-  label: string;
-  detail: string | null;
-  source: string;
-}
+type Reason = ConditionResult['reasons'][number];
 
 export interface WhyMention {
   id: string;
@@ -19,34 +14,86 @@ export interface WhyMention {
   allergenGroup: string | null;
 }
 
-export interface WhyResearch {
-  source: string | undefined;
+interface WhyLink {
+  url: string | null;
+}
+
+interface WhySource extends WhyLink {
+  title: string;
+  section: string | null;
+  teamDecision: boolean;
+  rules: { id: string | null; version: string | null }[];
+}
+
+interface WhyResearch extends WhyLink {
+  source: string | null;
   relation: string | null;
   version: string | null;
-  url: string | null;
 }
 
 export type WhyView = { status: 'missing' } | {
   status: 'content';
   name: string;
   outcome: Outcome;
-  label: string;
   accessibilityLabel: string;
-  reasons: WhyReason[];
-  sources: { text: string; url: string | null }[];
+  summary: string | null;
+  reasons: string[];
+  hasUncertainty: boolean;
+  sources: WhySource[];
   matched: WhyMention[];
   unknown: string[];
   coverageNote: string;
-  missingInputs: string[];
   research: WhyResearch[];
 };
 
-function allowedText(text: string | undefined): string | null {
-  return text !== undefined && findForbidden(text).length === 0 ? text : null;
-}
-
 function unique<T>(items: readonly T[]): T[] {
   return [...new Set(items)];
+}
+
+function webUrl(url?: string | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function sourceTitle(document: string): string {
+  const key = `source.${document}`;
+  if (hasTranslation(key)) return t(key);
+  // Unmapped registry identifiers have no user-facing title in the API.
+  const slug = /^[a-z0-9]+(?:-[a-z0-9]+)+$/;
+  return (!slug.test(document) && displayText(document)) || t('source.fallback');
+}
+
+function ruleSources(reasons: readonly Reason[]): WhySource[] {
+  const sources = new Map<string, WhySource>();
+  for (const { rule_id, rule_version, source } of reasons) {
+    if (rule_id === '-') continue;
+    const key = JSON.stringify([source.document, source.section ?? null, source.source_type ?? null, source.url ?? null]);
+    let entry = sources.get(key);
+    if (!entry) {
+      entry = {
+        title: sourceTitle(source.document),
+        section: displayText(source.section),
+        teamDecision: source.source_type === 'team_decision',
+        url: webUrl(source.url),
+        rules: [],
+      };
+      sources.set(key, entry);
+    }
+    const rule = { id: displayText(rule_id), version: displayText(rule_version) };
+    if (!entry.rules.some(({ id, version }) => id === rule.id && version === rule.version)) {
+      entry.rules.push(rule);
+    }
+  }
+  return [...sources.values()];
+}
+
+function mentionText(mention?: AnalysisResponse['mentions'][number]): string | null {
+  return displayText(mention?.raw);
 }
 
 export function viewFromWhy(
@@ -55,86 +102,73 @@ export function viewFromWhy(
   catalog: readonly ConditionInfo[],
 ): WhyView {
   const result = response?.results.find((row) => row.condition_id === conditionId);
-  if (!response || !result) {
-    return { status: 'missing' };
-  }
+  if (!response || !result) return { status: 'missing' };
 
-  const name = catalog.find((row) => row.condition_id === conditionId)?.name_tr ?? conditionId;
+  const condition = catalog.find((row) => row.condition_id === conditionId);
+  const name = resultConditionName(condition?.name_tr);
   const label = t(`outcome.${result.outcome}`);
   const mentionById = new Map(response.mentions.map((mention) => [mention.id, mention]));
-
-  const reasons = result.reasons.map((reason): WhyReason => ({
-    ruleId: reason.rule_id === '-' ? null : reason.rule_id,
-    label: t(`outcome.${reason.outcome}`),
-    detail: allowedText(reason.detail),
-    source: reason.source.section
-      ? `${reason.source.document} · ${reason.source.section}`
-      : reason.source.document,
-  }));
-
-  const sources: { text: string; url: string | null }[] = [];
-  result.reasons.forEach((reason, index) => {
-    const text = reasons[index].source;
-    if (!sources.some((source) => source.text === text)) {
-      sources.push({ text, url: reason.source.url ?? null });
-    }
+  const nutrient = (id: string) => nutrientLabel(id, true);
+  const hasUncertainty = result.reasons.some(({ rule_id }) => rule_id === '-');
+  const inferred = uncertaintyLines(result, response.mentions, nutrient);
+  const summary = result.reasons.length > 0 || inferred.length > 0
+    ? cardLine(result, response.mentions, nutrient).text
+    : null;
+  const details = result.reasons.flatMap((reason) => {
+    const detail = ruleDetail(reason);
+    return detail ? [detail] : [];
   });
+  const reasons = unique([...inferred, ...details]);
+  if (!reasons.length && hasUncertainty && summary) reasons.push(summary);
+  const summarySentence = summary && displaySentence(summary);
+  const summaryInReasons = reasons.some((reason) => displaySentence(reason) === summarySentence);
 
   const matched = unique(result.reasons.flatMap((reason) => reason.mention_ids ?? []))
     .flatMap((id): WhyMention[] => {
       const mention = mentionById.get(id);
-      // An uncertainty reason names the unrecognised mention too; it is listed under "Tanınmayan", never as matched.
-      if (!mention || !mention.match.concept_id) {
-        return [];
-      }
-      const concept = mention.match.concept_name_tr ?? null;
-      const sameAsText = concept !== null
-        && concept.toLocaleLowerCase('tr-TR') === mention.raw.toLocaleLowerCase('tr-TR');
+      const text = mentionText(mention);
+      if (!mention?.match.concept_id || !text) return [];
+      const concept = displayText(mention.match.concept_name_tr);
+      const sameAsText = concept?.toLocaleLowerCase('tr-TR') === text.toLocaleLowerCase('tr-TR');
       return [{
         id,
-        text: mention.raw,
-        concept: concept === null || sameAsText ? null : concept,
-        allergenGroup: mention.allergen_group ?? null,
+        text,
+        concept: sameAsText ? null : concept,
+        allergenGroup: displayText(mention.allergen_group),
       }];
     });
 
-  const unknown = (result.unknown_mentions ?? []).flatMap((id) => {
-    const mention = mentionById.get(id);
-    return mention ? [mention.raw] : [];
-  });
-
-  const missingInputs = (result.missing_inputs ?? []).map((id) => {
-    const field = NUTRITION_FIELDS.find(({ key }) => key === id);
-    return field ? t(`nutrition.${field.key}`) : id;
-  });
-
-  const research = (result.evidence ?? []).map((record): WhyResearch => ({
-    source: record.source,
-    relation: allowedText(record.relation),
-    version: record.source_version ?? null,
-    url: record.url ?? null,
+  const unknown = unique((result.unknown_mentions ?? []).flatMap((id) => {
+    const text = mentionText(mentionById.get(id));
+    return text ? [text] : [];
   }));
 
   return {
     status: 'content',
     name,
     outcome: result.outcome,
-    label,
     accessibilityLabel: `${name}, ${label}`,
+    summary: summaryInReasons ? null : summary,
     reasons,
-    sources,
+    hasUncertainty,
+    sources: ruleSources(result.reasons),
     matched,
     unknown,
-    coverageNote: coverageNoteText(result.coverage.note_tr),
-    missingInputs,
-    research,
+    coverageNote: coverageNoteText(condition?.coverage_note_tr || result.coverage.note_tr),
+    research: (result.evidence ?? []).map((record) => ({
+      source: displayText(record.source),
+      relation: displayText(record.relation),
+      version: displayText(record.source_version),
+      url: webUrl(record.url),
+    })),
   };
 }
 
 export function unknownMentionTexts(response: AnalysisResponse | null): string[] {
-  if (!response) {
-    return [];
-  }
+  if (!response) return [];
   const ids = new Set(response.results.flatMap((result) => result.unknown_mentions ?? []));
-  return unique(response.mentions.filter((mention) => ids.has(mention.id)).map((mention) => mention.raw));
+  return unique(response.mentions.flatMap((mention) => {
+    const text = ids.has(mention.id) ? mentionText(mention) : null;
+    return text ? [text] : [];
+  }));
 }

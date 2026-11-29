@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ApiClient } from '../src/api/client';
 import conditionsFixture from '../src/api/mock/conditions.json';
 import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
@@ -42,17 +42,38 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     for (const heading of ['why.reasons', 'why.sources', 'why.matched', 'why.unknown', 'why.coverage', 'why.research'] as const) {
       expect(screen.getByRole('header', { name: t(heading) })).toBeTruthy();
     }
-    expect(screen.getByText(/bulunan: buğday unu/)).toBeTruthy();
-    expect(screen.getByText('eu-1169-2011 · Ek II md. 1')).toBeTruthy();
+    expect(screen.getAllByText(/bulunan: buğday unu/)).toHaveLength(1);
+    const reasons = screen.getByRole('header', { name: t('why.reasons') }).parent!;
+    expect(within(reasons).getByText(/bulunan: buğday unu/)).toBeTruthy();
+    expect(screen.getByText(t('source.eu-1169-2011'))).toBeTruthy();
+    expect(screen.getByText('Ek II md. 1')).toBeTruthy();
+    expect(screen.getByText('Kural CEL-01 · Sürüm 1 · iki bağımsız inceleme')).toBeTruthy();
+    expect(screen.queryByText(/eu-1169-2011/)).toBeNull();
+    const headers = screen.getAllByRole('header').slice(1).map((node) => node.props.children);
+    expect(headers).toEqual(['why.reasons', 'why.matched', 'why.unknown', 'why.sources', 'why.coverage', 'why.research'].map((key) => t(key as 'why.reasons')));
     expect(screen.getByText('buğday unu')).toBeTruthy();
     expect(screen.getByText(t('why.allergenGroup', { group: 'gluten içeren tahıllar' }))).toBeTruthy();
     expect(screen.getByText('xyzabc')).toBeTruthy();
     expect(screen.getByText(reviewedFixture.results[0].coverage.note_tr)).toBeTruthy();
   });
 
+  it('keeps a summary that differs from the reasons', async () => {
+    const response = enriched();
+    const celiac = response.results.find((r) => r.condition_id === 'colyak')!;
+    celiac.reasons = [{ ...celiac.reasons[0], outcome: 'CAUTION', detail: 'Etikette uyarı var.' }];
+    updateSession({ analysis: response });
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
+    expect(screen.getByText(t('outcomeLine.fallback.NOT_SUITABLE'))).toBeTruthy();
+    expect(screen.getByText('Etikette uyarı var.')).toBeTruthy();
+  });
+
   it('research information is under its own heading with "Bu bilgi sonucu etkilemez" (FR-8, K5)', async () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
     expect(screen.getByText(t('why.researchNote'))).toBeTruthy();
+    expect(screen.queryByText(/CTD/)).toBeNull();
+    const research = screen.getByRole('button', { name: t('why.researchToggle') });
+    expect(research.props.accessibilityState.expanded).toBe(false);
+    await fireEvent.press(research);
     expect(screen.getByText(/CTD/)).toBeTruthy();
   });
 
@@ -76,9 +97,11 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(screen.getByRole('header', { name: t('why.coverage') })).toBeTruthy();
   });
 
-  it('missing inputs are listed under coverage', async () => {
+  it('explains missing inputs and labels the reviewed team decision', async () => {
     await render(<WhyScreen conditionId="hipertansiyon" onBack={jest.fn()} />);
-    expect(screen.getByText(t('why.missingInputs', { fields: t('nutrition.sodium_g') }))).toBeTruthy();
+    expect(screen.getAllByText('Sonuç için tuz (ya da sodyum) değeri gerekiyor.')).toHaveLength(1);
+    expect(screen.getByText(t('why.teamDecision'))).toBeTruthy();
+    expect(screen.getByText(t('source.ekip-karari'))).toBeTruthy();
   });
 
   it('missing: nothing in memory → message and a way back, no invented result', async () => {
@@ -109,9 +132,11 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(screen.queryByText(t('results.testRules'))).toBeNull();
   });
 
-  it('a reason without a rule id shows only its label', async () => {
+  it('an uncertainty reason gives a fixed explanation without a source or rule metadata', async () => {
     await render(<WhyScreen conditionId="kronik_bobrek" onBack={jest.fn()} />);
     expect(screen.queryByText(/· -$/)).toBeNull();
-    expect(screen.getAllByText('Doğrulanamadı').length).toBeGreaterThan(1);
+    expect(screen.getByText('Doğrulanamadı')).toBeTruthy();
+    expect(screen.getByText(t('why.engineSource'))).toBeTruthy();
+    expect(screen.queryByRole('header', { name: t('why.sources') })).toBeNull();
   });
 });

@@ -21,7 +21,7 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     expect(box.props.accessibilityState).toMatchObject({ checked: false });
     expect(screen.getAllByRole('checkbox')).toHaveLength(fixture.conditions.length);
     expect(screen.getByText(t('profile.selectFirst'))).toBeTruthy();
-    const button = screen.getByRole('button', { name: t('profile.continue') });
+    const button = screen.getByRole('button', { name: t('profile.continue', { count: 0 }) });
     expect(button.props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(button);
     expect(onContinue).not.toHaveBeenCalled();
@@ -37,17 +37,20 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     expect(storage.saved.at(-1)).toEqual([second.condition_id, first.condition_id]);
     expect(getSession().selected).toEqual([second.condition_id, first.condition_id]);
     expect(screen.queryByText(t('profile.selectFirst'))).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: t('profile.continue') }));
+    await fireEvent.press(screen.getByRole('button', { name: t('profile.continue', { count: 2 }) }));
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the FR-13 note on conditions without active rules, and they stay selectable', async () => {
+  it('explains inactive rules once and keeps the short tag on each selectable row', async () => {
     await render(
       <ProfileScreen client={createMockClient({ delayMs: 0 })} storage={createMemoryProfileStorage()} onContinue={jest.fn()} />,
     );
     await screen.findByRole('checkbox', { name: first.name_tr });
     const withoutRules = fixture.conditions.filter((c) => c.active_rules === 0).length;
     expect(screen.getAllByText(t('conditions.noActiveRules'))).toHaveLength(withoutRules);
+    expect(screen.getAllByText(t('conditions.noRulesSummary', { count: withoutRules }))).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('checkbox', { name: first.name_tr }));
+    expect(screen.getByRole('checkbox', { name: first.name_tr }).props.accessibilityState).toMatchObject({ checked: true });
   });
 
   it('restores the saved selection and drops ids the API no longer lists, with a notice', async () => {
@@ -111,7 +114,7 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     const storage = createMemoryProfileStorage([first.condition_id]);
     await render(<ProfileScreen client={createMockClient({ delayMs: 0, mode: 'empty' })} storage={storage} onContinue={jest.fn()} />);
     await screen.findByText(t('conditions.empty'));
-    expect(screen.getByRole('button', { name: t('profile.continue') }).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByRole('button', { name: t('profile.continue', { count: 1 }) }).props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   it('review finding: each row names the nutrition values it needs (07 §2 note 2)', async () => {
@@ -119,8 +122,16 @@ describe('ProfileScreen (07 §3 Profil)', () => {
       <ProfileScreen client={createMockClient({ delayMs: 0 })} storage={createMemoryProfileStorage()} onContinue={jest.fn()} />,
     );
     await screen.findByRole('checkbox', { name: first.name_tr });
-    expect(screen.getAllByText(t('profile.requiredNutrition', { fields: t('nutrition.sugars_g') }))).toHaveLength(1);
-    expect(screen.getAllByText(t('profile.requiredNutrition', { fields: t('nutrition.sodium_g') }))).toHaveLength(2);
+    expect(screen.getAllByText(t('profile.requiredNutrition', { fields: t('nutrition.short.sugars_g') }))).toHaveLength(1);
+    expect(screen.getAllByText('Besin değeri ister: tuz')).toHaveLength(2);
+  });
+
+  it('lets the kidney condition description occupy two lines', async () => {
+    await render(
+      <ProfileScreen client={createMockClient({ delayMs: 0 })} storage={createMemoryProfileStorage()} onContinue={jest.fn()} />,
+    );
+    const kidney = fixture.conditions.find(({ condition_id }) => condition_id === 'kronik_bobrek')!;
+    expect((await screen.findByText(kidney.coverage_note_tr)).props.numberOfLines).toBe(2);
   });
 
   it('simulator finding: without a usable list the "select first" hint is hidden and the saved selection is kept', async () => {

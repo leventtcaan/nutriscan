@@ -1,13 +1,17 @@
+import { useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { t } from '../../i18n';
 import { getSession, type Draft, updateSession, useSession } from '../../state/session';
-import { spacing, typography, useTheme } from '../../theme';
+import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { unknownMentionTexts } from '../why/whyModel';
 import {
   countIngredientsCharacters,
   MAX_INGREDIENTS_LENGTH,
   NUTRITION_FIELDS,
+  nutrientLabel,
+  nutritionInputField,
+  requiredNutritionFields,
   validateDraft,
 } from './reviewModel';
 
@@ -23,15 +27,90 @@ function updateDraft(patch: Partial<Draft>): void {
 }
 
 export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
-  const { draft, analysis } = useSession();
+  const { draft, analysis, catalog, selected } = useSession();
   const { colors } = useTheme();
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const [showOther, setShowOther] = useState(false);
+  const ingredients = useRef<ComponentRef<typeof TextInput>>(null);
   const validation = validateDraft(draft);
   const ingredientsLabel = t('review.ingredientsLabel');
-  const inputColors = { backgroundColor: colors.surface, color: colors.text, borderColor: colors.controlBorder };
   const ingredientsRequested = focusField === 'ingredients_text';
   const unknownMentions = ingredientsRequested ? unknownMentionTexts(analysis) : [];
-  const errorStyle = [styles.body, { color: colors.errorText }];
+  const requestedId = focusField && nutritionInputField(focusField);
+  const requestedField = NUTRITION_FIELDS.find(({ key }) => key === requestedId);
+  const requiredIds = requiredNutritionFields(catalog, selected);
+  const openFields = requestedField ? [requestedField] : NUTRITION_FIELDS.filter(({ key }) => requiredIds.has(key));
+  const otherFields = NUTRITION_FIELDS.filter((field) => !openFields.includes(field));
+  const heading = [typography.heading, { color: colors.text }];
+  const body = [typography.body, { color: colors.text }];
+  const note = [typography.note, { color: colors.mutedText }];
+  const inputColors = { backgroundColor: colors.surface, color: colors.text, borderColor: colors.controlBorder };
+  const errorStyle = [typography.note, { color: colors.errorText }];
 
+  function markTouched(field: string) {
+    setTouched((current) => current.has(field) ? current : new Set([...current, field]));
+  }
+
+  function focusMention(mention: string) {
+    const start = draft.ingredientsText.toLocaleLowerCase('tr-TR').indexOf(mention.toLocaleLowerCase('tr-TR'));
+    ingredients.current?.focus();
+    if (start >= 0) {
+      ingredients.current?.setSelection(start, start + mention.length);
+    }
+  }
+
+  function renderBasis() {
+    return (
+      <>
+        <Text style={note}>{t('review.basisLabel')}</Text>
+        <View style={styles.inline}>
+          {bases.map((basis) => (
+            <Button
+              key={basis}
+              label={t(`review.basis.${basis}`)}
+              selected={draft.basis === basis}
+              onPress={() => updateDraft({ basis })}
+            />
+          ))}
+        </View>
+      </>
+    );
+  }
+
+  function renderField({ key, max }: typeof NUTRITION_FIELDS[number]) {
+    const label = nutrientLabel(key);
+    const requested = requestedField?.key === key;
+    const error = validation.fields[key];
+    const errorText = error && touched.has(key)
+      ? t(`review.error.${error}`, max === null ? undefined : { max })
+      : undefined;
+    return (
+      <View key={key} style={styles.field}>
+        {requested && <Text style={note}>{t('review.requestedField')}</Text>}
+        <Text style={body}>{label}</Text>
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={errorText ?? (requested ? t('review.requestedField') : undefined)}
+          autoFocus={requested}
+          keyboardType="decimal-pad"
+          style={[styles.input, inputColors, requested && { borderColor: colors.button, borderWidth: 2 }]}
+          value={draft.nutrition[key] ?? ''}
+          onBlur={() => markTouched(key)}
+          onChangeText={(value) => {
+            markTouched(key);
+            updateDraft({ nutrition: { ...getSession().draft.nutrition, [key]: value } });
+          }}
+        />
+        {errorText && <Text accessibilityLiveRegion="polite" style={errorStyle}>{errorText}</Text>}
+      </View>
+    );
+  }
+
+  const invalidHidden = !showOther && otherFields.some(({ key }) => validation.fields[key]);
+  const incomplete = validation.ingredients === 'empty';
+  const ingredientsError = validation.ingredients === 'tooLong' && (ingredientsRequested || touched.has('ingredients_text'))
+    ? t('review.error.tooLong')
+    : undefined;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
       <ScrollView
@@ -40,92 +119,81 @@ export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.section}>
-          <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
-            {ingredientsLabel}
-          </Text>
+          <Text accessibilityRole="header" style={heading}>{ingredientsLabel}</Text>
+          {unknownMentions.length > 0 && (
+            <>
+              <Text style={note}>{t('review.unknownMentions')}</Text>
+              <View style={styles.inline}>
+                {unknownMentions.map((mention) => (
+                  <Button
+                    key={mention}
+                    label={mention}
+                    accessibilityLabel={t('review.unknownEdit', { mention })}
+                    variant="chip"
+                    onPress={() => focusMention(mention)}
+                  />
+                ))}
+              </View>
+            </>
+          )}
           <TextInput
+            ref={ingredients}
             multiline
             accessibilityLabel={ingredientsLabel}
+            accessibilityHint={ingredientsError}
             autoFocus={ingredientsRequested}
             placeholder={t('review.ingredientsPlaceholder')}
             placeholderTextColor={colors.mutedText}
             style={[styles.input, styles.ingredientsInput, inputColors]}
             value={draft.ingredientsText}
-            onChangeText={(ingredientsText) => updateDraft({ ingredientsText })}
+            onBlur={() => markTouched('ingredients_text')}
+            onChangeText={(ingredientsText) => {
+              markTouched('ingredients_text');
+              updateDraft({ ingredientsText });
+            }}
           />
-          <Text style={[styles.note, { color: colors.mutedText }]}>
-            {t('review.counter', {
-              count: countIngredientsCharacters(draft.ingredientsText),
-              max: MAX_INGREDIENTS_LENGTH,
-            })}
+          <Text style={note}>
+            {t('review.counter', { count: countIngredientsCharacters(draft.ingredientsText), max: MAX_INGREDIENTS_LENGTH })}
           </Text>
-          {unknownMentions.length > 0 && (
-            <Text style={[
-              styles.note,
-              styles.requested,
-              { color: colors.note.text, backgroundColor: colors.note.background, borderColor: colors.note.text },
-            ]}>
-              {t('review.unknownMentions', { mentions: unknownMentions.join(', ') })}
-            </Text>
-          )}
-          {validation.ingredients && (
-            <Text accessibilityLiveRegion="polite" style={errorStyle}>
-              {t(validation.ingredients === 'empty' ? 'review.ingredientsRequired' : 'review.error.tooLong')}
-            </Text>
+          {ingredientsError && (
+            <Text accessibilityLiveRegion="polite" style={errorStyle}>{ingredientsError}</Text>
           )}
         </View>
-        <View style={styles.section}>
-          <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
-            {t('review.nutritionTitle')}
-          </Text>
-          <Text style={[styles.body, { color: colors.mutedText }]}>{t('review.nutritionNote')}</Text>
-          <Text style={[styles.body, { color: colors.text }]}>{t('review.basisLabel')}</Text>
-          <View style={styles.basisOptions}>
-            {bases.map((basis) => (
-              <Button
-                key={basis}
-                label={t(`review.basis.${basis}`)}
-                selected={draft.basis === basis}
-                onPress={() => updateDraft({ basis })}
-              />
-            ))}
+        {openFields.length > 0 && (
+          <View style={styles.section}>
+            <Text accessibilityRole="header" style={heading}>
+              {t(requestedField ? 'review.nutritionRequestedTitle' : 'review.nutritionTitle')}
+            </Text>
+            {renderBasis()}
+            {openFields.map(renderField)}
           </View>
-          {NUTRITION_FIELDS.map(({ key, max }) => {
-            const label = t(`nutrition.${key}`);
-            const requested = focusField === key;
-            const error = validation.fields[key];
-            return (
-              <View
-                key={key}
-                style={[
-                  styles.field,
-                  requested && [styles.requested, { backgroundColor: colors.note.background, borderColor: colors.note.text }],
-                ]}
-              >
-                {requested && (
-                  <Text style={[styles.note, { color: colors.note.text }]}>{t('review.requestedField')}</Text>
-                )}
-                <Text style={[styles.body, { color: colors.text }]}>{label}</Text>
-                <TextInput
-                  key={requested ? 'requested' : 'input'}
-                  accessibilityLabel={label}
-                  accessibilityHint={requested ? t('review.requestedField') : undefined}
-                  autoFocus={requested}
-                  keyboardType="decimal-pad"
-                  style={[styles.input, inputColors]}
-                  value={draft.nutrition[key] ?? ''}
-                  onChangeText={(value) => updateDraft({ nutrition: { ...getSession().draft.nutrition, [key]: value } })}
-                />
-                {error && (
-                  <Text accessibilityLiveRegion="polite" style={errorStyle}>
-                    {t(`review.error.${error}`, max === null ? undefined : { max })}
-                  </Text>
-                )}
-              </View>
-            );
-          })}
+        )}
+        {otherFields.length > 0 && (
+          <View style={[styles.section, styles.disclosure, { borderColor: colors.border }]}>
+            <Button
+              label={t(showOther ? 'common.collapse' : 'common.expand', { label: t('review.otherNutrition') })}
+              accessibilityLabel={t('review.otherNutrition')}
+              expanded={showOther}
+              variant="text"
+              onPress={() => setShowOther(!showOther)}
+              fullWidth
+            />
+            {showOther && (
+              <>
+                {openFields.length === 0 && renderBasis()}
+                {otherFields.map(renderField)}
+              </>
+            )}
+          </View>
+        )}
+        <View style={styles.section}>
+          {!NUTRITION_FIELDS.some(({ key }) => draft.nutrition[key]?.trim()) && (
+            <Text style={note}>{t('review.nutritionNote')}</Text>
+          )}
+          <Button label={t('review.analyze')} disabled={!validation.valid} onPress={onSubmit} fullWidth />
+          {incomplete && <Text style={note}>{t('review.ingredientsRequired')}</Text>}
+          {invalidHidden && <Text style={note}>{t('review.correctFields')}</Text>}
         </View>
-        <Button label={t('review.analyze')} disabled={!validation.valid} onPress={onSubmit} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -138,24 +206,20 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     alignSelf: 'center',
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.lg,
+    paddingVertical: spacing.lg,
     gap: spacing.lg,
   },
-  section: { gap: spacing.sm },
-  heading: typography.heading,
-  body: typography.body,
-  note: typography.note,
+  section: { gap: spacing.xs },
   input: {
     ...typography.body,
-    minHeight: 48,
+    ...touchTarget,
     borderWidth: 1,
     borderRadius: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
   ingredientsInput: { minHeight: 144, textAlignVertical: 'top' },
-  basisOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  field: { gap: spacing.xs },
-  requested: { padding: spacing.sm, borderWidth: 1, borderRadius: spacing.xs },
+  inline: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  field: { gap: 4, marginBottom: spacing.xs },
+  disclosure: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
 });

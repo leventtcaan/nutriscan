@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { spacing, typography, useTheme } from '../theme';
+import { spacing, touchTarget, typography, useTheme } from '../theme';
 
 interface ButtonProps {
   label: string;
@@ -8,25 +8,33 @@ interface ButtonProps {
   disabled?: boolean;
   selected?: boolean;
   secondary?: boolean;
+  expanded?: boolean;
+  variant?: 'text' | 'chip';
+  fullWidth?: boolean;
 }
 
-export function Button({ label, accessibilityLabel, onPress, disabled = false, selected, secondary = false }: ButtonProps) {
+export function Button({
+  label, accessibilityLabel, onPress, disabled = false, selected, secondary = false, expanded, variant, fullWidth,
+}: ButtonProps) {
   const { colors } = useTheme();
-  const outlined = secondary || selected === false || disabled;
+  const outlined = secondary || variant !== undefined || selected === false || disabled;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled, selected }}
+      accessibilityState={{ disabled, selected, expanded }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        fullWidth && styles.fullWidth,
+        variant === 'text' && styles.textButton,
+        variant === 'chip' && styles.chip,
         {
           borderColor: outlined ? colors.controlBorder : colors.button,
           backgroundColor: outlined
-            ? pressed ? colors.note.background : colors.surface
+            ? pressed || variant === 'chip' ? colors.note.background : variant === 'text' ? 'transparent' : colors.surface
             : pressed ? colors.buttonPressed : colors.button,
         },
       ]}
@@ -34,7 +42,7 @@ export function Button({ label, accessibilityLabel, onPress, disabled = false, s
       <Text style={[
         styles.label,
         selected && styles.selected,
-        { color: disabled ? colors.mutedText : outlined ? colors.text : colors.buttonText },
+        { color: disabled ? colors.mutedText : variant === 'text' ? colors.button : outlined ? colors.text : colors.buttonText },
       ]}>
         {label}
       </Text>
@@ -46,14 +54,16 @@ const styles = StyleSheet.create({
   button: {
     alignSelf: 'flex-start',
     justifyContent: 'center',
-    minHeight: 48,
-    minWidth: 48,
+    ...touchTarget,
     maxWidth: '100%',
     borderWidth: 1,
     borderRadius: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
+  fullWidth: { alignSelf: 'stretch' },
+  textButton: { borderWidth: 0, paddingHorizontal: 0, alignItems: 'flex-start' },
+  chip: { borderWidth: 0, borderRadius: 24 },
   label: { ...typography.button, textAlign: 'center' },
   selected: { textDecorationLine: 'underline' },
 });

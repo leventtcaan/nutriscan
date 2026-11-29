@@ -6,6 +6,7 @@ import {
   cardLine,
   summaryStrip,
 } from '../src/features/results/outcomeExplanation';
+import { t } from '../src/i18n';
 
 type Mention = { id: string; raw: string; kind: 'ingredient' | 'may_contain' };
 
@@ -64,6 +65,14 @@ describe('cardLine for UNVERIFIED (§11.3, first matching row wins)', () => {
     expect(cardLine(r, [], label)).toEqual({
       text: 'Sonuç için şekerler değeri gerekiyor.',
       action: { kind: 'add_nutrient', field: 'sugars_g' },
+    });
+  });
+
+  it('a missing sodium value asks for salt or sodium and opens the salt input', () => {
+    const r = result({ condition_id: 'hipertansiyon', outcome: 'UNVERIFIED', missing_inputs: ['sodium_g'] });
+    expect(cardLine(r, [], label)).toEqual({
+      text: 'Sonuç için tuz (ya da sodyum) değeri gerekiyor.',
+      action: { kind: 'add_nutrient', field: 'salt_g' },
     });
   });
 
@@ -148,5 +157,15 @@ describe('allUnverifiedSameCause (§11.3 single combined card)', () => {
       result({ condition_id: 'a', outcome: 'UNVERIFIED', coverage: { active_rules: 0, note_tr: 'x' } }),
       result({ condition_id: 'b', outcome: 'UNVERIFIED', missing_inputs: ['sugars_g'] }),
     ])).toBeNull();
+  });
+});
+
+describe('engine reasons are never shown as the card sentence', () => {
+  it('an engine reason that no filter catches still falls back to the plain uncertain sentence', () => {
+    const r = result({
+      condition_id: 'x', outcome: 'UNVERIFIED',
+      reasons: [engineReason('tanınan içerik yok', 'AGENTS.md kırmızı çizgi 3')],
+    });
+    expect(cardLine(r, [], label)).toEqual({ text: t('outcomeLine.uncertain'), action: null });
   });
 });

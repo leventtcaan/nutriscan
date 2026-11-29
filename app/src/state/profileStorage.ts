@@ -6,8 +6,15 @@ export interface ProfileStorage {
 }
 
 export const PROFILE_KEY = 'nutriscan.profile.v1';
+export const INFORMATION_KEY = 'nutriscan.information.v1';
 
 let pendingWrite = Promise.resolve();
+
+function writeProfile(operation: () => Promise<void>): Promise<void> {
+  const write = pendingWrite.then(operation);
+  pendingWrite = write.catch(() => undefined);
+  return write;
+}
 
 export const secureProfileStorage: ProfileStorage = {
   async load() {
@@ -26,11 +33,26 @@ export const secureProfileStorage: ProfileStorage = {
   save(ids) {
     const stored = JSON.stringify(ids);
     // Keep rapid toggles in order, including across screen remounts.
-    const write = pendingWrite.then(() => SecureStore.setItemAsync(PROFILE_KEY, stored, {
+    return writeProfile(() => SecureStore.setItemAsync(PROFILE_KEY, stored, {
       keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     }));
-    pendingWrite = write.catch(() => undefined);
-    return write;
+  },
+};
+
+export const deviceStorage = {
+  async hasAcceptedInformation(): Promise<boolean> {
+    return (await SecureStore.getItemAsync(INFORMATION_KEY)) === '1';
+  },
+  acceptInformation(): Promise<void> {
+    return SecureStore.setItemAsync(INFORMATION_KEY, '1', {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+  },
+  clearProfile(): Promise<void> {
+    return writeProfile(() => SecureStore.deleteItemAsync(PROFILE_KEY));
+  },
+  clearInformation(): Promise<void> {
+    return SecureStore.deleteItemAsync(INFORMATION_KEY);
   },
 };
 
