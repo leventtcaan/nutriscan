@@ -15,6 +15,8 @@
 
 **API:** Sanal ortam etkin ve veri klasöründe `kurallar/durumlar.csv` hazırken `uvicorn nutriscan.api.main:app --no-access-log` komutunu çalıştır. Docker ile: `docker compose -f infra/docker-compose.yml up --build`. Hız sınırı `NUTRISCAN_RATE_LIMIT_PER_MINUTE` (varsayılan 60, `0` kapatır). Servis, veri doğrulayıcıdan (`python -m nutriscan.kb validate`) geçmezse açılmaz.
 
+**Açılmıyorsa** (`A version must be provided for OpenAPI`): komutu depo kökünden çalıştır. Eski bir kurulumdan kalan `service/nutriscan.egg-info` klasörü (git yok sayar) `service/` içinden çalışınca paket sürümünü boş okutur; klasörü sil ya da kökten çalıştır.
+
 **Ortam değişkenleri:** `NUTRISCAN_DATA_DIR` (varsayılan: depodaki `data/`), `NUTRISCAN_RULES_FILE` (varsayılan: `kurallar.csv`).
 
 **LLM açıklaması** için depo kökünde `python -m pip install -e 'service[llm]'` çalıştır. Sağlayıcıda isteklerin saklanmayacağı
