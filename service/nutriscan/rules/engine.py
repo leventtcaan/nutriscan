@@ -1,6 +1,7 @@
 """Rule table → outcome per condition. The decision comes only from data/kurallar/*.csv (decision record K5)."""
 import csv
 from decimal import Decimal
+from urllib.parse import urlsplit
 
 from .. import codes, config
 from ..matching import SEMANTIC_METHOD, UNRECOGNISED_METHODS
@@ -22,11 +23,34 @@ def load_rules(path=None, include_drafts=False):
     sources = config.sources_path()
     if sources.is_file():
         with sources.open(encoding="utf-8", newline="") as f:
-            titles = {source["kaynak_id"]: source["baslik"] for source in csv.DictReader(f)}
+            catalog = {source["kaynak_id"]: source for source in csv.DictReader(f)}
         for row in rows:
-            if row.get("kaynak_id") in titles:
-                row["kaynak_baslik"] = titles[row["kaynak_id"]]
+            if source := catalog.get(row.get("kaynak_id")):
+                row["kaynak_baslik"] = source["baslik"]
+                if url := _web_address(source.get("url")):
+                    row["kaynak_url"] = url
     return rows if include_drafts else active_rules(rows)
+
+
+_NOT_IN_URI = set('"<>\\^`{|}')   # RFC 3986: never allowed unescaped
+
+
+def _web_address(value):
+    """The catalog's url cell is free text; only one plain http(s) address becomes a link (openapi Source.url).
+
+    Anything else (a note, two addresses, another scheme, credentials, a character a URI may not hold) is left out,
+    and a malformed cell never stops the service from loading its rules."""
+    value = (value or "").strip()
+    if not value.isascii() or not value.isprintable() or any(ch.isspace() or ch in _NOT_IN_URI for ch in value):
+        return None
+    try:
+        parts = urlsplit(value)
+        parts.port   # raises on a port that is out of range or not a number
+    except ValueError:
+        return None
+    if parts.scheme in ("http", "https") and parts.hostname and parts.username is None:
+        return value
+    return None
 
 
 def _reviewed(row):

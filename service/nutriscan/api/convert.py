@@ -69,6 +69,8 @@ def _reason_to_api(reason, row, mention_ids_by_position):
             source["section"] = section
         if source_kind := row.get("kaynak_turu"):
             source["source_type"] = codes.source_kind_to_api(source_kind)
+        if url := row.get("kaynak_url"):
+            source["url"] = url
         if version := row.get("surum"):
             result["rule_version"] = str(version)
     return result
