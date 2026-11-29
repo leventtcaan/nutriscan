@@ -42,6 +42,29 @@ class SourceSpecialisationTest(unittest.TestCase):
     def test_no_specific_concept_keeps_the_head(self):
         self.assertEqual(head_match("şeker (buğday)")["şeker"].concept_id, "en:sugar")
 
+    def test_one_unread_source_among_two_keeps_the_generic_concept(self):
+        self.assertEqual(head_match("glikoz şurubu (buğday, zxqv)")["glikoz şurubu"].concept_id, "en:glucose-syrup")
+
+    def test_two_specific_concepts_with_the_same_name_keep_the_head(self):
+        """If the dictionary has two "wheat glucose syrup" children, choosing one would be a guess."""
+        import csv, pathlib, shutil, tempfile
+        from nutriscan import config
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            shutil.copytree(config.data_dir() / "config", root / "config")
+            (root / "sozluk").mkdir()
+            header = "kavram_id,tur,ad_tr,ad_en,e_kodu,wikidata,ust_kavramlar,kaynak\n"
+            rows = ["en:glucose-syrup,gida_kavrami,glikoz şurubu,glucose syrup,,,,t",
+                    "en:wheat,gida_kavrami,buğday,wheat,,,,t",
+                    "en:wsg-1,gida_kavrami,,wheat glucose syrup,,,en:glucose-syrup,t",
+                    "en:wsg-2,gida_kavrami,,Wheat  Glucose Syrup,,,en:glucose-syrup,t"]
+            (root / "sozluk" / "kavram.csv").write_text(header + "\n".join(rows) + "\n", encoding="utf-8")
+            (root / "sozluk" / "esanlamli.csv").write_text("kavram_id,metin,dil,iliski,kaynak\n", encoding="utf-8")
+            dictionary = Dictionary(root)
+            self.assertEqual(dictionary.specialise("en:glucose-syrup", ["en:wheat"]), "en:glucose-syrup")
+            (root / "sozluk" / "kavram.csv").write_text(header + "\n".join(rows[:3]) + "\n", encoding="utf-8")
+            self.assertEqual(Dictionary(root).specialise("en:glucose-syrup", ["en:wheat"]), "en:wsg-1")
+
     def test_unmatched_child_keeps_the_head(self):
         self.assertEqual(head_match("glikoz şurubu (zxqv)")["glikoz şurubu"].concept_id, "en:glucose-syrup")
 

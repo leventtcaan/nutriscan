@@ -2,7 +2,7 @@
 
 The API (#17) and the evaluation scripts call this same function, so what we measure is what we ship (NFR-8).
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .matching import Dictionary, Match
 from .matching.semantic import SemanticMatcher
@@ -23,8 +23,14 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
     out = []
     for m in flatten(mentions):
         x = dictionary.match(m.norm)
-        if x.method == "unknown" and m.children and all(dictionary.match(c.norm).method == "e_code" for c in m.children):
-            x = Match(method="function_label")      # "renklendirici (E102)": the head is a function name
+        if m.children:
+            children = [dictionary.match(c.norm) for c in m.children]
+            if x.concept_id and all(c.concept_id for c in children):     # an unread child: which source is it?
+                concept_id = dictionary.specialise(x.concept_id, [c.concept_id for c in children])
+                if concept_id != x.concept_id:
+                    x = replace(x, concept_id=concept_id)
+            elif x.method == "unknown" and all(c.method == "e_code" for c in children):
+                x = Match(method="function_label")      # "renklendirici (E102)": the head is a function name
         # A warning the splitter left inside an ingredient ("buğday içerebilir") is already a may-contain mention;
         # matching this copy would turn "may contain" into "contains".
         # A negated claim ("glutensiz değil") is kept as uncertain text on purpose; it is not an ingredient either.

@@ -40,6 +40,7 @@ def normalize(text: str) -> str:
 @dataclass(frozen=True)
 class _Patterns:
     header: re.Pattern
+    instruction: re.Pattern
     claims: dict[str, re.Pattern]
     negated_claim: re.Pattern
     may_contain_verb: re.Pattern
@@ -57,7 +58,8 @@ def _alternatives(phrases):
 
 
 PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
-                "list_conjunctions", "contains_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters")
+                "list_conjunctions", "contains_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters",
+                "instruction_markers")
 
 
 @cache
@@ -95,7 +97,8 @@ def compile_patterns(values: dict) -> _Patterns:
     }
     extra_letters = re.escape(values["noise_extra_letters"])
     return _Patterns(
-        header=re.compile(rf"^{headers}\s*:\s*"),
+        header=re.compile(rf"\b{headers}\s*:\s*"),
+        instruction=re.compile(rf"\b{words('instruction_markers')}\b"),
         claims=claims,
         negated_claim=re.compile(
             rf"\b{_alternatives(normalize(p) for phrases in values['claims'].values() for p in phrases)}"
@@ -140,10 +143,11 @@ class Claim:
 
 def _sentences(text: str, patterns: _Patterns):
     body = unicodedata.normalize("NFC", text).strip()
+    sentences = _split_sentences(body)
     folded = _fold_header(body)
-    if len(folded) == len(body) and (header := patterns.header.match(folded)):
-        body = body[header.end():]
-    return _split_sentences(body)
+    if len(folded) == len(body) and (header := patterns.header.search(folded, 0, len(sentences[0]))):
+        sentences[0] = sentences[0][header.end():]
+    return sentences
 
 
 def _split_sentences(body: str):
@@ -235,7 +239,7 @@ def _mentions_from_list(text: str, kind: str, patterns: _Patterns, parent: str =
     return out
 
 
-def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns):
+def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns, *, instruction: bool = False):
     main_parts, may = [], []
     # Mask percentages and markup without moving the offsets used to slice the raw sentence.
     searchable = _MARKUP.sub(" ", _lower(sentence))
@@ -257,6 +261,12 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns)
             # warning covers only its own clause: the part after the last top-level comma or semicolon.
             clause = first_sentence or consumed
             start = max((i + 1 for i in separators if i < verb.start()), default=0) if clause else 0
+            if instruction and not clause:
+                # Skip leading instruction clauses and keep the full comma-separated warning list.
+                for separator in separators:
+                    if separator >= verb.start() or not patterns.instruction.search(normalize(sentence[start:separator])):
+                        break
+                    start = separator + 1
             list_start = start
         listed = normalize(sentence[list_start:verb.start()])
         if not listed:
@@ -296,9 +306,15 @@ def split_label(text: str):
             if claim.negated:
                 main_parts.append(sentence.rstrip("."))
             continue
-        ingredients, may_mentions = _split_may_contain(sentence, index == 0, patterns)
-        main_parts.extend(ingredients)
+        instruction = index != 0 and patterns.instruction.search(normalize(sentence)) is not None
+        ingredients, may_mentions = _split_may_contain(sentence, index == 0, patterns, instruction=instruction)
         may.extend(may_mentions)
+        if instruction:
+            # Nested warnings in the discarded text still go through the warning safety net.
+            discarded = _mentions_from_list(", ".join(ingredients), "ingredient", patterns)
+            may.extend(_warnings_left_in_mentions(discarded, patterns))
+        else:
+            main_parts.extend(ingredients)
     mentions = _mentions_from_list(", ".join(main_parts), "ingredient", patterns)
     may.extend(_warnings_left_in_mentions(mentions, patterns))
     # The claim rule still reads this text (D8): a negated claim ("glutensiz değil") must not be found in it anywhere.

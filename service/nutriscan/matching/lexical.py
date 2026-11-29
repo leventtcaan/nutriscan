@@ -36,6 +36,15 @@ class Dictionary:
         for r in _read_csv(config.concepts_path(data_dir)):
             r["parents"] = [p for p in r["ust_kavramlar"].split("|") if p]
             self.concepts[r["kavram_id"]] = r
+        self._english_names = {
+            concept_id: " ".join((concept.get("ad_en") or "").casefold().split())
+            for concept_id, concept in self.concepts.items()
+        }
+        self._specialisations = {}
+        for concept_id, concept in self.concepts.items():
+            if name := self._english_names[concept_id]:
+                for parent in concept["parents"]:
+                    self._specialisations.setdefault((name, parent), set()).add(concept_id)
         self.index = {}       # normalised alias → concept ids (Turkish aliases first)
         rows = _read_csv(config.aliases_path(data_dir))
         team = config.team_aliases_path(data_dir)     # team Turkish aliases (K8 step 3); all still drafts, see audit B3
@@ -45,6 +54,17 @@ class Dictionary:
             self.index.setdefault(normalize(r["metin"]), []).append(r["kavram_id"])
         self.keys_tr = [normalize(r["metin"]) for r in rows if r["dil"] == "tr"]
         self.keys_all = list(self.index)
+
+    def specialise(self, concept_id: str, child_concept_ids: list[str]) -> str:
+        if len(child_concept_ids) != 1:
+            return concept_id
+        head_name = self._english_names.get(concept_id)
+        child_name = self._english_names.get(child_concept_ids[0])
+        if head_name and child_name:
+            candidates = self._specialisations.get((f"{child_name} {head_name}", concept_id))
+            if candidates and len(candidates) == 1:
+                return next(iter(candidates))
+        return concept_id
 
     def ancestors(self, concept_id):
         seen, stack = [], list(self.concepts.get(concept_id, {}).get("parents", []))

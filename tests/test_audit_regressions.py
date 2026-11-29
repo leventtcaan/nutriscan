@@ -97,7 +97,6 @@ class AuditRegressionTest(unittest.TestCase):
 
     # Same audit label in Turkish: "glikoz şurubu" resolves to the generic en:glucose-syrup, not the exempt concept, so
     # this also needs a matching or exemption-list decision (owners: matching Ozan, rule table Hilal).
-    @unittest.expectedFailure
     def test_a11_turkish_label_wheat_glucose_syrup_is_exempt(self):
         self.assertEqual(outcomes("İçindekiler: glikoz şurubu (buğday), şeker.")["colyak"], "Dikkat")
 
