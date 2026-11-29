@@ -22,6 +22,15 @@ beforeEach(() => {
   });
 });
 
+type JsonNode = { children?: (JsonNode | string)[] | null } | string | null;
+
+function renderedStrings(node: unknown): string[] {
+  if (typeof node === 'string') return [node];
+  if (Array.isArray(node)) return node.flatMap(renderedStrings);
+  if (node && typeof node === 'object') return renderedStrings((node as Exclude<JsonNode, string | null>).children ?? []);
+  return [];
+}
+
 function failingOnce(error: ApiError): ApiClient & { calls: number } {
   const ok = createMockClient({ delayMs: 0, mode: 'reviewed' });
   const client = {
@@ -37,7 +46,7 @@ function failingOnce(error: ApiError): ApiClient & { calls: number } {
 
 describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
   it('loading, then one card per condition with all four labels, sorted by severity', async () => {
-    await render(<ResultsScreen client={createMockClient({ delayMs: 10, mode: 'reviewed' })} onNavigate={jest.fn()} />);
+    await render(<ResultsScreen client={createMockClient({ delayMs: 100, mode: 'reviewed' })} onNavigate={jest.fn()} />);
     expect(screen.getByLabelText(t('results.loading'))).toBeTruthy();
     const cards = await screen.findAllByTestId('result-card');
     expect(cards).toHaveLength(allIds.length);
@@ -98,9 +107,8 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
   it('renders no forbidden word', async () => {
     await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
     await screen.findAllByTestId('result-card');
-    const texts = screen.UNSAFE_root.findAll((n) => typeof n.props.children === 'string')
-      .map((n) => n.props.children as string)
-      .filter((s) => s !== t('disclaimer'));
+    const texts = renderedStrings(screen.toJSON()).filter((s) => s !== t('disclaimer'));
+    expect(texts.length).toBeGreaterThan(20);
     expect(texts.flatMap(findForbidden)).toEqual([]);
   });
 

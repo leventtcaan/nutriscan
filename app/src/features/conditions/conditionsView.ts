@@ -5,14 +5,14 @@ import { t, type TrKey } from '../../i18n';
 export type ConditionsView =
   | { status: 'loading' }
   | { status: 'empty' }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message: string; offline?: boolean }
   | { status: 'content'; conditions: ConditionInfo[] };
 
 export function viewFromResponse({ conditions }: ConditionsResponse): ConditionsView {
   return conditions.length === 0 ? { status: 'empty' } : { status: 'content', conditions };
 }
 
-export function viewFromError(error: unknown): ConditionsView {
+export function viewFromError(error: unknown): Extract<ConditionsView, { status: 'error' }> {
   let message: TrKey = 'errors.generic';
 
   if (error instanceof ApiError) {

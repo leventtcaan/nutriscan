@@ -63,7 +63,7 @@ describe('ProfileScreen (07 §3 Profil)', () => {
   it('shows loading, then the error state with retry when there is no earlier list', async () => {
     await render(
       <ProfileScreen
-        client={createMockClient({ delayMs: 0, mode: 'error' })}
+        client={createMockClient({ delayMs: 100, mode: 'error' })}
         storage={createMemoryProfileStorage()}
         onContinue={jest.fn()}
       />,

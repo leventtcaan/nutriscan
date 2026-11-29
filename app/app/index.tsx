@@ -1,11 +1,12 @@
+import { router, useIsFocused } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { api } from '../src/api';
-import { ConditionListScreen } from '../src/features/conditions/ConditionListScreen';
+import { ProfileScreen } from '../src/features/profile/ProfileScreen';
 
 export default function Index() {
+  const focused = useIsFocused();
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1 }}>
-      <ConditionListScreen client={api} />
+      {focused && <ProfileScreen onContinue={() => router.push('/review')} />}
     </SafeAreaView>
   );
 }

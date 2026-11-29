@@ -29,4 +29,16 @@ describe('mock API: reviewed-fixture mode', () => {
     const res = await client.createAnalysis({ ingredients_text: 'x', conditions: ['colyak'] });
     expect(res.results).toEqual([]);
   });
+
+  it.each(['results-empty', 'results-error'] as const)('%s keeps the condition list (result states stay reachable)', async (mode) => {
+    expect(resolveApiConfig(`mock:${mode}`)).toEqual({ kind: 'mock', mode });
+    const client = createMockClient({ delayMs: 0, mode });
+    expect((await client.listConditions()).conditions.length).toBeGreaterThan(0);
+  });
+
+  it('results-empty answers no results; results-error rejects with a network error', async () => {
+    const body = { ingredients_text: 'x', conditions: ['colyak'] };
+    expect((await createMockClient({ delayMs: 0, mode: 'results-empty' }).createAnalysis(body)).results).toEqual([]);
+    await expect(createMockClient({ delayMs: 0, mode: 'results-error' }).createAnalysis(body)).rejects.toMatchObject({ kind: 'network' });
+  });
 });

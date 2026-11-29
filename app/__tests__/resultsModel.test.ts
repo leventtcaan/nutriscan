@@ -22,7 +22,7 @@ function result(condition_id: string, outcome: Outcome): ConditionResult {
   return {
     condition_id,
     outcome,
-    outcome_label_tr: t(`outcome.${outcome}`),
+    outcome_label_tr: t(`outcome.${outcome}`) as ConditionResult['outcome_label_tr'],
     reasons: [],
     coverage: { active_rules: 1, note_tr: 'not' },
   };
@@ -53,7 +53,7 @@ describe('outcome labels (07 §4 rule 3)', () => {
 
   it('the badge follows outcome, never outcome_label_tr or reason text', () => {
     const response = copy();
-    response.results = [{ ...result('colyak', 'NO_ISSUE_FOUND'), outcome_label_tr: 'Uygun değil' }];
+    response.results = [{ ...result('colyak', 'NO_ISSUE_FOUND'), outcome_label_tr: 'Uygun değil' as const }];
     response.results[0].reasons = [
       { rule_id: 'X', rule_type: 'presence', outcome: 'NOT_SUITABLE', detail: 'Uygun değil', source: { document: 'd' } },
     ];

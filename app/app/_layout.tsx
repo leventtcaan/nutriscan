@@ -17,7 +17,9 @@ export default function RootLayout() {
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
       }}>
-        <Stack.Screen name="index" options={{ title: t('app.title') }} />
+        <Stack.Screen name="index" options={{ title: t('profile.title') }} />
+        <Stack.Screen name="review" options={{ title: t('review.title') }} />
+        <Stack.Screen name="results" options={{ title: t('results.title') }} />
       </Stack>
     </SafeAreaProvider>
   );

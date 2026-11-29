@@ -51,7 +51,7 @@ ona söyle (issue aç ya da gruptan yaz).
 
 **Ozan**
 1. [ ] [#19](https://github.com/leventtcaan/nutriscan/issues/19) Eşleme ayarlarını koddan dosyaya al. *önce #10* *(devralındı: Levent, 29 Kas)*
-2. [ ] [#20](https://github.com/leventtcaan/nutriscan/issues/20) Profil, metin girişi ve sonuç ekranları (sahte API ile). *(devralındı: Levent, 29 Kas)*
+2. [x] [#20](https://github.com/leventtcaan/nutriscan/issues/20) Profil, metin girişi ve sonuç ekranları (sahte API ile). *(devralındı: Levent, 29 Kas)*
 
 **Hilal**
 1. [ ] [#21](https://github.com/leventtcaan/nutriscan/issues/21) Mağazada etiket fotoğrafı yönergesi + mağaza izni.

@@ -36,6 +36,12 @@ export function resolveApiConfig(value: string | undefined): ApiConfig {
       return { kind: 'mock', mode: 'empty' };
     case 'mock:slow':
       return { kind: 'mock', mode: 'slow' };
+    case 'mock:reviewed':
+      return { kind: 'mock', mode: 'reviewed' };
+    case 'mock:results-empty':
+      return { kind: 'mock', mode: 'results-empty' };
+    case 'mock:results-error':
+      return { kind: 'mock', mode: 'results-error' };
     default:
       if (value.startsWith('https://') || (value.startsWith('http://') && isLocalHost(value))) {
         return { kind: 'http', baseUrl: value };
