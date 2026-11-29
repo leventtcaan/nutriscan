@@ -26,7 +26,10 @@ class Match:
 
 class Dictionary:
     def __init__(self, data_dir=None, fuzzy_cutoff=None):
-        self.fuzzy_cutoff = config.thresholds().fuzzy_cutoff if fuzzy_cutoff is None else fuzzy_cutoff
+        settings = config.thresholds()
+        if settings.semantic.enabled:     # method B (05 §1) has no semantic step yet: refuse instead of running A
+            raise ValueError("semantic.enabled = true needs the semantic matching step (#26), which does not exist yet")
+        self.fuzzy_cutoff = settings.fuzzy_cutoff if fuzzy_cutoff is None else fuzzy_cutoff
         self.concepts = {}
         for r in _read_csv(config.concepts_path(data_dir)):
             r["parents"] = [p for p in r["ust_kavramlar"].split("|") if p]

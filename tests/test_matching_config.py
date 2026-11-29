@@ -7,6 +7,8 @@ Two kinds of checks:
 """
 import ast
 import os
+import re
+import tomllib
 import pathlib
 import tempfile
 import unittest
@@ -84,6 +86,21 @@ class SourceScanTest(unittest.TestCase):
                 if isinstance(node.value, str) and TURKISH_LETTERS & set(node.value) and owner not in ALPHABET_TABLES:
                     self.fail(f"{path.name}:{node.lineno} {node.value!r}: Turkish words belong in "
                               f"data/sozluk/dil_kaliplari.toml")
+
+    def test_no_language_pattern_word_in_c3_c4(self):
+        """ASCII-only words ("veya", "glutensiz") have no Turkish letter: compare against the pattern file itself."""
+        with config.patterns_path().open("rb") as f:
+            values = tomllib.load(f)
+        values.pop("noise_extra_letters")
+        phrases = [p for v in values.values() for p in (v if isinstance(v, list) else sum(v.values(), []))]
+        vocabulary = {w for p in phrases for w in re.findall(r"[^\W\d_]+", text.normalize(p)) if len(w) > 2}
+        self.assertIn("veya", vocabulary)
+        for path in C3_C4_SOURCES:
+            for node, owner in _constants(path):
+                if isinstance(node.value, str) and owner not in ALPHABET_TABLES:
+                    words = set(re.findall(r"[^\W\d_]+", text.normalize(node.value)))
+                    with self.subTest(file=path.name, line=node.lineno):
+                        self.assertFalse(words & vocabulary, "language patterns belong in data/sozluk/dil_kaliplari.toml")
 
     def test_alphabet_tables_hold_letters_only(self):
         """The allowed exception must stay an alphabet: single letters, no words hidden in it."""
@@ -216,6 +233,15 @@ class ThresholdsFileTest(unittest.TestCase):
         with mock.patch.object(config, "load_thresholds", wraps=config.load_thresholds) as load:
             config.thresholds()
         load.assert_called_once_with(config.thresholds_path())
+
+    def test_matcher_refuses_method_b_until_semantic_search_exists(self):
+        """Red line 3 / 05 §1: a run configured as method B must not quietly produce method A results."""
+        on = self.load(VALID.replace("enabled = false",
+                                     'enabled = true\nmodel = "m"\nrevision = "r"\ntau = 0.8\ndelta = 0.05'))
+        for cutoff in (None, 0.9):
+            with self.subTest(cutoff=cutoff), mock.patch.object(config, "thresholds", return_value=on), \
+                    self.assertRaisesRegex(ValueError, "semantic"):
+                Dictionary(fuzzy_cutoff=cutoff)
 
     def test_dictionary_takes_its_cutoff_from_the_file(self):
         with mock.patch.object(config, "thresholds", return_value=self.load(VALID.replace("0.88", "0.5"))):
