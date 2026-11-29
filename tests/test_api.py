@@ -50,7 +50,8 @@ class ProductModeTest(ApiTestCase):
 
 
 class ReviewedRulesTest(ApiTestCase):
-    rules = reviewed_rows()
+    rules = [{**r, "kaynak_url": "https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng"} if r["kural_id"] == "CEL-01" else r
+             for r in reviewed_rows()]
 
     def test_presence_rule_maps_to_api_codes(self):
         res = self.result("İçindekiler: buğday unu, şeker.", "colyak")
@@ -60,6 +61,10 @@ class ReviewedRulesTest(ApiTestCase):
         self.assertIn("buğday unu", reason["detail"])
         row = next(r for r in self.rules if r["kural_id"] == "CEL-01")
         self.assertEqual(reason["source"]["document"], row.get("kaynak_baslik") or row["kaynak_id"])
+
+    def test_source_url_is_given_when_the_catalog_has_one(self):
+        res = self.result("İçindekiler: buğday unu, şeker.", "colyak")
+        self.assertEqual(res["reasons"][0]["source"].get("url"), "https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng")
 
     def test_coverage_counts_active_rules_and_carries_the_note(self):
         res = self.result("İçindekiler: şeker.", "colyak")
