@@ -18,6 +18,18 @@ class AnalysisResult:
     results: dict          # condition id → {"sonuc": ..., "kurallar": [...]}
 
 
+def _instruction_only(m: Mention, x: Match, dictionary: Dictionary) -> bool:
+    """A storage or date note ("serin yerde saklayınız") is not an ingredient. Dropped only when nothing in it can be
+    one: unread, no sub-ingredient, an instruction marker, no "içerir"/"içerebilir" and no word the dictionary knows.
+    Any doubt keeps it as an unknown mention, which raises risk (red line 3)."""
+    patterns = load_patterns()
+    if x.method != "unknown" or m.children or not patterns.instruction.search(m.norm):
+        return False
+    if patterns.contains.search(m.norm) or patterns.may_contain_verb.search(m.norm):
+        return False
+    return all(dictionary.match(word).method in ("unknown", "noise") for word in m.norm.split())
+
+
 def match_all(dictionary: Dictionary, mentions: list[Mention],
               semantic: SemanticMatcher | None = None) -> list[tuple[Mention, Match]]:
     out = []
@@ -32,6 +44,8 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
                     x = replace(x, concept_id=concept_id)
             elif x.method == "unknown" and all(c.method == "e_code" for c in children):
                 x = Match(method="function_label")      # "renklendirici (E102)": the head is a function name
+        if _instruction_only(m, x, dictionary):
+            continue
         # A warning the splitter left inside an ingredient ("buğday içerebilir") is already a may-contain mention;
         # matching this copy would turn "may contain" into "contains".
         # A negated claim ("glutensiz değil") is kept as uncertain text on purpose; it is not an ingredient either.

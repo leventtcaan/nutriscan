@@ -110,7 +110,7 @@ class HeaderAndInstructionsTest(unittest.TestCase):
         return [m.norm for m in flatten(mentions)], [m.norm for m in may]
 
     def test_off49_keeps_only_the_ingredient_list(self):
-        self.assertEqual(self.norms(self.OFF49), (["pastörize inek sütü", "yoğurt kültürü"], []))
+        self.assertEqual(self.kept(self.OFF49), (["pastörize inek sütü", "yoğurt kültürü"], []))
 
     def test_header_inside_the_first_sentence_drops_the_product_name(self):
         self.assertEqual(self.norms("Kakaolu Bisküvi İçindekiler: un, şeker")[0], ["un", "şeker"])
@@ -133,23 +133,60 @@ class HeaderAndInstructionsTest(unittest.TestCase):
         """Only a title in the same sentence is dropped: an earlier sentence may hold an ingredient (red line 3)."""
         self.assertIn("buğday unu", self.norms("Buğday unu. İçindekiler: şeker")[0])
 
+    def kept(self, text):
+        """What reaches the rule engine: mentions after matching (instruction-only mentions are dropped there)."""
+        mentions, may, _ = split_label(text)
+        return [m.norm for m, _ in match_all(DICTIONARY, mentions)], [m.norm for m, _ in match_all(DICTIONARY, may)]
+
     def test_instruction_sentence_is_not_an_ingredient_but_its_warning_counts(self):
-        ingredients, may = self.norms("İçindekiler: süt, şeker. Serin yerde saklayınız, fındık içerebilir.")
+        ingredients, may = self.kept("İçindekiler: süt, şeker. Serin yerde saklayınız, fındık içerebilir.")
         self.assertEqual(ingredients, ["süt", "şeker"])
         self.assertEqual(may, ["fındık"])
 
+    def test_sentence_without_an_instruction_marker_stays(self):
+        self.assertEqual(self.kept("İçindekiler: süt. Buğday unu, tuz.")[0], ["süt", "buğday unu", "tuz"])
+
+    def test_the_ingredient_list_itself_is_never_lost(self):
+        self.assertIn("buğday unu", self.kept("Buğday unu, tuz, serin yerde saklayınız")[0])
+
     def test_only_the_instruction_clause_is_dropped(self):
         """"Süt içerir; serin yerde saklayınız.": the declaration beside the instruction is still an ingredient."""
-        self.assertEqual(self.norms("İçindekiler: şeker. Süt içerir; serin yerde saklayınız.")[0], ["şeker", "süt"])
+        self.assertEqual(self.kept("İçindekiler: şeker. Süt içerir; serin yerde saklayınız.")[0], ["şeker", "süt"])
         self.assertEqual(outcome("İçindekiler: şeker. Süt içerir; serin yerde saklayınız.", "laktoz_intoleransi"),
                          "Dikkat")
 
-    def test_sentence_without_an_instruction_marker_stays(self):
-        self.assertEqual(self.norms("İçindekiler: süt. Buğday unu, tuz.")[0], ["süt", "buğday unu", "tuz"])
+    def test_nothing_that_may_be_an_ingredient_is_dropped_with_an_instruction(self):
+        """Red line 3: a mention is dropped only if it is unread, has no sub-ingredient, carries a marker, has no
+        "içerir"/"içerebilir" and none of its words is in the dictionary. Otherwise it stays (unknown → risk up)."""
+        cases = {
+            "Su. Süt içerir ve serin yerde saklayınız.": "süt",
+            "Su. Gluten içerir saklayınız.": "gluten",
+            "Su. Süt tozu (açıldıktan sonra tüketiniz).": "süt tozu",
+            "Su. Çekirdek, süt (saklayınız) içerir.": "süt",
+            "Su. Buğday unu, süt (son tüketim tarihi: 2027).": "süt",
+            "Su, şeker. Süt tozu, kakao son tüketim tarihi: 2026": "kakao",
+            "Su. Isı edildiğinden süt, buğday içerir.": "süt",
+            "Su. Fındık içerebilir, süt tozu parti no 5": "süt",
+        }
+        for text, word in cases.items():
+            with self.subTest(text=text):
+                ingredients, may = self.kept(text)
+                self.assertTrue(any(word in n for n in ingredients + may), (ingredients, may))
 
-    def test_the_ingredient_list_itself_is_never_an_instruction(self):
-        """A marker inside the first sentence must not drop the list: only later sentences can be instructions."""
-        self.assertIn("buğday unu", self.norms("Buğday unu, tuz, serin yerde saklayınız")[0])
+    def test_each_guard_keeps_a_doubtful_mention_on_its_own(self):
+        """Words the dictionary does not know, so only the guard under test can keep the mention."""
+        self.assertTrue(any("zxqv" in n for n in self.kept("Su. Zxqv içerir saklayınız.")[0]))        # a declaration
+        self.assertIn("serin yerde saklayınız", self.kept("Su. Serin yerde saklayınız (zxqv).")[0])   # has a child
+        from nutriscan.matching import Match
+        from nutriscan.pipeline import _instruction_only
+        from nutriscan.text import Mention
+        note = Mention(raw="Serin yerde saklayınız", norm="serin yerde saklayınız")
+        self.assertTrue(_instruction_only(note, Match(), DICTIONARY))
+        self.assertFalse(_instruction_only(note, Match("en:milk", "exact", 1.0), DICTIONARY))       # already read
+
+    def test_a_title_with_a_declaration_or_warning_is_not_dropped(self):
+        self.assertTrue(any("süt" in n for n in self.kept("Süt içerir İçindekiler: su, şeker")[0]))
+        self.assertIn("fındık", self.kept("Eser miktarda fındık içerebilir içindekiler: su")[1])
 
 
 if __name__ == "__main__":

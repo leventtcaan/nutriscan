@@ -147,9 +147,11 @@ def _sentences(text: str, patterns: _Patterns):
     sentences = _split_sentences(body)
     folded = _fold_header(body)
     header = patterns.header.search(folded, 0, len(sentences[0])) if len(folded) == len(body) else None
-    # Only a title is dropped: the header must stand outside parentheses with no top-level "," or ";" before it
-    # ("Süt, sos (içindekiler: su)" keeps everything; red line 3).
-    if header and not _depth(folded[:header.start()]) and not any(_top_separators(folded[:header.start()])):
+    # Only a title is dropped: the header must stand outside parentheses with no top-level "," or ";" and no
+    # "içerir"/"içerebilir" before it ("Süt, sos (içindekiler: su)", "Süt içerir İçindekiler: …" keep it; red line 3).
+    title = normalize(sentences[0][:header.start()]) if header else ""
+    if (header and not _depth(folded[:header.start()]) and not any(_top_separators(folded[:header.start()]))
+            and not patterns.contains.search(title) and not patterns.may_contain_verb.search(title)):
         sentences[0] = sentences[0][header.end():]
     return sentences
 
@@ -244,7 +246,7 @@ def _mentions_from_list(text: str, kind: str, patterns: _Patterns, parent: str =
     return out
 
 
-def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns, *, instruction: bool = False):
+def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns):
     main_parts, may = [], []
     # Mask percentages and markup without moving the offsets used to slice the raw sentence.
     searchable = _MARKUP.sub(" ", _lower(sentence))
@@ -266,12 +268,6 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns,
             # warning covers only its own clause: the part after the last top-level comma or semicolon.
             clause = first_sentence or consumed
             start = max((i + 1 for i in separators if i < verb.start()), default=0) if clause else 0
-            if instruction and not clause:
-                # Skip leading instruction clauses and keep the full comma-separated warning list.
-                for separator in separators:
-                    if separator >= verb.start() or not patterns.instruction.search(normalize(sentence[start:separator])):
-                        break
-                    start = separator + 1
             list_start = start
         listed = normalize(sentence[list_start:verb.start()])
         if not listed:
@@ -311,19 +307,9 @@ def split_label(text: str):
             if claim.negated:
                 main_parts.append(sentence.rstrip("."))
             continue
-        instruction = index != 0 and patterns.instruction.search(normalize(sentence)) is not None
-        ingredients, may_mentions = _split_may_contain(sentence, index == 0, patterns, instruction=instruction)
+        ingredients, may_mentions = _split_may_contain(sentence, index == 0, patterns)
+        main_parts.extend(ingredients)
         may.extend(may_mentions)
-        if instruction:
-            # Only the clauses that carry a marker are dropped: "Süt içerir; serin yerde saklayınız" keeps "Süt içerir"
-            # (red line 3). Nested warnings in the dropped clauses still go through the warning safety net.
-            clauses = _split_top(", ".join(ingredients))
-            dropped = [c for c in clauses if patterns.instruction.search(normalize(c))]
-            main_parts.extend(c for c in clauses if c not in dropped)
-            may.extend(_warnings_left_in_mentions(_mentions_from_list(", ".join(dropped), "ingredient", patterns),
-                                                  patterns))
-        else:
-            main_parts.extend(ingredients)
     mentions = _mentions_from_list(", ".join(main_parts), "ingredient", patterns)
     may.extend(_warnings_left_in_mentions(mentions, patterns))
     # The claim rule still reads this text (D8): a negated claim ("glutensiz değil") must not be found in it anywhere.
