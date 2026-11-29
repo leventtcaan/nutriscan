@@ -31,7 +31,9 @@ API seçimi `EXPO_PUBLIC_API_URL` ile (derlemede gömülür, değiştirince `exp
 | Değer | Davranış |
 |---|---|
 | boş / `mock` | Sahte API: `src/api/mock/*.json` (600 ms gecikme) |
-| `mock:error` · `mock:empty` · `mock:slow` | Hata, boş liste, 5 sn gecikme (ekran durumlarını görmek için) |
+| `mock:error` · `mock:empty` · `mock:slow` | Hata, boş liste / boş sonuç, 5 sn gecikme (ekran durumlarını görmek için) |
+| `mock:results-empty` · `mock:results-error` | Durum listesi normal; analiz boş sonuç ya da ağ hatası döner (Sonuç ekranının halleri) |
+| `mock:reviewed` | Test kural tablosuyla kaydedilmiş sonuç: dört etiketin hepsi (aşağıya bakın) |
 | `http://…` · `https://…` | Gerçek servis (#35), ör. `http://localhost:8000` |
 
 Tanınmayan değer uygulamayı başlatırken hata verir; sessizce sahte API'ye düşülmez.
@@ -59,13 +61,23 @@ CI tipleri yeniden üretir ve fark varsa kırılır: sözleşme değişip tipler
 durumlarda `active_rules = 0` ve sonuçlar `UNVERIFIED`'dır; bu bir hata değil, servisin bugünkü gerçeğidir. Kurallar
 etkinleştikçe fikstür aynı yolla yenilenir.
 
+`src/api/mock/analysis-reviewed.json` (`mock:reviewed`) **ürün sonucu değildir**: servisin kendi kodu (`create_app()`), test
+fikstür tablosu (`tests/fixtures/kurallar.csv`) iki test gözden geçireniyle "etkin" işaretlenerek (`tests/api_fixtures.py`
+ile aynı yol) çalıştırılır. Amacı dört sonuç etiketini (Uygun değil · Dikkat · Engel bulunmadı · Doğrulanamadı) ve
+`missing_inputs` durumunu ekranda göstermek ve test etmektir. Yeniden kaydetmek için depo kökünden:
+
+```bash
+.venv/bin/python app/scripts/record_reviewed_fixture.py
+```
+
 ## Klasörler
 
 ```
 app/                expo-router rotaları (ince; yalnız ekranı çağırır)
 src/api/            ApiClient arayüzü, HTTP istemcisi, sahte istemci, üretilmiş tipler
 src/i18n/tr.json    bütün arayüz metinleri; forbidden.ts yasak sözcük taraması (kırmızı çizgi 2)
-src/features/       ekranlar ve görünüm modelleri
+src/features/       ekranlar ve saf görünüm modelleri (profile, review, results, conditions)
+src/state/          bellekteki oturum (seçim, taslak) ve cihazdaki profil deposu (expo-secure-store)
 src/theme/          renk jetonları (açık/koyu), boşluk, yazı ölçeği
 __tests__/          Jest + React Native Testing Library
 ```
