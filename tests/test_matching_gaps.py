@@ -35,6 +35,12 @@ class SourceSpecialisationTest(unittest.TestCase):
     def test_same_rule_works_for_other_heads(self):
         self.assertEqual(head_match("nişasta (mısır)")["nişasta"].concept_id, "en:corn-starch")
 
+    def test_only_a_certain_head_is_specialised(self):
+        """Specialising can open an exemption, so a fuzzy head ("glikoz şurubuu") is not specialised."""
+        m = head_match("glikoz şurubuu (buğday)")["glikoz şurubuu"]
+        self.assertEqual(m.method, "fuzzy")
+        self.assertEqual(m.concept_id, "en:glucose-syrup")
+
     def test_two_sources_keep_the_generic_concept(self):
         """"(buğday, mısır)": which syrup is it? Stay generic; the wheat child keeps the coeliac rule firing."""
         self.assertEqual(head_match("glikoz şurubu (buğday, mısır)")["glikoz şurubu"].concept_id, "en:glucose-syrup")
@@ -109,8 +115,10 @@ class HeaderAndInstructionsTest(unittest.TestCase):
         mentions, may, _ = split_label(text)
         return [m.norm for m in flatten(mentions)], [m.norm for m in may]
 
-    def test_off49_keeps_only_the_ingredient_list(self):
-        self.assertEqual(self.kept(self.OFF49), (["pastörize inek sütü", "yoğurt kültürü"], []))
+    def test_off49_keeps_the_list_and_only_what_may_be_food(self):
+        """Title and storage/date notes go; "yağı üzerinde birikmez" names fat, so it stays unknown (red line 3)."""
+        self.assertEqual(self.kept(self.OFF49), (["pastörize inek sütü", "yoğurt kültürü",
+                                                  "homojenize edildiğinden yağı üzerinde birikmez"], []))
 
     def test_header_inside_the_first_sentence_drops_the_product_name(self):
         self.assertEqual(self.norms("Kakaolu Bisküvi İçindekiler: un, şeker")[0], ["un", "şeker"])
@@ -167,6 +175,9 @@ class HeaderAndInstructionsTest(unittest.TestCase):
             "Su, şeker. Süt tozu, kakao son tüketim tarihi: 2026": "kakao",
             "Su. Isı edildiğinden süt, buğday içerir.": "süt",
             "Su. Fındık içerebilir, süt tozu parti no 5": "süt",
+            "su, şeker, kaymak saklayınız": "kaymak",               # a food the dictionary does not know
+            "su. Yumurtalı tüketiniz": "yumurtalı",
+            "su, sütlü çikolata muhafaza ediniz, şeker": "sütlü",
         }
         for text, word in cases.items():
             with self.subTest(text=text):
@@ -181,8 +192,8 @@ class HeaderAndInstructionsTest(unittest.TestCase):
         from nutriscan.pipeline import _instruction_only
         from nutriscan.text import Mention
         note = Mention(raw="Serin yerde saklayınız", norm="serin yerde saklayınız")
-        self.assertTrue(_instruction_only(note, Match(), DICTIONARY))
-        self.assertFalse(_instruction_only(note, Match("en:milk", "exact", 1.0), DICTIONARY))       # already read
+        self.assertTrue(_instruction_only(note, Match()))
+        self.assertFalse(_instruction_only(note, Match("en:milk", "exact", 1.0)))                   # already read
 
     def test_a_title_with_a_declaration_or_warning_is_not_dropped(self):
         self.assertTrue(any("süt" in n for n in self.kept("Süt içerir İçindekiler: su, şeker")[0]))

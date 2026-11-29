@@ -41,6 +41,7 @@ def normalize(text: str) -> str:
 class _Patterns:
     header: re.Pattern
     instruction: re.Pattern
+    instruction_vocabulary: frozenset[str]
     claims: dict[str, re.Pattern]
     negated_claim: re.Pattern
     may_contain_verb: re.Pattern
@@ -59,7 +60,7 @@ def _alternatives(phrases):
 
 PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
                 "list_conjunctions", "contains_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters",
-                "instruction_markers")
+                "instruction_markers", "instruction_words")
 
 
 @cache
@@ -99,6 +100,8 @@ def compile_patterns(values: dict) -> _Patterns:
     return _Patterns(
         header=re.compile(rf"\b{headers}\s*:\s*"),
         instruction=re.compile(rf"\b{words('instruction_markers')}\b"),
+        instruction_vocabulary=frozenset(w for key in ("instruction_markers", "instruction_words")
+                                         for phrase in values[key] for w in normalize(phrase).split()),
         claims=claims,
         negated_claim=re.compile(
             rf"\b{_alternatives(normalize(p) for phrases in values['claims'].values() for p in phrases)}"

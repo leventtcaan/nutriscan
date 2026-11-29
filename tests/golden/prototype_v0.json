@@ -13139,6 +13139,14 @@
     "en:yogurt-culture",
     "exact",
     1.0
+   ],
+   [
+    "Homojenize edildiğinden yağı üzerinde birikmez",
+    "homojenize edildiğinden yağı üzerinde birikmez",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
    ]
   ],
   "results": {
@@ -13169,7 +13177,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -13178,6 +13186,16 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınmayan içerik: Homojenize edildiğinden yağı üzerinde birikmez",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": "",
+      "ifadeler": [
+       2
+      ]
      }
     ]
    },
@@ -13223,7 +13241,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -13232,6 +13250,16 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınmayan içerik: Homojenize edildiğinden yağı üzerinde birikmez",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": "",
+      "ifadeler": [
+       2
+      ]
      }
     ]
    }

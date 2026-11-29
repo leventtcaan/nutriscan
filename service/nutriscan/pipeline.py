@@ -2,6 +2,7 @@
 
 The API (#17) and the evaluation scripts call this same function, so what we measure is what we ship (NFR-8).
 """
+import re
 from dataclasses import dataclass, replace
 
 from .matching import Dictionary, Match
@@ -11,6 +12,9 @@ from .text import Mention, flatten, load_patterns, split_label
 from .types import SEVERITY_BY_LABEL as SEVERITY
 
 
+CERTAIN_HEAD_METHODS = frozenset({"exact", "plural"})
+
+
 @dataclass
 class AnalysisResult:
     matched: list          # [(Mention, Match)] for ingredient mentions, sub-ingredients included
@@ -18,16 +22,16 @@ class AnalysisResult:
     results: dict          # condition id → {"sonuc": ..., "kurallar": [...]}
 
 
-def _instruction_only(m: Mention, x: Match, dictionary: Dictionary) -> bool:
-    """A storage or date note ("serin yerde saklayınız") is not an ingredient. Dropped only when nothing in it can be
-    one: unread, no sub-ingredient, an instruction marker, no "içerir"/"içerebilir" and no word the dictionary knows.
-    Any doubt keeps it as an unknown mention, which raises risk (red line 3)."""
+def _instruction_only(m: Mention, x: Match) -> bool:
+    """A storage or date note ("serin yerde saklayınız") is not an ingredient. Dropped only when it is unread, has no
+    sub-ingredient, carries an instruction marker and every word of it is in the closed instruction vocabulary of
+    dil_kaliplari.toml. Any other word, a food the dictionary does not know included, keeps it as an unknown mention,
+    which raises risk (red line 3)."""
     patterns = load_patterns()
     if x.method != "unknown" or m.children or not patterns.instruction.search(m.norm):
         return False
-    if patterns.contains.search(m.norm) or patterns.may_contain_verb.search(m.norm):
-        return False
-    return all(dictionary.match(word).method in ("unknown", "noise") for word in m.norm.split())
+    words = re.findall(r"[^\W\d_]{2,}", m.norm)            # single letters ("(p)", "°c") are noise
+    return all(word in patterns.instruction_vocabulary for word in words)
 
 
 def match_all(dictionary: Dictionary, mentions: list[Mention],
@@ -38,13 +42,15 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
         if m.children:
             children = [dictionary.match(c.norm) for c in m.children]
             # Only a bare qualifier names the source: an unread child or a declaration ("buğday içerir") does not.
-            if x.concept_id and all(c.concept_id for c in children) and not any(c.declared for c in m.children):
+            # Specialising can open an exemption, so only a head the dictionary read with certainty is specialised.
+            if (x.method in CERTAIN_HEAD_METHODS and all(c.concept_id for c in children)
+                    and not any(c.declared for c in m.children)):
                 concept_id = dictionary.specialise(x.concept_id, [c.concept_id for c in children])
                 if concept_id != x.concept_id:
                     x = replace(x, concept_id=concept_id)
             elif x.method == "unknown" and all(c.method == "e_code" for c in children):
                 x = Match(method="function_label")      # "renklendirici (E102)": the head is a function name
-        if _instruction_only(m, x, dictionary):
+        if _instruction_only(m, x):
             continue
         # A warning the splitter left inside an ingredient ("buğday içerebilir") is already a may-contain mention;
         # matching this copy would turn "may contain" into "contains".

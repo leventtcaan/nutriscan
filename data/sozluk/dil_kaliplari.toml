@@ -10,10 +10,16 @@ contains_verbs = ["içerir"]
 plural_suffixes = ["leri", "lerı", "lari", "ları", "ler", "lar"]
 plural_exceptions = []
 noise_extra_letters = "çğıöşü"
-# İçindekiler listesinden sonraki bir cümlede geçerse o cümle içerik sayılmaz (saklama, tüketim, parti bilgisi);
-# cümledeki "içerebilir" uyarısı yine okunur. İlk cümle (liste) hiçbir zaman bu yolla atılmaz.
+# Saklama, tüketim ve parti notları. Bir ifade yalnız şu durumda içerikten çıkar: sözlükte okunamamış, alt bileşeni
+# yok, aşağıdaki işaretlerden birini taşıyor ve BÜTÜN kelimeleri işaret ya da talimat kelimesi. Başka her kelime
+# (sözlükte olmayan bir gıda adı da) ifadeyi tanınmayan içerik olarak bırakır (kırmızı çizgi 3). Bu listelere gıda adı
+# yazılmaz.
 instruction_markers = ["saklayınız", "saklanmalıdır", "muhafaza ediniz", "tüketilmelidir", "tüketiniz",
-                       "son tüketim tarihi", "parti no", "edildiğinden"]
+                       "son tüketim tarihi", "parti no"]
+instruction_words = ["son", "tüketim", "tarihi", "tarihine", "stt", "skt", "ve", "parti", "no", "ambalaj",
+                     "ambalajın", "üzerinde", "olup", "kadar", "buzdolabında", "de", "da", "serin", "kuru", "yerde",
+                     "açıldıktan", "sonra", "lütfen", "karıştırarak", "muhafaza", "ediniz", "güneş", "ışığından",
+                     "uzak", "oda", "sıcaklığında"]
 
 [claims]
 gluten_free = ["glutensiz"]
