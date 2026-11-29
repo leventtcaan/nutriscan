@@ -3,6 +3,7 @@ import { Button } from '../../components/Button';
 import { t } from '../../i18n';
 import { getSession, type Draft, updateSession, useSession } from '../../state/session';
 import { spacing, typography, useTheme } from '../../theme';
+import { unknownMentionTexts } from '../why/whyModel';
 import {
   countIngredientsCharacters,
   MAX_INGREDIENTS_LENGTH,
@@ -22,11 +23,13 @@ function updateDraft(patch: Partial<Draft>): void {
 }
 
 export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
-  const { draft } = useSession();
+  const { draft, analysis } = useSession();
   const { colors } = useTheme();
   const validation = validateDraft(draft);
   const ingredientsLabel = t('review.ingredientsLabel');
   const inputColors = { backgroundColor: colors.surface, color: colors.text, borderColor: colors.controlBorder };
+  const ingredientsRequested = focusField === 'ingredients_text';
+  const unknownMentions = ingredientsRequested ? unknownMentionTexts(analysis) : [];
   const errorStyle = [styles.body, { color: colors.errorText }];
 
   return (
@@ -43,6 +46,7 @@ export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
           <TextInput
             multiline
             accessibilityLabel={ingredientsLabel}
+            autoFocus={ingredientsRequested}
             placeholder={t('review.ingredientsPlaceholder')}
             placeholderTextColor={colors.mutedText}
             style={[styles.input, styles.ingredientsInput, inputColors]}
@@ -55,6 +59,15 @@ export function ReviewScreen({ onSubmit, focusField }: ReviewScreenProps) {
               max: MAX_INGREDIENTS_LENGTH,
             })}
           </Text>
+          {unknownMentions.length > 0 && (
+            <Text style={[
+              styles.note,
+              styles.requested,
+              { color: colors.note.text, backgroundColor: colors.note.background, borderColor: colors.note.text },
+            ]}>
+              {t('review.unknownMentions', { mentions: unknownMentions.join(', ') })}
+            </Text>
+          )}
           {validation.ingredients && (
             <Text accessibilityLiveRegion="polite" style={errorStyle}>
               {t(validation.ingredients === 'empty' ? 'review.ingredientsRequired' : 'review.error.tooLong')}

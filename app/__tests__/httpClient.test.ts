@@ -79,6 +79,20 @@ describe('HTTP API client', () => {
     });
     const valid = { request_id: 'r', versions: {}, mentions: [], results: [ok('colyak'), ok('diyabet')] };
 
+    it('accepts optional arrays and mentions in contract shape', async () => {
+      const body = {
+        ...valid,
+        mentions: [{ id: 'm1', raw: 'buğday unu', normalized: 'buğday unu', kind: 'ingredient', match: { method: 'exact', concept_name_tr: null } }],
+        results: [
+          { ...ok('colyak'), reasons: [{ ...reason, mention_ids: ['m1'] }], unknown_mentions: [], missing_inputs: ['sugars_g'], evidence: [{ source: 'CTD' }] },
+          ok('diyabet'),
+        ],
+      };
+      const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(200, body));
+      const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });
+      await expect(client.createAnalysis(request)).resolves.toEqual(body);
+    });
+
     it('accepts a contract-shaped answer for exactly the requested conditions', async () => {
       const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(200, valid));
       const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });
@@ -97,6 +111,13 @@ describe('HTTP API client', () => {
       ['a requested condition is missing', { ...valid, results: [ok('colyak')] }],
       ['a condition that was not requested', { ...valid, results: [ok('colyak'), ok('diyabet'), ok('laktoz_intoleransi')] }],
       ['a duplicated condition', { ...valid, results: [ok('colyak'), ok('colyak')] }],
+      ['reason with an unknown outcome', { ...valid, results: [{ ...ok('colyak'), reasons: [{ ...reason, outcome: 'SAFE' }] }, ok('diyabet')] }],
+      ['mention_ids not a string array', { ...valid, results: [{ ...ok('colyak'), reasons: [{ ...reason, mention_ids: [1] }] }, ok('diyabet')] }],
+      ['unknown_mentions not a string array', { ...valid, results: [{ ...ok('colyak'), unknown_mentions: 'm1' }, ok('diyabet')] }],
+      ['missing_inputs not a string array', { ...valid, results: [{ ...ok('colyak'), missing_inputs: [null] }, ok('diyabet')] }],
+      ['evidence not an array of objects', { ...valid, results: [{ ...ok('colyak'), evidence: ['CTD'] }, ok('diyabet')] }],
+      ['a mention without raw text', { ...valid, mentions: [{ id: 'm1', match: { method: 'exact' } }] }],
+      ['a mention without match', { ...valid, mentions: [{ id: 'm1', raw: 'şeker' }] }],
     ])('rejects %s as invalid_response', async (_name, body) => {
       const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(200, body));
       const client = createHttpClient({ baseUrl: 'http://x', fetchImpl });

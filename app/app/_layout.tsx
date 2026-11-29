@@ -20,6 +20,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ title: t('profile.title') }} />
         <Stack.Screen name="review" options={{ title: t('review.title') }} />
         <Stack.Screen name="results" options={{ title: t('results.title') }} />
+        <Stack.Screen name="results/[conditionId]" options={{ title: t('why.title') }} />
       </Stack>
     </SafeAreaProvider>
   );

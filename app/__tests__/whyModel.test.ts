@@ -118,8 +118,8 @@ describe('"Neden?" view model (07 §3 Neden?, §4 rule 8)', () => {
   });
 
   it('coverage note and missing inputs (as screen labels) are carried', () => {
-    const view = content(copy(), 'kronik_bobrek');
-    const recorded = reviewedFixture.results.find((r) => r.condition_id === 'kronik_bobrek')!;
+    const view = content(copy(), 'hipertansiyon');
+    const recorded = reviewedFixture.results.find((r) => r.condition_id === 'hipertansiyon')!;
     expect(view.coverageNote).toBe(recorded.coverage.note_tr);
     expect(view.missingInputs).toEqual([t('nutrition.sodium_g')]);
   });

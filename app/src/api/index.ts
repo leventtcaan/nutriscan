@@ -50,8 +50,23 @@ export function resolveApiConfig(value: string | undefined): ApiConfig {
   }
 }
 
-export function createApiClient(config: ApiConfig): ApiClient {
-  return config.kind === 'http' ? createHttpClient(config) : createMockClient(config);
+export function resolveTestRules(value: string | undefined): boolean {
+  switch (value) {
+    case undefined:
+    case '':
+    case '0':
+      return false;
+    case '1':
+      return true;
+    default:
+      throw new Error('Unsupported EXPO_PUBLIC_TEST_RULES value.');
+  }
 }
 
-export const api = createApiClient(resolveApiConfig(process.env.EXPO_PUBLIC_API_URL));
+export function createApiClient(config: ApiConfig, { testRules = false }: { testRules?: boolean } = {}): ApiClient {
+  return config.kind === 'http' ? createHttpClient({ ...config, testRules }) : createMockClient(config);
+}
+
+export const api = createApiClient(resolveApiConfig(process.env.EXPO_PUBLIC_API_URL), {
+  testRules: resolveTestRules(process.env.EXPO_PUBLIC_TEST_RULES),
+});

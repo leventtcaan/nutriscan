@@ -172,7 +172,7 @@ describe('empty and error states (07 §3 Sonuç)', () => {
     [new ApiError('http', 'x', { status: 413 }), 'errors.tooLong', 'review'],
     [new ApiError('http', 'x', { status: 422 }), 'errors.invalidRequest', 'profile'],
     [new ApiError('http', 'x', { status: 500 }), 'errors.server', 'retry'],
-    [new ApiError('invalid_response', 'x'), 'errors.generic', 'retry'],
+    [new ApiError('invalid_response', 'x'), 'errors.invalidResponse', 'retry'],
     [new Error('boom'), 'errors.generic', 'retry'],
   ] as const)('%p → %s, action %s', (error, key, action) => {
     expect(viewFromAnalysisError(error)).toEqual({ status: 'error', message: t(key), action });

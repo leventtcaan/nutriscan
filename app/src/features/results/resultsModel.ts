@@ -24,7 +24,7 @@ export interface ResultCard {
 }
 
 export type ResultsView = { status: 'loading' } | { status: 'empty' }
-  | { status: 'error'; message: string; action: 'retry' | 'review' | 'profile' }
+  | { status: 'error'; message: string; action: 'retry' | 'review' | 'profile'; retryAfterSeconds?: number }
   | { status: 'content'; cards: ResultCard[]; explanation: string | null; showUnknownBanner: boolean };
 
 export function sortResults(results: readonly ConditionResult[], selectedOrder: readonly string[]): ConditionResult[] {
@@ -88,6 +88,8 @@ export function viewFromAnalysisError(error: unknown): ResultsView {
   if (error instanceof ApiError) {
     if (error.kind === 'network' || error.kind === 'timeout') {
       message = 'errors.network';
+    } else if (error.kind === 'invalid_response') {
+      message = 'errors.invalidResponse';
     } else if (error.kind === 'http') {
       if (error.status === 413) {
         return { status: 'error', message: t('errors.tooLong'), action: 'review' };
@@ -96,6 +98,14 @@ export function viewFromAnalysisError(error: unknown): ResultsView {
         return { status: 'error', message: t('errors.invalidRequest'), action: 'profile' };
       }
       if (error.status === 429) {
+        if (error.retryAfterSeconds !== undefined) {
+          return {
+            status: 'error',
+            message: t('errors.rateLimited'),
+            action: 'retry',
+            retryAfterSeconds: error.retryAfterSeconds,
+          };
+        }
         message = 'errors.rateLimited';
       } else if (error.status !== undefined && error.status >= 500) {
         message = 'errors.server';

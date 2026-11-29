@@ -76,7 +76,7 @@ describe('WhyScreen (07 §3 Neden?)', () => {
   });
 
   it('missing inputs are listed under coverage', async () => {
-    await render(<WhyScreen conditionId="kronik_bobrek" onBack={jest.fn()} />);
+    await render(<WhyScreen conditionId="hipertansiyon" onBack={jest.fn()} />);
     expect(screen.getByText(t('why.missingInputs', { fields: t('nutrition.sodium_g') }))).toBeTruthy();
   });
 
