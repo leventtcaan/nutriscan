@@ -2,6 +2,7 @@
 import csv
 
 from .. import codes, config
+from ..matching import UNRECOGNISED_METHODS
 from ..text import flatten
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
@@ -53,12 +54,15 @@ def _hits(dictionary, matched, targets, exempt, *, offset=0):
     candidates = []
     exempt_descendants = set()
     for position, (mention, match) in enumerate(matched, start=offset):
-        if not match.concept_id:
+        # An ambiguous alias counts only when every concept it may mean gives the same answer, so ambiguity never
+        # lowers an outcome ("atta" → two wheat flours still hits gluten); otherwise it stays uncertainty (D3).
+        concept_ids = [match.concept_id] if match.concept_id else list(getattr(match, "candidates", []))
+        if not concept_ids:
             continue
-        lineage = {match.concept_id, *dictionary.ancestors(match.concept_id)}
-        if exempt & lineage:
+        lineages = [{concept_id, *dictionary.ancestors(concept_id)} for concept_id in concept_ids]
+        if all(exempt & lineage for lineage in lineages):
             exempt_descendants.update(id(child) for child in flatten(mention.children))
-        elif targets & lineage:
+        elif all(targets & lineage and not exempt & lineage for lineage in lineages):
             candidates.append((position, mention))
     return [(position, mention) for position, mention in candidates if id(mention) not in exempt_descendants]
 
@@ -134,7 +138,9 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
     nutrition = dict(nutrition)
     if nutrition.get("sodyum_g_100") is None and nutrition.get("tuz_g_100") is not None:
         nutrition["sodyum_g_100"] = nutrition["tuz_g_100"] / SALT_TO_SODIUM
-    unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method == "unknown"]
+    unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method in UNRECOGNISED_METHODS]
+    unknown += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched))
+                if match.method == "ambiguous"]          # D3; an unknown may-contain item is not counted (as before)
     has_recognised_ingredient = any(x.concept_id for _, x in matched)
     results = {}
     for cond in conditions:

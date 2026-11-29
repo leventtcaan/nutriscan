@@ -2,13 +2,14 @@
 import csv
 import math
 import re
+import tomllib
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import codes, config
 from .. import rules as rule_table
-from ..text import normalize
+from ..text import PATTERN_KEYS, PATTERNS_FILE, compile_patterns, normalize
 from ..types import SEVERITY_BY_LABEL, Outcome
 
 _CONDITIONS = "kurallar/durumlar.csv"
@@ -292,6 +293,24 @@ def _check_rules(rows, conditions, concepts, sources, sources_missing, path, rep
                         warning=status == "taslak")
 
 
+def _check_patterns(data_dir, report):
+    """The language patterns are read on the first analysis; a missing or incomplete file must stop startup instead."""
+    try:
+        with open(data_dir / PATTERNS_FILE, "rb") as f:
+            values = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        report._add("patterns_unreadable", PATTERNS_FILE, None, f"Dil kalıpları okunamadı: {error}.")
+        return
+    missing = [key for key in PATTERN_KEYS if key not in values]
+    for key in missing:
+        report._add("patterns_missing_key", PATTERNS_FILE, key, f"Dil kalıplarında {key!r} anahtarı yok.")
+    if not missing:
+        try:
+            compile_patterns(values)                    # the same code the service runs on the first analysis
+        except (KeyError, TypeError, AttributeError, ValueError, re.error) as error:
+            report._add("patterns_invalid", PATTERNS_FILE, None, f"Dil kalıpları geçersiz: {error!r}.")
+
+
 def validate(data_dir: Path) -> Report:
     """Report problems without changing or filtering any CSV rows."""
     report = Report()
@@ -308,6 +327,7 @@ def validate(data_dir: Path) -> Report:
     _, rows = _read_csv(data_dir / _CONCEPTS)
     concepts = _check_concepts(rows, rule_concepts, report)
     _check_aliases(data_dir, concepts, report)
+    _check_patterns(data_dir, report)
     _, rows = _read_csv(data_dir / _DERIVED_FIELDS)
     _check_derived_fields(rows, report)
 

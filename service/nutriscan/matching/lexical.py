@@ -2,11 +2,12 @@
 Semantic candidate search (Qdrant) is a separate step for unknown mentions (docs/tasarim/05-esleme-hatti.md §4)."""
 import csv
 import difflib
-import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .. import config
-from ..text import e_code, normalize
+from ..text import e_code, load_patterns, normalize
+
+UNRECOGNISED_METHODS = frozenset({"unknown", "ambiguous"})
 
 
 def _read_csv(path):
@@ -17,9 +18,10 @@ def _read_csv(path):
 @dataclass
 class Match:
     concept_id: str = ""
-    method: str = "unknown"        # e_code | exact | plural | fuzzy | function_label | noise | unknown
+    method: str = "unknown"        # e_code | exact | plural | fuzzy | function_label | noise | ambiguous | unknown
     score: float = 0.0
     alias: str = ""
+    candidates: list = field(default_factory=list)
 
 
 class Dictionary:
@@ -53,20 +55,32 @@ class Dictionary:
         c = self.concepts.get(concept_id, {})
         return c.get("ad_tr") or c.get("ad_en") or concept_id
 
+    def _match_alias(self, alias: str, method: str, score: float) -> Match:
+        candidates = sorted(set(self.index[alias]))
+        if len(candidates) > 1:
+            return Match(method="ambiguous", alias=alias, candidates=candidates)
+        return Match(candidates[0], method, score, alias)
+
     def match(self, norm: str) -> Match:
-        if re.fullmatch(r"[\d\s.,/()\[\]-]*[a-zçğıöşü]?", norm):
+        patterns = load_patterns()
+        if patterns.noise.fullmatch(norm):
             return Match(method="noise")          # "6", "12", "b" — split leftovers, not ingredients
         code = e_code(norm)
+        if code and code not in self.concepts and code[-1] in "IVX" and code[:-1] in self.concepts:
+            code = code[:-1]                      # "e 341 ii": the first roman numeral was read as a letter suffix
         if code and code in self.concepts:
             return Match(code, "e_code", 1.0, norm)
         if norm in self.index:
-            return Match(self.index[norm][0], "exact", 1.0, norm)
-        stem = re.sub(r"(ler|lar)(i|ı)?$", "", norm)   # Turkish plural: "aroma vericiler" → "aroma verici"
-        if stem != norm and stem in self.index:
-            return Match(self.index[stem][0], "plural", 1.0, stem)
+            return self._match_alias(norm, "exact", 1.0)
+        if norm not in patterns.plural_exceptions:
+            stem = patterns.plural_suffix.sub("", norm)
+            if stem in self.index:
+                return self._match_alias(stem, "plural", 1.0)
+        if code is not None:
+            return Match()
         for keys in (self.keys_tr, self.keys_all):
             close = difflib.get_close_matches(norm, keys, n=1, cutoff=self.fuzzy_cutoff)
             if close:
                 ratio = difflib.SequenceMatcher(None, norm, close[0]).ratio()
-                return Match(self.index[close[0]][0], "fuzzy", round(ratio, 3), close[0])
+                return self._match_alias(close[0], "fuzzy", round(ratio, 3))
         return Match()

@@ -1,0 +1,19 @@
+# Etiket metnini ayırmak ve sözlükle eşlemek için kullanılan dil kalıpları.
+# Sözlük ve eşleme sorumlusu düzenler. Kelime listeleri kodda tutulmaz (denetim C6).
+headers = ["içindekiler", "bileşenler", "ingredients"]
+claim_suffixes = ["ürün", "üründür"]
+negations = ["değil", "değildir"]
+may_contain_verbs = ["içerebilir", "bulunabilir"]
+may_contain_prefix = ["eser miktarda"]
+list_conjunctions = ["ve", "veya"]
+contains_verbs = ["içerir"]
+plural_suffixes = ["leri", "lerı", "lari", "ları", "ler", "lar"]
+plural_exceptions = []
+noise_extra_letters = "çğıöşü"
+
+[claims]
+gluten_free = ["glutensiz"]
+lactose_free = ["laktozsuz"]
+no_added_sugar = ["şeker ilavesiz", "ilave şeker içermez"]
+additive_free = ["katkısız"]
+preservative_free = ["koruyucu içermez"]
