@@ -68,7 +68,7 @@ ona söyle (issue aç ya da gruptan yaz).
 2. [x] [#32](https://github.com/leventtcaan/nutriscan/issues/32) Sonucu sade Türkçeyle anlatan şablon metinler. *önce #17*
 
 **Ozan**
-1. [ ] [#26](https://github.com/leventtcaan/nutriscan/issues/26) Qdrant ve anlamsal arama. *önce #18, #19* *(devralındı: Levent, 29 Kas)*
+1. [x] [#26](https://github.com/leventtcaan/nutriscan/issues/26) Qdrant ve anlamsal arama. *önce #18, #19* *(devralındı: Levent, 29 Kas)*
 2. [ ] [#28](https://github.com/leventtcaan/nutriscan/issues/28) OCR denemesi: 20 etiketle kütüphane seç.
 3. [ ] [#27](https://github.com/leventtcaan/nutriscan/issues/27) Anlamsal arama eşiğini ve modelini seç. *önce #26, #25*
 

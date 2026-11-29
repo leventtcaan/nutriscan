@@ -2,7 +2,9 @@
 import csv
 
 from .. import codes, config
-from ..matching import UNRECOGNISED_METHODS
+from ..matching import SEMANTIC_METHOD, UNRECOGNISED_METHODS
+
+UNSETTLED_METHODS = frozenset({"ambiguous", "abstain"})   # D3 "belirsiz": candidates exist but none was accepted
 from ..text import flatten
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
@@ -52,7 +54,7 @@ def active_rules(rows):
 
 def _hits(dictionary, matched, targets, exempt, *, offset=0):
     candidates = []
-    exempt_descendants = set()
+    exempt_descendants, similarity_hits = set(), set()
     for position, (mention, match) in enumerate(matched, start=offset):
         # An ambiguous alias counts only when every concept it may mean gives the same answer, so ambiguity never
         # lowers an outcome ("atta" → two wheat flours still hits gluten); otherwise it stays uncertainty (D3).
@@ -60,11 +62,18 @@ def _hits(dictionary, matched, targets, exempt, *, offset=0):
         if not concept_ids:
             continue
         lineages = [{concept_id, *dictionary.ancestors(concept_id)} for concept_id in concept_ids]
-        if all(exempt & lineage for lineage in lineages):
+        if match.method == SEMANTIC_METHOD:
+            # Red lines 1 and 3: a similarity match (C5) may raise risk, never lower it. It counts for targets even
+            # inside an exemption and never grants one; only a label that names the exempt product does (D9).
+            if all(targets & lineage for lineage in lineages):
+                candidates.append((position, mention))
+                similarity_hits.add(id(mention))       # an exempt parent covers its named source, not C5's guess
+        elif all(exempt & lineage for lineage in lineages):
             exempt_descendants.update(id(child) for child in flatten(mention.children))
         elif all(targets & lineage and not exempt & lineage for lineage in lineages):
             candidates.append((position, mention))
-    return [(position, mention) for position, mention in candidates if id(mention) not in exempt_descendants]
+    return [(position, mention) for position, mention in candidates
+            if id(mention) not in exempt_descendants or id(mention) in similarity_hits]
 
 
 def _targets_and_exemptions(rule):
@@ -140,8 +149,9 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
         nutrition["sodyum_g_100"] = nutrition["tuz_g_100"] / SALT_TO_SODIUM
     unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method in UNRECOGNISED_METHODS]
     unknown += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched))
-                if match.method == "ambiguous"]          # D3; an unknown may-contain item is not counted (as before)
-    has_recognised_ingredient = any(x.concept_id for _, x in matched)
+                if match.method in UNSETTLED_METHODS]   # D3: ambiguous or abstain; a plain unknown warning is not counted
+    semantic = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method == SEMANTIC_METHOD]
+    has_recognised_ingredient = any(x.concept_id and x.method != SEMANTIC_METHOD for _, x in matched)
     results = {}
     for cond in conditions:
         condition_rules = sorted((r for r in rules if r["durum"] == cond), key=lambda r: r["kural_id"])
@@ -182,11 +192,14 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
                 positions = sorted({position for position, _ in may_hits})
                 fired.append(_fallback_reason(outcome, f"içerebilir: {found} ({MAY_CONTAIN_FALLBACK_REASON})",
                                               positions=positions))
-        if outcome == Outcome.NO_ISSUE_FOUND.value and unknown and presence_rules:
+        # A similarity match (C5) may add a hit but never clears the label: the mention the dictionary could not
+        # read stays uncertain, whatever C5 says it is (red lines 1 and 3; decision on #26).
+        uncertain = unknown + semantic
+        if outcome == Outcome.NO_ISSUE_FOUND.value and uncertain and presence_rules:
             outcome = Outcome.UNVERIFIED.value
-            found = ", ".join(mention.raw for _, mention in unknown)
+            found = ", ".join(mention.raw for _, mention in uncertain)
             fired.append(_fallback_reason(outcome, f"{UNKNOWN_REASON}: {found}",
-                                          positions=(position for position, _ in unknown)))
+                                          positions=(position for position, _ in uncertain)))
         if outcome == Outcome.NO_ISSUE_FOUND.value and not has_recognised_ingredient:
             outcome = Outcome.UNVERIFIED.value
             fired.append(_fallback_reason(outcome, NOTHING_RECOGNISED_REASON))

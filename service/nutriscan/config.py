@@ -1,4 +1,5 @@
 """Where data lives and which thresholds apply. Nothing else in the package hardcodes a path or a threshold."""
+import math
 import os
 import pathlib
 import tomllib
@@ -11,7 +12,27 @@ ALIASES_FILE = "sozluk/esanlamli.csv"
 TEAM_ALIASES_FILE = "sozluk/ekip_esanlamli.csv"
 PATTERNS_FILE = "sozluk/dil_kaliplari.toml"
 THRESHOLDS_FILE = "config/esikler.toml"
-MATCH_SCORE_DECIMALS = 3          # digits kept in a fuzzy score shown in the response; not a threshold
+MATCH_SCORE_DECIMALS = 3          # digits kept in a score shown in the response
+MAX_REPORTED_CANDIDATES = 5
+ACTIVE_ALIAS_STATUS = "etkin"
+SINGLE_SUBSTANCE_CONCEPT_TYPE = "katki_maddesi"   # kavram.csv tur of one named substance (E-number)
+QDRANT_UPSERT_BATCH = 256
+COLLECTION_MODEL_PATTERN = r"[a-z0-9-]+"
+COLLECTION_SHA8_PATTERN = r"[0-9a-f]{8}"
+COLLECTION_NAME_FORMAT = "aliases__{model}__{sha8}"
+UUID_HEX_LENGTH = 32
+JSON_MEDIA_TYPE = "application/json"
+
+
+def qdrant_url() -> str:
+    return os.environ.get("NUTRISCAN_QDRANT_URL", "http://127.0.0.1:6333")
+
+
+def qdrant_timeout_seconds() -> float:
+    timeout = float(os.environ.get("NUTRISCAN_QDRANT_TIMEOUT_SECONDS", "1.0"))
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("NUTRISCAN_QDRANT_TIMEOUT_SECONDS must be a positive finite number")
+    return timeout
 
 
 @dataclass(frozen=True)
