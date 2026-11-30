@@ -1,0 +1,3 @@
+evidence_id,concept_id,source,scope,condition_id,relation,url,source_version
+E102-CTD-general-portal,E102,CTD,additive_general,,chemical_profile_reference,https://ctdbase.org/detail.go?type=chem&acc=D013645,version-not-stated; link-only
+E102-JECFA-general-evaluation,E102,JECFA,additive_general,,evaluation_record_reference,https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3885,database-through-102nd-meeting-2026-06; E102-evaluation-2016

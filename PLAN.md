@@ -88,7 +88,7 @@ ona söyle (issue aç ya da gruptan yaz).
 2. [ ] [#36](https://github.com/leventtcaan/nutriscan/issues/36) OCR'ı uygulamaya ekle (deneme olumluysa). *önce #28*
 
 **Hilal**
-1. [ ] [#37](https://github.com/leventtcaan/nutriscan/issues/37) Katkı maddeleri için araştırma bilgisi (CTD/JECFA). *önce #16*
+1. [x] [#37](https://github.com/leventtcaan/nutriscan/issues/37) Katkı maddeleri için araştırma bilgisi (CTD/JECFA). *önce #16*
 
 ## Hafta 5 · 16–18 Aralık  ·  CSE 491 teslimi
 
