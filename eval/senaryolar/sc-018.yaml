@@ -1,0 +1,11 @@
+id: SC-018
+urun: 'Sentetik geliştirme ürünü: noktalamasız karışık içerik listesi'
+icindekiler: 'İçindekiler: buğday unu şeker eser miktarda süt içerebilir'
+beklenen:
+  colyak:
+    sonuc: Uygun değil
+    gerekce: Buğday unu listelenmiş bir bileşendir; sonundaki içerebilir ifadesi önceki tüm listeyi içerebilir yapmaz.
+    kaynak: CEL-01; Regulation (EU) 1169/2011 Annex II point 1; audit A5
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'
