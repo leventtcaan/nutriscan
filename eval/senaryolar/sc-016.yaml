@@ -1,0 +1,11 @@
+id: SC-016
+urun: 'Sentetik geliştirme ürünü: E220 beyanlı kuru meyve'
+icindekiler: 'İçindekiler: kuru kayısı, koruyucu (E220).'
+beklenen:
+  sulfit_hassasiyeti:
+    sonuc: Dikkat
+    gerekce: Sülfit kaynağı açıkça beyan edilmiş; ürün miktarı ve kişiye özgü reaksiyon eşiği bu metinden çıkarılamaz.
+    kaynak: SUL-01; Regulation (EU) 1169/2011 Annex II point 12; EFSA sulphites opinion (2014)
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'

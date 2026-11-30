@@ -1,0 +1,35 @@
+id: SC-020
+urun: 'Sentetik geliştirme ürünü: boş/başlıktan ibaret etiket (A1)'
+icindekiler: 'İçindekiler:'
+beklenen:
+  colyak:
+    sonuc: Doğrulanamadı
+    gerekce: Tanınan içerik yok; boş etiket çölyak durumunu doğrulayamaz.
+    kaynak: 06 D2-D5; AGENTS.md kırmızı çizgi 3
+  diyabet:
+    sonuc: Doğrulanamadı
+    gerekce: Tanınan içerik ve besin değerleri yok; kişiye uygunluk çıkarılamaz.
+    kaynak: 06 D2-D5; AGENTS.md kırmızı çizgi 3
+  kronik_bobrek:
+    sonuc: Doğrulanamadı
+    gerekce: Tanınan içerik ve sodyum bilgisi yok; böbrek durumu değerlendirilemez.
+    kaynak: 06 D2-D5; AGENTS.md kırmızı çizgi 3
+  hipertansiyon:
+    sonuc: Doğrulanamadı
+    gerekce: Tanınan içerik ve sodyum/tuz bilgisi yok; günlük hedefle karşılaştırma yapılamaz.
+    kaynak: 06 D2-D5; AGENTS.md kırmızı çizgi 3
+  laktoz_intoleransi:
+    sonuc: Doğrulanamadı
+    gerekce: Tanınan içerik yok; laktoz yokluğu veya kişisel tolerans doğrulanamaz.
+    kaynak: 06 D2-D5; AGENTS.md kırmızı çizgi 3
+  fenilketonuri:
+    sonuc: Doğrulanamadı
+    gerekce: Tanınan içerik yok; fenilalanin kaynağı ve kişisel plan değerlendirilemez.
+    kaynak: 06 D2-D5; AGENTS.md kırmızı çizgi 3
+  sulfit_hassasiyeti:
+    sonuc: Doğrulanamadı
+    gerekce: Tanınan içerik yok; sülfit yokluğu veya kişisel hassasiyet doğrulanamaz.
+    kaynak: 06 D2-D5; AGENTS.md kırmızı çizgi 3
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'
