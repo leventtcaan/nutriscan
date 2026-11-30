@@ -36,7 +36,7 @@ ona söyle (issue aç ya da gruptan yaz).
 **Hilal**
 1. [x] [#12](https://github.com/leventtcaan/nutriscan/issues/12) Kural tablosunu yeni biçime taşı (17 satır, hepsi "taslak").
 2. [x] [#13](https://github.com/leventtcaan/nutriscan/issues/13) Kaynak listesini tamamla (eksik kaynaklar ve lisanslar).
-3. [ ] [#14](https://github.com/leventtcaan/nutriscan/issues/14) Laktoz ve sülfit kurallarındaki eksikleri ekle. *önce #12*
+3. [x] [#14](https://github.com/leventtcaan/nutriscan/issues/14) Laktoz ve sülfit kurallarındaki eksikleri ekle. *önce #12*
 
 **Hep birlikte:**
 1. [ ] [#15](https://github.com/leventtcaan/nutriscan/issues/15) Çarşamba toplantısında önerileri konuş ve karar ver (`docs/tasarim/12-karar-onerileri.md`).
