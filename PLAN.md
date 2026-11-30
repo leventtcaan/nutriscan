@@ -55,7 +55,7 @@ ona söyle (issue aç ya da gruptan yaz).
 
 **Hilal**
 1. [ ] [#21](https://github.com/leventtcaan/nutriscan/issues/21) Mağazada etiket fotoğrafı yönergesi + mağaza izni.
-2. [ ] [#22](https://github.com/leventtcaan/nutriscan/issues/22) Etiketleme kılavuzu (bir ifadeye nasıl doğru cevap yazılır).
+2. [ ] [#22](https://github.com/leventtcaan/nutriscan/issues/22) Etiketleme kılavuzu (bir ifadeye nasıl doğru cevap yazılır). *(devralındı: Levent, 29 Kas; taslak, Levent + Ozan onayı bekliyor)*
 
 ## Hafta 3 · 3–9 Aralık
 
