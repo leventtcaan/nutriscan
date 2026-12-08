@@ -35,7 +35,8 @@
   "jest": {
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
-      "/node_modules/"
+      "/node_modules/",
+      "/experiments/"
     ],
     "watchman": false,
     "testTimeout": 30000

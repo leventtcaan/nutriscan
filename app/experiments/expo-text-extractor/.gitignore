@@ -1,0 +1,14 @@
+node_modules/
+.expo/
+dist/
+android/
+ios/
+*.tsbuildinfo
+*.jks
+*.keystore
+.env*
+*.log
+
+# Gerçek etiketler ve geçici görseller sürüm kontrolüne alınmaz.
+photos/
+references/
