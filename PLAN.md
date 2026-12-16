@@ -69,7 +69,7 @@ ona söyle (issue aç ya da gruptan yaz).
 
 **Ozan**
 1. [x] [#26](https://github.com/leventtcaan/nutriscan/issues/26) Qdrant ve anlamsal arama. *önce #18, #19* *(devralındı: Levent, 29 Kas)*
-2. [ ] [#28](https://github.com/leventtcaan/nutriscan/issues/28) OCR denemesi: 20 etiketle kütüphane seç.
+2. [x] [#28](https://github.com/leventtcaan/nutriscan/issues/28) OCR denemesi: 20 etiketle kütüphane seç. *Seçim: Google Cloud Vision; karar kaydı: `docs/arastirma/ocr-deneme.md` (16 Aralık 2026).*
 3. [ ] [#27](https://github.com/leventtcaan/nutriscan/issues/27) Anlamsal arama eşiğini ve modelini seç. *önce #26, #25*
 
 **Hilal**

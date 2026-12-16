@@ -1,6 +1,11 @@
 # OCR denemesi — ön protokol
 
-Durum: ön denemeler. Nihai 20 etiket ölçümü veya kütüphane seçimi tamamlanmadı.
+Durum — 16 Aralık 2026: Expo ve Tesseract iki üründe ön denendi; Lens'ten bir
+manuel çıktı kaydedildi. Cloud Vision ile 20 görselin ham çıktıları toplandı.
+Kullanıcı nihai OCR hizmeti olarak Cloud Vision'ı seçti; [karar kaydı](../../docs/arastirma/ocr-deneme.md)
+bu seçimi ve K10'dan ayrılmayı açıklar. Referans doğrulaması ve CER tamamlanmadı.
+Aşağıdaki ön protokol hedefleri, mevcut kayıtların hepsinin karşıladığı
+doğrulanmış koşullar değildir; seçimi bu protokolün eksiksiz uygulandığı iddiasına dönüştürmez.
 Dayanak: `docs/tasarim/07-mobil-uygulama.md` §6 ve issue #28.
 
 ## Adaylar ve ortam
@@ -13,15 +18,19 @@ Dayanak: `docs/tasarim/07-mobil-uygulama.md` §6 ve issue #28.
   Cihaz içi OCR adayı veya doğru referans değildir; SDK/API entegrasyonu yapılmadı.
 - `google-cloud-vision/`: kullanıcının açık isteğiyle eklenen ayrı bulut ön denemesi.
   Varsayılan `DOCUMENT_TEXT_DETECTION`, otomatik dil; `text` veya `tr` ayrı koşullardır.
-  Gerçek istekte seçilen fotoğraf Google'a gönderilir; ana uygulamanın cihaz içi
-  OCR kararı K10 ve kapsamı değiştirilmedi. Kullanıcının Monster ve Eti gofret
-  gerçek API çıktıları ile ağ dahil süreleri `results/` altında kaydedildi.
+  Gerçek istekte seçilen fotoğraf Google'a gönderilir; seçilen hizmet mevcut
+  cihaz içi OCR kararı K10'dan ayrılır, ana uygulama entegrasyonu #36'ya kalır. `resimler/resim_1`–`resim_20` adlı
+  görsellerin tamamı bu ayarla okundu; Markdown kayıtları `results/md/`, ham
+  metin ve ağ dahil süreler `results/json/` altında tutulur.
 
 Tesseract ön denemesinde varsayılan PSM 3'tür. PSM 6/11 veya farklı görüntü
 hazırlama denemeleri ayrı koşullar olarak kaydedilir. Bu hazırlık denemeleri,
 nihai protokolün ayarlarını belirlemek içindir; sonuçları nihai 20 etiket
 deneyinin yerine geçmez. İki adayın `results/` klasöründe 8 Aralık 2026'da
 kullanıcı isteğiyle kaydedilen Monster ve Eti gofret ham ön denemeleri bulunur.
+Bu iki aday ilk çıktılardaki hatalar nedeniyle 20 görsele genişletilmedi;
+Cloud Vision'da daha iyi çıktı gözlenmesi üzerine genişletilmiş okuma onunla
+sürdürüldü. Tüm adayların aynı 20 görselde karşılaştırıldığı iddia edilmez.
 
 ## Denemeden önce kesinleştirilecekler
 
@@ -30,18 +39,22 @@ kullanıcı isteğiyle kaydedilen Monster ve Eti gofret ham ön denemeleri bulun
 - Adaylar arası bağ bozma sırası: [..] ekip belirleyecek.
 - iOS cihazı ve işletim sistemi: [..]. Android ön denemesi iOS doğrulamasının yerine geçmez.
 
-Bu alanlar kesinleşmeden yapılan kurulum kontrolleri ve birkaç etiketlik ön deneme,
-nihai seçim deneyi olarak raporlanmaz. Protokol nihai ölçümlerden önce sabitlenir.
+Bu alanlar kesinleşmeden toplanan ham çıktılar, 20 görsel içerse bile, CER ile
+doğrulanmış seçim deneyi olarak raporlanmaz. Kullanıcının Cloud Vision seçimi
+nitel gözleme dayanır. İleride yapılacak nicel değerlendirme için ölçütler önceden
+sabitlenir; mevcut sonuçlara bakarak sonradan kabul eşiği seçilmez.
 
 ## Küme ve çekim
 
-20 gerçek ürün etiketi: en az 5 parlak ambalaj, 3 kavisli yüzey, 3 küçük punto,
+Hedef küme: 20 gerçek ürün etiketi; en az 5 parlak ambalaj, 3 kavisli yüzey, 3 küçük punto,
 2 çok dilli etiket. Gruplar örtüşebilir. Her içindekiler bloğunun referansını bir kişi
-yazar, başka bir ekip üyesi ambalajla karşılaştırır. Fotoğraf, referans metni ve
-ürün verisi bu kurulum değişikliğine eklenmez.
+yazar, başka bir ekip üyesi ambalajla karşılaştırır. Mevcut 20 fotoğraf
+`resimler/` altındadır; bu alt grupların dağılımı ve referanslar henüz doğrulanmadı.
 
-Her etiket normal ve zor (yansıma veya eğik) koşulda çekilir. Aynı cihazın aynı
-fotoğrafları tüm adaylara verilir; çekim ve kırpma koşulları sonuçtan önce belirlenir.
+Nihai karşılaştırma hedefinde her etiket normal ve zor (yansıma veya eğik) koşulda
+çekilir. Aynı cihazın aynı fotoğrafları tüm adaylara verilir; çekim ve kırpma
+koşulları sonuçtan önce belirlenir. Mevcut Cloud Vision okumaları her numaralı
+dosya için tek istektir; normal/zor çiftleri olarak etiketlenmiş bir küme değildir.
 Gerçek kullanım ön denemesinde uygulamadaki **Kamerayı aç** ile çekilen fotoğraf
 onaylanınca OCR otomatik başlar. Sabit fotoğraflarla aday karşılaştırması için
 **Galeriden seç** ve **Metni oku** kullanılır. Kamera görüntüsü sürekli taranmaz.
@@ -52,7 +65,10 @@ işleyebilir. Dönen görüntü boyutları ve kamera/galeri kaynağı ekranda g�
 Fotoğrafın kaynağı ve hazırlanma biçimi kayda yazılır. Uygulama kamera fotoğrafını
 galeriye kaydetmez; karşılaştırma kümesinin sabit fotoğrafları ayrıca hazırlanır.
 
-## Ölçümler
+## Nihai değerlendirmede hedeflenen ölçümler
+
+Mevcut kayıtlarda aşağıdaki CER ve cihaz ölçümlerinin tümü bulunmaz. Cloud Vision
+JSON kayıtları görsel özeti, ham metin, istek zamanı ve ağ dahil süreyi içerir.
 
 - İçindekiler bloğunda ham ve normalize karakter hata oranı (CER): Levenshtein
   ekleme + silme + değiştirme sayısının referans karakter sayısına bölümü.
@@ -76,13 +92,17 @@ Google Play Hizmetleri sürümü ve modelin indirilmiş olup olmadığı deneyde
 İlk kurulum ve model indirmesinden sonra çevrimdışı tanıma ayrıca kontrol edilir.
 
 Cihaz içi deneme araçları sonuç dosyası yazmaz veya fotoğraf/metni sunucuya göndermez.
-Cloud Vision karşılaştırması bunun dışındadır: yalnız açık `recognize` çağrısı
-seçilen dosyayı Google'a gönderir. `preview`, kurulum ve testler göndermez.
+Cloud Vision karşılaştırması bunun dışındadır: açık `recognize`, `recognize:batch`
+veya `run-batch.ps1` çağrısı seçilen dosyaları Google'a gönderir.
+`preview`, `preview:batch`, kurulum ve testler göndermez.
 Cloud Vision süresi ağ dahil API gidiş-dönüşüdür; cihaz içi OCR süresinden ayrı tutulur.
 Kullanıcının paylaştığı ham ön deneme çıktıları açık isteğiyle `results/` altında
-elle saklanır. Kaynakları ve eksik ölçüm alanları kayıtla birlikte belirtilir;
-bunlar kaynak/lisans ve referans kontrolünden geçmiş nihai deney verisi sayılmaz.
-PR birleştirilmeden önce kaynak/lisans envanteri netleştirilir. Nihai ölçümler için
-referans ve protokol kontrolleri ayrıca tamamlanır.
-Nihai karar kaydı `docs/arastirma/ocr-deneme.md` altında tutulur; kullanıcı onayı
-olmadan issue kapatılmaz ve `PLAN.md` işaretlenmez.
+elle saklanır; Cloud Vision toplu komutu JSON ve Markdown kayıtlarını otomatik
+yazar. Kaynakları ve eksik ölçüm alanları kayıtla birlikte belirtilir. Kullanıcının
+sağladığı fotoğrafların kaynak bilgisi deney kayıtlarında tutulur; dışarıdan
+alınacak görsel/veri setleri için kaynak ve kullanım koşulları ayrıca kaydedilir.
+Ham çıktılar insan tarafından doğrulanmış referans metin sayılmaz. Nihai ölçümler
+için referans ve protokol kontrolleri ayrıca tamamlanır.
+Karar kaydı `docs/arastirma/ocr-deneme.md` altındadır. Kullanıcı seçimi ve PR
+isteği üzerine `PLAN.md` içindeki #28 işaretlendi; issue PR birleşince kapanır.
+Ana uygulama entegrasyonu #36'dır; PR kullanıcı istemeden birleştirilmez.

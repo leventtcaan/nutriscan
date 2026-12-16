@@ -25,8 +25,8 @@ npm ci
 npm run setup
 ```
 
-`npm ci` yalnız bu projenin bağımlılıklarını kurar ve boş `results/` klasörünü
-oluşturur. `npm run setup`, Türkçe modeli `.models/` içine indirir; dosyanın
+`npm ci` yalnız bu projenin bağımlılıklarını kurar ve `results/` klasörünü mevcut
+kayıtları silmeden oluşturur. `npm run setup`, Türkçe modeli `.models/` içine indirir; dosyanın
 boyutunu ve Git blob özetini resmî depodaki sabitlenmiş kayıtla doğrular.
 Model zaten doğruysa tekrar indirilmez. Yavaş bağlantıda küçük parçalar
 indirilir; tamamlanmış parçalar yeniden kullanılabilir. Yarım/yanlış dosyayla
@@ -106,8 +106,8 @@ de zorunludur. Dil modeli `.models/` altında yerel kalır, repoya eklenmez.
   Geçersiz görüntü için anlaşılır hata ve başarısız çıkış kodu doğrulandı.
 
 Sentetik kontrol gerçek ürün doğruluğu veya tüm Türkçe harflerin hatasız okunması
-anlamına gelmez. Monster fotoğrafının bu araçla karşılaştırması ve nihai 20 etiket
-ölçümü henüz yapılmadı. `results/` boş, `PLAN.md` işaretlenmedi; commit veya PR yok.
+anlamına gelmez. Bu bölüm ilk kurulumun tarihsel kaydıdır; sonraki gerçek ürün
+denemeleri aşağıdadır. #28 için Cloud Vision seçimi kaydedildi; `PLAN.md` kutusu işaretlendi.
 
 ## Ön deneme kayıtları — 8 Aralık 2026
 
@@ -115,4 +115,12 @@ Kullanıcının Monster ve Eti çikolatalı gofret ham çıktıları `results/` 
 kaydedildi. Monster için aynı görselde yapılan yerel PSM 3/6/11 tekrarları da
 ayrı koşullar olarak korundu; paylaşılan okumaların yerine geçirilmedi.
 Gofretin yerel görseli 2000 × 1500 piksel olarak doğrulandı. Bu kayıtlar referansla
-doğrulanmış nihai ölçüm değildir; CER hesaplanmadı, `PLAN.md` işaretlenmedi.
+doğrulanmış nihai ölçüm değildir; CER hesaplanmadı; #28 seçimi için [ortak deney özetine](../README.md) bakın.
+
+## Güncel deney durumu — 16 Aralık 2026
+
+İlk iki üründe metnin büyük bölümünün okunamadığı gözlendiği için bu adayda
+20 görsellik okumaya devam edilmedi. Expo daha fazla metin okuyabildi; sonraki
+alternatiflerden Cloud Vision daha iyi çıktılar verdiği için 20 görsellik okuma
+onunla tamamlandı. Bu gözlem Tesseract'ın her fotoğrafta aynı sonucu vereceği
+anlamına gelmez; referansla hesaplanmış CER yoktur. [Ortak deney özeti](../README.md).

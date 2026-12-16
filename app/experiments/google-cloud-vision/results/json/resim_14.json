@@ -1,0 +1,14 @@
+{
+  "id": "resim_14",
+  "file": "resim_14.jpeg",
+  "imageSha256": "e7f9fb59d05d0a568997b979a16a3037b2a8e86d7fb87671c4dce180f7e29575",
+  "imageBytes": 118649,
+  "feature": "DOCUMENT_TEXT_DETECTION",
+  "language": "auto",
+  "startedAt": "2026-12-16T17:47:18.622Z",
+  "status": "completed",
+  "finishedAt": "2026-12-16T17:47:19.099Z",
+  "text": "ÖZKAN KURUYEMİŞ\nKARIŞIK KURUYEMİŞ\nMIXED NUTS\nСМЕСЬ ОРЕХОВ\nİçindekiler: Kabak Çekirdeği, İç Yer Fıstığı, İç Badem,\nSarı Leblebi, İç Fındık, Kabuklu Antep Fıstığı,\nBeyaz Leblebi, Tuz, Buğday Unu.\nGluten İçerir.\nIngredients: Pumpkin seeds, Inside of peanut, Inside of\nalmond, Yellow chickpeas, Inside of Hazelnut,\nShelled pistachio, White chickpeas, Salt, Wheat flour.\nContains gluten.\nСостав: Семена тыквы, внутри арахиса,\nвнутри миндаля, желтый нут, внутри фундука,\nочищенные фисташки, Белый нут,\nсоль, пшеничная мука.\nСодержит глютен\nURT: 03/09/2026",
+  "empty": false,
+  "roundTripMs": 475.8788999999997
+}

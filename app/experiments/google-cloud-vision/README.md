@@ -3,8 +3,15 @@
 Bu ayrı bilgisayar aracı, seçtiğiniz bir PNG/JPEG fotoğrafını Google Cloud Vision
 API'ye gönderip ham metni gösterir. Lens değildir; Lens ile aynı sonucu vereceği
 varsayılmaz. Ana uygulamaya, Expo APK'sına veya servise eklenmedi.
-Kullanıcı isteğiyle eklenen bulut karşılaştırmasıdır; mevcut cihaz içi OCR kararı
-K10'u değiştirmez ve nihai kütüphane seçimi anlamına gelmez.
+Önce bulut karşılaştırması olarak eklendi; 16 Aralık 2026'da kullanıcı tarafından
+nihai OCR hizmeti olarak seçildi. Bu seçim mevcut cihaz içi OCR kararı K10'dan
+ayrılır; [karar kaydı](../../../docs/arastirma/ocr-deneme.md) değişiklik önerisini
+ve ölçüm sınırlarını içerir. Ana uygulama entegrasyonu #36 kapsamındadır.
+
+**Güncel durum — 16 Aralık 2026:** 20 görselin tamamı okundu. Okunabilir kayıtlar
+`results/md/`, ham metin ve ölçümler `results/json/` altında;
+[durum ve süre tablosu](results/README.md) 20/20 başarılı API yanıtı içerir.
+Bu sayı hatasız OCR anlamına gelmez; referans kontrolü ve CER henüz tamamlanmadı.
 
 ## Yerel kurulum
 
@@ -24,7 +31,7 @@ silmeden oluşturur. Gizli anahtar, fotoğraf veya sonuç dosyası yazmaz.
 ## Anahtarsız önizleme
 
 ```powershell
-npm run preview -- "C:\Users\Ozan\Pictures\OCR_Test\resim2.jpeg"
+npm run preview -- "..\resimler\resim_2.jpeg"
 ```
 
 Bu komut fotoğrafı **göndermez**, API anahtarı istemez ve ücretli kullanım
@@ -57,7 +64,7 @@ $visionKeyInput = Read-Host "Cloud Vision API anahtarı" -AsSecureString
 $env:GOOGLE_CLOUD_VISION_API_KEY = [System.Net.NetworkCredential]::new('', $visionKeyInput).Password
 Remove-Variable visionKeyInput
 
-npm run recognize -- "C:\Users\Ozan\Pictures\OCR_Test\resim2.jpeg"
+npm run recognize -- "..\resimler\resim_2.jpeg"
 ```
 
 `recognize`, seçilen fotoğrafı **Google'a gönderir** ve kullanım kotasına
@@ -72,14 +79,53 @@ yalnız bu oturumdaki değişkeni kaldırın:
 Remove-Item Env:\GOOGLE_CLOUD_VISION_API_KEY
 ```
 
-## Ayrı koşul olarak denenebilen seçenekler
+## 20 görseli toplu okutma
+
+Girdiler `app/experiments/resimler/resim_1`–`resim_20` adlı PNG/JPEG dosyalarıdır.
+Dosyalar sayısal sırayla, her biri tek `DOCUMENT_TEXT_DETECTION` isteğiyle ve dil
+ipucu olmadan okunur. Önizleme ağ kullanmaz:
+
+```powershell
+Set-Location C:\Users\Ozan\Desktop\NutriScan\nutriscan\app\experiments\google-cloud-vision
+npm run preview:batch
+```
+
+Anahtarı gizli sorup 20 dosyayı okutmak için kendi PowerShell terminalinizde:
+
+```powershell
+& .\scripts\run-batch.ps1
+```
+
+Anahtar zaten ortamda varsa yeniden sorulmaz. Komut bitince önceki ortam değeri
+geri yüklenir; anahtar dosyaya yazılmaz. Anahtar daha önce güvenli şekilde
+tanımlandıysa doğrudan `npm run recognize:batch` de kullanılabilir.
+
+İlk tam çalıştırmada 20 görüntü Google'a gönderilir ve 20 OCR birimi planlanır.
+Her dosyanın ham metni `results/json/resim_N.json`, okunabilir kaydı
+`results/md/resim_N.md` olur; genel tablo `results/README.md` içine yazılır. JSON'daki
+`text` tam API metnidir. Model sürümü API tarafından bildirilmez. CER ve nihai
+kütüphane kararı otomatik hesaplanmaz; seçimi kullanıcı yaptı. #28'in `PLAN.md`
+kutusu bu PR'da tamamlanmış karar kaydı için işaretlendi.
+
+Başarılı kayıt aynı dosya özetiyle yeniden gönderilmez. API hatasında toplu
+okuma durur. Gönderimden önce `started` kaydı oluşturulduğundan, yarım kalan veya
+hatalı istek sonraki çalıştırmada da otomatik tekrarlanmaz. Böyle bir durumda
+ilgili JSON kaydını inceleyin; isteğin Google'a ulaşmış olabileceğini hesaba
+katmadan kaydı silip tekrar göndermeyin. Değişmiş fotoğraf veya farklı ayar da
+mevcut kaydın üzerine yazılmaz.
+
+16 Aralık'taki toplu okumada 20/20 başarılı kayıt elde edildi. `resim_1` Monster,
+`resim_2` Eti görselidir. Tekrar okunan bu iki görselin 8 Aralık ön kayıtları
+kullanıcının isteğiyle kaldırıldı. Fotoğrafların kaynak bilgisi deney kayıtlarında tutulur.
+
+## Tek görsel için farklı ayar
 
 ```powershell
 # Aynı fotoğraf; Türkçe dil ipucuyla ayrı okuma
-npm run recognize -- "C:\Users\Ozan\Pictures\OCR_Test\resim2.jpeg" --language tr
+npm run recognize -- "..\resimler\resim_2.jpeg" --language tr
 
 # Aynı fotoğraf; genel metin algılama özelliğiyle ayrı okuma
-npm run recognize -- "C:\Users\Ozan\Pictures\OCR_Test\resim2.jpeg" --feature text
+npm run recognize -- "..\resimler\resim_2.jpeg" --feature text
 ```
 
 Her komut yeni bir okuma olabilir; araç iki özelliği birlikte istemez. Aynı
@@ -89,14 +135,15 @@ Türkçe/Latin metinlerde dil ipucunun zorunlu olmadığı resmî belgede belirt
 `document` yoğun metin için, `text` genel görüntü metni için sunulan iki ayrı
 seçenektir. Sonuçları birleştirerek ham çıktı gibi göstermeyin.
 
-Bir defada tek yerel dosya kabul edilir. PNG/JPEG dışı dosyalar ve URL girdileri
+Tek görsel komutu bir defada tek yerel dosya kabul eder. Toplu komut 20 dosyayı
+sırayla ayrı isteklerle işler. PNG/JPEG dışı dosyalar ve URL girdileri
 reddedilir. Görüntüye kırpma, ölçekleme, sözlük düzeltmesi veya normalizasyon
 uygulanmaz. Base64 JSON isteği 10 MB'ı aşarsa Google'a gönderilmeden durur.
 Cloud Storage alanı, sunucu veya zamanlanmış görev oluşturulmaz.
 
 ## Süre ve hata davranışı
 
-Ham metin standart çıktıya; özellik, görsel özeti ve **ağ dahil API gidiş-dönüş
+Tek görsel komutunda ham metin standart çıktıya; özellik, görsel özeti ve **ağ dahil API gidiş-dönüş
 süresi** ayrı bilgi çıktısına yazılır. Bu süre sunucunun salt OCR süresi değildir;
 yerel dosya okuma ve base64 hazırlama dahil değildir. ML Kit/Tesseract cihaz içi
 çağrı süreleriyle aynı ölçümmüş gibi karşılaştırılmaz.
@@ -106,29 +153,28 @@ tekrar yoktur**. Yanıt alınamaması, isteğin Google'a hiç ulaşmadığını 
 elle yeniden çalıştırmak ek kullanım olabilir. HTTP 400/401/403'te anahtar,
 API etkinliği, kısıtlamalar ve faturalandırma; 429'da kota kontrol edilir.
 
-Araç sonuç dosyası oluşturmaz. Gerçek çıktılar test sonrası kullanıcı isteğiyle
-`results/` altında kayıt altına alınabilir. Kullanıcının Monster ve Eti gofret
-gerçek API çıktıları [sonuç kayıtlarında](results/README.md) saklanır.
-20 etiket, referans kontrolü ve nihai seçim tamamlanmadı. `PLAN.md` işaretlenmez;
-commit/PR ve `main` üzerinde işlem yapılmadı.
+Tek görsel komutu sonuç dosyası oluşturmaz. Toplu komut ise her sonucu
+`results/json/` ve `results/md/` altına kaydeder. Fotoğraflar `../resimler/`
+altında kalır; anahtar sonuç dosyalarına yazılmaz. 20 görselin ham çıktıları
+tamamlandı ve kullanıcı bu hizmeti seçti. Referans kontrolü ve CER eksikleri
+karar kaydında belirtilir; #28 için `PLAN.md` işaretlendi.
 
-## Kontrol durumu — 8 Aralık 2026
+## Kontroller — 16 Aralık 2026
 
-13 otomatik testte tek özellik/tek görüntü isteği, ham Türkçe metnin korunması,
+```powershell
+npm test
+npm run preview:batch
+```
+
+17 otomatik testte tek özellik/tek görüntü isteği, ham Türkçe metnin korunması,
 anahtarın URL/gövde/loglara girmemesi, anahtarsız gönderimin durması, ağsız
 önizleme, API/görüntü/bozuk yanıt hataları ve otomatik tekrar yapılmaması doğrulandı.
-Gofret görseli için anahtarsız önizleme başarılı: 289.400 bayt, 1 planlanan OCR
-birimi, `sent: false`. Gerçek Google isteği, anahtar ve etkin proje bekleniyor.
-Kilit dosyasından `npm ci --offline` tekrarlandı; ana uygulamanın TypeScript
-kontrolü ve UTF-8 ortamında 447 Python testi (1 atlanan) geçti. `results/` boş.
+Toplu okuma testleri ayrıca 20 dosyanın sayısal sırasını, eksik/yinelenen girdiyi,
+ayrı JSON/Markdown klasörlerini, başarılı kaydın yeniden gönderilmemesini ve
+yarım kalmış/hatalı istekte durmayı kapsar. Testler gerçek API çağrısı yapmaz.
 
-### Sonraki gerçek okumalar — 8 Aralık 2026
-
-Kullanıcı API anahtarını kendi terminalinde kullanarak iki fotoğrafı okuttu.
-Paylaşılan çıktılar ve görsel özetleri kaydedildi: gofret 2806.8 ms, Monster
-4070.4 ms (ağ dahil). Anahtarı doğrulamak veya kayıt oluşturmak için ilave
-istek yapılmadı. Yukarıdaki anahtar bekleme/boş klasör durumu ilk yerel kurulum
-kontrolüne aittir; güncel ham kayıtlar `results/README.md` altındadır.
+Mevcut 20 sonuçla önizlemede `sent: false`, `plannedOcrUnits: 0` görülmelidir.
+Bu, yeni okuma gerekmediğini gösterir; önceki gerçek okumaları yok saymaz.
 
 ## Resmî kaynaklar
 

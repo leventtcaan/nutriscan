@@ -10,15 +10,18 @@ gönderilmez, uygulama sonuç dosyası yazmaz. Sonuçlar ekran belleğinde tutul
 - `src/`: deneme ekranı ve OCR çağrısı.
 - `tests/`: gerçek etiket kullanmayan otomatik davranış testleri.
 - `results/`: kullanıcı isteğiyle elle kaydedilen ham ön deneme çıktıları.
-- `scripts/prepare-results.mjs`: boş klasörü kurulumda oluşturur.
+- `scripts/prepare-results.mjs`: sonuç klasörünü mevcut kayıtları silmeden oluşturur.
 - `plugins/with-short-cmake-paths.cjs`: Windows'taki uzun dosya yolları için CMake ayarı.
 - `../PROTOCOL.md`: adaylar için ortak ön protokol.
-- `docs/arastirma/ocr-deneme.md` (depo kökünde): nihai kararın henüz verilmediği taslak.
+- `docs/arastirma/ocr-deneme.md` (depo kökünde): Cloud Vision seçimi ve deneyin ölçüm sınırları.
 
-Git boş klasör saklamaz. Bu nedenle `results/` içine `.gitkeep` bile koymuyoruz;
-`npm ci` sonrası `postinstall` klasörü yeniden oluşturur. Mevcut sonuçları silmez.
+`npm ci` sonrası `postinstall`, `results/` klasörü eksikse oluşturur;
+mevcut sonuçları silmez.
 8 Aralık 2026'da Monster ve Eti gofret paylaşımları [sonuç kayıtlarına](results/README.md)
-eklendi. Bunlar nihai 20 etiket deneyi değildir.
+eklendi. İlk iki üründe görülen hatalar nedeniyle bu adayda 20 görsellik okumaya
+devam edilmedi; alternatifler denendi. Cloud Vision ile yapılan 20 görsellik
+okuma [ortak deney özetinde](../README.md) açıklanır. Bu uygulamanın iki ürünlük
+ön denemesi nihai kütüphane seçimi değildir.
 
 ## Gereksinimler
 
@@ -124,8 +127,8 @@ npx expo install --check
 
 Otomatik testler gerçek OCR doğruluğunu ölçmez. Kamera izin/iptal/hata akışı,
 çekimden sonra otomatik OCR, Türkçe ham metnin korunması, boş çıktı,
-desteklenmeyen cihaz ve hata davranışları kontrol edilir. Gerçek 20 etiketlik
-deney yapılmadan kütüphane seçimi tamamlanmış sayılmaz.
+desteklenmeyen cihaz ve hata davranışları kontrol edilir. Kütüphane seçimi otomatik testlerden çıkarılmaz; kullanıcı 20 görsellik Cloud Vision
+okuması sonrasında o hizmetle devam edilmesini seçti.
 
 ## Kapsam ve Git akışı
 
@@ -133,15 +136,17 @@ Bu çalışma `ozan/28-ocr-denemesi` dalındadır. Kurulum, ana uygulamanın OCR
 entegrasyonu değildir (#36). Ana uygulamanın TypeScript ve Jest taramaları
 `experiments/` altını dışarıda bırakır; deneme aracının kontrolleri burada çalışır.
 
-Fotoğraflar ve doğrulanmış referans etiket metinleri bu kurulumda eklenmez.
-Kullanıcı isteğiyle paylaşılan ham ön deneme çıktıları `results/` altında saklanır;
-kaynak/lisans envanteri PR birleştirilmeden önce netleştirilir. `PLAN.md` kutusu ve nihai karar,
-gerçek ölçümler tamamlandıktan sonra güncellenir; değişiklikler issue #28 için
+Kullanıcı isteğiyle paylaşılan ham ön deneme çıktıları `results/` altında saklanır.
+Ortak görseller `../resimler/` altındadır; insan tarafından doğrulanmış referans
+metinler henüz hazırlanmadı. Fotoğraf kaynağı ve bilinen görüntü özetleri deney
+kayıtlarında belirtilir. Kullanıcı Cloud Vision hizmetini seçti; karar kaydı ve
+`PLAN.md` kutusu buna göre tamamlandı. Değişiklikler issue #28 için
 ayrı PR'dan geçer. `main` dalına doğrudan commit veya merge yapılmaz.
 
 ## Kurulum durumu — 3 Aralık 2026
 
-2 Aralık'ta ağ nedeniyle ara verilen kurulum tamamlandı. Dal:
+Bu bölüm ilk kurulumun tarihsel kaydıdır; kamera ve ürün denemelerinin sonraki
+durumu aşağıdaki bölümlerde açıklanır. 2 Aralık'ta ağ nedeniyle ara verilen kurulum tamamlandı. Dal:
 `ozan/28-ocr-denemesi`. Deneme projesinin ve ana uygulamanın bağımlılıkları kuruldu.
 Deneme projesi Expo 58.1.1, expo-text-extractor 2.0.0, ImagePicker 58.0.10 ve
 development client 58.0.22 kullanıyor; sürümler kendi kilit dosyasında kayıtlı.
@@ -168,9 +173,9 @@ Doğrulama:
   bu kurulumda servis kodu değiştirilmedi.
 
 Bu APK bir geliştirme derlemesidir; telefonda kullanırken bu klasörde `npm start`
-çalıştırılmalı ve telefon bilgisayara ulaşabilmelidir. Fiziksel telefonda OCR,
-çevrimdışı model kullanımı ve 20 gerçek etiket deneyi henüz doğrulanmadı.
-`results/` boş, `PLAN.md` değişmedi; commit, push veya PR yok.
+çalıştırılmalı ve telefon bilgisayara ulaşabilmelidir. İlk kurulum kontrolü
+fiziksel telefondaki OCR doğruluğunu ölçmez. Sonraki iki ürün denemesi kaydedildi;
+çevrimdışı kullanım ve iOS doğrulaması ise henüz tamamlanmadı. #28 için Cloud Vision seçimi kaydedildi; `PLAN.md` kutusu işaretlendi.
 
 ## Kamera akışı — 5 Aralık 2026
 
@@ -183,6 +188,14 @@ test, TypeScript kontrolü ve Android JavaScript/Hermes dışa aktarımı geçti
 bulunmadığı doğrulandı. APK imzası geçerli ve önceki 0.1.0 derlemesiyle aynı;
 mevcut uygulamanın üzerine güncelleme olarak kurulabilir.
 Bu kontroller fiziksel telefonda kamera/OCR doğrulamasının yerine geçmez.
+
+## Güncel deney durumu — 16 Aralık 2026
+
+Kullanıcı Oppo A72 / Android 11 üzerinde gerçek ürünleri okuttu; Monster ve Eti
+gofret çıktıları `results/` altında bulunur. Metin kapsaması Tesseract'tan daha
+iyi olsa da harf, kelime ve miktar hataları gözlendi. Bu aday iki üründe bırakıldı;
+20 görsel yalnız Cloud Vision ile okundu. Çevrimdışı çalışma, iOS ve referans
+metin üzerinden doğruluk ölçümü açık kalır.
 
 ## Kaynaklar
 

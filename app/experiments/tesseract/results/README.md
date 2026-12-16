@@ -21,6 +21,10 @@ gösterimleri gerçek satır sonlarına aktarıldı. Kullanıcının Monster ç�
 `&#x20;` gösterimi aynen korundu; yerel tekrarda bunun yerinde bir boşluk bulunuyor.
 Terminal komutu, motor tanılama satırları ve kabuk istemi ham OCR metninden ayrıldı.
 
-Fotoğraflar kopyalanmadı. Yerel dosya boyutları ve SHA-256 özetleri doğrulandı.
+İlk kayıt sırasında fotoğraflar kopyalanmadı. Yerel dosya boyutları ve SHA-256 özetleri doğrulandı.
 Kullanıcı çıktılarının kaynağı bu sohbetteki kendi test paylaşımlarıdır;
-fotoğraf/metin kaynak ve lisans envanteri ile referans kontrolü PR birleştirilmeden önce netleştirilmeli. Şu anda commit, push veya PR yok; `PLAN.md` işaretlenmedi.
+16 Aralık itibarıyla aynı özetlere sahip ortak görseller [resim_1](../../resimler/resim_1.png)
+(Monster) ve [resim_2](../../resimler/resim_2.jpeg) (Eti) adıyla bulunur. İlk iki
+üründe metnin büyük bölümünün kaçırılması nedeniyle bu adayda 20 görsellik
+okumaya devam edilmedi. [Cloud Vision kayıtları](../../google-cloud-vision/results/README.md)
+20 görseli içerir. Referans kontrolü ve CER tamamlanmadı; #28 için Cloud Vision seçimi kaydedildi; `PLAN.md` kutusu işaretlendi.

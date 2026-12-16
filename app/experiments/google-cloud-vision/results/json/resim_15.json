@@ -1,0 +1,14 @@
+{
+  "id": "resim_15",
+  "file": "resim_15.jpeg",
+  "imageSha256": "c4682b988662e8da59b927f40c22391096d9465a60b95036c2e2b47ac9e2e82f",
+  "imageBytes": 116032,
+  "feature": "DOCUMENT_TEXT_DETECTION",
+  "language": "auto",
+  "startedAt": "2026-12-16T17:47:19.101Z",
+  "status": "completed",
+  "finishedAt": "2026-12-16T17:47:19.520Z",
+  "text": "Kullanmadan önce kullanma talimatını okuyunuz.\nCocukların göremeyeceği, erişemeyeceği yerlerde ve ambalajında saklayınız.\n25°C altındaki oda sıcaklığında ve kuru bir yerde saklayınız.\nKesilmiş veya açılmış ambalajları satın almayınız.\nAğız yolu ile kullanılır.\nReçete ile satılır.\nBEKLENMEYEN BİR ETKİ GÖRÜLDÜĞÜNDE\nDOKTORUNUZA BAŞVURUNUZ.\n21\nPAP",
+  "empty": false,
+  "roundTripMs": 418.48449999999957
+}

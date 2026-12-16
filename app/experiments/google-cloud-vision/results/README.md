@@ -1,30 +1,34 @@
-# Google Cloud Vision ön deneme kayıtları
+# Google Cloud Vision — 20 görsel
 
-Kayıt tarihi: **8 Aralık 2026**. Kaynak, kullanıcının kendi terminalinde yaptığı
-gerçek API çağrılarının sohbette paylaşılan çıktılarıdır. Kayıt oluşturulurken
-yeni bir API isteği yapılmadı. Anahtar kaydedilmedi.
+Başarılı kayıt: **20/20**. Güncelleme (UTC): 2026-12-16T18:08:17.482Z.
 
-| Ürün | Ham kayıt | Özellik / dil | Ağ dahil API gidiş-dönüşü |
-|---|---|---|---:|
-| Eti çikolatalı gofret | [Eti gofret](eti-chocolate-wafer.md) | DOCUMENT_TEXT_DETECTION / auto | 2806.8 ms |
-| Monster Energy Pipeline Punch | [Monster](monster-pipeline-punch.md) | DOCUMENT_TEXT_DETECTION / auto | 4070.4 ms |
+Her görsel için `DOCUMENT_TEXT_DETECTION`, otomatik dil, tek görüntü/tek özellik kullanılır. Kırpma, ölçekleme ve metin düzeltmesi uygulanmaz.
 
-Her okuma tek görüntü ve tek OCR özelliği içerir. Süreler tekil ağ dahil
-ölçümlerdir; saf sunucu OCR süresi, medyan/en kötü süre veya telefon performansı
-değildir. Cihaz içi OCR süresiyle aynı metrik olarak karşılaştırılmaz.
+| Görsel / sonuç | Durum | Ağ dahil süre (ms) |
+|---|---|---:|
+| [resim_1](md/resim_1.md) | completed | 1043.9 |
+| [resim_2](md/resim_2.md) | completed | 629.4 |
+| [resim_3](md/resim_3.md) | completed | 510.9 |
+| [resim_4](md/resim_4.md) | completed | 497.0 |
+| [resim_5](md/resim_5.md) | completed | 658.8 |
+| [resim_6](md/resim_6.md) | completed | 505.5 |
+| [resim_7](md/resim_7.md) | completed | 452.9 |
+| [resim_8](md/resim_8.md) | completed | 472.1 |
+| [resim_9](md/resim_9.md) | completed | 498.2 |
+| [resim_10](md/resim_10.md) | completed | 645.5 |
+| [resim_11](md/resim_11.md) | completed | 496.8 |
+| [resim_12](md/resim_12.md) | completed | 362.2 |
+| [resim_13](md/resim_13.md) | completed | 433.2 |
+| [resim_14](md/resim_14.md) | completed | 475.9 |
+| [resim_15](md/resim_15.md) | completed | 418.5 |
+| [resim_16](md/resim_16.md) | completed | 425.3 |
+| [resim_17](md/resim_17.md) | completed | 452.7 |
+| [resim_18](md/resim_18.md) | completed | 412.9 |
+| [resim_19](md/resim_19.md) | completed | 420.7 |
+| [resim_20](md/resim_20.md) | completed | 461.4 |
 
-İstek gövdesinde dil ipucu yoktur (`auto`). Görüntü özetleri önceki yerel
-karşılaştırma dosyalarıyla eşleşir. Cloud Vision model sürümü ve kesin
-çalıştırma tarih/saati bildirilmedi. Referans metin ve ikinci kişi kontrolü
-olmadığından CER hesaplanmadı. Bu iki ön deneme nihai 20 etiket deneyinin veya
-kütüphane seçiminin yerine geçmez. K10 kararı değiştirilmedi.
+Okunabilir kayıtlar `md/resim_N.md`, ham metin ve ölçümler `json/resim_N.json` altındadır. Anahtar kaydedilmez. Başarılı kayıtlar tekrar gönderilmez; yarım kalan/hatalı istek otomatik tekrarlanmaz.
 
-Ham metindeki harf, miktar, noktalama, satır sırası ve eksikler düzeltilmedi.
-Sohbetin satır sonu gösterimleri gerçek satır sonlarına aktarıldı; `\*` ile
-gösterilen yıldız ham metin bloğunda `*` olarak temsil edildi. Komut, kabuk istemi
-ve süre/özellik satırları OCR metninden ayrılarak üst bilgiye alındı.
-Paylaşılan metnin kesilmiş olma ihtimali kayıt dosyalarında açıkça belirtildi.
+Süreler tekil ağ dahil API ölçümleridir; telefon veya saf OCR süresi değildir. İnsan tarafından doğrulanmış referans bulunmadığından CER hesaplanmadı. Kullanıcı 16 Aralık 2026'da Cloud Vision hizmetini seçti; #28 karar kaydı ve PLAN.md kutusu tamamlandı. Bu seçim CER ile kanıtlanmış doğruluk iddiası değildir; ana uygulama entegrasyonu #36 kapsamındadır.
 
-Fotoğraflar repoya kopyalanmadı. Kaynak, kullanıcının kendi test çıktısıdır;
-kaynak/lisans envanteri ve referans kontrolü PR birleştirilmeden önce netleştirilecek.
-`PLAN.md` işaretlenmedi; commit, push veya PR yapılmadı.
+resim_1 Monster, resim_2 Eti görselidir.

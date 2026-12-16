@@ -15,10 +15,13 @@ Süre, kesin çekim zamanı ve elle doğrulanmış referans paylaşılmadı; CER
 
 Yazım, büyük/küçük harf, miktar ve madde adları düzeltilmedi. Sohbette satır sonunu
 gösteren ters eğik çizgiler dosyada gerçek satır sonlarıyla temsil edildi.
-Fotoğraflar kopyalanmadı. Yerel görsellerin boyut ve özetleri kayıt dosyalarına
+İlk kayıt sırasında fotoğraflar kopyalanmadı. Yerel görsellerin boyut ve özetleri kayıt dosyalarına
 eklendi; telefonun OCR'a verdiği görüntüyle bayt düzeyinde eşitlik doğrulanmadı.
 
 Kaynak: kullanıcının kendi testinden bu sohbette paylaştığı OCR çıktıları.
-Fotoğraf/metin kaynak ve lisans envanteri ile referansların ikinci kişi kontrolü
-henüz tamamlanmadı; bunlar PR birleştirilmeden önce netleştirilmeli. Şu anda commit,
-push veya PR yapılmadı. `PLAN.md` işaretlenmedi.
+16 Aralık itibarıyla ortak görseller [resim_1](../../resimler/resim_1.png) (Monster)
+ve [resim_2](../../resimler/resim_2.jpeg) (Eti) olarak bulunur. Telefonun işlediği
+fotoğrafla bayt eşitliği hakkında yukarıdaki belirsizlik sürer. Bu aday ilk iki
+üründeki hatalar nedeniyle 20 görsele genişletilmedi; [Cloud Vision kayıtları](../../google-cloud-vision/results/README.md)
+20 görseli içerir. Referansların ikinci kişi kontrolü ve CER tamamlanmadı;
+#28 için Cloud Vision seçimi kaydedildi; `PLAN.md` kutusu işaretlendi.
