@@ -73,7 +73,7 @@ ona söyle (issue aç ya da gruptan yaz).
 3. [ ] [#27](https://github.com/leventtcaan/nutriscan/issues/27) Anlamsal arama eşiğini ve modelini seç. *önce #26, #25*
 
 **Hilal**
-1. [ ] [#29](https://github.com/leventtcaan/nutriscan/issues/29) 20 test senaryosu yaz (ürün + durum + beklenen sonuç). *önce #12*
+1. [x] [#29](https://github.com/leventtcaan/nutriscan/issues/29) 20 test senaryosu yaz (ürün + durum + beklenen sonuç). *önce #12*
 2. [ ] [#30](https://github.com/leventtcaan/nutriscan/issues/30) Senaryoların ihtiyaç duyduğu kuralları kontrol et ve etkinleştir. *önce #29, #16*
 
 ## Hafta 4 · 10–15 Aralık

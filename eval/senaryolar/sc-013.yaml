@@ -1,0 +1,11 @@
+id: SC-013
+urun: 'Sentetik geliştirme ürünü: süt/laktoz ifadesi bulunmayan kakao barı'
+icindekiler: 'İçindekiler: kakao kitlesi, şeker, ayçiçek yağı.'
+beklenen:
+  laktoz_intoleransi:
+    sonuc: Doğrulanamadı
+    gerekce: Eşleşen kaynak bulunmaması, laktoz yokluğunu veya kişinin ürünü tolere edeceğini doğrulamaz.
+    kaynak: LAK-02; EFSA Journal 2010;8(9):1777, Conclusions
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'

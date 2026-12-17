@@ -1,0 +1,11 @@
+id: SC-017
+urun: 'Sentetik geliştirme ürünü: sülfit beyanı olmayan meyve suyu'
+icindekiler: 'İçindekiler: su, üzüm suyu konsantresi, limon suyu.'
+beklenen:
+  sulfit_hassasiyeti:
+    sonuc: Doğrulanamadı
+    gerekce: Etikette sülfit beyanı görülmemesi sülfit yokluğunu veya kişisel hassasiyet açısından uygunluğu doğrulamaz.
+    kaynak: SUL-02; EFSA opinion on sulphites (2014), reaction-threshold conclusion
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'

@@ -1,0 +1,11 @@
+id: SC-011
+urun: 'Sentetik geliştirme ürünü: tuz/sodyum beyanı olmayan sos'
+icindekiler: 'İçindekiler: domates, sirke, baharat.'
+beklenen:
+  hipertansiyon:
+    sonuc: Doğrulanamadı
+    gerekce: Etikette sodyum/tuz değeri yok; günlük hedefle karşılaştırma yapılamaz.
+    kaynak: HT-02; ekip eksik-veri kuralı (K5)
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'
