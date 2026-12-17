@@ -1,0 +1,16 @@
+{
+  "name": "nutriscan-cloud-vision-experiment",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "postinstall": "node scripts/prepare-results.mjs",
+    "setup": "node scripts/prepare-results.mjs",
+    "preview": "node scripts/recognize.mjs --dry-run",
+    "recognize": "node scripts/recognize.mjs",
+    "preview:batch": "node scripts/recognize-batch.mjs --dry-run",
+    "recognize:batch": "node scripts/recognize-batch.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

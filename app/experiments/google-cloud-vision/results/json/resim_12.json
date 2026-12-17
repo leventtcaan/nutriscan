@@ -1,0 +1,14 @@
+{
+  "id": "resim_12",
+  "file": "resim_12.jpeg",
+  "imageSha256": "6579419f706b4a342ee48dee8c19f9c8c965c807768a51fa35f0c1dd04575a18",
+  "imageBytes": 88741,
+  "feature": "DOCUMENT_TEXT_DETECTION",
+  "language": "auto",
+  "startedAt": "2026-12-16T17:47:17.817Z",
+  "status": "completed",
+  "finishedAt": "2026-12-16T17:47:18.180Z",
+  "text": "Beyaz Sabun K\nİçindekiler/Ingredients:\nAqua, Polysorbate 20, Benzalkonium\nChloride, Glycerin, Propylene Glycol,\nCocamidopropyl Betaine, Piroctone\nOlamine, Parfum, Tetrasodium EDTA,\nCitric Acid, Tocopherol (Vitamin E).\n3M\n3AY\nGÜN\n亮片\nCoc\nÜre",
+  "empty": false,
+  "roundTripMs": 362.22869999999966
+}

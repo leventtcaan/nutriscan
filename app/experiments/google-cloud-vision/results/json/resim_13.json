@@ -1,0 +1,14 @@
+{
+  "id": "resim_13",
+  "file": "resim_13.jpeg",
+  "imageSha256": "1f68b211ed227a2d4ca9c515dec54ba2a323a9aee07073ef4f1de0358ac4d503",
+  "imageBytes": 85312,
+  "feature": "DOCUMENT_TEXT_DETECTION",
+  "language": "auto",
+  "startedAt": "2026-12-16T17:47:18.186Z",
+  "status": "completed",
+  "finishedAt": "2026-12-16T17:47:18.620Z",
+  "text": "Bu çalışmanın hedef kitlesi her şeyden önce genelde\nilimle ve Islami ilimlerle, özelde de tarih ve Islám\ntarihiyle ilgilenen ve \"okuyan\" kişilerdir. Ayrıca İs-\nlàm tarihi dışındaki dini ve sosyal bilimlerle meşgul\nolan okurların siyasi tarihi bilmeden doğru değer-\nlendirmeler yapmaları zordur. Zira içtimai, ilmi, ik-\ntisadi hayatın, siyasi hayattan doğrudan etkilendiği\nve bu ilimlerin siyasi hadiselerden bağımsız olarak\ngelişmedikleri kabul edilen bir gerçektir. Dolayısıyla\nTefsir, Kelam, Fıkıh, Tasavvuf ve İslâm Felsefesi gibi\ndisiplinlerde okumalar yapanların, inceledikleri dö-\nnemlerin siyasi hayatını bilmeleri gerekmektedir.",
+  "empty": false,
+  "roundTripMs": 433.1867000000002
+}

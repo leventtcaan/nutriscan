@@ -1,0 +1,16 @@
+{
+  "family": "tessdata_best",
+  "language": "tur",
+  "filename": "tur.traineddata",
+  "repository": "https://github.com/tesseract-ocr/tessdata_best",
+  "commit": "9ddc24e750eec0994223a9edc3fcb434a2244f3b",
+  "gitBlobSha1": "297ecddbccd5e597037d2be34043bb0a0c53f3be",
+  "sha256": "e0c3338dc17503dc7d335a507c9ae01b2b46cfd07561171e1e1ac55d85e8e438",
+  "bytes": 7456265,
+  "license": "Apache-2.0",
+  "licenseUrl": "https://github.com/tesseract-ocr/tessdata_best/blob/main/LICENSE",
+  "downloadUrls": [
+    "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/9ddc24e750eec0994223a9edc3fcb434a2244f3b/tur.traineddata",
+    "https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_best@9ddc24e750eec0994223a9edc3fcb434a2244f3b/tur.traineddata"
+  ]
+}
