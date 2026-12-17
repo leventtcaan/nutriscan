@@ -6,6 +6,7 @@ import tomllib
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .. import codes, config
 from .. import rules as rule_table
@@ -18,9 +19,11 @@ _SOURCES = "kaynaklar.csv"
 _CONCEPTS = "sozluk/kavram.csv"
 _ALIASES = "sozluk/esanlamli.csv"
 _TEAM_ALIASES = "sozluk/ekip_esanlamli.csv"
+_EVIDENCE = "kanit/kanit.csv"
 _RULE_COLUMNS = """kural_id durum kural_turu hedef muaf bantlar bagimlilik sonuc aciklama_tr kaynak_id
     kaynak_bolum kaynak_turu surum durum_satir yazan kontrol_eden_1 kontrol_eden_2 kontrol_tarihi not""".split()
 _SOURCE_COLUMNS = "kaynak_id baslik url surum_tarihi lisans lisans_durumu alinan_alanlar tur kontrol_eden".split()
+_EVIDENCE_COLUMNS = "evidence_id concept_id source scope condition_id relation url source_version".split()
 
 
 @dataclass(frozen=True)
@@ -188,6 +191,57 @@ def _check_derived_fields(rows, report):
                         f"Türetim geçerli besin alanları ve pozitif bir bölen gerektirir: {source!r}, {row['bolen']!r}.")
 
 
+def _check_evidence(data_dir, concepts, conditions, sources, report):
+    path = data_dir / _EVIDENCE
+    if not path.is_file():
+        report._add("evidence_file_missing", _EVIDENCE, None, "Kanıt kaynağı dosyası bulunamadı.")
+        return
+    header, rows = _read_csv(path)
+    if header != _EVIDENCE_COLUMNS:
+        report._add("evidence_columns", _EVIDENCE, None,
+                    f"Kanıt CSV sütunları tam olarak şu sırada olmalı: {','.join(_EVIDENCE_COLUMNS)}.")
+        return
+    seen_ids, seen_records = set(), set()
+    for line, row in enumerate(rows, 2):
+        evidence_id = row["evidence_id"].strip()
+        concept_id = row["concept_id"].strip()
+        source = row["source"].strip()
+        scope = row["scope"].strip()
+        condition_id = row["condition_id"].strip()
+        relation = row["relation"].strip()
+        url = row["url"].strip()
+        source_version = row["source_version"].strip()
+        row_id = evidence_id or str(line)
+        if not evidence_id or not concept_id or not source or not scope or not relation or not url or not source_version:
+            report._add("evidence_value_missing", _EVIDENCE, row_id, "Zorunlu kanıt alanı boş olamaz.")
+        if evidence_id in seen_ids:
+            report._add("evidence_id_duplicate", _EVIDENCE, row_id, "Kanıt kimliği yineleniyor.")
+        seen_ids.add(evidence_id)
+        if concept_id not in concepts:
+            report._add("evidence_unknown_concept", _EVIDENCE, row_id, f"Kavram bulunamadı: {concept_id!r}.")
+        if source not in ("CTD", "JECFA"):
+            report._add("evidence_bad_source", _EVIDENCE, row_id, f"Geçersiz kanıt kaynağı: {source!r}.")
+        elif sources is not None and source.lower() not in sources:
+            report._add("evidence_unknown_source", _EVIDENCE, row_id,
+                        f"Kaynak envanterde bulunamadı: {source.lower()!r}.")
+        if scope not in ("condition_specific", "additive_general"):
+            report._add("evidence_bad_scope", _EVIDENCE, row_id, f"Geçersiz kanıt kapsamı: {scope!r}.")
+        elif scope == "condition_specific":
+            if condition_id not in conditions:
+                report._add("evidence_condition_missing", _EVIDENCE, row_id,
+                            "Duruma özgü kanıt desteklenen bir condition_id gerektirir.")
+        elif condition_id:
+            report._add("evidence_general_has_condition", _EVIDENCE, row_id,
+                        "Genel katkı değerlendirmesi condition_id taşımamalı.")
+        parsed_url = urlsplit(url)
+        if parsed_url.scheme != "https" or not parsed_url.netloc:
+            report._add("evidence_bad_url", _EVIDENCE, row_id, "Kaynak URL'si mutlak HTTPS adresi olmalı.")
+        identity = (concept_id, source, scope, condition_id, relation, url)
+        if identity in seen_records:
+            report._add("evidence_duplicate", _EVIDENCE, row_id, "Aynı kanıt bağlantısı yineleniyor.")
+        seen_records.add(identity)
+
+
 def _check_bands(rule_id, spec, path, report):
     keys = set()
     for band in spec.split(";"):
@@ -333,6 +387,7 @@ def validate(data_dir: Path) -> Report:
 
     _, condition_rows = _read_csv(data_dir / _CONDITIONS)
     conditions = {row["durum_id"] for row in condition_rows}
+    _check_evidence(data_dir, concepts, conditions, sources, report)
     for row in condition_rows:
         for nutrient in _parts(row["gereken_besin"]):
             if nutrient not in codes._NUTRIENTS:

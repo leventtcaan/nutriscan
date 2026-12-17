@@ -32,7 +32,12 @@ Yanıt (kısaltılmış):
   "versions": {"service": "0.1.0", "kb": "a1b2c3d-5e6f…", "rules": "9c…", "thresholds": "77…", "embedding_model": null, "llm_model": null},
   "mentions": [
     {"id": "m1", "raw": "buğday unu", "normalized": "buğday unu", "kind": "ingredient", "expression_type": "food_raw_material",
-     "match": {"concept_id": "en:wheat-flour", "concept_name_tr": "buğday unu", "method": "exact", "score": 1.0}, "allergen_group": "gluten"}
+     "match": {"concept_id": "en:wheat-flour", "concept_name_tr": "buğday unu", "method": "exact", "score": 1.0}, "evidence": [], "allergen_group": "gluten"},
+    {"id": "m5.1", "raw": "E102", "normalized": "E102", "kind": "ingredient", "parent_id": "m5",
+     "match": {"concept_id": "E102", "concept_name_tr": "Tartrazin", "method": "e_code"},
+     "evidence": [{"evidence_id": "E102-JECFA-general-evaluation", "concept_id": "E102", "source": "JECFA", "scope": "additive_general",
+                   "condition_id": null, "relation": "evaluation_record_reference", "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3885",
+                   "source_version": "database-through-102nd-meeting-2026-06; E102-evaluation-2016"}]}
   ],
   "results": [
     {"condition_id": "colyak", "outcome": "NOT_SUITABLE", "outcome_label_tr": "Uygun değil",
@@ -57,4 +62,6 @@ Yanıt (kısaltılmış):
 3. **Uydurma yok:** istemci etikette olmayan besin değerini göndermez; sunucu eksik değeri tahmin etmez.
 4. **Sürüm:** yol başında `/v1`. Geriye uyumsuz değişiklik `/v2` açar; alan eklemek uyumlu sayılır.
 5. **Sıralama:** `results`, isteğin `conditions` sırasındadır; istemci kartları önem sırasına göre kendisi dizer.
-6. **Gizlilik:** servis loglarına yalnız `request_id`, süreler, ifade sayısı, yöntem dağılımı ve sürümler yazılır.
+6. **Araştırma bilgisi:** kaynak bağlantıları eşleşen `Mention.evidence` alanındadır. `additive_general` hastalıkla ilişki kurmaz;
+   `condition_specific` yalnız seçilen ve kaynakça açıkça desteklenen durumlarda gösterilir. Kanıt motor girdisi değildir ve sonucu değiştiremez.
+7. **Gizlilik:** servis loglarına yalnız `request_id`, süreler, ifade sayısı, yöntem dağılımı ve sürümler yazılır.

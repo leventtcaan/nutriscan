@@ -141,7 +141,7 @@ components:
           description: Sabit bilgilendirme metni (teşhis/tedavi değildir)
     Mention:
       type: object
-      required: [id, raw, normalized, kind, match]
+      required: [id, raw, normalized, kind, match, evidence]
       properties:
         id: { type: string, description: 'Yanıt içinde tekil, ör. m3 ya da m3.1 (alt bileşen)' }
         raw: { type: string }
@@ -152,6 +152,10 @@ components:
           type: string
           enum: [single_chemical, chemical_class, mixture, food_raw_material, food_concept, nutrient, unknown]
         match: { $ref: '#/components/schemas/Match' }
+        evidence:
+          type: array
+          description: Eşleşen kavram için araştırma kaynağı bağlantıları; sağlık durumunun sonucunu etkilemez (K5).
+          items: { $ref: '#/components/schemas/Evidence' }
         allergen_group:
           type: [string, 'null']
           description: TGK alerjen grubu (bilgi alanı, sonucu etkilemez — K2)
@@ -203,10 +207,6 @@ components:
           items: { type: string }
           description: Bu durum için sonucu belirsizleştiren tanınmayan ifadelerin id'leri
         coverage: { $ref: '#/components/schemas/Coverage' }
-        evidence:
-          type: array
-          description: CTD/JECFA kayıtları — yalnız araştırma bilgisi, sonucu etkilemez (K5)
-          items: { $ref: '#/components/schemas/Evidence' }
     Outcome:
       type: string
       enum: [NOT_SUITABLE, CAUTION, NO_ISSUE_FOUND, UNVERIFIED]
@@ -238,12 +238,20 @@ components:
         note_tr: { type: string, description: 'Ör. "Bu durum için yalnız gluten varlığı ve beyanı kontrol edilir."' }
     Evidence:
       type: object
+      required: [evidence_id, concept_id, source, scope, condition_id, relation, url, source_version]
       properties:
+        evidence_id: { type: string }
         concept_id: { type: string }
         source: { type: string, enum: [CTD, JECFA] }
+        scope:
+          type: string
+          enum: [condition_specific, additive_general]
+          description: condition_specific kaynakta belirtilen hastalık ilişkisidir; additive_general hastalıkla ilişkilendirilmemiş katkı maddesi kaydıdır.
+        condition_id: { type: [string, 'null'], description: condition_specific ise desteklenen durum kimliği; genel değerlendirmede null }
         relation: { type: string }
         url: { type: string, format: uri }
         source_version: { type: string }
+      description: Araştırma kaynağı bağlantısı; sağlık sonucu veya klinik eşik üretmez.
     Explanation:
       type: object
       required: [text_tr, generator]

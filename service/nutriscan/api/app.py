@@ -17,7 +17,7 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from .. import config, kb, pipeline, text
+from .. import config, evidence as evidence_data, kb, pipeline, text
 from .. import rules as rule_table
 from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
@@ -230,7 +230,7 @@ def _load_conditions(path, all_rows, active_rows):
 
 
 def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
-               llm_provider: Provider | None = None) -> FastAPI:
+               llm_provider: Provider | None = None, evidence_rows=None) -> FastAPI:
     if rules is None:
         report = kb.validate(config.data_dir())
         if report.errors:
@@ -246,6 +246,12 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     text.reload_patterns()          # this app's language patterns are the ones on disk now, matching versions.kb
     text.load_patterns()
     dictionary = Dictionary() if dictionary is None else dictionary
+    if evidence_rows is None:
+        evidence_by_concept = evidence_data.load(
+            config.data_dir() / "kanit" / "kanit.csv", set(dictionary.concepts), set(conditions)
+        )
+    else:
+        evidence_by_concept = evidence_data.catalog(evidence_rows, set(dictionary.concepts), set(conditions))
     condition_names = {condition_id: condition["name_tr"] for condition_id, condition in conditions.items()}
     terms = vocabulary(dictionary)
     template_explainer = TemplateExplainer(condition_names, vocabulary=terms)
@@ -277,7 +283,9 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
         nutrition, liquid = pipeline_nutrition(payload.nutrition)
         analysis = pipeline.analyze(payload.ingredients_text, nutrition, liquid, payload.conditions,
                                     dictionary=dictionary, rules=active_rows)
-        mentions, mention_ids_by_position = mentions_to_api(analysis, dictionary)
+        mentions, mention_ids_by_position = mentions_to_api(
+            analysis, dictionary, evidence_by_concept, payload.conditions
+        )
         unknown_mentions = [mention["id"] for mention in mentions
                             if mention["match"]["method"] == "ambiguous"       # same set as the engine's uncertainty check
                             or (mention["kind"] == "ingredient" and mention["match"]["method"] in UNRECOGNISED_METHODS)]

@@ -86,7 +86,7 @@ flowchart LR
 | C4 Sözlük eşleyici | `nutriscan/matching/lexical.py` | `Mention` → `Match` | Var; #7'de taşındı, eşik `data/config/esikler.toml`'da |
 | C5 Anlamsal aday | `nutriscan/matching/semantic.py` | eşleşmeyen `Mention` → `Candidate[5]` + karar | Yok |
 | C6 Kural motoru | `nutriscan/rules/engine.py` | `Match[]` + besin + durumlar → `ConditionResult[]` | Var; taslak satırları da çalıştırıyor (hata) |
-| C7 Kanıt bilgisi | `nutriscan/evidence.py` | kavram + durum → `Evidence[]` | Yok |
+| C7 Kanıt bilgisi | `nutriscan/evidence.py` | eşleşen kavram → araştırma kaynağı bağlantıları | Var; yalnız kaynak bağlantısı, sonuç dışı |
 | C8 Açıklama | `nutriscan/explain/` | `ConditionResult[]` → metin + kaynak (`llm`/`template`) | Yok |
 | KB yükleyici | `nutriscan/kb/` | `data/` → bellek içi indeks + `kb_version` | Kısmen (`Dictionary`, `load_rules`) |
 | API | `nutriscan/api/` | HTTP ↔ alan nesneleri | Yok |

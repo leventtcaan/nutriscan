@@ -1,7 +1,7 @@
 """Convert the analysis pipeline's inputs and outputs to and from API fields."""
 from itertools import chain
 
-from .. import codes, rules
+from .. import codes, evidence as evidence_data, rules
 
 _API_NUTRIENTS = ("sugars_g", "salt_g", "sodium_g", "carbohydrate_g")   # request fields the rule table can read
 
@@ -16,7 +16,9 @@ def nutrition_field_names(targets):
     return list(dict.fromkeys(codes.nutrient_to_api(target) for target in targets if target))
 
 
-def mentions_to_api(analysis, dictionary):
+def mentions_to_api(analysis, dictionary, evidence_by_concept=None, conditions=()):
+    evidence_by_concept = evidence_by_concept or {}
+    selected_conditions = set(conditions)
     children = {}
     root_number = 0
     mentions = []
@@ -45,6 +47,9 @@ def mentions_to_api(analysis, dictionary):
                 "score": match.score if concept_id else None,
                 "matched_alias": match.alias or None,
             },
+            "evidence": evidence_data.for_conditions(
+                evidence_by_concept.get(concept_id, ()), selected_conditions
+            ) if concept_id else [],
         })
         if getattr(match, "candidates", None):
             mentions[-1]["match"]["candidates"] = [{"concept_id": candidate, "alias": match.alias}

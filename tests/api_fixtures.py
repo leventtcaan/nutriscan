@@ -40,9 +40,9 @@ def reviewed_rows(conditions=REVIEWED):
     return [{**r, **review} if r["durum"] in conditions else r for r in DRAFT_ROWS]
 
 
-def client(rules=None):
+def client(rules=None, evidence_rows=None):
     """rules=None → the fixture table as drafts (product mode: no active row). No rate limit: RateLimitTest tests it."""
     path = conditions_file()
     app = create_app(rules=DRAFT_ROWS if rules is None else rules, conditions_path=path, dictionary=DICTIONARY,
-                     rate_limit_per_minute=0)
+                     rate_limit_per_minute=0, evidence_rows=evidence_rows)
     return TestClient(app), path

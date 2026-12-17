@@ -105,15 +105,18 @@ CREATE TABLE derived_field (
 );
 
 CREATE TABLE evidence (                               -- yalnız araştırma bilgisi; sonuç üretmez (K5)
+  evidence_id    text PRIMARY KEY,
   concept_id     text NOT NULL REFERENCES concept(id),
-  condition_id   text NOT NULL REFERENCES condition(id),
+  condition_id   text REFERENCES condition(id),       -- genel katkı değerlendirmelerinde NULL
   source         text NOT NULL CHECK (source IN ('CTD','JECFA')),
+  scope          text NOT NULL CHECK (scope IN ('condition_specific','additive_general')),
   relation       text NOT NULL,
-  study_count    integer,
-  url            text,
+  url            text NOT NULL,
   source_version text NOT NULL,
-  PRIMARY KEY (concept_id, condition_id, source, relation)
+  CHECK ((scope = 'condition_specific' AND condition_id IS NOT NULL)
+      OR (scope = 'additive_general' AND condition_id IS NULL))
 );
+CREATE INDEX evidence_concept_idx ON evidence (concept_id);
 
 CREATE TABLE allergen_group (                         -- TGK alerjen grupları, bilgi alanı (K2)
   id        text PRIMARY KEY,
