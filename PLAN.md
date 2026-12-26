@@ -14,7 +14,7 @@ paketin üstünde işaretler, nedenini ve kaynağını gösterir. Emin olmadığ
 | 2 | Telefonda metin okuma ve kamera (#36) | `app/modules/`, `app/src/features/scan/` | [ ] |
 | 3 | Ekranlar prototipteki hâline geçer | `app/` (2 numaranın dosyaları hariç) | [x] |
 | 4 | Dolap'ın sade hâli: kaydet, iki raf, sil. Yalnız telefonda | `app/src/features/pantry/` | [ ] |
-| 5 | Demo kiti: tek komutla açılış, denenmiş paketler, yedek yol | `demo/` | [ ] |
+| 5 | Demo kiti: tek komutla açılış, denenmiş paketler, yedek yol | `demo/` | [x] |
 
 **Demoda olmayacaklar:** ürün verisi ve benzer ürün önerisi, Defter, kart, liste gönderme, anlamsal arama, LLM açıklaması.
 
