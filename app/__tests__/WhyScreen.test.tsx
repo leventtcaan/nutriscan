@@ -43,7 +43,8 @@ describe('WhyScreen (07 §3 Neden?)', () => {
   it('content: outcome first, then the reason, the matched words, sources and what cannot be seen', async () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
     expect(screen.getByLabelText('Çölyak, Uygun değil')).toBeTruthy();
-    expect(screen.getAllByText(/bulunan: buğday unu/)).toHaveLength(1);
+    expect(screen.getAllByText('Etikette “buğday unu” yazıyor.')).toHaveLength(1);
+    expect(screen.queryByText(/bulunan:|varsayılan|beyan:/)).toBeNull();
     expect(screen.getByText('buğday unu')).toBeTruthy();
     expect(screen.getByText('gluten içeren tahıllar')).toBeTruthy();
     expect(screen.getByRole('header', { name: t('why.unknown') })).toBeTruthy();
@@ -60,6 +61,7 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(screen.queryByText(/CEL-01/)).toBeNull();
     await openRules();
     expect(screen.getByText('Kural CEL-01 · Sürüm 1 · iki bağımsız inceleme')).toBeTruthy();
+    expect(screen.getByText('Gluten ya da gluten içeren tahıldan yapılmış içerik var.')).toBeTruthy();
   });
 
   it('claims no independent review for the test rule table', async () => {
@@ -133,7 +135,7 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     await render(<WhyScreen conditionId="kronik_bobrek" onBack={jest.fn()} onEditNutrient={onEditNutrient} />);
 
     expect(screen.getByLabelText('Kronik böbrek hastalığı, Dikkat')).toBeTruthy();
-    expect(screen.getByText(/^Fosfat katkısı var/u)).toBeTruthy();
+    expect(screen.getByText(/^Etikette “E450” yazıyor/u)).toBeTruthy();
     expect(screen.getByText('Ayrıca tuz (ya da sodyum) değeri girilmediği için bu durumun bir kısmı değerlendirilemedi.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Tuz değerini ekle' }));
     expect(onEditNutrient).toHaveBeenCalledWith('salt_g');

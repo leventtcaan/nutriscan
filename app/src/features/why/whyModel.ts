@@ -2,7 +2,7 @@ import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '
 import { hasTranslation, t } from '../../i18n';
 import { displaySentence, displayText } from '../../i18n/displayText';
 import { nutrientLabel } from '../review/reviewModel';
-import { additionalMissingNutrition, cardLine, ruleDetail, uncertaintyLines } from '../results/outcomeExplanation';
+import { additionalMissingNutrition, cardLine, fullReason, mentionName, plainReason, uncertaintyLines } from '../results/outcomeExplanation';
 import { coverageNoteText, limitNote, resultConditionName } from '../results/resultsModel';
 
 type Reason = ConditionResult['reasons'][number];
@@ -38,6 +38,8 @@ export type WhyView = { status: 'missing' } | {
   accessibilityLabel: string;
   summary: string | null;
   reasons: string[];
+  /** The rule table's own sentences, for "Kural özeti". */
+  fullReasons: string[];
   otherReasons: { text: string; outcome: Outcome }[];
   missingNutrition: ReturnType<typeof additionalMissingNutrition>;
   limitNote: string | null;
@@ -120,12 +122,16 @@ export function viewFromWhy(
     ? cardLine(result, response.mentions, nutrient).text
     : null;
   const reasons = unique(inferred);
+  const fullReasons: string[] = [];
   const otherReasons = new Map<string, { text: string; outcome: Outcome }>();
   for (const reason of result.reasons) {
-    const detail = ruleDetail(reason);
+    const detail = fullReason(reason);
     if (!detail) continue;
     if (reason.outcome === result.outcome) {
-      if (!reasons.includes(detail)) reasons.push(detail);
+      fullReasons.push(detail);
+      // The missing number is already named, and asked for, in its own line.
+      const plain = reason.rule_type === 'missing_data' ? null : plainReason(result, reason, response.mentions);
+      if (plain && !reasons.includes(plain)) reasons.push(plain);
     } else {
       otherReasons.set(JSON.stringify([reason.outcome, detail]), { text: detail, outcome: reason.outcome });
     }
@@ -142,7 +148,8 @@ export function viewFromWhy(
       const mention = mentionById.get(id);
       const text = mentionText(mention);
       if (!mention?.match.concept_id || !text) return [];
-      const concept = displayText(mention.match.concept_name_tr);
+      // What the word was recognised as: the right spelling of a misread one, the name behind an E number.
+      const concept = mention.match.method === 'e_code' ? displayText(mention.match.concept_name_tr) : mentionName(mention);
       const sameAsText = concept?.toLocaleLowerCase('tr-TR') === text.toLocaleLowerCase('tr-TR');
       return [{
         id,
@@ -164,6 +171,7 @@ export function viewFromWhy(
     accessibilityLabel: `${name}, ${label}`,
     summary: summaryInReasons ? null : summary,
     reasons,
+    fullReasons: unique(fullReasons),
     otherReasons: [...otherReasons.values()],
     missingNutrition,
     limitNote: limitNote(result),

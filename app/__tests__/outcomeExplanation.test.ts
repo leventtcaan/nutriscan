@@ -99,7 +99,7 @@ describe('cardLine for UNVERIFIED (§11.3, first matching row wins)', () => {
     });
   });
 
-  it('other UNVERIFIED (default rule): the rule author sentence', () => {
+  it('other UNVERIFIED (default rule): what was looked at', () => {
     const r = result({
       condition_id: 'fenilketonuri', outcome: 'UNVERIFIED',
       reasons: [{ rule_id: 'PKU-02', rule_type: 'default', outcome: 'UNVERIFIED',
@@ -107,7 +107,7 @@ describe('cardLine for UNVERIFIED (§11.3, first matching row wins)', () => {
         source: { document: 'Reg. (EU) No 1169/2011' } }],
     });
     expect(cardLine(r, [], label)).toEqual({
-      text: 'Etikette fenilalanin kaynağı beyanı görülmedi; bu, ürünün fenilalanin içermediği anlamına gelmez.',
+      text: 'Şuna baktık: Kapsam notu.',
       action: null,
     });
   });
@@ -122,7 +122,7 @@ describe('cardLine for decided outcomes', () => {
         { rule_id: 'CEL-01', rule_type: 'presence', outcome: 'NOT_SUITABLE', detail: 'Gluten içeren tahıl var (bulunan: buğday unu)', source: { document: 'Reg. (EU) No 1169/2011' } },
       ],
     });
-    expect(cardLine(r, [], label)).toEqual({ text: 'Gluten içeren tahıl var (bulunan: buğday unu)', action: null });
+    expect(cardLine(r, [], label)).toEqual({ text: 'Gluten içeren tahıl var', action: null });
   });
 });
 

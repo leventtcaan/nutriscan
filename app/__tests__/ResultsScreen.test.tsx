@@ -18,13 +18,12 @@ import serviceResponses from './reviewedServiceResponses.json';
 const allIds = reviewedFixture.results.map((r) => r.condition_id);
 const names = Object.fromEntries(conditionsFixture.conditions.map((c) => [c.condition_id, c.name_tr]));
 
-function reviewedCardLabel(id: string, badge: string) {
-  const result = reviewedFixture.results.find((entry) => entry.condition_id === id)!;
-  const { detail, rule_type } = result.reasons.find((reason) => reason.outcome === result.outcome)!;
-  const limit = rule_type === 'amount' ? ` ${t('results.limitNote')}` : '';
-  const scope = result.outcome === 'NO_ISSUE_FOUND' ? ` ${t('results.noIssueScope')}` : '';
-  return `${names[id]}, ${badge}. ${detail[0].toLocaleUpperCase('tr-TR')}${detail.slice(1)}.${limit}${scope}`;
-}
+const plain: Record<string, string> = {
+  colyak: 'Etikette “buğday unu” yazıyor.',
+  diyabet: `Şekerler 48 g / 100 g (5 g sınırının üstünde). ${t('results.limitNote')}`,
+  laktoz_intoleransi: `Süt görünmüyor. Bu, laktoz olmadığını kanıtlamaz. ${t('results.noIssueScope')}`,
+};
+const reviewedCardLabel = (id: string, badge: string) => `${names[id]}, ${badge}. ${plain[id]}`;
 
 beforeEach(() => {
   resetSession();
@@ -92,7 +91,7 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
     const cards = await screen.findAllByTestId('result-card');
     const card = cards.find((entry) => entry.props.accessibilityLabel.startsWith(`${names.laktoz_intoleransi},`))!;
-    const reason = 'Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan).';
+    const reason = 'Süt görünmüyor. Bu, laktoz olmadığını kanıtlamaz.';
     expect(within(card).getByText(reason, { exact: false })).toBeTruthy();
     const scope = within(card).getByText(t('results.noIssueScope')).props.children;
 

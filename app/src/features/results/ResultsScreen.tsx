@@ -449,7 +449,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           marks={marks}
           dimmed={view.status === 'error'}
           accessibilityLabel={marks.length > 0
-            ? t('results.photoMarked', { words: [...new Set(words.flat().map(({ raw }) => raw))].join(', ') })
+            ? t('results.photoMarked', { words: [...new Set(words.flat().map((word) => word.name))].join(', ') })
             : t('results.photo')}
         />
         <View style={[styles.overPhoto, { top: insets.top + 4 }]}>{close}</View>

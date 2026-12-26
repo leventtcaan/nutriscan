@@ -127,6 +127,16 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     expect(hints.filter((hint) => hint.includes('Besin değeri ister: tuz'))).toHaveLength(2);
   });
 
+  it('warns about milk allergy only while lactose is chosen', async () => {
+    await render(
+      <ProfileScreen client={createMockClient({ delayMs: 0 })} storage={createMemoryProfileStorage()} onContinue={jest.fn()} />,
+    );
+    const lactose = await screen.findByRole('checkbox', { name: 'Laktoz intoleransı' });
+    expect(screen.queryByText(t('condition.note.laktoz_intoleransi'))).toBeNull();
+    await fireEvent.press(lactose);
+    expect(screen.getByText(t('condition.note.laktoz_intoleransi'))).toBeTruthy();
+  });
+
   it('asks about the person by name', async () => {
     updateSession({ personName: 'Elif' });
     await render(

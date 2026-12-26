@@ -204,11 +204,12 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
           {linkError && <Text accessibilityLiveRegion="polite" style={muted}>{t('why.sourceOpenError')}</Text>}
           {item('eye', t('why.coverage'), <Text style={muted}>{view.coverageNote}</Text>)}
           {view.hasUncertainty && <Text style={[muted, styles.gap]}>{t('why.engineSource')}</Text>}
-          {(ruleLines.length > 0 || view.otherReasons.length > 0) && (
+          {(view.fullReasons.length > 0 || ruleLines.length > 0 || view.otherReasons.length > 0) && (
             <View style={[styles.disclosure, { borderColor: colors.line }]}>
               <Button icon="forward" label={t('why.rules')} expanded={rulesOpen} variant="text" align="start" onPress={() => setRulesOpen(!rulesOpen)} />
               {rulesOpen && (
                 <>
+                  {view.fullReasons.map((text) => <Text key={text} style={[typography.body, styles.gap, { color: colors.text }]}>{displaySentence(text)}</Text>)}
                   {ruleLines.map((line) => <Text key={line} style={muted}>{line}</Text>)}
                   {view.otherReasons.length > 0 && (
                     <Text accessibilityRole="header" style={[typography.heading, styles.gap, { color: colors.text }]}>{t('why.otherChecks')}</Text>

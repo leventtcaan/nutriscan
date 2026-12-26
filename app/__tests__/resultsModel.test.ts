@@ -91,7 +91,7 @@ describe('card content (07 §4 rule 5)', () => {
   it('uses the profile name and the reason that set the outcome', () => {
     const colyak = content(reviewed).cards.find((c) => c.conditionId === 'colyak')!;
     expect(colyak.name).toBe('Çölyak');
-    expect(colyak.line.text).toBe(reviewed.results[0].reasons[0].detail);
+    expect(colyak.line.text).toBe('Etikette “buğday unu” yazıyor.');
     expect(colyak.accessibilityLabel).toBe('Çölyak, Uygun değil');
   });
 
@@ -133,7 +133,7 @@ describe('server text guard (07 §4 rule 4, second line of defence)', () => {
   it('hides an explanation with a forbidden word and uses the outcome fallback for a blocked summary', () => {
     const response = copy();
     response.explanation = { text_tr: 'Bu ürün güvenlidir.', generator: 'llm' };
-    response.results[0].reasons[0].detail = 'zararlı içerik';
+    Object.assign(response.results[0].reasons[0], { rule_type: 'claim', detail: 'zararlı içerik' });
     const view = content(response);
     expect(view.explanation).toBeNull();
     expect(view.cards.find((c) => c.conditionId === 'colyak')!.line.text).toBe(t('outcomeLine.fallback.NOT_SUITABLE'));
@@ -262,7 +262,7 @@ describe('review findings on the result card (#35)', () => {
     const decisive = celiac.reasons[0];
     celiac.reasons = [{ ...decisive, rule_id: 'CEL-02', outcome: 'NO_ISSUE_FOUND', detail: 'beyan bulunmadı' }, decisive];
     const card = content(response).cards.find((c) => c.conditionId === 'colyak')!;
-    expect(card.line.text).toBe(decisive.detail);
+    expect(card.line.text).toBe('Etikette “buğday unu” yazıyor.');
   });
 
   it('a reason for a different outcome cannot explain the result', () => {
