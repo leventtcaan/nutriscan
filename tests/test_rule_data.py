@@ -29,7 +29,7 @@ RULE_REVISIONS = {
     },
     "CEL-03": {
         "aciklama_tr": "Etikette geçerli glutensiz beyanı var; yasal koşul son üründe en fazla 20 mg/kg gluten olmasıdır",
-        "bagimlilik": "CEL-01",
+        "bagimlilik": "CEL-01|CEL-02|CEL-05|CEL-06",
     },
     "CEL-04": {
         "sonuc": "Doğrulanamadı",
