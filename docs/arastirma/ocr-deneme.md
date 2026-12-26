@@ -1,5 +1,17 @@
 # OCR denemesi — #28 karar kaydı
 
+> **Güncelleme, 27 Aralık 2026:** iPhone'da Apple Vision ilk kez denendi ve demo için o seçildi (Ö-19). Fotoğraf telefonda kalır,
+> K10'daki "cihazda okuma" kararı değişmez. Aşağıdaki Cloud Vision kaydı deney geçmişi olarak durur.
+>
+> - **Deneme:** aynı 20 fotoğraf, Mac'te Apple Vision (`VNRecognizeTextRequest`, `accurate`, `tr-TR` + `en-US`). Telefonla aynı
+>   çerçevedir ama telefonda ölçüm ayrıca yapılmalıdır.
+> - **Google metniyle ortak kelime** (4+ harf): 20 fotoğrafın 12'sinde %80 ve üstü. Google da doğru kabul edilemez; bu sayı doğruluk değildir.
+> - **Süre:** 493–1246 ms.
+> - **En önemli hata:** `resim_2`'de (uzun, parlak gofret ambalajı) bütün fotoğraf okunduğunda "Eser miktarda … içerebilir" satırı
+>   **sessizce atlandı**. Ayar değişikliği ve iki kat büyütme düzeltmedi. Fotoğraf 3×2 örtüşen parçaya bölününce satır okundu.
+> - **Sonuç:** iki geçişli okuma (bütün + parçalar). Yazı bulunup okunamayan bölge kalırsa kullanıcı uyarılır ve olumlu sonuç gösterilmez.
+> - **Sınır:** elle yazılmış referans yok, harf hata oranı ölçülmedi. Android'de henüz karşılığı yok.
+
 **Karar — 16 Aralık 2026:** Ozan'ın seçimiyle kullanılacak OCR hizmeti
 **Google Cloud Vision API**, özellik **DOCUMENT_TEXT_DETECTION**, dil **auto**
 (dil ipucu yok) olarak belirlendi. #28'in çıktısı bu seçim ve deney kayıtlarıdır;
