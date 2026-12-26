@@ -34,7 +34,7 @@ RULE_REVISIONS = {
     "CEL-04": {
         "sonuc": "Doğrulanamadı",
         "aciklama_tr": "Etiket verisi gluten durumunu doğrulamaya yetmiyor; beyan yokluğu gluten bulunduğunu da bulunmadığını da kanıtlamaz",
-        "bagimlilik": "CEL-01|CEL-02|CEL-05",
+        "bagimlilik": "CEL-01|CEL-02|CEL-05|CEL-06",
     },
     "DM-01": {
         "kural_turu": "varsayilan",
