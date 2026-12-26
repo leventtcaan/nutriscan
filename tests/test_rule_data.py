@@ -29,12 +29,12 @@ RULE_REVISIONS = {
     },
     "CEL-03": {
         "aciklama_tr": "Etikette geçerli glutensiz beyanı var; yasal koşul son üründe en fazla 20 mg/kg gluten olmasıdır",
-        "bagimlilik": "CEL-01",
+        "bagimlilik": "CEL-01|CEL-02|CEL-05|CEL-06",
     },
     "CEL-04": {
         "sonuc": "Doğrulanamadı",
         "aciklama_tr": "Etiket verisi gluten durumunu doğrulamaya yetmiyor; beyan yokluğu gluten bulunduğunu da bulunmadığını da kanıtlamaz",
-        "bagimlilik": "CEL-01|CEL-02|CEL-05",
+        "bagimlilik": "CEL-01|CEL-02|CEL-05|CEL-06",
     },
     "DM-01": {
         "kural_turu": "varsayilan",
@@ -246,7 +246,8 @@ class RuleDataTest(unittest.TestCase):
                 self.assertEqual(row["kaynak_turu"], "ekip_karari")
                 self.assertEqual(row["durum_satir"], "taslak")
                 self.assertEqual(row["bagimlilik"], "")
-                self.assertEqual(row["kontrol_eden_1"], "")
+                # A draft row may carry the first review; the second one is still missing.
+                self.assertNotEqual(row["kontrol_eden_1"], row["yazan"])
                 self.assertEqual(row["kontrol_eden_2"], "")
 
     def test_legacy_rule_fields_are_migrated(self):
