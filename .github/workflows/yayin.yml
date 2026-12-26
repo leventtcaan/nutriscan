@@ -66,4 +66,6 @@ jobs:
           curl -kfsS $API/v1/version | tee /dev/stderr | grep -q "$first"
       - name: Logs if something failed
         if: failure()
-        run: docker ps -a; docker logs nutriscan-yayin-api-1; docker logs nutriscan-yayin-caddy-1
+        run: |
+          docker ps -a; docker logs nutriscan-yayin-api-1; docker logs nutriscan-yayin-caddy-1
+          docker exec nutriscan-yayin-caddy-1 wget -qO- http://127.0.0.1:2019/metrics | grep -E '^caddy_http_.*(count|sum|total)'
