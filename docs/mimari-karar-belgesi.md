@@ -71,12 +71,16 @@ alias       id, concept_id, metin, dil, iliski, kaynak, kaynak_surumu, durum    
 condition   id, ad_tr, mesh_id, kapsam_notu
 rule        id, condition_id, kural_turu (varlik|miktar|beyan), hedef, kosul, sonuc, eksik_veri_sonucu,
             kaynak_belge, bolum, surum, kontrol_eden_1, kontrol_eden_2
-evidence    concept_id, condition_id, kaynak (CTD|JECFA), iliski_turu, calisma_sayisi, pmid_url, kaynak_surumu   -- yalnız bilgi
+evidence    evidence_id, concept_id, kapsam, isteğe bağlı condition_id, kaynak (CTD|JECFA), ilişki, kaynak_url, kaynak_surumu  -- yalnız kaynak bağlantısı
 source      id, ad, url, surum_tarihi, lisans, alinan_alanlar
 
 istek (saklanmaz):  ham_icindekiler, besin_degerleri, profil
-yanıt (saklanmaz):  mention listesi, eşleşmeler, kural sonuçları, araştırma bilgisi, LLM mesajı
+yanıt (saklanmaz):  mention listesi (eşleşen kavramın araştırma bağlantılarıyla), kural sonuçları, LLM mesajı
 ```
+
+Kanıt bağlantısı eşleşen kavrama aittir; sağlık sonucu üretmez. `additive_general` kaydı hastalıkla ilişkilendirilmiş
+gibi sunulmaz; `condition_specific` kaydı yalnız kaynak ilişkiyi açıkça belirtiyorsa ve ilgili durum seçilmişse gösterilir.
+CTD ilişki/çalışma sayısı ve JECFA değerlendirme değerleri kaynakların yeniden kullanım koşulları izin vermeden depoya kopyalanmaz.
 
 ## 5. Veri kaynakları (v1)
 
@@ -85,7 +89,7 @@ yanıt (saklanmaz):  mention listesi, eşleşmeler, kural sonuçları, araştır
 | E-kodu → Türkçe resmî ad | Türk Gıda Kodeksi Katkı Maddeleri Yönetmeliği | alias + concept | Resmî mevzuat; atıf |
 | Türkçe ↔ İngilizce gıda adı | OFF Ingredients Taxonomy (`ingredients.txt`) | mevcut sözlük ve eşanlamlılar; taksonomide olmayan terimler için Qdrant aday araması | ODbL — atıf, türev şartı incelenecek |
 | Kimyasal kimlik | CTD Chemical Vocabulary · PubChem (eksikler, ön hazırlıkta) | concept | CTD kullanım şartları; PubChem açık |
-| Kanıt (bilgi) | CTD Chemical–Disease · WHO JECFA | evidence | Atıf; yalnız listemizdeki maddeler |
+| Kanıt bağlantısı (bilgi) | CTD Chemical–Disease · WHO JECFA | eşleşen kavramdaki araştırma bağlantıları | Yalnız atıf/bağlantı metadatası; kaynak kaydı izin vermeden veri çıkarımı yok |
 | Kural | ADA 2026 / TEMD · KDIGO 2024 · Gıda Kodeksi (gluten) | rule | Kendi cümlelerimizle, bölüm atfıyla |
 | Test verisi | Gerçek etiketlerden 100 ifade + 20 senaryo (dosya) | tests/ | Kendi verimiz |
 | **v1'de yok** | FooDB (CC BY-NC), ChEBI, FoodOn, UMLS | — | Kapsam ve lisans |

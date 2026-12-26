@@ -37,7 +37,7 @@ flowchart LR
 | Sağlık durumu | `data/kurallar/durumlar.csv` **(yeni)** | `condition` | `id` (`colyak`), `name_tr`, `mesh_id`, `coverage_note_tr`, `required_nutrition` |
 | Kural | `data/kurallar/kurallar.csv` (bugün `kurallar_v0.csv`) | `rule` | §3 |
 | Türetilmiş alan | `data/kurallar/turetilen_alanlar.csv` **(yeni)** | `derived_field` | `field`, `formula`, `source_id` (tuz → sodyum) |
-| Kanıt (bilgi) | `data/kanit/*.csv` | `evidence` | `concept_id`, `condition_id`, `source`, `relation`, `url`, `source_version` |
+| Kanıt kaynağı bağlantısı (bilgi) | `data/kanit/kanit.csv` | `evidence` | `evidence_id`, `concept_id`, `source`, `scope`, isteğe bağlı `condition_id`, `relation`, `url`, `source_version` |
 | Kaynak | `data/kaynaklar.md` → `data/kaynaklar.csv` **(yeni, makinece okunur)** | `source` | `id`, `title`, `url`, `version_date`, `license`, `fields_taken`, `type` |
 | Alerjen grubu | `data/sozluk/alerjen_gruplari.csv` **(yeni)** | `allergen_group` | `id`, `name_tr`, `concept_ids` (TGK Ek; K2 bilgi alanı) |
 | Eşikler | `data/config/esikler.toml` **(yeni)** | (yüklenir, tablo değil) | `fuzzy_cutoff`, `semantic.tau`, `semantic.delta`, `semantic.top_k`, `fixed_on`, `dev_split_hash` |
@@ -102,6 +102,7 @@ Dosyalar ve veritabanı Türkçe değeri, API İngilizce enum'u kullanır; dön�
 ```
 data/kurallar/durumlar.csv          durum_id, ad_tr, mesh_id, kapsam_notu_tr, gereken_besin (| ile)
 data/kurallar/turetilen_alanlar.csv alan, kaynak_alan, bolen, kaynak_id          # sodyum_g_100, tuz_g_100, 2.5, eu-1169-2011
+data/kanit/kanit.csv                evidence_id, concept_id, source, scope, condition_id, relation, url, source_version
 data/kaynaklar.csv                  kaynak_id, baslik, url, surum_tarihi, lisans, lisans_durumu, alinan_alanlar, tur, kontrol_eden
 data/sozluk/alerjen_gruplari.csv    grup_id, ad_tr, kavram_id (| ile), kaynak_id
 data/sozluk/dil_kaliplari.toml      basliklar, beyanlar{kod: [kalıplar]}, olumsuzluk, icerebilir, baglaclar, cogul_istisnalari

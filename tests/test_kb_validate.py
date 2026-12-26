@@ -91,6 +91,28 @@ class ValidatorTest(unittest.TestCase):
         (self.copy.data / "kaynaklar.csv").unlink(missing_ok=True)
         self.assertWarning("sources_file_missing")
 
+    def test_evidence_csv_must_reference_known_concepts(self):
+        self.copy.edit("kanit/kanit.csv", "evidence_id", "E102-JECFA-general-evaluation", concept_id="en:unicorn")
+        self.assertError("evidence_unknown_concept")
+
+    def test_general_evidence_cannot_claim_a_condition(self):
+        self.copy.edit("kanit/kanit.csv", "evidence_id", "E102-JECFA-general-evaluation", condition_id="colyak")
+        self.assertError("evidence_general_has_condition")
+
+    def test_condition_specific_evidence_needs_a_supported_condition(self):
+        self.copy.edit("kanit/kanit.csv", "evidence_id", "E102-JECFA-general-evaluation",
+                       scope="condition_specific", condition_id="astim")
+        self.assertError("evidence_condition_missing")
+
+    def test_evidence_urls_must_use_https(self):
+        self.copy.edit("kanit/kanit.csv", "evidence_id", "E102-JECFA-general-evaluation", url="http://example.org")
+        self.assertError("evidence_bad_url")
+
+    def test_evidence_records_must_have_unique_ids(self):
+        _, rows = self.copy.rows("kanit/kanit.csv")
+        self.copy.append("kanit/kanit.csv", rows[0])
+        self.assertError("evidence_id_duplicate")
+
     def test_missing_language_pattern_file_is_an_error(self):
         (self.copy.data / "sozluk" / "dil_kaliplari.toml").unlink()
         self.assertError("patterns_unreadable")
