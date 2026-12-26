@@ -65,12 +65,13 @@ def _tokens(text):
 
 
 def _letters(words):
-    return re.sub(r"[\W_]", "", normalize(" ".join(words)))
+    text = normalize(" ".join(words)).replace("İ", "i").replace("I", "ı").lower()
+    return "[?]" if "[?]" in text else re.sub(r"[\W_]", "", text)
 
 
 def _parts(a, b):
-    """Agreed words as strings, a dispute as {"a", "b"}. Line breaks and punctuation are the first labeller's: two people
-    rarely agree on a comma, and neither changes what the package says."""
+    """Agreed words as strings, a dispute as {"a", "b"}. Line breaks, capitals and punctuation are the first labeller's:
+    two people rarely agree on a comma, and neither changes what the package says."""
     a, b, parts = _tokens(a), _tokens(b), []
     for kind, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
         ours, theirs = a[i:j], b[k:l]
