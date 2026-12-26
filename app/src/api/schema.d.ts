@@ -21,6 +21,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/alternatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aynı kategoride, kayıtlı etiketinde seçili durumlar için bulgu çıkmayan ürün adayları (Ö-16)
+         * @description Aday bir sonuç değildir: kayıtlı etiket eski ya da hatalı olabilir, son sözü paketin arkası söyler. Etiket metni
+         *     yoksa, Türkçe değilse ya da içinde okunamayan ifade varsa ürün aday olmaz. Boş liste "uygun ürün yok" demek değildir.
+         *     Ürün verisi kapalıysa ya da veritabanına ulaşılamıyorsa 503 döner; diğer uçlar bundan etkilenmez.
+         */
+        get: operations["listAlternatives"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/conditions": {
         parameters: {
             query?: never;
@@ -216,6 +238,61 @@ export interface components {
             generator: "llm" | "template";
             guard_passed?: boolean;
         };
+        AlternativesResponse: {
+            versions: components["schemas"]["Versions"];
+            category: string;
+            /** @description En yeni görülen etiket önce */
+            candidates: components["schemas"]["ProductCandidate"][];
+            checked: {
+                /** @description Kategorideki kayıtlı ürün sayısı */
+                products: number;
+                /** @description Bunlardan etiketi Türkçe olan ve kayıtlı okumada tanınmayan ifadesi olmayan; aday kapısı bundan sıkıdır */
+                readable_labels: number;
+            };
+            /** @description Etkin kuralları hiçbir ürünü eleyemeyen durumlar. Biri bile varsa aday listesi boş döner. */
+            unscreened_conditions: string[];
+            /** @description Listenin üstünde gösterilmesi zorunlu uyarı */
+            notice_tr: string;
+            attribution: components["schemas"]["DataAttribution"];
+            disclaimer: string;
+        };
+        ProductCandidate: {
+            barcode: string;
+            name: string | null;
+            brand: string | null;
+            label: {
+                /**
+                 * Format: date
+                 * @description Paketin kaynakta son görüldüğü gün (son fotoğraf, yoksa kaydın açılışı)
+                 */
+                seen_on: string;
+                /** @description data/kaynaklar.csv kaynak_id */
+                source: string;
+                /**
+                 * Format: uri
+                 * @description Kaynaktaki ürün sayfası
+                 */
+                url: string;
+            };
+            results: {
+                condition_id: string;
+                /** @enum {string} */
+                outcome: "NO_ISSUE_FOUND" | "UNVERIFIED";
+                /** @enum {string} */
+                outcome_label_tr: "Engel bulunmadı" | "Doğrulanamadı";
+            }[];
+            /** @description Her adayın yanında gösterilmesi zorunlu uyarı */
+            warning_tr: string;
+        };
+        /** @description ODbL gereği ürün verisinin göründüğü yerde gösterilir */
+        DataAttribution: {
+            text_tr: string;
+            /** Format: uri */
+            url: string;
+            license: string;
+            /** Format: uri */
+            license_url: string;
+        };
         ConditionInfo: {
             condition_id: string;
             name_tr: string;
@@ -303,6 +380,43 @@ export interface operations {
             422: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             500: components["responses"]["Problem"];
+        };
+    };
+    listAlternatives: {
+        parameters: {
+            query: {
+                /**
+                 * @description Open Food Facts kategori kimliği
+                 * @example en:biscuits
+                 */
+                category: string;
+                /**
+                 * @description GET /v1/conditions'taki kimlikler; her biri ayrı yazılır (conditions=colyak&conditions=diyabet)
+                 * @example [
+                 *       "colyak"
+                 *     ]
+                 */
+                conditions: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aday listesi (boş olabilir) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlternativesResponse"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
     listConditions: {

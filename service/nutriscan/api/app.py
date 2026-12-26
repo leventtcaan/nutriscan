@@ -8,9 +8,10 @@ import time
 from collections import Counter, deque
 from dataclasses import asdict
 from http import HTTPStatus
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
@@ -22,9 +23,9 @@ from .. import rules as rule_table
 from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
 from ..matching import UNRECOGNISED_METHODS, Dictionary
-from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
+from .convert import alternatives_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .limits import TextTooComplex, bounded, check_text, client_key
-from .schemas import AnalysisRequest, Problem
+from .schemas import AnalysisRequest, ConditionId, Problem, ProductCategory
 from .settings import SettingsError, load
 from .versions import build_versions
 
@@ -38,8 +39,10 @@ _PROBLEM_TITLES = {
     429: "Çok fazla istek",
     422: "Geçersiz istek",
     500: "Sunucu hatası",
+    503: "Ürün verisi kullanılamıyor",
 }
 _BODY_TOO_LARGE = "İstek gövdesi 65.536 baytı aşamaz."
+_NO_PRODUCT_DATA = "Benzer ürün önerisi şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _SERVER_ERROR = "İstek işlenirken bir sunucu hatası oluştu."
 _TOO_COMPLEX = "Metin bir içindekiler listesi olarak okunamayacak kadar uzun ya da karmaşık. Yalnız içindekiler bölümünü gönderin."
 _log = logging.getLogger("nutriscan.api")
@@ -119,17 +122,19 @@ class _RequestBoundary:
 
 
 class _AnalysisQuota:
-    """Counts POST /v1/analyses before the body is read or validated, so an exhausted client costs no parsing."""
+    """Counts the costly requests before the body is read or validated, so an exhausted client costs no parsing. Each has
+    its own limiter: looking for products never uses up the analyses."""
 
-    def __init__(self, app: ASGIApp, limiter):
-        self.app, self.limiter = app, limiter
+    def __init__(self, app: ASGIApp, limiters):
+        self.app, self.limiters = app, limiters
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send):
-        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] == "/v1/analyses":
+        limiter = self.limiters.get((scope["method"], scope["path"])) if scope["type"] == "http" else None
+        if limiter is not None:
             client = (scope.get("client") or ("unknown", 0))[0]
-            wait = self.limiter.retry_after(client_key(client))
+            wait = limiter.retry_after(client_key(client))
             if wait is not None:
-                detail = f"Dakikada en fazla {self.limiter.per_minute} analiz; {wait} saniye sonra yeniden deneyin."
+                detail = f"Dakikada en fazla {limiter.per_minute} istek; {wait} saniye sonra yeniden deneyin."
                 return await _problem(429, detail, headers={"Retry-After": str(wait)})(scope, receive, send)
         await self.app(scope, receive, send)
 
@@ -207,6 +212,17 @@ def _llm_provider_from_env():
     return None
 
 
+def _catalog_from_env():
+    """The product database is optional and off unless its address is set (Ö-16)."""
+    if not (dsn := os.environ.get("NUTRISCAN_PRODUCTS_DSN", "").strip()):
+        return None
+    try:
+        from ..products.alternatives import ProductCatalog
+    except ImportError:
+        raise RuntimeError("NUTRISCAN_PRODUCTS_DSN needs the products extra: pip install -e 'service[products]'") from None
+    return ProductCatalog(dsn)
+
+
 def _load_conditions(path, all_rows, active_rows):
     active_ids = {id(row) for row in active_rows}
     draft_counts = Counter(row["durum"] for row in all_rows          # pending review; retired rows are not drafts
@@ -229,7 +245,7 @@ def _load_conditions(path, all_rows, active_rows):
 
 
 def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
-               llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER) -> FastAPI:
+               llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER, catalog=None) -> FastAPI:
     settings = load()
     if settings.is_server and (rules is not None or conditions_path is not None):
         # The demo passes draft rows as if they were reviewed. On a server only the validated product table counts.
@@ -259,12 +275,14 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
         explainer = LlmExplainer(llm_provider, template_explainer, condition_names,
                                  settings=template_explainer.settings, vocabulary=terms)
     versions = build_versions(active_rows, llm_provider)
-    limiter = _RateLimiter(settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute)
+    catalog = _catalog_from_env() if catalog is None else catalog
+    per_minute = settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute
+    limiters = {("POST", "/v1/analyses"): _RateLimiter(per_minute), ("GET", "/v1/alternatives"): _RateLimiter(per_minute)}
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"],
                   **({"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_server else {}))
     app.add_middleware(_RequestBoundary)
-    app.add_middleware(_AnalysisQuota, limiter=limiter)            # added last = runs first
+    app.add_middleware(_AnalysisQuota, limiters=limiters)            # added last = runs first
     app.add_exception_handler(RequestValidationError, _validation_problem)
     app.add_exception_handler(HTTPException, _http_problem)
 
@@ -301,6 +319,25 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
             "disclaimer": disclaimer,
         }
 
+    @app.get("/v1/alternatives", operation_id="listAlternatives")
+    def list_alternatives(category: ProductCategory,
+                          selected: Annotated[list[ConditionId], Query(alias="conditions", min_length=1, max_length=10)]):
+        if len(set(selected)) != len(selected):
+            return _problem(422, f"query.conditions · {_VALIDATION_MESSAGES['duplicate_conditions']}")
+        for index, condition_id in enumerate(selected):
+            if condition_id not in conditions:
+                return _problem(422, f"query.conditions.{index} · Bilinmeyen durum kimliği.")
+        if catalog is None:
+            return _problem(503, _NO_PRODUCT_DATA)
+        from ..products.alternatives import Unavailable, can_screen
+        try:
+            found = catalog.find(category, selected, dictionary, active_rows)
+        except Unavailable:
+            return _problem(503, _NO_PRODUCT_DATA)
+        unscreened = [condition_id for condition_id in selected if not can_screen(condition_id, active_rows)]
+        return {"versions": versions, "category": category, **alternatives_to_api(found), "unscreened_conditions": unscreened,
+                "disclaimer": disclaimer}
+
     @app.get("/v1/conditions", operation_id="listConditions")
     def list_conditions():
         return {"versions": versions, "conditions": list(conditions.values())}
@@ -313,7 +350,9 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     def health():
         """Alive: if this fails, restart the process."""
         llm_status = explainer.status if llm_provider is not None else "disabled"
-        return {"status": "ok", "environment": settings.environment, "dependencies": {"postgresql": "disabled", "qdrant": "disabled", "llm": llm_status}}
+        products_status = "disabled" if catalog is None else catalog.status
+        return {"status": "ok", "environment": settings.environment,
+                "dependencies": {"postgresql": products_status, "qdrant": "disabled", "llm": llm_status}}
 
     @app.get("/readyz", include_in_schema=False)
     def ready():

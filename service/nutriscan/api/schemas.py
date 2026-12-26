@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_core import PydanticCustomError
 
 Grams = Annotated[float, Field(ge=0, le=100)]
+ProductCategory = Annotated[str, Field(pattern=r"^[a-z]{2,3}:[^\s\x00-\x1f\x7f]+$", max_length=100)]
 ConditionId = Annotated[str, Field(pattern=r"^[a-z_]+$")]
 
 

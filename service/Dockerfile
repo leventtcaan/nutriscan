@@ -10,7 +10,7 @@ ENV NUTRISCAN_GIT_REVISION=${GIT_REVISION} \
 
 WORKDIR /app
 COPY service/ /app/service/
-RUN pip install --no-cache-dir /app/service
+RUN pip install --no-cache-dir "/app/service[products]"
 COPY data/ /app/data/
 
 RUN useradd --create-home --uid 10001 nutriscan
