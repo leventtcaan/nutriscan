@@ -1,0 +1,35 @@
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { usePaper } from './look';
+import { MainAction, QuietAction, RoundButton, styles as shared } from './parts';
+import { strings } from './strings';
+
+/** Before the system asks, say why; after a lasting "no", only the phone's settings can turn the camera on. */
+export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onClose }: {
+  denied: boolean; onAllow: () => void; onSettings: () => void; onWrite: () => void; onClose: () => void;
+}) {
+  const paper = usePaper();
+  return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: paper.paper }]}>
+      <Image source={require('./assets/shelf.jpg')} accessibilityLabel={strings.shelfPhoto} resizeMode="cover" style={styles.photo} />
+      <View style={styles.close}><RoundButton icon="close" label={strings.close} onPress={onClose} /></View>
+      <View style={styles.bottom}>
+        <Text accessibilityRole="header" style={[styles.title, { color: paper.text }]}>
+          {denied ? strings.deniedTitle : strings.askTitle}
+        </Text>
+        <Text style={[shared.body, styles.text, { color: paper.muted }]}>{denied ? strings.deniedBody : strings.askBody}</Text>
+        <MainAction label={denied ? strings.deniedSettings : strings.askAllow} onPress={denied ? onSettings : onAllow} />
+        <QuietAction label={strings.writeInstead} onPress={onWrite} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  photo: { flex: 1, width: 'auto', marginHorizontal: 20, marginTop: 8, borderRadius: 28 },
+  close: { position: 'absolute', right: 32, top: 72 },
+  bottom: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+  title: { fontSize: 31, lineHeight: 35, fontWeight: '800', letterSpacing: -0.5 },
+  text: { marginTop: 8, marginBottom: 18 },
+});

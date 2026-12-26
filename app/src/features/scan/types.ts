@@ -16,6 +16,10 @@ export interface TextLine {
   /** 0–1, as reported by the recognition engine. */
   confidence: number;
   box: Box;
+  /** Word positions, when the engine gives them. */
+  words?: { text: string; box: Box }[];
+  /** True for lines that `ingredientsText` was made from. */
+  inIngredients?: boolean;
 }
 
 export interface Photo {
@@ -29,9 +33,9 @@ export type LabelNutrient = 'sugars_g' | 'salt_g' | 'carbohydrate_g';
 /** A photo that was read. It stays on the phone; only `ingredientsText` and confirmed nutrients go to the service. */
 export interface ScannedLabel {
   photo: Photo;
-  /** Reading order. */
+  /** Reading order; the lines of the ingredients block stand together. */
   lines: TextLine[];
-  /** From the "İçindekiler" heading to the end of the block, warnings and claims included. */
+  /** From the "İçindekiler" heading to the end of the block, warnings and claims included. Line breaks as printed. */
   ingredientsText: string;
   /** Numbers read from the nutrition table, in Turkish decimal notation. Shown for confirmation, never trusted silently. */
   nutrition: Partial<Record<LabelNutrient, string>>;

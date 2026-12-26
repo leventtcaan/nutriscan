@@ -8,7 +8,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.nutriscan.app"
+      "bundleIdentifier": "com.nutriscan.app",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Okunan metni aynı ağdaki sonuç servisine göndermek için kullanılır."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +27,25 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Paketteki içindekiler listesini okumak için kullanılır.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Seçtiğin fotoğraftaki içindekiler listesini okumak için kullanılır.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-asset",
+      "./plugins/withoutAssetCatalog"
     ],
     "scheme": "nutriscan"
   }

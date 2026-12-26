@@ -3,18 +3,21 @@
 Etiket metni → sağlık durumu seçimi → sonuç ve "Neden?" (karar belgesi K1, K10). Tasarım: `docs/tasarim/07-mobil-uygulama.md`,
 sözleşme: `docs/tasarim/openapi.yaml` (yalnız okunur; uygulama tipleri ondan üretilir).
 
-## Sürümler (kurulumun verdiği haliyle, 29 Kasım 2026)
+## Sürümler (27 Aralık 2026)
 
 | Paket | Sürüm |
 |---|---|
-| expo | 58.1.0 |
-| expo-router | 58.0.33 |
-| react / react-dom | 19.3.0 |
-| react-native | 0.88.1 |
-| typescript | 6.0.3 |
-| jest / jest-expo | 30.5.2 / 58.0.16 |
-| @testing-library/react-native | 14.1.0 |
+| expo | 54.0 (SDK 54) |
+| expo-router | 6.0 |
+| react / react-dom | 19.1.0 |
+| react-native | 0.81.5 |
+| typescript | 5.9 |
+| jest / jest-expo | 29.7 / 54.0 |
+| @testing-library/react-native | 13.3 |
 | openapi-typescript (yalnız `gen:api`, kurulmaz) | 7.13.0 |
+
+**Neden Expo 58 değil:** SDK 58 en az Xcode 26.4 ister. Ekipteki Mac'te Xcode 16.1 var ve onu destekleyen son sürüm SDK 54.
+Xcode yükseltilince Expo da yükseltilir, `plugins/withoutAssetCatalog.js` kaldırılır.
 
 Kilit dosyası `package-lock.json` commit'lidir; kurulum `npm ci`. Yeni paket `npx expo install <paket>` ile eklenir (SDK ile
 uyumlu sürümü seçer).
@@ -23,8 +26,34 @@ uyumlu sürümü seçer).
 
 ```bash
 cd app && npm ci
-npx expo start --ios          # iOS simülatörü (Expo Go)
+npx expo run:ios              # iOS simülatörü; ilk seferde yerel projeyi üretir ve derler
 ```
+
+Metin okuma kendi yerel modülümüzdür (`modules/label-ocr`), bu yüzden **Expo Go'da çalışmaz**; orada kamera "elle yaz" der.
+`ios/` klasörü üretilir ve commit'lenmez. Simülatörde kamera yoktur: galeriden seçin ya da geliştirme derlemesindeki
+"Örnek etiket" düğmesini kullanın. Simülatör ve derleme için yaklaşık 10 GB boş disk gerekir.
+
+## iPhone'a kurma
+
+Bir kez:
+1. iPhone'u kabloyla bağlayın, telefonda "Bu bilgisayara güven" deyin.
+2. Telefonda Ayarlar → Gizlilik ve Güvenlik → **Geliştirici Modu**'nu açın (telefon yeniden başlar).
+3. Xcode → Settings → Accounts'ta Apple hesabınızı ekleyin. Ücretsiz hesap yeter.
+4. `cd app && npm ci && npx expo prebuild -p ios`, sonra `open ios/NutriScan.xcworkspace`. NutriScan hedefinde
+   Signing & Capabilities → **Team**: kendi adınız (Personal Team). "Bundle identifier kullanılamıyor" derse `app.json`'daki
+   `ios.bundleIdentifier`'ı size özel yapın (ör. `com.<ad>.nutriscan`) ve bu adımı tekrarlayın.
+
+Her kurulumda tek komut (servisin adresi derlemeye gömülür; servisi `demo_service.py 8000 --lan` ile açınca yazar):
+
+```bash
+cd app && EXPO_PUBLIC_API_URL=http://<mac-adresi>:8000 npx expo run:ios --device --configuration Release
+```
+
+`Release` önemlidir: uygulama Mac'e ve Metro'ya bağlı kalmadan açılır. İlk açılışta telefon "Güvenilmeyen Geliştirici" derse
+Ayarlar → Genel → VPN ve Aygıt Yönetimi'nden hesabınıza güvenin.
+
+**Ücretsiz hesap sınırı:** kurulan uygulama **7 gün** sonra açılmaz, aynı komutla yeniden kurulur. Demodan en çok bir iki gün
+önce kurun. `npx expo prebuild --clean` Team seçimini siler; 4. adım tekrarlanır.
 
 API seçimi `EXPO_PUBLIC_API_URL` ile (derlemede gömülür, değiştirince `expo start -c`):
 
@@ -109,6 +138,8 @@ src/api/            ApiClient arayüzü, HTTP istemcisi, sahte istemci, üretilm
 src/i18n/tr.json    bütün arayüz metinleri; forbidden.ts yasak sözcük taraması (kırmızı çizgi 2)
 src/features/       profil, düzeltme, sonuç, gerekçe, bilgilendirme ve ayarlar ekranları ile görünüm modelleri
 src/state/          bellekteki oturum ve cihazdaki profil ile bilgilendirme onayı (expo-secure-store)
+modules/label-ocr/  Apple Vision ile etiket okuma (Swift); `scripts/read-label.sh` aynı kodu Mac'te fotoğraflara uygular
+src/features/scan/  kamera, okunan satırların içindekiler metnine çevrilmesi, kelimenin fotoğraftaki yeri
 src/theme/          renk jetonları (açık/koyu), boşluk, yazı ölçeği
 __tests__/          Jest + React Native Testing Library
 ```
