@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { spacing, touchTarget, typography, useTheme } from '../theme';
+import { Icon, type IconName } from './Icon';
 
 interface ButtonProps {
   label: string;
@@ -7,65 +8,51 @@ interface ButtonProps {
   accessibilityRole?: 'button' | 'link';
   onPress: () => void;
   disabled?: boolean;
-  selected?: boolean;
-  secondary?: boolean;
   expanded?: boolean;
-  variant?: 'text' | 'chip';
-  fullWidth?: boolean;
+  /** `primary`: the one main action. `text`: a way out or a detail. `pill`: a small action inside content. */
+  variant?: 'primary' | 'text' | 'pill' | 'soft';
+  align?: 'center' | 'start';
+  icon?: IconName;
 }
 
 export function Button({
-  label, accessibilityLabel, accessibilityRole = 'button', onPress, disabled = false, selected, secondary = false,
-  expanded, variant, fullWidth,
+  label, accessibilityLabel, accessibilityRole = 'button', onPress, disabled = false, expanded, variant = 'primary',
+  align = 'center', icon,
 }: ButtonProps) {
   const { colors } = useTheme();
-  const outlined = secondary || variant !== undefined || selected === false || disabled;
+  const filled = variant === 'primary' || variant === 'pill';
+  const textColor = disabled ? colors.muted : filled ? colors.onAccent : colors.accent;
 
   return (
     <Pressable
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled, selected, expanded }}
+      accessibilityState={{ disabled, expanded }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        fullWidth && styles.fullWidth,
-        variant === 'text' && styles.textButton,
-        variant === 'chip' && styles.chip,
-        {
-          borderColor: outlined ? colors.controlBorder : colors.button,
-          backgroundColor: outlined
-            ? pressed || variant === 'chip' ? colors.note.background : variant === 'text' ? 'transparent' : colors.surface
-            : pressed ? colors.buttonPressed : colors.button,
-        },
+        styles[variant],
+        align === 'start' && styles.start,
+        variant !== 'text' && { backgroundColor: disabled || !filled ? colors.soft : colors.accent },
+        pressed && (filled ? styles.pressed : styles.dimmed),
       ]}
     >
-      <Text style={[
-        styles.label,
-        selected && styles.selected,
-        { color: disabled ? colors.mutedText : variant === 'text' ? colors.button : outlined ? colors.text : colors.buttonText },
-      ]}>
-        {label}
-      </Text>
+      {icon && <Icon name={icon} color={textColor} />}
+      <Text style={[typography.button, styles.label, variant !== 'primary' && styles.smaller, { color: textColor }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
-    alignSelf: 'flex-start',
-    justifyContent: 'center',
-    ...touchTarget,
-    maxWidth: '100%',
-    borderWidth: 1,
-    borderRadius: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  fullWidth: { alignSelf: 'stretch' },
-  textButton: { borderWidth: 0, paddingHorizontal: 0, alignItems: 'flex-start' },
-  chip: { borderWidth: 0, borderRadius: 24 },
-  label: { ...typography.button, textAlign: 'center' },
-  selected: { textDecorationLine: 'underline' },
+  button: { ...touchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, maxWidth: '100%' },
+  primary: { minHeight: 56, borderRadius: 16, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  text: { minHeight: 48, paddingVertical: spacing.xs },
+  pill: { borderRadius: 22, paddingHorizontal: spacing.md, paddingVertical: 10 },
+  soft: { borderRadius: 14, paddingHorizontal: spacing.md, paddingVertical: 10 },
+  start: { alignSelf: 'flex-start', justifyContent: 'flex-start' },
+  pressed: { transform: [{ scale: 0.97 }] },
+  dimmed: { opacity: 0.6 },
+  label: { textAlign: 'center', flexShrink: 1 },
+  smaller: { fontSize: 17 },
 });

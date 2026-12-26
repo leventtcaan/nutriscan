@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from 'react-native';
 import type { ApiClient } from '../../api/client';
 import type { ConditionInfo } from '../../api/types';
 import { Button } from '../../components/Button';
 import { t } from '../../i18n';
 import { secureProfileStorage, type ProfileStorage } from '../../state/profileStorage';
 import { getSession, updateSession, useSession } from '../../state/session';
-import { spacing, typography, useTheme } from '../../theme';
+import { typography, useTheme } from '../../theme';
 import { ConditionListScreen } from '../conditions/ConditionListScreen';
 import { reconcileSelection, toggleSelection } from './profileModel';
 
@@ -14,6 +14,7 @@ interface ProfileScreenProps {
   client?: ApiClient;
   storage?: ProfileStorage;
   onContinue: () => void;
+  onBack?: () => void;
 }
 
 interface ProfileLoad {
@@ -21,8 +22,8 @@ interface ProfileLoad {
   freshCatalog: ConditionInfo[] | null;
 }
 
-export function ProfileScreen({ client, storage = secureProfileStorage, onContinue }: ProfileScreenProps) {
-  const { selected, catalog } = useSession();
+export function ProfileScreen({ client, storage = secureProfileStorage, onContinue, onBack }: ProfileScreenProps) {
+  const { selected, catalog, personName } = useSession();
   const { colors } = useTheme();
   const profile = useRef<ProfileLoad | null>(null);
   const [ready, setReady] = useState(false);
@@ -104,7 +105,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
     }
   }, [reconcile]);
 
-  function onToggle(id: string) {
+  const onToggle = useCallback((id: string) => {
     const current = profile.current;
     if (current?.ids) {
       const ids = toggleSelection(current.ids, id);
@@ -112,12 +113,14 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
       updateSession({ selected: reconcileSelection(ids, getSession().catalog).selected });
       void save(current, ids);
     }
-  }
+  }, [save]);
 
   const canContinue = ready && listUsable && selected.length > 0;
 
   return (
     <ConditionListScreen
+      title={personName ? t('profile.titleFor', { name: personName }) : t('profile.titleSelf')}
+      onBack={onBack}
       client={client}
       selectedIds={selected}
       onToggle={onToggle}
@@ -126,29 +129,21 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
       fallbackConditions={catalog}
       selectionPending={!ready}
       footer={(
-        <View testID="profile-action-bar" style={[styles.footer, { borderColor: colors.border }]}>
+        <>
           {removedCount > 0 && (
-            <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.mutedText }]}>
+            <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>
               {t('profile.removed', { count: removedCount })}
             </Text>
           )}
           {storageError && (
-            <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.errorText }]}>
-              {t(storageError)}
-            </Text>
+            <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.danger }]}>{t(storageError)}</Text>
           )}
-          <Button label={t('profile.continue', { count: selected.length })} disabled={!canContinue} onPress={onContinue} fullWidth />
           {ready && listUsable && selected.length === 0 && (
-            <Text style={[styles.body, { color: colors.mutedText }]}>{t('profile.selectFirst')}</Text>
+            <Text style={[typography.note, { color: colors.muted }]}>{t('profile.selectFirst')}</Text>
           )}
-        </View>
+          <Button label={t('common.continue')} disabled={!canContinue} onPress={onContinue} />
+        </>
       )}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  footer: { gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, padding: spacing.md,
-    paddingHorizontal: spacing.lg, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  body: typography.body,
-});

@@ -11,13 +11,14 @@ export type MockMode = 'ok' | 'error' | 'empty' | 'slow' | 'reviewed' | 'results
 interface MockClientOptions {
   mode?: MockMode;
   delayMs?: number;
+  testRules?: boolean;
 }
 
 function copyFixture<T>(fixture: T): T {
   return JSON.parse(JSON.stringify(fixture)) as T;
 }
 
-export function createMockClient({ mode = 'ok', delayMs = 600 }: MockClientOptions = {}): ApiClient {
+export function createMockClient({ mode = 'ok', delayMs = 600, testRules }: MockClientOptions = {}): ApiClient {
   async function waitForResponse(): Promise<void> {
     await new Promise<void>((resolve) => setTimeout(resolve, mode === 'slow' ? 5000 : delayMs));
     if (mode === 'error') {
@@ -27,6 +28,7 @@ export function createMockClient({ mode = 'ok', delayMs = 600 }: MockClientOptio
 
   return {
     recordedExample: true,
+    testRules,
     async listConditions() {
       await waitForResponse();
       const response = copyFixture(conditionsFixture);

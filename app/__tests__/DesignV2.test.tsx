@@ -5,7 +5,7 @@ import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
 import conditions from '../src/api/mock/conditions.json';
 import type { AnalysisResponse } from '../src/api/types';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
-import { ReviewScreen } from '../src/features/review/ReviewScreen';
+import { TextScreen } from '../src/features/review/TextScreen';
 import { WhyScreen } from '../src/features/why/WhyScreen';
 import { t } from '../src/i18n';
 import { emptyDraft, resetSession, updateSession } from '../src/state/session';
@@ -33,6 +33,18 @@ const leakage = /AGENTS\.md|\bFR-|\beu-|kapsam dışı\)|→ kullanıcıdan iste
 function assertNoLeaks() {
   expect(JSON.stringify(screen.toJSON())).not.toMatch(leakage);
 }
+
+it.each(Object.entries(colors))('%s text colours meet 4.5:1 on every surface they are used on', (_, palette) => {
+  const pairs = [
+    [palette.text, palette.paper], [palette.text, palette.soft], [palette.muted, palette.paper], [palette.muted, palette.soft],
+    [palette.accent, palette.paper], [palette.accent, palette.soft], [palette.onAccent, palette.accent],
+    [palette.danger, palette.paper], [palette.danger, palette.soft],
+  ];
+  for (const pair of pairs) {
+    const [light, dark] = pair.map(luminance).sort((a, b) => b - a);
+    expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5);
+  }
+});
 
 it('renders only structured presentation text from product and reviewed answers through Results, Why and Review', async () => {
   resetSession();
@@ -64,13 +76,13 @@ it('renders only structured presentation text from product and reviewed answers 
   const why = await render(<WhyScreen conditionId="colyak" client={client} onBack={jest.fn()} />);
   expect(screen.getByText(t('source.eu-1169-2011'))).toBeTruthy();
   expect(screen.getByText(t('why.engineSource'))).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: t('why.researchToggle') }));
+  await fireEvent.press(screen.getByRole('button', { name: t('why.research') }));
   expect(screen.getByText('CTD')).toBeTruthy();
   assertNoLeaks();
   await why.unmount();
 
-  const review = await render(<ReviewScreen focusField="ingredients_text" onSubmit={jest.fn()} />);
-  expect(screen.getByRole('button', { name: t('review.unknownEdit', { mention: help.raw }) })).toBeTruthy();
+  const review = await render(<TextScreen onBack={jest.fn()} onSubmit={jest.fn()} />);
+  expect(screen.getByRole('button', { name: t('text.unknownEdit', { mention: help.raw }) })).toBeTruthy();
   assertNoLeaks();
   await review.unmount();
 

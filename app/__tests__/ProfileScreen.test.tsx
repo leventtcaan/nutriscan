@@ -21,7 +21,7 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     expect(box.props.accessibilityState).toMatchObject({ checked: false });
     expect(screen.getAllByRole('checkbox')).toHaveLength(fixture.conditions.length);
     expect(screen.getByText(t('profile.selectFirst'))).toBeTruthy();
-    const button = screen.getByRole('button', { name: t('profile.continue', { count: 0 }) });
+    const button = screen.getByRole('button', { name: t('common.continue') });
     expect(button.props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(button);
     expect(onContinue).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     expect(storage.saved.at(-1)).toEqual([second.condition_id, first.condition_id]);
     expect(getSession().selected).toEqual([second.condition_id, first.condition_id]);
     expect(screen.queryByText(t('profile.selectFirst'))).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: t('profile.continue', { count: 2 }) }));
+    await fireEvent.press(screen.getByRole('button', { name: t('common.continue') }));
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
@@ -114,7 +114,7 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     const storage = createMemoryProfileStorage([first.condition_id]);
     await render(<ProfileScreen client={createMockClient({ delayMs: 0, mode: 'empty' })} storage={storage} onContinue={jest.fn()} />);
     await screen.findByText(t('conditions.empty'));
-    expect(screen.getByRole('button', { name: t('profile.continue', { count: 1 }) }).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByRole('button', { name: t('common.continue') }).props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   it('review finding: each row names the nutrition values it needs (07 §2 note 2)', async () => {
@@ -122,16 +122,18 @@ describe('ProfileScreen (07 §3 Profil)', () => {
       <ProfileScreen client={createMockClient({ delayMs: 0 })} storage={createMemoryProfileStorage()} onContinue={jest.fn()} />,
     );
     await screen.findByRole('checkbox', { name: first.name_tr });
-    expect(screen.getAllByText(t('profile.requiredNutrition', { fields: t('nutrition.short.sugars_g') }))).toHaveLength(1);
-    expect(screen.getAllByText('Besin değeri ister: tuz')).toHaveLength(2);
+    const hints = screen.getAllByRole('checkbox').map((box) => box.props.accessibilityHint as string);
+    expect(hints.filter((hint) => hint.includes('Besin değeri ister: şeker'))).toHaveLength(1);
+    expect(hints.filter((hint) => hint.includes('Besin değeri ister: tuz'))).toHaveLength(2);
   });
 
-  it('lets the kidney condition description occupy two lines', async () => {
+  it('asks about the person by name', async () => {
+    updateSession({ personName: 'Elif' });
     await render(
       <ProfileScreen client={createMockClient({ delayMs: 0 })} storage={createMemoryProfileStorage()} onContinue={jest.fn()} />,
     );
-    const kidney = fixture.conditions.find(({ condition_id }) => condition_id === 'kronik_bobrek')!;
-    expect((await screen.findByText(kidney.coverage_note_tr)).props.numberOfLines).toBe(2);
+    expect(screen.getByRole('header', { name: 'Elif neye dikkat ediyor?' })).toBeTruthy();
+    await screen.findByRole('checkbox', { name: first.name_tr });
   });
 
   it('simulator finding: without a usable list the "select first" hint is hidden and the saved selection is kept', async () => {

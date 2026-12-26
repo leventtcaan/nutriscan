@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { usePreventRemove } from '../src/navigation';
 import { SettingsScreen } from '../src/features/settings/SettingsScreen';
+import { usePreventRemove } from '../src/navigation';
 import { useLocalPreferences } from '../src/state/localPreferences';
 
 export default function Settings() {
@@ -8,6 +8,12 @@ export default function Settings() {
   usePreventRemove(erasing, () => {});
 
   return (
-    <SettingsScreen onProfile={() => router.dismissTo('/')} onInformation={() => router.push('/information')} />
+    <SettingsScreen
+      onBack={() => router.dismissTo('/')}
+      onPerson={() => router.push('/who?change=1')}
+      onConditions={() => router.push('/profile')}
+      onPrivacy={() => router.push('/privacy')}
+      onAbout={() => router.push('/about')}
+    />
   );
 }

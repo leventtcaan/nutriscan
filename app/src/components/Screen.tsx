@@ -1,0 +1,93 @@
+import { StatusBar } from 'expo-status-bar';
+import type { ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { t } from '../i18n';
+import { fixed, spacing, touchTarget, typography, useInsets, useTheme } from '../theme';
+import { Icon, type IconName } from './Icon';
+
+interface RoundButtonProps {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  /** Dark disc for buttons that float over the photo. */
+  overPhoto?: boolean;
+  disabled?: boolean;
+}
+
+export function RoundButton({ icon, label, onPress, overPhoto = false, disabled = false }: RoundButtonProps) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.round, overPhoto && { backgroundColor: fixed.overPhoto }, pressed && styles.dimmed]}
+    >
+      <Icon name={icon} color={overPhoto ? fixed.white : colors.text} />
+    </Pressable>
+  );
+}
+
+export function TopBar({ title, left, right }: { title?: string; left?: ReactNode; right?: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.bar}>
+      <View style={styles.side}>{left}</View>
+      {title
+        ? <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.6} style={[typography.heading, styles.barTitle, { color: colors.text }]}>{title}</Text>
+        : <View style={styles.barTitle} />}
+      <View style={[styles.side, styles.right]}>{right}</View>
+    </View>
+  );
+}
+
+interface ScreenProps {
+  children: ReactNode;
+  title?: string;
+  onBack?: () => void;
+  backDisabled?: boolean;
+  left?: ReactNode;
+  right?: ReactNode;
+  /** Stays in reach of the thumb while the content scrolls. */
+  footer?: ReactNode;
+  /** The content handles its own scrolling. */
+  scroll?: boolean;
+}
+
+/** The plain page: back button, scrolling content, one main action at the bottom. */
+export function Screen({ children, title, onBack, backDisabled, left, right, footer, scroll = true }: ScreenProps) {
+  const { colors, isDark } = useTheme();
+  const insets = useInsets();
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={[styles.screen, { backgroundColor: colors.paper, paddingTop: insets.top }]}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <TopBar
+        title={title}
+        left={left ?? (onBack && <RoundButton icon="back" label={t('common.back')} onPress={onBack} disabled={backDisabled} />)}
+        right={right}
+      />
+      {scroll
+        ? <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        : <View style={styles.fill}>{children}</View>}
+      {footer && <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>{footer}</View>}
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  fill: { flex: 1 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.lg },
+  footer: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: 10, gap: 4 },
+  bar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm },
+  side: { minWidth: 44, alignItems: 'flex-start' },
+  right: { alignItems: 'flex-end' },
+  barTitle: { flex: 1, textAlign: 'center' },
+  round: { ...touchTarget, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  dimmed: { opacity: 0.6 },
+});

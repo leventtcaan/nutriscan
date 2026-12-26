@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import type { ApiClient } from '../src/api/client';
 import conditionsFixture from '../src/api/mock/conditions.json';
@@ -37,33 +37,49 @@ beforeEach(() => {
   updateSession({ catalog: conditionsFixture.conditions, analysis: enriched() });
 });
 
-/** The view around an element; `parent` alone may still be the component that drew it. */
-function hostParent(element: ReturnType<typeof screen.getByText>) {
-  let parent = element.parent;
-  while (parent && typeof parent.type !== 'string') parent = parent.parent;
-  return parent!;
-}
+const openRules = () => fireEvent.press(screen.getByRole('button', { name: t('why.rules') }));
 
 describe('WhyScreen (07 §3 Neden?)', () => {
-  it('content: header with badge, then every non-empty section', async () => {
+  it('content: outcome first, then the reason, the matched words, sources and what cannot be seen', async () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
     expect(screen.getByLabelText('Çölyak, Uygun değil')).toBeTruthy();
-    for (const heading of ['why.reasons', 'why.sources', 'why.matched', 'why.unknown', 'why.coverage', 'why.research'] as const) {
-      expect(screen.getByRole('header', { name: t(heading) })).toBeTruthy();
-    }
     expect(screen.getAllByText(/bulunan: buğday unu/)).toHaveLength(1);
-    const reasons = hostParent(screen.getByRole('header', { name: t('why.reasons') }));
-    expect(within(reasons).getByText(/bulunan: buğday unu/)).toBeTruthy();
+    expect(screen.getByText('buğday unu')).toBeTruthy();
+    expect(screen.getByText('gluten içeren tahıllar')).toBeTruthy();
+    expect(screen.getByRole('header', { name: t('why.unknown') })).toBeTruthy();
+    expect(screen.getByText('xyzabc')).toBeTruthy();
     expect(screen.getByText(t('source.eu-1169-2011'))).toBeTruthy();
     expect(screen.getByText('Ek II md. 1')).toBeTruthy();
-    expect(screen.getByText('Kural CEL-01 · Sürüm 1 · iki bağımsız inceleme')).toBeTruthy();
     expect(screen.queryByText(/eu-1169-2011/)).toBeNull();
-    const headers = screen.getAllByRole('header').slice(1).map((node) => node.props.children);
-    expect(headers).toEqual(['why.reasons', 'why.matched', 'why.unknown', 'why.sources', 'why.coverage', 'why.research'].map((key) => t(key as 'why.reasons')));
-    expect(screen.getByText('buğday unu')).toBeTruthy();
-    expect(screen.getByText(t('why.allergenGroup', { group: 'gluten içeren tahıllar' }))).toBeTruthy();
-    expect(screen.getByText('xyzabc')).toBeTruthy();
+    expect(screen.getByRole('header', { name: t('why.coverage') })).toBeTruthy();
     expect(screen.getByText(reviewedFixture.results[0].coverage.note_tr)).toBeTruthy();
+  });
+
+  it('keeps rule ids out of sight until "Kural özeti" is opened', async () => {
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
+    expect(screen.queryByText(/CEL-01/)).toBeNull();
+    await openRules();
+    expect(screen.getByText('Kural CEL-01 · Sürüm 1 · iki bağımsız inceleme')).toBeTruthy();
+  });
+
+  it('claims no independent review for the test rule table', async () => {
+    const client = { testRules: true, listConditions: jest.fn(), createAnalysis: jest.fn() } as ApiClient;
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} client={client} />);
+    await openRules();
+    expect(screen.getByText('Kural CEL-01 · Sürüm 1')).toBeTruthy();
+    expect(screen.queryByText(/bağımsız inceleme/)).toBeNull();
+  });
+
+  it('says next to an amount that the limit is a legal one, not a personal one', async () => {
+    await render(<WhyScreen conditionId="diyabet" onBack={jest.fn()} />);
+    expect(screen.getByText(t('results.limitNote'))).toBeTruthy();
+  });
+
+  it('switches between the results', async () => {
+    const onSelect = jest.fn();
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} onSelect={onSelect} />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Diyabet, Dikkat' }));
+    expect(onSelect).toHaveBeenCalledWith('diyabet');
   });
 
   it('keeps a summary that differs from the reasons', async () => {
@@ -72,6 +88,7 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     celiac.reasons = [{ ...celiac.reasons[0], outcome: 'CAUTION', detail: 'Etikette uyarı var.' }];
     updateSession({ analysis: response });
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
+    await openRules();
     expect(screen.getByText(t('outcomeLine.fallback.NOT_SUITABLE'))).toBeTruthy();
     expect(screen.getByText('Etikette uyarı var.')).toBeTruthy();
   });
@@ -90,13 +107,13 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
 
     expect(screen.getByLabelText('Çölyak, Doğrulanamadı')).toBeTruthy();
-    const decisive = hostParent(screen.getByRole('header', { name: 'Sonucu belirleyen' }));
-    const other = hostParent(screen.getByRole('header', { name: 'Diğer kontroller' }));
     const claim = /^Gluten kaynağı yok ve etikette 'glutensiz' beyanı var/u;
-    expect(within(decisive).getByText(/Etiketteki 1 ifade tanınmadı/u)).toBeTruthy();
-    expect(within(decisive).queryByText(claim)).toBeNull();
-    expect(within(other).getByText(claim)).toBeTruthy();
-    expect(within(other).getByText('Bu kontrolün kendi sonucu: Engel bulunmadı; nihai sonucu belirlemedi.')).toBeTruthy();
+    expect(screen.getByText(/Etiketteki 1 ifade tanınmadı/u)).toBeTruthy();
+    expect(screen.queryByText(claim)).toBeNull();
+    await openRules();
+    expect(screen.getByRole('header', { name: 'Diğer kontroller' })).toBeTruthy();
+    expect(screen.getByText(claim)).toBeTruthy();
+    expect(screen.getByText('Bu kontrolün kendi sonucu: Engel bulunmadı; nihai sonucu belirlemedi.')).toBeTruthy();
   });
 
   it('shows the outcome badge only once: other checks carry plain text, not a badge', async () => {
@@ -106,7 +123,8 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     for (const outcome of ['NOT_SUITABLE', 'CAUTION', 'UNVERIFIED', 'NO_ISSUE_FOUND'] as const) {
       expect(screen.queryAllByText(t(`outcome.${outcome}`)).length).toBe(outcome === 'UNVERIFIED' ? 1 : 0);
     }
-    expect(screen.getByLabelText('Bu kontrolün kendi sonucu: Engel bulunmadı; nihai sonucu belirlemedi.')).toBeTruthy();
+    await openRules();
+    expect(screen.getByText('Bu kontrolün kendi sonucu: Engel bulunmadı; nihai sonucu belirlemedi.')).toBeTruthy();
   });
 
   it('keeps the missing-sodium notice and edit action in Why when the phosphate caution wins', async () => {
@@ -148,7 +166,7 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
     expect(screen.getByText(t('why.researchNote'))).toBeTruthy();
     expect(screen.queryByText(/CTD/)).toBeNull();
-    const research = screen.getByRole('button', { name: t('why.researchToggle') });
+    const research = screen.getByRole('button', { name: t('why.research') });
     expect(research.props.accessibilityState.expanded).toBe(false);
     await fireEvent.press(research);
     expect(screen.getByText(/CTD/)).toBeTruthy();
@@ -156,11 +174,9 @@ describe('WhyScreen (07 §3 Neden?)', () => {
 
   it('empty sections are hidden (amount rule: no chips, no unknown, no research)', async () => {
     await render(<WhyScreen conditionId="diyabet" onBack={jest.fn()} />);
-    expect(screen.getByRole('header', { name: t('why.reasons') })).toBeTruthy();
     expect(screen.getByRole('header', { name: t('why.coverage') })).toBeTruthy();
-    for (const heading of ['why.matched', 'why.unknown', 'why.research'] as const) {
-      expect(screen.queryByRole('header', { name: t(heading) })).toBeNull();
-    }
+    expect(screen.queryByRole('header', { name: t('why.unknown') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('why.research') })).toBeNull();
     expect(screen.queryByText(t('why.researchNote'))).toBeNull();
   });
 
@@ -169,15 +185,16 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     response.results.find((r) => r.condition_id === 'diyabet')!.reasons = [];
     updateSession({ analysis: response });
     await render(<WhyScreen conditionId="diyabet" onBack={jest.fn()} />);
-    expect(screen.queryByRole('header', { name: t('why.reasons') })).toBeNull();
-    expect(screen.queryByRole('header', { name: t('why.sources') })).toBeNull();
+    expect(screen.queryByText(/48 g/)).toBeNull();
+    expect(screen.queryByRole('button', { name: t('why.rules') })).toBeNull();
     expect(screen.getByRole('header', { name: t('why.coverage') })).toBeTruthy();
   });
 
   it('explains missing inputs and labels the reviewed team decision', async () => {
     await render(<WhyScreen conditionId="hipertansiyon" onBack={jest.fn()} />);
     expect(screen.getAllByText('Sonuç için tuz (ya da sodyum) değeri gerekiyor.')).toHaveLength(1);
-    expect(screen.getByText(t('why.teamDecision'))).toBeTruthy();
+    await openRules();
+    expect(screen.getByText(new RegExp(t('why.teamDecision')))).toBeTruthy();
     expect(screen.getByText(t('source.ekip-karari'))).toBeTruthy();
   });
 
@@ -195,8 +212,8 @@ describe('WhyScreen (07 §3 Neden?)', () => {
 
   it('renders no forbidden word and keeps the disclaimer', async () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
-    expect(screen.getByText(t('disclaimer'))).toBeTruthy();
-    const texts = renderedStrings(screen.toJSON()).filter((s) => s !== t('disclaimer'));
+    expect(screen.getByText(reviewedFixture.disclaimer)).toBeTruthy();
+    const texts = renderedStrings(screen.toJSON()).filter((s) => s !== reviewedFixture.disclaimer);
     expect(texts.flatMap(findForbidden)).toEqual([]);
   });
 
@@ -214,6 +231,6 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(screen.queryByText(/· -$/)).toBeNull();
     expect(screen.getByText('Doğrulanamadı')).toBeTruthy();
     expect(screen.getByText(t('why.engineSource'))).toBeTruthy();
-    expect(screen.queryByRole('header', { name: t('why.sources') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('why.rules') })).toBeNull();
   });
 });

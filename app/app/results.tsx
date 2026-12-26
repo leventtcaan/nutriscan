@@ -1,24 +1,25 @@
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ResultsScreen } from '../src/features/results/ResultsScreen';
-import { resetDraft } from '../src/state/session';
+import { type Destination, ResultsScreen } from '../src/features/results/ResultsScreen';
+
+function open(to: Destination) {
+  switch (to.screen) {
+    case 'text':
+      return router.push('/review');
+    case 'value':
+      return router.push({ pathname: '/value/[field]', params: { field: to.field } });
+    case 'why':
+      return router.push({ pathname: '/results/[conditionId]', params: { conditionId: to.conditionId } });
+    case 'profile':
+      return router.push({ pathname: '/profile', params: { from: 'results' } });
+    case 'home':
+      return router.dismissTo('/');
+    case 'new':
+      // Home stays underneath, so closing the camera never lands on the result of the previous product.
+      router.dismissTo('/');
+      return router.push('/scan');
+  }
+}
 
 export default function Results() {
-  return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1 }}>
-      <ResultsScreen onNavigate={(to) => {
-        if (to.screen === 'review') {
-          // dismissTo pops back to the existing review screen instead of stacking a new one above the result.
-          router.dismissTo({ pathname: '/review', params: to.focusField ? { focus: to.focusField } : {} });
-        } else if (to.screen === 'why') {
-          router.push({ pathname: '/results/[conditionId]', params: { conditionId: to.conditionId } });
-        } else if (to.screen === 'profile') {
-          router.dismissTo('/');
-        } else {
-          resetDraft();
-          router.dismissTo('/review');
-        }
-      }} />
-    </SafeAreaView>
-  );
+  return <ResultsScreen onNavigate={open} />;
 }

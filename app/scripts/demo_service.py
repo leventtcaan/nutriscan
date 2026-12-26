@@ -15,6 +15,7 @@ Run from the repository root:
 import argparse
 import csv
 import pathlib
+import re
 import socket
 import sys
 import tempfile
@@ -63,6 +64,13 @@ def lan_address():
     return None if address.startswith("127.") or address == "0.0.0.0" else address
 
 
+def local_name(hostname=None):
+    """"my-mac.local", or None. The phone finds it on any shared network, so a build keeps working when the address
+    changes (school Wi-Fi, phone hotspot)."""
+    name = (socket.gethostname() if hostname is None else hostname).lower()
+    return name if re.fullmatch(r"[a-z0-9-]+\.local", name) else None
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="NutriScan demo service: draft rules, not a product result.")
     parser.add_argument("port", nargs="?", type=int, default=8000)
@@ -79,9 +87,9 @@ def main(argv=None):
     if address is None:
         print("Yerel ağ adresi bulunamadı: bilgisayarı telefonla aynı Wi-Fi ağına bağlayıp yeniden başlatın.", flush=True)
     else:
-        url = f"http://{address}:{args.port}"
+        url = f"http://{local_name() or address if args.lan else address}:{args.port}"
         if args.lan:
-            print(f"Telefona yazılacak adres: {url}", flush=True)
+            print(f"Telefona yazılacak adres: {url} (sayısal hâli: http://{address}:{args.port})", flush=True)
         print(f"Uygulama: cd app && EXPO_PUBLIC_API_URL={url} EXPO_PUBLIC_TEST_RULES=1 npx expo start -c", flush=True)
     # No access log, and the service itself never logs a request body (K1).
     uvicorn.run(demo_app(), host="0.0.0.0" if args.lan else "127.0.0.1", port=args.port, access_log=False)

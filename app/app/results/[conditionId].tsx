@@ -1,16 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { WhyScreen } from '../../src/features/why/WhyScreen';
+
+const back = () => router.dismissTo('/results');
 
 export default function Why() {
   const { conditionId } = useLocalSearchParams<{ conditionId: string }>();
   return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1 }}>
-      <WhyScreen
-        conditionId={conditionId}
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        onEditNutrient={(focus) => router.dismissTo({ pathname: '/review', params: { focus } })}
-      />
-    </SafeAreaView>
+    <WhyScreen
+      conditionId={conditionId}
+      onBack={back}
+      onSelect={(next) => router.setParams({ conditionId: next })}
+      onEditNutrient={(field) => router.push({ pathname: '/value/[field]', params: { field } })}
+    />
   );
 }

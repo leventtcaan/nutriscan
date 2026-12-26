@@ -1,41 +1,104 @@
-import { useState, type ReactNode } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { Outcome } from '../../api/types';
 import { Button } from '../../components/Button';
-import { OutcomeBadge } from '../../components/OutcomeBadge';
+import { Icon } from '../../components/Icon';
+import { OutcomeIcon } from '../../components/OutcomeIcon';
+import { PhotoStage } from '../../components/PhotoStage';
+import { RoundButton, Screen, TopBar } from '../../components/Screen';
+import { Sheet } from '../../components/Sheet';
 import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
-import { useSession } from '../../state/session';
-import { spacing, typography, useTheme } from '../../theme';
+import { confirmReading, type NutritionField, pendingReading, useSession } from '../../state/session';
+import { fixed, spacing, touchTarget, typography, useInsets, useTheme } from '../../theme';
+import { ConfirmReading } from '../results/ConfirmReading';
+import { ingredientsBoxes, nutrientRow, placeWords, resultWords } from '../results/marks';
+import { locate, usePhotoLabel } from '../results/photo';
+import { resultConditionName, resultNotice, shortConditionName, sortResults } from '../results/resultsModel';
 import { addNutrientLabel } from '../review/reviewModel';
-import { viewFromWhy } from './whyModel';
+import { viewFromWhy, type WhyMention } from './whyModel';
 
 interface WhyScreenProps {
   conditionId: string;
   onBack: () => void;
+  onSelect?: (conditionId: string) => void;
   onEditNutrient?: (field: string) => void;
+  /** A confirmed reading changes the request; the result screen shows the new answer. */
+  onConfirmed?: () => void;
   client?: ApiClient;
 }
 
-export function WhyScreen({ conditionId, onBack, onEditNutrient, client = api }: WhyScreenProps) {
-  const { analysis, catalog } = useSession();
-  const { colors } = useTheme();
+const noBoxes: never[] = [];
+
+export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onConfirmed = onBack, client = api }: WhyScreenProps) {
+  const session = useSession();
+  const { analysis, catalog, selected, absent } = session;
+  const { colors, isDark } = useTheme();
+  const insets = useInsets();
+  const { width, height, fontScale } = useWindowDimensions();
   const [researchOpen, setResearchOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [linkError, setLinkError] = useState(false);
+  const photoLabel = usePhotoLabel();
   const view = viewFromWhy(analysis, conditionId, catalog);
+  const field = view.status === 'content' ? view.neededField : null;
+
+  const { marks, focus } = useMemo(() => {
+    const result = analysis?.results.find((row) => row.condition_id === conditionId);
+    if (!photoLabel || !analysis || !result) return { marks: noBoxes, focus: noBoxes };
+    const words = resultWords(result, analysis.mentions);
+    const place = (text: string) => locate(photoLabel, text);
+    const first = words.map(({ raw }) => place(raw)).find((boxes) => boxes.length > 0);
+    const row = field ? nutrientRow(photoLabel, field) : noBoxes;
+    return { marks: placeWords(words, place), focus: first ?? (row.length > 0 ? row : ingredientsBoxes(photoLabel)) };
+  }, [analysis, conditionId, field, photoLabel]);
 
   const body = [typography.body, { color: colors.text }];
-  const muted = [typography.note, { color: colors.mutedText }];
-  const heading = [typography.heading, { color: colors.text }];
-  const chip = [styles.chip, { backgroundColor: colors.note.background }];
+  const muted = [typography.note, { color: colors.muted }];
 
-  function section(title: string, children: ReactNode) {
+  function openSource(url: string) {
+    setLinkError(false);
+    void Linking.openURL(url).catch(() => setLinkError(true));
+  }
+
+  if (view.status === 'missing') {
     return (
-      <View style={styles.section}>
-        <Text accessibilityRole="header" style={heading}>{title}</Text>
-        {children}
+      <Screen onBack={onBack} footer={<Button label={t('why.back')} onPress={onBack} />}>
+        <Text accessibilityLiveRegion="polite" style={body}>{t('why.missing')}</Text>
+      </Screen>
+    );
+  }
+
+  const { missingNutrition } = view;
+  const reading = field ? pendingReading(field, session) : null;
+  const editLabel = field && reading === null ? addNutrientLabel(field) : null;
+  const tabs = sortResults(analysis?.results ?? [], selected);
+  const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
+
+  function item(icon: 'document' | 'eye', title: string, children: ReactNode) {
+    return (
+      <View style={[styles.item, { borderColor: colors.line }]}>
+        <Icon name={icon} color={colors.text} />
+        <View style={styles.fill}>
+          <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{title}</Text>
+          {children}
+        </View>
+      </View>
+    );
+  }
+
+  function chain({ id, text, concept, allergenGroup }: WhyMention) {
+    return (
+      <View key={id} style={styles.chain}>
+        {[text, concept, allergenGroup].filter((step): step is string => Boolean(step)).map((step, index) => (
+          <View key={step} style={styles.step}>
+            {index > 0 && <Icon name="forward" size={18} color={colors.muted} />}
+            <Text style={[typography.label, styles.chip, { color: colors.text, backgroundColor: colors.soft }]}>{step}</Text>
+          </View>
+        ))}
       </View>
     );
   }
@@ -44,139 +107,202 @@ export function WhyScreen({ conditionId, onBack, onEditNutrient, client = api }:
     return t('why.otherCheckOutcome', { outcome: t(`outcome.${outcome}`) });
   }
 
-  function openSource(url: string) {
-    setLinkError(false);
-    void Linking.openURL(url).catch(() => setLinkError(true));
-  }
+  const { pinned, disclaimer } = resultNotice(client, analysis);
+  const ruleLines = view.sources.flatMap(({ rules, section, teamDecision }) => rules.map(({ id, version }) => [
+    id && t('why.ruleId', { id }),
+    t('why.ruleVersion', { version: version ?? t('common.unknown') }),
+    teamDecision && t('why.teamDecision'),
+    teamDecision && section,
+    // On the test table the two reviewers are stand-ins, so the claim would not be true.
+    !client.testRules && t('why.independentReview'),
+  ].filter(Boolean).join(t('results.separator'))));
 
-  function renderContent() {
-    if (view.status === 'missing') {
-      return (
-        <>
-          <Text accessibilityLiveRegion="polite" style={body}>{t('why.missing')}</Text>
-          <Button label={t('why.back')} onPress={onBack} />
-        </>
-      );
-    }
-
-    const reasons = view.reasons.map((reason) => <Text key={reason} style={body}>{displaySentence(reason)}</Text>);
-    const { missingNutrition } = view;
-    const editLabel = missingNutrition && addNutrientLabel(missingNutrition.action.field);
-
-    return (
-      <>
-        {(client.testRules || client.recordedExample) && (
-          <Text style={[styles.band, { color: colors.note.text, backgroundColor: colors.note.background }]}>
-            {t(client.testRules ? 'results.testRules' : 'results.recordedExample')}
-          </Text>
-        )}
-        <View accessible accessibilityRole="header" accessibilityLabel={view.accessibilityLabel} style={styles.header}>
-          <Text style={[typography.title, { color: colors.text }]}>{view.name}</Text>
-          <OutcomeBadge outcome={view.outcome} />
+  const content = (
+    <>
+      {tabs.length > 1 && onSelect && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabsContent}>
+          {tabs.map((result) => {
+            const active = result.condition_id === conditionId;
+            const name = resultConditionName(names.get(result.condition_id));
+            return (
+              <Pressable
+                key={result.condition_id}
+                accessibilityRole="tab"
+                accessibilityLabel={`${name}, ${t(`outcome.${result.outcome}`)}`}
+                accessibilityState={{ selected: active }}
+                onPress={() => onSelect(result.condition_id)}
+                style={[styles.tab, { backgroundColor: colors.soft, borderColor: active ? colors.text : colors.soft }]}
+              >
+                <OutcomeIcon outcome={result.outcome} size={18} />
+                <Text style={[typography.note, styles.strong, { color: colors.text }]}>{shortConditionName(result.condition_id, name)}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
+        <View accessible accessibilityRole="header" accessibilityLabel={view.accessibilityLabel}>
+          <Text style={[typography.body, styles.strong, { color: colors.muted }]}>{view.name}</Text>
+          <View style={styles.verdict}>
+            <OutcomeIcon outcome={view.outcome} size={32} />
+            <Text maxFontSizeMultiplier={1.7} style={[typography.title, styles.shrink, { color: view.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
+              {t(`outcome.${view.outcome}`)}
+            </Text>
+          </View>
         </View>
-        {view.summary && <Text style={body}>{displaySentence(view.summary)}</Text>}
-        {reasons.length > 0 && section(t(view.otherReasons.length > 0 ? 'why.decidingReasons' : 'why.reasons'), reasons)}
-        {missingNutrition && (
-          <View style={styles.item}>
-            <Text style={body}>{missingNutrition.text}</Text>
-            {editLabel && onEditNutrient && (
-              <Button label={editLabel} onPress={() => onEditNutrient(missingNutrition.action.field)} secondary />
-            )}
+        {[view.summary, ...view.reasons].filter((text): text is string => Boolean(text)).map((text) => (
+          <Text key={text} style={[styles.reason, { color: colors.text }]}>{displaySentence(text)}</Text>
+        ))}
+        {view.limitNote && <Text style={[muted, styles.gap]}>{view.limitNote}</Text>}
+        {missingNutrition && <Text style={[body, styles.gap]}>{missingNutrition.text}</Text>}
+        {field && absent.has(field) && <Text style={[body, styles.gap]}>{t('results.absentNutrient')}</Text>}
+        {field && reading !== null && session.label && (
+          <ConfirmReading
+            field={field}
+            value={reading}
+            basis={session.label.basis}
+            onYes={() => (confirmReading(field as NutritionField) ? onConfirmed() : onEditNutrient?.(field))}
+            onFix={() => onEditNutrient?.(field)}
+          />
+        )}
+        {field && editLabel && onEditNutrient && (
+          <View style={styles.gap}><Button variant="pill" align="start" label={editLabel} onPress={() => onEditNutrient(field)} /></View>
+        )}
+        {view.matched.length > 0 && <View style={styles.gap}>{view.matched.map(chain)}</View>}
+        {view.unknown.length > 0 && (
+          <View style={styles.gap}>
+            <Text accessibilityRole="header" style={muted}>{t('why.unknown')}</Text>
+            <View style={styles.chain}>
+              {view.unknown.map((text) => (
+                <Text key={text} style={[typography.label, styles.chip, { color: colors.text, backgroundColor: colors.soft }]}>{text}</Text>
+              ))}
+            </View>
           </View>
         )}
-        {view.otherReasons.length > 0 && section(t('why.otherChecks'), view.otherReasons.map(({ text, outcome }) => (
-          <View key={JSON.stringify([outcome, text])} style={styles.item}>
-            <Text style={muted} accessibilityLabel={ownOutcome(outcome)}>{ownOutcome(outcome)}</Text>
-            <Text style={muted}>{displaySentence(text)}</Text>
-          </View>
-        )))}
-        {(view.matched.length > 0 || view.unknown.length > 0) && section(t('why.matched'), (
-          <>
-            <View style={styles.chips}>
-              {view.matched.map((mention) => (
-                <View key={mention.id} style={chip}>
-                  <Text style={body}>{mention.text}</Text>
-                  {mention.concept && <Text style={muted}>{t('why.concept', { concept: mention.concept })}</Text>}
-                  {mention.allergenGroup && <Text style={muted}>{t('why.allergenGroup', { group: mention.allergenGroup })}</Text>}
+        <View style={styles.items}>
+          {view.sources.map(({ title, section: passage, teamDecision, url }, index) => {
+            // The section of a team decision is an internal reference; it stays in "Kural özeti".
+            const section = teamDecision ? t('why.teamDecisionNote') : passage;
+            return url ? (
+            <Pressable
+              key={index}
+              accessibilityRole="link"
+              accessibilityLabel={title}
+              accessibilityHint={section ?? undefined}
+              onPress={() => openSource(url)}
+              style={({ pressed }) => [styles.item, touchTarget, { borderColor: colors.line }, pressed && styles.dimmed]}
+            >
+              <Icon name="document" color={colors.text} />
+              <View style={styles.fill}>
+                <Text style={[typography.heading, { color: colors.text }]}>{title}</Text>
+                {section && <Text style={muted}>{section}</Text>}
+              </View>
+              <Icon name="forward" size={18} color={colors.text} />
+            </Pressable>
+            ) : <View key={index}>{item('document', title, section && <Text style={muted}>{section}</Text>)}</View>;
+          })}
+          {linkError && <Text accessibilityLiveRegion="polite" style={muted}>{t('why.sourceOpenError')}</Text>}
+          {item('eye', t('why.coverage'), <Text style={muted}>{view.coverageNote}</Text>)}
+          {view.hasUncertainty && <Text style={[muted, styles.gap]}>{t('why.engineSource')}</Text>}
+          {(ruleLines.length > 0 || view.otherReasons.length > 0) && (
+            <View style={[styles.disclosure, { borderColor: colors.line }]}>
+              <Button icon="forward" label={t('why.rules')} expanded={rulesOpen} variant="text" align="start" onPress={() => setRulesOpen(!rulesOpen)} />
+              {rulesOpen && (
+                <>
+                  {ruleLines.map((line) => <Text key={line} style={muted}>{line}</Text>)}
+                  {view.otherReasons.length > 0 && (
+                    <Text accessibilityRole="header" style={[typography.heading, styles.gap, { color: colors.text }]}>{t('why.otherChecks')}</Text>
+                  )}
+                  {view.otherReasons.map(({ text, outcome }) => (
+                    <View key={JSON.stringify([outcome, text])} style={styles.gap}>
+                      <Text style={muted}>{displaySentence(text)}</Text>
+                      <Text style={muted}>{ownOutcome(outcome)}</Text>
+                    </View>
+                  ))}
+                </>
+              )}
+            </View>
+          )}
+          {view.research.length > 0 && (
+            <View style={[styles.disclosure, { borderColor: colors.line }]}>
+              <Button
+                icon="forward"
+                label={t('why.research')}
+                expanded={researchOpen}
+                variant="text"
+                align="start"
+                onPress={() => setResearchOpen(!researchOpen)}
+              />
+              <Text style={muted}>{t('why.researchNote')}</Text>
+              {researchOpen && view.research.map(({ source, relation, version, url }, index) => (
+                <View key={index}>
+                  <Text style={body}>{[source, relation, version].filter(Boolean).join(t('results.separator'))}</Text>
+                  {url && <Button label={t('why.openSource')} variant="text" align="start" onPress={() => openSource(url)} />}
                 </View>
               ))}
             </View>
-            {view.unknown.length > 0 && (
-              <>
-                <Text accessibilityRole="header" style={muted}>{t('why.unknown')}</Text>
-                <View style={styles.chips}>
-                  {view.unknown.map((text) => <Text key={text} style={[body, chip]}>{text}</Text>)}
-                </View>
-              </>
-            )}
-          </>
-        ))}
-        {view.sources.length > 0 && section(t('why.sources'), view.sources.map(({ title, section: passage, rules, teamDecision, url }, index) => (
-          <View key={index} style={styles.item}>
-            {url
-              ? <Button label={title} accessibilityRole="link" variant="text" onPress={() => openSource(url)} />
-              : <Text style={body}>{title}</Text>}
-            {passage && <Text style={muted}>{passage}</Text>}
-            {rules.map(({ id, version }, ruleIndex) => (
-              <Text key={ruleIndex} style={muted}>
-                {[
-                  id && t('why.ruleId', { id }),
-                  t('why.ruleVersion', { version: version ?? t('common.unknown') }),
-                  t('why.independentReview'),
-                ].filter(Boolean).join(t('results.summarySeparator'))}
-              </Text>
-            ))}
-            {teamDecision && <Text style={[muted, chip, styles.tag]}>{t('why.teamDecision')}</Text>}
-          </View>
-        )))}
-        {view.hasUncertainty && <Text style={body}>{t('why.engineSource')}</Text>}
-        {section(t('why.coverage'), <Text style={body}>{view.coverageNote}</Text>)}
-        {view.research.length > 0 && section(t('why.research'), (
-          <>
-            <Text style={muted}>{t('why.researchNote')}</Text>
-            <Button
-              label={t(researchOpen ? 'why.researchHide' : 'why.researchToggle')}
-              expanded={researchOpen}
-              variant="text"
-              fullWidth
-              onPress={() => setResearchOpen(!researchOpen)}
-            />
-            {researchOpen && view.research.map(({ source, relation, version, url }, index) => (
-              <View key={index} style={styles.item}>
-                <Text style={body}>{[source, relation, version].filter(Boolean).join(t('results.summarySeparator'))}</Text>
-                {url && <Button label={t('why.openSource')} variant="text" onPress={() => openSource(url)} />}
-              </View>
-            ))}
-          </>
-        ))}
-        {linkError && <Text accessibilityLiveRegion="polite" style={muted}>{t('why.sourceOpenError')}</Text>}
-      </>
+          )}
+        </View>
+        {disclaimer && <Text style={[muted, styles.disclaimer, { borderColor: colors.line }]}>{disclaimer}</Text>}
+      </ScrollView>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        {pinned && <Text maxFontSizeMultiplier={1.4} style={[muted, styles.center]}>{pinned}</Text>}
+      </View>
+    </>
+  );
+  const back = <RoundButton icon="back" label={t('common.back')} overPhoto={photoLabel !== null} onPress={onBack} />;
+
+  if (photoLabel) {
+    const photoHeight = Math.round(height * (fontScale > 1.3 ? 0.24 : 0.3)) + 28;
+    return (
+      <View style={[styles.fill, { backgroundColor: fixed.night }]}>
+        <StatusBar style="light" />
+        <PhotoStage
+          photo={photoLabel.photo}
+          width={width}
+          height={photoHeight}
+          top={insets.top}
+          bottom={28}
+          focus={focus}
+          marks={marks}
+          lineHeight={40}
+          accessibilityLabel={t('results.photo')}
+        />
+        <View style={[styles.overPhoto, { top: insets.top + 4 }]}>{back}</View>
+        <Sheet height={height - photoHeight + 28}>{content}</Sheet>
+      </View>
     );
   }
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
-      {renderContent()}
-      <Text style={[muted, styles.disclaimer, { borderColor: colors.border }]}>{t('disclaimer')}</Text>
-    </ScrollView>
+    <View style={[styles.fill, { backgroundColor: colors.paper, paddingTop: insets.top }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <TopBar left={back} />
+      {content}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    gap: spacing.lg,
-  },
-  header: { gap: spacing.xs },
-  section: { gap: spacing.xs },
-  item: { gap: 4 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { gap: 4, borderRadius: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  tag: { alignSelf: 'flex-start' },
-  band: { ...typography.note, borderRadius: spacing.xs, padding: spacing.sm },
-  disclaimer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md },
+  fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  strong: { fontWeight: '700' },
+  gap: { marginTop: spacing.sm },
+  dimmed: { opacity: 0.6 },
+  overPhoto: { position: 'absolute', left: 14 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: 6, paddingBottom: spacing.lg },
+  tabs: { flexGrow: 0 },
+  tabsContent: { gap: 6, paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: 10 },
+  tab: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 22, borderWidth: 2, paddingHorizontal: 14 },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
+  center: { textAlign: 'center' },
+  verdict: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
+  reason: { fontSize: 20, lineHeight: 27, marginTop: spacing.xs },
+  chain: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%' },
+  chip: { fontSize: 19, lineHeight: 25, borderRadius: 12, overflow: 'hidden', paddingHorizontal: 13, paddingVertical: 8, flexShrink: 1 },
+  items: { marginTop: spacing.lg },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: 1 },
+  disclosure: { borderTopWidth: 1, paddingVertical: spacing.xs, marginTop: spacing.xs },
+  disclaimer: { borderTopWidth: 1, paddingTop: spacing.md, marginTop: spacing.md },
 });
