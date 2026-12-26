@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Counters only: how many requests, how long, which status, which error type. No text, condition or address is stored
-# anywhere, so none can be shown. Counters start again when the proxy restarts.
+# anywhere, so none can be shown. srv0 is the HTTPS site; the other server only redirects HTTP. Counters start again when the proxy restarts.
 set -euo pipefail
 cd "$(dirname "$0")"
 SURUM=$(cat .surum); export SURUM
@@ -8,7 +8,7 @@ SURUM=$(cat .surum); export SURUM
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
 echo
 docker compose exec -T caddy wget -qO- http://127.0.0.1:2019/metrics | awk '
-  /^caddy_http_request_duration_seconds_(count|sum)\{/ && /handler="reverse_proxy"/ {
+  /^caddy_http_request_duration_seconds_(count|sum)\{/ && /server="srv0"/ {
     match($0, /code="[0-9]+"/); code = substr($0, RSTART + 6, RLENGTH - 7)
     if ($1 ~ /_count/) count[code] += $NF; else sum[code] += $NF
   }
