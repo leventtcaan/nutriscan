@@ -38,6 +38,8 @@ def add_photos(photos, folder):
     """Field photos: one folder per package, any number of photos in it."""
     photos, known = list(photos), {p["id"] for p in photos}
     for path in sorted(Path(folder).resolve().glob("*/*")):
+        if path.suffix.lower() == ".heic":
+            raise ValueError(f"{path}: HEIC tarayıcıda açılmaz, JPEG'e çevirin")
         if path.suffix.lower() not in IMAGES:
             continue
         photo = {"id": f"{path.parent.name}-{path.stem}", "dosya": path.relative_to(ROOT).as_posix(), "paket": path.parent.name,

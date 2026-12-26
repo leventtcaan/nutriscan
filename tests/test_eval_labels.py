@@ -45,6 +45,13 @@ class PhotoListTest(unittest.TestCase):
             added = labels.add_photos(PHOTOS, folder)[len(PHOTOS):]
         self.assertEqual([(p["id"], p["paket"], p["kume"]) for p in added], [("p01-a", "p01", "saha"), ("p01-b", "p01", "saha")])
 
+    def test_an_iphone_heic_photo_is_refused_not_skipped(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as folder:
+            (pathlib.Path(folder) / "p01").mkdir()
+            (pathlib.Path(folder) / "p01" / "1.HEIC").write_bytes(b"x")
+            with self.assertRaisesRegex(ValueError, "HEIC"):
+                labels.add_photos(PHOTOS, folder)
+
 
 class CompareTest(unittest.TestCase):
     def compare(self, a, b):
