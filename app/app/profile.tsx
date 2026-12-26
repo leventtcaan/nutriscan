@@ -11,8 +11,10 @@ export default function Profile() {
         if (from === 'results') {
           requestAgain();
           router.dismissTo('/results');
+        } else if (from === 'person') {
+          router.back();
         } else {
-          router.dismissTo('/');
+          router.dismissTo(from === 'family' ? '/family' : '/');
         }
       }}
     />

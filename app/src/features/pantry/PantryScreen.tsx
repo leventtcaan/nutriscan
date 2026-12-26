@@ -1,13 +1,17 @@
-import { memo, useCallback, useEffect, useMemo } from 'react';
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
+import { Avatar, displayName } from '../../components/Avatar';
+import { BottomBar, type Section } from '../../components/BottomBar';
 import { Button } from '../../components/Button';
-import { Icon } from '../../components/Icon';
-import { RoundButton, Screen } from '../../components/Screen';
+import { OutcomeIcon } from '../../components/OutcomeIcon';
+import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
+import { type Person, readyPeople, showPerson, useAskedConditions } from '../../state/people';
 import { getSession, updateSession, useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
+import { evaluator, useEvaluations, worstFor } from './evaluations';
 import { getPantry, usePantry } from './pantry';
 import { isOld, monthsSince, type Product, type Shelf } from './pantryStore';
 import { Board, Pack, Tape } from './Shelf';
@@ -17,12 +21,36 @@ interface PantryScreenProps {
   onScan: () => void;
   onType: () => void;
   onOpen: (id: string) => void;
-  onPerson: () => void;
-  onSettings: () => void;
+  onSection: (section: Section) => void;
 }
 
-const ShelfRow = memo(function ShelfRow({ products, columns, onOpen }: { products: Product[]; columns: number; onOpen: (id: string) => void }) {
+interface ShelfRowProps {
+  products: Product[];
+  columns: number;
+  /** Whose badges to show: everyone, or one person. */
+  people: readonly Person[];
+  onOpen: (id: string) => void;
+  client: ApiClient;
+}
+
+/** What the corner of a pack says. For everyone: who it does not suit. For one person: their result, unless nothing was found. */
+function badge(product: Product, people: readonly Person[], conditions: readonly string[]) {
+  const outcomes = evaluator.outcomes(product, conditions);
+  if (people.length === 1) {
+    const outcome = worstFor(people[0], outcomes);
+    return { outcome: outcome === 'NO_ISSUE_FOUND' ? null : outcome, notFor: [] };
+  }
+  return { outcome: null, notFor: people.filter((person) => worstFor(person, outcomes) === 'NOT_SUITABLE') };
+}
+
+const ShelfRow = memo(function ShelfRow({ products, columns, people, onOpen, client }: ShelfRowProps) {
   const { colors } = useTheme();
+  const conditions = useAskedConditions();
+  useEvaluations();
+  useEffect(() => {
+    // Rows mount as they come near the screen, so only those are asked for.
+    evaluator.want(products, conditions, client);
+  }, [client, conditions, products]);
   const width = `${100 / columns}%` as const;
   return (
     <View style={styles.row}>
@@ -31,16 +59,30 @@ const ShelfRow = memo(function ShelfRow({ products, columns, onOpen }: { product
           const count = monthsSince(product.checkedAt);
           const old = isOld(product);
           const shelf = t(`pantry.${product.shelf}`);
+          const { outcome, notFor } = badge(product, people, conditions);
+          const label = [
+            old ? t('pantry.itemOld', { name: product.name, shelf, count }) : t('pantry.itemLabel', { name: product.name, shelf }),
+            outcome && `${t('pantry.for', { name: displayName(people[0]), outcome: t(`outcome.${outcome}`) })}.`,
+            notFor.length > 0 && `${t('pantry.notFor', { names: notFor.map(displayName).join(', ') })}.`,
+          ].filter(Boolean).join(' ');
           return (
             <Pressable
               key={product.id}
               testID="pantry-item"
               accessibilityRole="button"
-              accessibilityLabel={old ? t('pantry.itemOld', { name: product.name, shelf, count }) : t('pantry.itemLabel', { name: product.name, shelf })}
+              accessibilityLabel={label}
               onPress={() => onOpen(product.id)}
               style={({ pressed }) => [styles.item, { width }, pressed && styles.lifted]}
             >
-              <Pack product={product} height={132} />
+              <View>
+                <Pack product={product} height={132} />
+                {outcome && <View testID={`badge-${outcome}`} style={[styles.badge, { backgroundColor: colors.paper }]}><OutcomeIcon outcome={outcome} size={28} /></View>}
+                {notFor.length > 0 && (
+                  <View style={styles.badges}>
+                    {notFor.slice(0, 3).map((person) => <Avatar key={person.id} person={person} size={28} outcome="NOT_SUITABLE" />)}
+                  </View>
+                )}
+              </View>
               {old && (
                 <View style={styles.age}>
                   <Text allowFontScaling={false} style={[typography.handwriting, { color: fixed.ink }]}>{t('pantry.age', { count })}</Text>
@@ -64,15 +106,38 @@ const ShelfRow = memo(function ShelfRow({ products, columns, onOpen }: { product
   );
 });
 
+function FilterChip({ label, person, active, onPress }: { label: string; person?: Person; active: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={[styles.chip, person && styles.personChip, { backgroundColor: active ? colors.text : colors.paper }]}
+    >
+      {person && <Avatar person={person} size={30} />}
+      <Text style={[typography.body, styles.chipText, { color: active ? colors.paper : colors.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** The app's home: what this home buys and what it does not. */
-export function PantryScreen({ client = api, onScan, onType, onOpen, onPerson, onSettings }: PantryScreenProps) {
-  const { personName } = useSession();
+export function PantryScreen({ client = api, onScan, onType, onOpen, onSection }: PantryScreenProps) {
+  const session = useSession();
   const { status, products } = usePantry();
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const { width, fontScale } = useWindowDimensions();
   const columns = fontScale > 1.4 ? 2 : Math.max(3, Math.floor(Math.min(width, 640) / 140));
-  const name = personName ?? t('who.selfShort');
+  const everyone = readyPeople(session);
+  const [filter, setFilter] = useState<string | null>(null);
+  const chosen = everyone.find(({ id }) => id === filter);
+  const shown = useMemo(() => {
+    const ready = readyPeople(session);
+    const one = ready.find(({ id }) => id === filter);
+    return one ? [one] : ready;
+  }, [filter, session.people]);
 
   useEffect(() => {
     void getPantry().load();
@@ -89,7 +154,7 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onPerson, o
     const rows = Array.from({ length: Math.ceil(items.length / columns) }, (_, row) => items.slice(row * columns, (row + 1) * columns));
     return items.length > 0 ? [{ shelf, data: rows }] : [];
   }), [columns, products]);
-  const renderItem = useCallback(({ item }: { item: Product[] }) => <ShelfRow products={item} columns={columns} onOpen={onOpen} />, [columns, onOpen]);
+  const renderItem = useCallback(({ item }: { item: Product[] }) => <ShelfRow products={item} columns={columns} people={shown} onOpen={onOpen} client={client} />, [client, columns, onOpen, shown]);
   const renderHeader = useCallback(({ section }: { section: { shelf: Shelf } }) => (
     <View accessibilityRole="header" accessible accessibilityLabel={t(`pantry.${section.shelf}`)} style={styles.tape}><Tape shelf={section.shelf} /></View>
   ), []);
@@ -124,37 +189,8 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onPerson, o
     <Screen
       scroll={false}
       background={colors.shelf.room}
-      left={(
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('home.person', { name })}
-          onPress={onPerson}
-          style={({ pressed }) => [styles.person, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
-        >
-          <View style={styles.avatar}><Text allowFontScaling={false} style={styles.initial}>{name[0].toLocaleUpperCase('tr-TR')}</Text></View>
-          <Text maxFontSizeMultiplier={1.6} numberOfLines={1} style={[typography.body, styles.personName, { color: colors.text }]}>{name}</Text>
-        </Pressable>
-      )}
-      right={<RoundButton icon="settings" label={t('settings.title')} onPress={onSettings} />}
-      footer={(
-        <View style={styles.bar}>
-          <View accessible accessibilityRole="tab" accessibilityLabel={t('pantry.title')} accessibilityState={{ selected: true }}
-            style={[styles.tab, { backgroundColor: colors.paper }]}
-          >
-            <Icon name="shelf" size={25} color={colors.text} />
-            <Text maxFontSizeMultiplier={1.4} style={[styles.tabText, { color: colors.text }]}>{t('pantry.title')}</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('pantry.scan')}
-            onPress={onScan}
-            style={({ pressed }) => [styles.scan, { backgroundColor: colors.accent }, pressed && styles.pressed]}
-          >
-            <Icon name="scan" size={30} color={colors.onAccent} />
-            <Text maxFontSizeMultiplier={1.4} style={[styles.scanText, { color: colors.onAccent }]}>{t('pantry.scan')}</Text>
-          </Pressable>
-        </View>
-      )}
+      bar={false}
+      footer={<BottomBar active="pantry" onSection={onSection} onScan={onScan} />}
     >
       <SectionList
         sections={sections}
@@ -163,7 +199,29 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onPerson, o
         renderSectionHeader={renderHeader}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.list}
-        ListHeaderComponent={<Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('pantry.title')}</Text>}
+        ListHeaderComponent={(
+          <>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('pantry.title')}</Text>
+            {everyone.length > 1 && products.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('pantry.filter')} contentContainerStyle={styles.filter}>
+                <FilterChip label={t('pantry.everyone')} active={!chosen} onPress={() => setFilter(null)} />
+                {everyone.map((person) => (
+                  <FilterChip
+                    key={person.id}
+                    label={displayName(person)}
+                    person={person}
+                    active={person.id === chosen?.id}
+                    onPress={() => {
+                      setFilter(person.id);
+                      // The products open for the same person then.
+                      showPerson(person);
+                    }}
+                  />
+                ))}
+              </ScrollView>
+            )}
+          </>
+        )}
         ListEmptyComponent={empty}
       />
     </Screen>
@@ -173,6 +231,12 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onPerson, o
 const styles = StyleSheet.create({
   list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: spacing.lg },
   title: { fontSize: 38, lineHeight: 44, fontWeight: '800', letterSpacing: -0.6, paddingHorizontal: spacing.lg, paddingTop: 4 },
+  filter: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingTop: 10 },
+  chip: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 22, paddingHorizontal: 14 },
+  personChip: { paddingLeft: 7 },
+  chipText: { fontWeight: '700' },
+  badge: { position: 'absolute', right: -8, top: -10, borderRadius: 16, padding: 2 },
+  badges: { position: 'absolute', right: -8, top: -10, flexDirection: 'row', gap: 4 },
   tape: { paddingHorizontal: spacing.lg, marginTop: spacing.lg },
   row: { marginBottom: spacing.sm },
   items: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 156, paddingHorizontal: spacing.xs, paddingTop: 22 },
@@ -189,15 +253,4 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 27, lineHeight: 33, fontWeight: '800', textAlign: 'center', marginTop: spacing.lg, paddingHorizontal: spacing.lg },
   center: { textAlign: 'center', maxWidth: 320 },
   emptyActions: { alignSelf: 'stretch', paddingHorizontal: spacing.lg, marginTop: spacing.md },
-  person: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 22, paddingLeft: 5, paddingRight: spacing.md },
-  personName: { fontWeight: '700' },
-  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: fixed.yellow, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontSize: 17, fontWeight: '800', color: fixed.ink },
-  dimmed: { opacity: 0.6 },
-  pressed: { transform: [{ scale: 0.97 }] },
-  bar: { flexDirection: 'row', gap: 10 },
-  tab: { ...touchTarget, minHeight: 66, flex: 1, borderRadius: 33, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
-  scan: { ...touchTarget, minHeight: 66, flex: 2, flexDirection: 'row', gap: 10, borderRadius: 33, alignItems: 'center', justifyContent: 'center' },
-  scanText: { fontSize: 20, lineHeight: 26, fontWeight: '800' },
 });

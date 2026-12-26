@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { deviceStorage } from './profileStorage';
+import { evaluator } from '../features/pantry/evaluations';
 import { getPantry } from '../features/pantry/pantry';
 import { forgetEverything } from '../features/results/photo';
-import { updateSession } from './session';
+import { loadPeople } from './people';
 
 type Status = 'loading' | 'error' | 'pending' | 'accepted';
 interface LocalPreferences {
@@ -23,11 +24,9 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
   useEffect(() => {
     let mounted = true;
     setStatus('loading');
-    void Promise.all([deviceStorage.hasAcceptedInformation(), deviceStorage.loadPerson()]).then(
-      ([accepted, person]) => {
-        if (!mounted) return;
-        updateSession({ personName: person.name, selected: person.conditions });
-        setStatus(accepted ? 'accepted' : 'pending');
+    void Promise.all([deviceStorage.hasAcceptedInformation(), loadPeople()]).then(
+      ([accepted]) => {
+        if (mounted) setStatus(accepted ? 'accepted' : 'pending');
       },
       () => {
         if (mounted) setStatus('error');
@@ -46,6 +45,7 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
     try {
       await deviceStorage.clearProfile();
       await getPantry().erase();
+      evaluator.forget();
       forgetEverything();
       await deviceStorage.clearInformation();
       setStatus('pending');

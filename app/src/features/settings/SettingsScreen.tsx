@@ -4,28 +4,24 @@ import { Icon, type IconName } from '../../components/Icon';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { useLocalPreferences } from '../../state/localPreferences';
-import { useSession } from '../../state/session';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
-import { shortConditionName } from '../results/resultsModel';
 
 interface RowProps {
   icon: IconName;
   label: string;
-  detail?: string;
   danger?: boolean;
   divided?: boolean;
   disabled: boolean;
   onPress: () => void;
 }
 
-function Row({ icon, label, detail, danger = false, divided = false, disabled, onPress }: RowProps) {
+function Row({ icon, label, danger = false, divided = false, disabled, onPress }: RowProps) {
   const { colors } = useTheme();
   const color = danger ? colors.danger : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={detail}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -34,7 +30,6 @@ function Row({ icon, label, detail, danger = false, divided = false, disabled, o
       <Icon name={icon} color={color} />
       <View style={styles.fill}>
         <Text style={[typography.button, { color }]}>{label}</Text>
-        {detail && <Text style={[typography.note, { color: colors.muted }]}>{detail}</Text>}
       </View>
       {!danger && <Icon name="forward" size={18} color={color} />}
     </Pressable>
@@ -43,21 +38,17 @@ function Row({ icon, label, detail, danger = false, divided = false, disabled, o
 
 interface SettingsScreenProps {
   onBack: () => void;
-  onPerson: () => void;
-  onConditions: () => void;
   onPrivacy: () => void;
   onAbout: () => void;
 }
 
-export function SettingsScreen({ onBack, onPerson, onConditions, onPrivacy, onAbout }: SettingsScreenProps) {
+export function SettingsScreen({ onBack, onPrivacy, onAbout }: SettingsScreenProps) {
   const { colors } = useTheme();
   const { erase } = useLocalPreferences();
-  const { personName, selected, catalog } = useSession();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const group = [styles.group, { backgroundColor: colors.soft }];
-  const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
 
   async function clearLocalData() {
     if (working.current) return;
@@ -82,17 +73,6 @@ export function SettingsScreen({ onBack, onPerson, onConditions, onPrivacy, onAb
 
   return (
     <Screen title={t('settings.title')} onBack={onBack} backDisabled={busy}>
-      <View style={group}>
-        <Row icon="person" label={t('settings.person')} detail={personName ?? t('who.self')} disabled={busy} onPress={onPerson} />
-        <Row
-          icon="eye"
-          label={t('settings.conditions')}
-          detail={selected.map((id) => shortConditionName(id, names.get(id) ?? t('conditions.unknownName'))).join(', ')}
-          divided
-          disabled={busy}
-          onPress={onConditions}
-        />
-      </View>
       <View style={group}>
         <Row icon="cloud-off" label={t('settings.privacy')} disabled={busy} onPress={onPrivacy} />
         <Row icon="document" label={t('settings.about')} divided disabled={busy} onPress={onAbout} />

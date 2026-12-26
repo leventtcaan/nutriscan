@@ -10,14 +10,17 @@ export interface Person {
   id: string;
   /** Null means the user themselves. A name never leaves the phone. */
   name: string | null;
+  color: string;
   conditions: string[];
 }
 
-/** A list from the start, so adding the rest of the family later needs no migration. The demo keeps one person. */
-interface People {
+export interface People {
   activeId: string;
   people: Person[];
 }
+
+/** Avatar colours of the prototype. */
+export const PERSON_COLORS = ['#FFD84A', '#F2A58E', '#A9B8FF', '#B9DDA8'] as const;
 
 export const PEOPLE_KEY = 'nutriscan.people.v1';
 /** Written by the first version: a bare list of condition ids. Read once, then replaced by PEOPLE_KEY. */
@@ -47,22 +50,30 @@ function isIds(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((id) => typeof id === 'string');
 }
 
-function isPeople(value: unknown): value is People {
-  const { activeId, people } = (value ?? {}) as Partial<People>;
-  return Array.isArray(people) && people.every((person) => typeof person?.id === 'string' && isIds(person.conditions)
-    && (person.name === null || typeof person.name === 'string')) && people.some(({ id }) => id === activeId);
+/** Null when nothing usable is stored. Records from before colours existed get one by their place. */
+function parsePeople(value: unknown): People | null {
+  const { activeId, people } = (value ?? {}) as { activeId?: unknown; people?: unknown };
+  if (!Array.isArray(people)) return null;
+  const usable = people.flatMap((person: Partial<Person> | null, index): Person[] => (
+    person && typeof person.id === 'string' && isIds(person.conditions) && (person.name === null || typeof person.name === 'string')
+      ? [{
+        id: person.id, name: person.name, conditions: person.conditions,
+        color: typeof person.color === 'string' && /^#[0-9A-F]{6}$/i.test(person.color) ? person.color : PERSON_COLORS[index % PERSON_COLORS.length],
+      }] : []));
+  if (usable.length === 0) return null;
+  return { activeId: usable.find(({ id }) => id === activeId)?.id ?? usable[0].id, people: usable };
 }
 
-function onePerson(name: string | null, conditions: string[] = []): People {
-  const id = String(Date.now());
-  return { activeId: id, people: [{ id, name, conditions }] };
+export function onePerson(name: string | null, conditions: string[] = [], id = String(Date.now())): People {
+  return { activeId: id, people: [{ id, name, color: PERSON_COLORS[0], conditions }] };
 }
 
 async function read(): Promise<People> {
-  const stored = parse(await SecureStore.getItemAsync(PEOPLE_KEY));
-  if (isPeople(stored)) return stored;
+  const stored = parsePeople(parse(await SecureStore.getItemAsync(PEOPLE_KEY)));
+  if (stored) return stored;
   const old = parse(await SecureStore.getItemAsync(PROFILE_KEY));
-  return onePerson(null, isIds(old) ? old : []);
+  // A fixed id: this person may be read several times before the first write.
+  return onePerson(null, isIds(old) ? old : [], '0');
 }
 
 async function write(people: People): Promise<void> {
@@ -70,12 +81,12 @@ async function write(people: People): Promise<void> {
   await SecureStore.deleteItemAsync(PROFILE_KEY);
 }
 
-function active({ activeId, people }: People): Person {
+export function activePerson({ activeId, people }: People): Person {
   return people.find(({ id }) => id === activeId)!;
 }
 
 export const secureProfileStorage: ProfileStorage = {
-  load: () => inOrder(async () => active(await read()).conditions),
+  load: () => inOrder(async () => activePerson(await read()).conditions),
   save: (ids) => inOrder(async () => {
     const stored = await read();
     await write({
@@ -86,14 +97,13 @@ export const secureProfileStorage: ProfileStorage = {
 };
 
 export const deviceStorage = {
-  loadPerson: (): Promise<Person> => inOrder(async () => active(await read())),
-  /** Another person starts without conditions: showing one person's result under another's name must not be possible. */
-  choosePerson: (name: string | null): Promise<Person> => inOrder(async () => {
-    const stored = await read();
-    if (active(stored).name === name) return active(stored);
-    const next = onePerson(name);
-    await write(next);
-    return active(next);
+  loadPeople: (): Promise<People> => inOrder(read),
+  /** Reads, changes and writes in one step, so changes that come together do not lose each other. */
+  changePeople: (change: (people: People) => People): Promise<People> => inOrder(async () => {
+    const before = await read();
+    const after = change(before);
+    if (after !== before) await write(after);
+    return after;
   }),
   async hasAcceptedInformation(): Promise<boolean> {
     return (await SecureStore.getItemAsync(INFORMATION_KEY)) === '1';

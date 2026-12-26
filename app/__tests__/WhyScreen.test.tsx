@@ -79,6 +79,7 @@ describe('WhyScreen (07 §3 Neden?)', () => {
 
   it('switches between the results', async () => {
     const onSelect = jest.fn();
+    updateSession({ selected: ['colyak', 'diyabet'] });
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} onSelect={onSelect} />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Diyabet, Dikkat' }));
     expect(onSelect).toHaveBeenCalledWith('diyabet');

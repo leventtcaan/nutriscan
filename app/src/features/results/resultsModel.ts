@@ -69,6 +69,20 @@ export function resultNotice(
   return { pinned: pinned || null, disclaimer: demo ? null : served || t('disclaimer') };
 }
 
+/** Everyday names in the given order; a condition this version has never heard of uses the service's own name. */
+export function conditionNames(ids: readonly string[], catalog: readonly ConditionInfo[]): string[] {
+  const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
+  return ids.map((id) => shortConditionName(id, resultConditionName(names.get(id))));
+}
+
+/** One person's part of the answer. The explanation covers everyone, so it only stays when nobody was left out. */
+export function answerFor(response: AnalysisResponse, conditions: readonly string[]): AnalysisResponse {
+  const results = response.results.filter(({ condition_id }) => conditions.includes(condition_id));
+  if (results.length === response.results.length) return response;
+  const { explanation: _, ...rest } = response;
+  return { ...rest, results };
+}
+
 export function limitNote({ outcome, reasons }: ConditionResult): string | null {
   return reasons.some((reason) => reason.rule_type === 'amount' && reason.outcome === outcome) ? t('results.limitNote') : null;
 }

@@ -4,18 +4,26 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
-import { deviceStorage } from '../../state/profileStorage';
-import { getSession, updateSession } from '../../state/session';
+import { addPerson, choosePerson, PersonError } from '../../state/people';
+import { getSession } from '../../state/session';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
 
 const suggestions = ['who.mother', 'who.father', 'who.child'] as const;
 
-export function WhoScreen({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
+interface WhoScreenProps {
+  /** Someone else joins; without it the first person is chosen. */
+  adding?: boolean;
+  onDone: () => void;
+  onBack?: () => void;
+}
+
+export function WhoScreen({ adding = false, onDone, onBack }: WhoScreenProps) {
   const { colors } = useTheme();
-  const [name, setName] = useState(getSession().personName ?? '');
+  const [name, setName] = useState(adding ? '' : getSession().personName ?? '');
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const working = useRef(false);
+  const hasSelf = adding && getSession().people.some((person) => person.name === null);
 
   async function choose(next: string | null) {
     if (working.current) return;
@@ -25,11 +33,10 @@ export function WhoScreen({ onDone, onBack }: { onDone: () => void; onBack?: () 
     }
     working.current = true;
     try {
-      const person = await deviceStorage.choosePerson(next);
-      updateSession({ personName: person.name, selected: person.conditions });
+      await (adding ? addPerson(next) : choosePerson(next));
       onDone();
-    } catch {
-      setError(t('who.saveError'));
+    } catch (reason) {
+      setError(t(reason instanceof PersonError ? 'person.duplicate' : 'who.saveError'));
     } finally {
       working.current = false;
     }
@@ -45,8 +52,8 @@ export function WhoScreen({ onDone, onBack }: { onDone: () => void; onBack?: () 
         </>
       )}
     >
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{t('who.title')}</Text>
-      <Pressable
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{t(adding ? 'who.addTitle' : 'who.title')}</Text>
+      {!hasSelf && <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('who.self')}
         onPress={() => void choose(null)}
@@ -55,7 +62,7 @@ export function WhoScreen({ onDone, onBack }: { onDone: () => void; onBack?: () 
         <Icon name="person" size={30} color={colors.text} />
         <Text style={[styles.rowText, { color: colors.text }]}>{t('who.self')}</Text>
         <Icon name="forward" color={colors.text} />
-      </Pressable>
+      </Pressable>}
       <View style={styles.row}>
         <Icon name="plus" size={30} color={colors.text} />
         <Text style={[styles.rowText, { color: colors.text }]}>{t('who.other')}</Text>

@@ -17,7 +17,7 @@ import { fixed, spacing, touchTarget, typography, useInsets, useTheme } from '..
 import { ConfirmReading } from '../results/ConfirmReading';
 import { ingredientsBoxes, nutrientRow, placeWords, resultWords } from '../results/marks';
 import { locate, usePhotoLabel } from '../results/photo';
-import { resultConditionName, resultNotice, shortConditionName, sortResults } from '../results/resultsModel';
+import { answerFor, resultConditionName, resultNotice, shortConditionName, sortResults } from '../results/resultsModel';
 import { addNutrientLabel } from '../review/reviewModel';
 import { viewFromWhy, type WhyMention } from './whyModel';
 
@@ -75,7 +75,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
   const { missingNutrition } = view;
   const reading = field ? pendingReading(field, session) : null;
   const editLabel = field && reading === null ? addNutrientLabel(field) : null;
-  const tabs = sortResults(analysis?.results ?? [], selected);
+  const tabs = sortResults(analysis ? answerFor(analysis, selected).results : [], selected);
   const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
 
   function item(icon: 'document' | 'eye', title: string, children: ReactNode) {

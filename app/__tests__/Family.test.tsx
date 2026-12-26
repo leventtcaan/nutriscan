@@ -1,0 +1,213 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import * as SecureStore from 'expo-secure-store';
+import { Alert } from 'react-native';
+import type { ApiClient } from '../src/api/client';
+import { ApiError } from '../src/api/errors';
+import { createMockClient } from '../src/api/mock';
+import conditions from '../src/api/mock/conditions.json';
+import reviewed from '../src/api/mock/analysis-reviewed.json';
+import type { AnalysisResponse } from '../src/api/types';
+import { FamilyScreen } from '../src/features/family/FamilyScreen';
+import { PersonScreen } from '../src/features/family/PersonScreen';
+import { createEvaluator, evaluator, worstFor } from '../src/features/pantry/evaluations';
+import { connectPantry, getPantry } from '../src/features/pantry/pantry';
+import { PantryScreen } from '../src/features/pantry/PantryScreen';
+import { createPantry, type NewProduct, type Product } from '../src/features/pantry/pantryStore';
+import { WhoScreen } from '../src/features/profile/WhoScreen';
+import { ResultsScreen } from '../src/features/results/ResultsScreen';
+import { t } from '../src/i18n';
+import { addPerson, choosePerson, loadPeople, PERSON_COLORS } from '../src/state/people';
+import { deviceStorage, secureProfileStorage } from '../src/state/profileStorage';
+import { getSession, resetSession, startManual, submitText, updateSession } from '../src/state/session';
+import { memoryFiles } from './memoryPantryFiles';
+
+jest.mock('expo-secure-store', () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only', getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn(),
+}));
+
+const values = new Map<string, string>();
+const product: NewProduct = {
+  name: 'Bisküvi', shelf: 'buy', ingredientsText: 'Buğday unu, şeker', basis: 'per_100g', nutrition: { sugars_g: '48' }, complete: true,
+};
+const client = () => createMockClient({ delayMs: 0, mode: 'reviewed' });
+
+async function family() {
+  await choosePerson('Elif');
+  await secureProfileStorage.save(['colyak']);
+  await loadPeople();
+  await addPerson('Annem');
+  await secureProfileStorage.save(['diyabet', 'laktoz_intoleransi']);
+  await loadPeople();
+  updateSession({ catalog: conditions.conditions });
+}
+
+beforeEach(() => {
+  values.clear();
+  jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key) => values.get(key) ?? null);
+  jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => { values.set(key, value); });
+  jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key) => { values.delete(key); });
+  resetSession();
+  evaluator.forget();
+  connectPantry(createPantry(memoryFiles().api));
+});
+afterEach(() => jest.restoreAllMocks());
+
+describe('the result for everyone', () => {
+  it('asks once for the whole family and switches people without asking again', async () => {
+    await family();
+    startManual();
+    submitText('Buğday unu, şeker');
+    const api = client();
+    const ask = jest.spyOn(api, 'createAnalysis');
+    await render(<ResultsScreen client={api} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask.mock.calls[0][0].conditions).toEqual(['colyak', 'diyabet', 'laktoz_intoleransi']);
+    expect(JSON.stringify(ask.mock.calls)).not.toMatch(/Elif|Annem/);
+    // Annem is active: only her conditions.
+    expect(screen.getAllByTestId('result-card')).toHaveLength(2);
+    expect(screen.queryByText('Uygun değil')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Elif, Uygun değil' }));
+    expect(screen.getAllByTestId('result-card')).toHaveLength(1);
+    expect(screen.getByText('Uygun değil')).toBeTruthy();
+    expect(ask).toHaveBeenCalledTimes(1);
+    await waitFor(async () => expect((await deviceStorage.loadPeople()).activeId).toBe(getSession().people[0].id));
+  });
+
+  it('switching never loses someone who has no condition yet', async () => {
+    await family();
+    await addPerson('Babam');
+    submitText('Buğday unu');
+    await render(<ResultsScreen client={client()} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(getSession().personName).toBe('Elif');
+    await fireEvent.press(screen.getByRole('button', { name: 'Annem, Dikkat' }));
+    expect(getSession().people.map(({ name }) => name)).toEqual(['Elif', 'Annem', 'Babam']);
+    expect(screen.getAllByTestId('person-result')).toHaveLength(2);
+  });
+
+  it('shows no strip for one person', async () => {
+    await choosePerson('Elif');
+    updateSession({ selected: ['colyak'] });
+    submitText('Buğday unu');
+    await render(<ResultsScreen client={client()} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.queryByTestId('person-result')).toBeNull();
+  });
+});
+
+describe('Dolap for a family', () => {
+  const props = (api: ApiClient) => ({ client: api, onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onSection: jest.fn() });
+
+  it('marks who a product does not suit, then one person\'s own result', async () => {
+    await family();
+    await getPantry().add(product);
+    const api = client();
+    const ask = jest.spyOn(api, 'createAnalysis');
+    await render(<PantryScreen {...props(api)} />);
+    expect(await screen.findByRole('button', { name: 'Bisküvi. Alıyoruz. Elif için uygun değil.' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Annem' }));
+    expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz. Annem için Dikkat.' })).toBeTruthy();
+    expect(getSession().personName).toBe('Annem');
+    await fireEvent.press(screen.getByRole('button', { name: 'Hepimiz' }));
+    expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz. Elif için uygun değil.' })).toBeTruthy();
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no badge, and no error, without a connection', async () => {
+    await family();
+    await getPantry().add(product);
+    const api = { ...client(), createAnalysis: jest.fn().mockRejectedValue(new ApiError('network', 'x')) };
+    await render(<PantryScreen {...props(api)} />);
+    expect(await screen.findByRole('button', { name: 'Bisküvi. Alıyoruz.' })).toBeTruthy();
+  });
+});
+
+describe('answers for the shelf', () => {
+  const stored = (id: string, patch: Partial<Product> = {}): Product => ({ ...product, id, checkedAt: 0, photo: null, ...patch } as Product);
+  const settle = () => act(async () => { for (let i = 0; i < 400; i += 1) await Promise.resolve(); });
+  const instant = (): ApiClient => ({ listConditions: jest.fn(), createAnalysis: jest.fn(async () => reviewed as AnalysisResponse) });
+
+  it('leaves half of the service\'s limit free however long the shelf is', async () => {
+    let time = 0;
+    const waits: number[] = [];
+    const shelf = createEvaluator({ now: () => time, wait: async (ms) => { waits.push(ms); time += ms; } });
+    const api = instant();
+    shelf.want(Array.from({ length: 70 }, (_, index) => stored(String(index))), ['colyak'], api);
+    await settle();
+    expect(api.createAnalysis).toHaveBeenCalledTimes(70);
+    expect(waits).toHaveLength(2);
+    expect(time).toBeGreaterThanOrEqual(120_000);
+  });
+
+  it('forgets an answer as soon as the text or the conditions change', async () => {
+    const shelf = createEvaluator();
+    const api = instant();
+    shelf.want([stored('1')], ['colyak'], api);
+    await settle();
+    expect(shelf.outcomes(stored('1'), ['colyak'])).toMatchObject({ colyak: 'NOT_SUITABLE' });
+    expect(shelf.outcomes(stored('1', { ingredientsText: 'Pirinç' }), ['colyak'])).toBeUndefined();
+    expect(shelf.outcomes(stored('1'), ['colyak', 'diyabet'])).toBeUndefined();
+  });
+
+  it('never counts unread lines as "Engel bulunmadı"', async () => {
+    const shelf = createEvaluator();
+    shelf.want([stored('1', { complete: false })], ['laktoz_intoleransi'], instant());
+    await settle();
+    expect(shelf.outcomes(stored('1', { complete: false }), ['laktoz_intoleransi'])!.laktoz_intoleransi).toBe('UNVERIFIED');
+  });
+
+  it('says nothing for a person while one condition has no answer', () => {
+    expect(worstFor({ conditions: ['a', 'b'] }, { a: 'NO_ISSUE_FOUND' })).toBeNull();
+    expect(worstFor({ conditions: ['a', 'b'] }, { a: 'UNVERIFIED', b: 'CAUTION' })).toBe('CAUTION');
+    expect(worstFor({ conditions: [] }, {})).toBeNull();
+  });
+});
+
+describe('Aile', () => {
+  it('lists everyone with their conditions, one unknown to this version included', async () => {
+    await family();
+    updateSession({
+      selected: ['yumurta_alerjisi', 'bilinmeyen'],
+      catalog: [...conditions.conditions, { ...conditions.conditions[0], condition_id: 'yumurta_alerjisi', name_tr: 'Yumurta alerjisi' }],
+    });
+    const onPerson = jest.fn();
+    await render(<FamilyScreen onPerson={onPerson} onAdd={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Elif. Çölyak' }));
+    expect(onPerson).toHaveBeenCalledWith(getSession().people[0].id);
+    expect(screen.getByRole('button', { name: `Annem. Yumurta alerjisi, ${t('conditions.unknownName')}` })).toBeTruthy();
+  });
+
+  it('adds someone and refuses a name that is taken', async () => {
+    await family();
+    const onDone = jest.fn();
+    await render(<WhoScreen adding onDone={onDone} onBack={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Annem' }));
+    await fireEvent.press(screen.getByRole('button', { name: t('common.continue') }));
+    expect(await screen.findByText(t('person.duplicate'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Babam' }));
+    await fireEvent.press(screen.getByRole('button', { name: t('common.continue') }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(getSession()).toMatchObject({ personName: 'Babam', selected: [] });
+    expect(getSession().people).toHaveLength(3);
+  });
+
+  it('renames, recolours and removes a person after a confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await family();
+    const { id } = getSession().people[1];
+    const onBack = jest.fn();
+    await render(<PersonScreen id={id} onBack={onBack} onConditions={jest.fn()} />);
+    await fireEvent.changeText(screen.getByLabelText(t('person.name')), 'Teyzem');
+    await fireEvent.press(screen.getByRole('button', { name: t('person.saveName') }));
+    expect(await screen.findByRole('header', { name: 'Teyzem' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Yeşil' }));
+    await waitFor(() => expect(getSession().people[1].color).toBe(PERSON_COLORS[3]));
+    await fireEvent.press(screen.getByRole('button', { name: t('person.remove') }));
+    expect(getSession().people).toHaveLength(2);
+    await act(async () => { alert.mock.lastCall![2]!.find(({ style }) => style === 'destructive')!.onPress!(); });
+    await waitFor(() => expect(onBack).toHaveBeenCalled());
+    expect(getSession()).toMatchObject({ personName: 'Elif', selected: ['colyak'] });
+  });
+});

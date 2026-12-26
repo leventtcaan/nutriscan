@@ -9,6 +9,7 @@ const sources = {
   'cloud-off': require('../../assets/icons/cloud-off.png'),
   document: require('../../assets/icons/document.png'),
   eye: require('../../assets/icons/eye.png'),
+  family: require('../../assets/icons/family.png'),
   forward: require('../../assets/icons/forward.png'),
   keyboard: require('../../assets/icons/keyboard.png'),
   pencil: require('../../assets/icons/pencil.png'),

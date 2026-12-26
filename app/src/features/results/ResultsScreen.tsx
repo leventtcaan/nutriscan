@@ -17,13 +17,15 @@ import { displaySentence } from '../../i18n/displayText';
 import {
   confirmReading, getSession, type NutritionField, pendingReading, storedUnchanged, unreadLines, updateSession, useSession,
 } from '../../state/session';
+import { askedConditions, readyPeople, useReadyPerson } from '../../state/people';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
 import { ConfirmReading } from './ConfirmReading';
 import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
 import { withUnreadLines } from './outcomeExplanation';
+import { PeopleStrip } from './PeopleStrip';
 import { adoptScan, locate, usePhotoLabel } from './photo';
-import { type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
+import { answerFor, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
 export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
   | { screen: 'retake' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
@@ -132,13 +134,22 @@ function NextButton({ onPress }: { onPress: () => void }) {
 }
 
 export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) {
-  const [view, setView] = useState<ResultsView>({ status: 'loading' });
+  const [request, setRequest] = useState<Exclude<ResultsView, { status: 'content' }> | { status: 'answered' }>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [groupOpen, setGroupOpen] = useState(false);
   const session = useSession();
-  const { revision, analysis, draft, personName, selected, absent } = session;
+  const { revision, analysis: answer, draft, personName, selected, absent, catalog, personId } = session;
+  // One answer holds everyone; changing the person only shows another part of it.
+  const analysis = useMemo(() => answer && answerFor(answer, selected), [answer, selected]);
+  const view = useMemo((): ResultsView => {
+    if (request.status !== 'answered') return request;
+    return analysis ? viewFromAnalysis(analysis, catalog, selected) : { status: 'loading' };
+  }, [analysis, catalog, request, selected]);
+  useReadyPerson();
+  const people = readyPeople(session);
+  const asked = askedConditions(session).join();
   const photoLabel = usePhotoLabel();
   const { colors, isDark } = useTheme();
   const insets = useInsets();
@@ -151,7 +162,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     if (getSession().revision !== revision) return undefined;
 
     let active = true;
-    setView({ status: 'loading' });
+    setRequest({ status: 'loading' });
     setWaiting(false);
     setGroupOpen(false);
     updateSession({ analysis: null });
@@ -162,22 +173,22 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     async function analyze() {
       try {
         const current = getSession();
-        const request = buildAnalysisRequest(current.draft, current.selected);
-        const [answer] = await Promise.all([
-          client.createAnalysis(request),
+        const body = buildAnalysisRequest(current.draft, askedConditions(current));
+        const [received] = await Promise.all([
+          client.createAnalysis(body),
           // Names come with the condition list. Without it the result is still right, so a failure here is not an error.
           current.catalog.length > 0 ? null : Promise.resolve(client.listConditions())
             .then((list) => updateSession({ catalog: list?.conditions ?? [] })).catch(() => undefined),
         ]);
         if (active) {
-          const response = unreadLines(current) ? withUnreadLines(answer) : answer;
-          const next = viewFromAnalysis(response, getSession().catalog, current.selected);
-          updateSession({ analysis: next.status === 'content' ? response : null });
-          setView(next);
+          const response = unreadLines(current) ? withUnreadLines(received) : received;
+          const empty = response.results.length === 0;
+          updateSession({ analysis: empty ? null : response });
+          setRequest({ status: empty ? 'empty' : 'answered' });
         }
       } catch (error) {
         // analysis was already cleared when this request started, so nothing stale is left for "Neden?".
-        if (active) setView(viewFromAnalysisError(error));
+        if (active) setRequest(viewFromAnalysisError(error));
       } finally {
         clearTimeout(waitingTimer);
       }
@@ -188,7 +199,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
       active = false;
       clearTimeout(waitingTimer);
     };
-  }, [client, attempt, revision]);
+  }, [client, attempt, revision, asked]);
 
   const retryAfter = view.status === 'error' ? view.retryAfterSeconds : undefined;
   useEffect(() => {
@@ -236,6 +247,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const body = [typography.body, { color: colors.text }];
   const muted = [typography.note, { color: colors.muted }];
   const { pinned, disclaimer } = resultNotice(client, analysis);
+
+  const strip = answer && people.length > 1 && <PeopleStrip people={people} personId={personId} results={answer.results} />;
 
   function neededField(card: ResultCard): string | null {
     const action = card.missingNutrition?.action ?? card.line.action;
@@ -292,6 +305,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             </Text>
           </View>
         </View>
+        {strip}
         {renderReadings(cards)}
         <View style={styles.action}>{renderAction(first)}</View>
         <Button label={t('results.why')} expanded={groupOpen} variant="text" align="start" onPress={() => setGroupOpen(!groupOpen)} />
@@ -375,7 +389,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         )}
         {view.sharedCause ? renderGroup(view.cards, view.sharedCause === 'no_rules') : (
           <>
-            <ResultBanner card={first} personName={personName} note={noteFor(first)} onOpen={openWhy} />
+            <ResultBanner card={first} personName={personName ?? (people.length > 1 ? t('who.selfShort') : null)} note={noteFor(first)} onOpen={openWhy} />
+            {strip}
             {renderReadings(view.cards)}
             <View style={styles.action}>{renderAction(first)}</View>
             {others.map((card, index) => (
