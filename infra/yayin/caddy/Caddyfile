@@ -1,0 +1,33 @@
+# Caddy gets and renews the certificate itself. It writes no access log. Its error log is off too, because an error
+# line carries the person's address and the requested path; errors are counted in the metrics instead.
+{
+	metrics
+	log default {
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+	servers {
+		timeouts {
+			read_header 5s
+			read_body 10s
+			write 60s
+			idle 2m
+		}
+	}
+}
+
+{$ALAN_ADI} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	@api path /v1/* /healthz
+	handle @api {
+		# X-Forwarded-For: Caddy drops what the client sent and writes the address it sees (default behaviour).
+		reverse_proxy api:8000
+	}
+	handle {
+		respond 404
+	}
+}

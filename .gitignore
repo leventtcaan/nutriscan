@@ -31,3 +31,7 @@ coverage/
 *.swp
 plan/board/
 plan/tubitak/*.pdf
+
+# Sunucudaki sürüm kaydı (infra/yayin/kur.sh)
+infra/yayin/.surum
+infra/yayin/.onceki

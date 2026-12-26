@@ -1,0 +1,69 @@
+name: yayin
+# Installs the service the way a server does, then breaks a version on purpose to see the old one come back.
+on:
+  pull_request:
+    paths: ["infra/yayin/**", "service/**", "data/**", ".github/workflows/yayin.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      API: https://localhost
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Scripts and proxy settings are valid
+        run: |
+          shellcheck infra/yayin/*.sh
+          docker run --rm -e ALAN_ADI=localhost -v "$PWD/infra/yayin/caddy:/etc/caddy:ro" caddy:2.11.9-alpine \
+            caddy validate --config /etc/caddy/Caddyfile
+      - name: One command installs it
+        run: |
+          printf 'ALAN_ADI=localhost\nDAKIKADA_ISTEK=5\n' > infra/yayin/.env
+          infra/yayin/kur.sh
+          curl -kfsS --retry 10 --retry-delay 1 --retry-all-errors "$API/healthz"
+      - name: HTTPS only, closed paths, not root
+        run: |
+          set -x
+          test "$(curl -so /dev/null -w '%{http_code}' http://localhost/healthz)" = 308
+          test "$(curl -kso /dev/null -w '%{http_code}' $API/docs)" = 404
+          if curl -s --max-time 3 http://localhost:8000/healthz; then exit 1; fi
+          test "$(docker exec nutriscan-yayin-api-1 id -u)" != 0
+      - name: A made-up address does not reset the quota
+        run: |
+          codes=""
+          for i in 1 2 3 4 5 6; do
+            codes="$codes $(curl -kso /dev/null -w '%{http_code}' -X POST $API/v1/analyses -H "x-forwarded-for: 198.51.100.$i" \
+              -H 'content-type: application/json' -d '{"ingredients_text": "gizlimetin, şeker", "conditions": ["colyak"]}')"
+          done
+          echo "$codes"; test "$codes" = " 200 200 200 200 200 429"
+      - name: Counters show the requests, nothing shows the text
+        run: |
+          infra/yayin/izle.sh | tee sayac.txt
+          grep -E '^200 +[0-9]+ ' sayac.txt
+          grep -E '^429 +1 ' sayac.txt
+          docker stop nutriscan-yayin-api-1
+          curl -kso /dev/null -w '%{http_code}\n' "$API/v1/version?q=gizlimetin"
+          docker start nutriscan-yayin-api-1
+          for c in api caddy; do docker logs nutriscan-yayin-$c-1 2>&1; done > gunluk.txt; cat gunluk.txt
+          if grep -E 'gizlimetin|colyak|remote_ip' gunluk.txt; then exit 1; fi
+      - name: A version that does not start is undone, and going back works
+        run: |
+          first=$(cat infra/yayin/.surum)
+          git config user.email ci@example.com; git config user.name ci
+          echo 'raise RuntimeError("broken on purpose")' >> service/nutriscan/api/main.py
+          git commit -qam broken
+          if infra/yayin/kur.sh; then exit 1; fi
+          curl -kfsS $API/v1/version | tee /dev/stderr | grep -q "$first"
+          git revert --no-edit HEAD >/dev/null
+          infra/yayin/kur.sh
+          curl -kfsS $API/v1/version | grep -q "$(git rev-parse --short=12 HEAD)"
+          infra/yayin/kur.sh --geri
+          curl -kfsS $API/v1/version | tee /dev/stderr | grep -q "$first"
+      - name: Logs if something failed
+        if: failure()
+        run: docker ps -a; docker logs nutriscan-yayin-api-1; docker logs nutriscan-yayin-caddy-1
