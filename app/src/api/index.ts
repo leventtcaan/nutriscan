@@ -16,6 +16,10 @@ function isLocalHost(url: string): boolean {
   if (host === 'localhost' || host === '[::1]') {
     return true;
   }
+  // Bonjour name: resolved only on the local network, and it stays the same when the computer's address changes.
+  if (/^[a-z0-9-]+\.local$/.test(host)) {
+    return true;
+  }
   const octets = host.split('.');
   if (octets.length !== 4 || !octets.every((o) => /^\d{1,3}$/.test(o) && Number(o) <= 255)) {
     return false;

@@ -43,4 +43,11 @@ describe('EXPO_PUBLIC_TEST_RULES (demo against the test rule table)', () => {
     expect(() => resolveTestRules('yes')).toThrow();
     expect(() => resolveTestRules('true ')).toThrow();
   });
+
+  it('accepts a computer on the same network by its .local name, which survives a change of network', () => {
+    expect(resolveApiConfig('http://my-mac.local:8000')).toEqual({ kind: 'http', baseUrl: 'http://my-mac.local:8000' });
+    for (const url of ['http://my-mac.local.example.com', 'http://.local', 'http://a.b.local', 'http://my-mac.locale']) {
+      expect(() => resolveApiConfig(url)).toThrow();
+    }
+  });
 });

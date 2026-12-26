@@ -88,6 +88,7 @@ class ListenTest(unittest.TestCase):
     def start(self, *argv, address="192.168.1.5"):
         output = io.StringIO()
         with mock.patch.object(DEMO.uvicorn, "run") as run, mock.patch.object(DEMO, "lan_address", return_value=address), \
+                mock.patch.object(DEMO, "local_name", return_value=None), \
                 mock.patch.object(DEMO, "demo_app"), contextlib.redirect_stdout(output):
             DEMO.main(list(argv))
         return run.call_args.kwargs, output.getvalue()
@@ -101,6 +102,12 @@ class ListenTest(unittest.TestCase):
         options, output = self.start("8010", "--lan")
         self.assertEqual((options["host"], options["port"], options["access_log"]), ("0.0.0.0", 8010, False))
         self.assertIn("Telefona yazılacak adres: http://192.168.1.5:8010", output)
+
+    def test_the_computer_name_is_used_only_when_a_phone_can_find_it(self):
+        self.assertEqual(DEMO.local_name("My-Mac.local"), "my-mac.local")
+        for name in ("my-mac", "my-mac.example.com", "a.b.local", ""):
+            with self.subTest(name):
+                self.assertIsNone(DEMO.local_name(name))
 
     def test_lan_without_a_network_says_so(self):
         _, output = self.start("--lan", address=None)
