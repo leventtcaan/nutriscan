@@ -5658,9 +5658,9 @@
     "_susam_ tohumu",
     "susam tohumu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:sesame-seeds",
+    "exact",
+    1.0
    ],
    [
     "10 g*",
@@ -5780,11 +5780,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: _susam_ tohumu, *100 g ürün içindeki g miktarı",
+      "neden": "tanınmayan içerik: *100 g ürün içindeki g miktarı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       2,
        8
       ]
      }
@@ -5817,11 +5816,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: _susam_ tohumu, *100 g ürün içindeki g miktarı",
+      "neden": "tanınmayan içerik: *100 g ürün içindeki g miktarı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       2,
        8
       ]
      }
@@ -7954,9 +7952,9 @@
     "yumurta akı tozu",
     "yumurta akı tozu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:powdered-egg-white",
+    "exact",
+    1.0
    ],
    [
     "emülgatör",
@@ -8372,12 +8370,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: gliserol, yumurta akı tozu, yağ asitlerinin poligliserol esterleri, modifiye patates nişastası, Portakal Jölesi, portakal pulpu, modifiye pirinç nişastası, beta karoten, %47 kakao kuru maddesi içermektedir",
+      "neden": "tanınmayan içerik: gliserol, yağ asitlerinin poligliserol esterleri, modifiye patates nişastası, Portakal Jölesi, portakal pulpu, modifiye pirinç nişastası, beta karoten, %47 kakao kuru maddesi içermektedir",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        9,
-       12,
        14,
        21,
        26,
@@ -9498,9 +9495,9 @@
     "pikan cevizi",
     "pikan cevizi",
     "may_contain",
-    "",
-    "unknown",
-    0.0
+    "en:pecan-nut",
+    "exact",
+    1.0
    ],
    [
     "fındık",
@@ -9514,9 +9511,9 @@
     "kaju fıstığı",
     "kaju fıstığı",
     "may_contain",
-    "",
-    "unknown",
-    0.0
+    "en:cashew-nuts",
+    "exact",
+    1.0
    ],
    [
     "buğday gluteni",
@@ -9570,13 +9567,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ay çekirdeği, pikan cevizi, kaju fıstığı",
+      "neden": "tanınmayan içerik: Ay çekirdeği",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       6,
-       8
+       0
       ]
      }
     ]
@@ -9608,13 +9603,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ay çekirdeği, pikan cevizi, kaju fıstığı",
+      "neden": "tanınmayan içerik: Ay çekirdeği",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       6,
-       8
+       0
       ]
      }
     ]
@@ -9646,13 +9639,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ay çekirdeği, pikan cevizi, kaju fıstığı",
+      "neden": "tanınmayan içerik: Ay çekirdeği",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       6,
-       8
+       0
       ]
      }
     ]
@@ -10731,9 +10722,9 @@
     "pastörize *yumurta*",
     "pastörize yumurta",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:egg",
+    "exact",
+    1.0
    ],
    [
     "malt ekstraktı",
@@ -11049,12 +11040,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: pamuk, pastörize *yumurta*, arpa ürünü, kepek, mono ve digliseritlerin diasetil tartarik asit esterleri, kakao kuru maddesi en az %27'dir",
+      "neden": "tanınmayan içerik: pamuk, arpa ürünü, kepek, mono ve digliseritlerin diasetil tartarik asit esterleri, kakao kuru maddesi en az %27'dir",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        6,
-       15,
        17,
        18,
        22,
@@ -15781,9 +15771,9 @@
     "_yumurta_ akı tozu",
     "yumurta akı tozu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:powdered-egg-white",
+    "exact",
+    1.0
    ],
    [
     "mısır nişastası",
@@ -15840,7 +15830,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -15849,16 +15839,6 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: _yumurta_ akı tozu",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       14
-      ]
      }
     ]
    },
@@ -15904,7 +15884,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -15913,16 +15893,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: _yumurta_ akı tozu",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       14
-      ]
      }
     ]
    }
