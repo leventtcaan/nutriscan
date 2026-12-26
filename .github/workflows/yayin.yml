@@ -21,13 +21,10 @@ jobs:
           shellcheck infra/yayin/*.sh
           docker run --rm -e ALAN_ADI=localhost -v "$PWD/infra/yayin/caddy:/etc/caddy:ro" caddy:2.11.9-alpine \
             caddy validate --config /etc/caddy/Caddyfile
-      - name: Free the web ports of the test machine
-        run: |
-          sudo ss -ltnp '( sport = :80 or sport = :443 )'
-          sudo systemctl stop nginx apache2 2>/dev/null || true
       - name: One command installs it
         run: |
-          printf 'ALAN_ADI=localhost\nDAKIKADA_ISTEK=5\n' > infra/yayin/.env
+          # Some GitHub machines use 127.0.0.2:443 themselves, so listen on one address only.
+          printf 'ALAN_ADI=localhost\nDAKIKADA_ISTEK=5\nDINLE=127.0.0.1\n' > infra/yayin/.env
           infra/yayin/kur.sh
           curl -kfsS --retry 10 --retry-delay 1 --retry-all-errors "$API/healthz"
       - name: HTTPS only, closed paths, not root

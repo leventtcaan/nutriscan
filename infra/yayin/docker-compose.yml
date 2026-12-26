@@ -35,7 +35,8 @@ services:
     cap_add: [NET_BIND_SERVICE]
     environment:
       ALAN_ADI: ${ALAN_ADI:?set it in .env}
-    ports: ["80:80", "443:443"]
+    # IPv4 only: on Docker's default network every IPv6 visitor would arrive with the same address and share one quota.
+    ports: ["${DINLE:-0.0.0.0}:80:80", "${DINLE:-0.0.0.0}:443:443"]
     volumes:
       - ./caddy:/etc/caddy:ro                # the folder, not the file: a replaced file would not be seen
       - caddy_data:/data                     # certificates

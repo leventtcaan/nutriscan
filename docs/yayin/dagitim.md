@@ -13,7 +13,7 @@ Veritabanı yok: servis bugün PostgreSQL ya da Qdrant kullanmıyor.
 
 ## Kurulum
 Docker kurulu bir Ubuntu sunucu, alan adından sunucuya bir **A kaydı** ve açık 80/443 kapıları gerekir. AAAA (IPv6) kaydı ekleme:
-Docker'ın varsayılan ağında bütün IPv6 kullanıcıları tek adres görünür ve aynı kotayı paylaşır.
+kurulum yalnız IPv4 dinler, çünkü Docker'ın varsayılan ağında bütün IPv6 kullanıcıları tek adres görünür ve aynı kotayı paylaşırdı.
 
 ```bash
 git clone https://github.com/leventtcaan/nutriscan.git && cd nutriscan/infra/yayin
