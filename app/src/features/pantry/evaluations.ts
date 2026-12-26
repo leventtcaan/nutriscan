@@ -4,12 +4,13 @@ import { ApiError } from '../../api/errors';
 import { MAX_CONDITIONS } from '../../api/http';
 import type { ConditionResult, Outcome } from '../../api/types';
 import type { Person } from '../../state/people';
+import { type CitedWord, citedWords } from '../notebook/notebookModel';
 import { OUTCOME_SEVERITY, withUnreadLines } from '../results/outcomeExplanation';
 import { buildAnalysisRequest } from '../review/reviewModel';
 import type { Product } from './pantryStore';
 
 type Outcomes = Readonly<Record<string, Outcome>>;
-export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; disclaimer: string }>;
+export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; words: CitedWord[]; disclaimer: string }>;
 
 /** The service takes 60 requests a minute; half stays free for what the user actually asks. */
 const PER_MINUTE = 30;
@@ -78,7 +79,9 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
         current = null;
         if (started !== generation) continue;
         const { results } = product.complete ? answer : withUnreadLines(answer);
-        publish(new Map(known).set(id, { key: keyOf(product, conditions), outcomes: outcomesOf(results), disclaimer: answer.disclaimer ?? '' }));
+        publish(new Map(known).set(id, {
+          key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }), disclaimer: answer.disclaimer ?? '',
+        }));
       } catch (error) {
         current = null;
         if (started !== generation) continue;
@@ -118,6 +121,10 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     outcomes(product: Product, conditions: readonly string[]): Outcomes | undefined {
       const entry = known.get(product.id);
       return entry?.key === keyOf(product, conditions) ? entry.outcomes : undefined;
+    },
+    words(product: Product, conditions: readonly string[]): readonly CitedWord[] {
+      const entry = known.get(product.id);
+      return entry?.key === keyOf(product, conditions) ? entry.words : [];
     },
     /** Being asked right now. While the connection is down nothing is, and the product stays without an answer. */
     isPending: (id: string) => !paused && (current === id || queue.has(id)),

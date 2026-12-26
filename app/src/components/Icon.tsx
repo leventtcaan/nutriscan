@@ -18,6 +18,7 @@ const sources = {
   retry: require('../../assets/icons/retry.png'),
   scan: require('../../assets/icons/scan.png'),
   settings: require('../../assets/icons/settings.png'),
+  share: require('../../assets/icons/share.png'),
   shelf: require('../../assets/icons/shelf.png'),
   trash: require('../../assets/icons/trash.png'),
 };

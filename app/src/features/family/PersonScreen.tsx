@@ -11,7 +11,15 @@ import { useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
 import { conditionNames } from '../results/resultsModel';
 
-export function PersonScreen({ id, onBack, onConditions }: { id: string; onBack: () => void; onConditions: (id: string) => void }) {
+interface PersonScreenProps {
+  id: string;
+  onBack: () => void;
+  onConditions: (id: string) => void;
+  onCard: () => void;
+  onList: () => void;
+}
+
+export function PersonScreen({ id, onBack, onConditions, onCard, onList }: PersonScreenProps) {
   const { people, catalog } = useSession();
   const { colors } = useTheme();
   const person = people.find((item) => item.id === id);
@@ -56,6 +64,24 @@ export function PersonScreen({ id, onBack, onConditions }: { id: string; onBack:
         <Avatar person={person} size={92} />
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.center, { color: colors.text }]}>{displayName(person)}</Text>
       </View>
+      {person.conditions.length > 0 && (
+        <View style={styles.tiles}>
+          {([['person', 'person.card', onCard], ['share', 'person.list', onList]] as const).map(([icon, key, onPress]) => (
+            <Pressable
+              key={key}
+              accessibilityRole="button"
+              accessibilityLabel={t(key)}
+              accessibilityHint={t(`${key}Note`)}
+              onPress={onPress}
+              style={({ pressed }) => [styles.tile, { backgroundColor: colors.soft }, pressed && styles.dimmed]}
+            >
+              <Icon name={icon} color={colors.accent} />
+              <Text style={[typography.heading, { color: colors.text }]}>{t(key)}</Text>
+              <Text style={[typography.note, { color: colors.muted }]}>{t(`${key}Note`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('person.conditions')}
@@ -118,6 +144,8 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.6 },
   head: { alignItems: 'center', gap: spacing.xs, marginBottom: spacing.lg },
   conditions: { ...touchTarget, borderRadius: 20, padding: spacing.md, gap: spacing.sm },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: spacing.sm },
+  tile: { ...touchTarget, flexGrow: 1, flexBasis: 150, minHeight: 112, borderRadius: 20, padding: spacing.md, gap: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   label: { fontWeight: '700', marginTop: spacing.lg, marginBottom: 6 },
   input: { ...touchTarget, minHeight: 54, borderRadius: 14, paddingHorizontal: spacing.md, marginBottom: spacing.xs, fontWeight: '500' },

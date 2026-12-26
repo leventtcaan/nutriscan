@@ -149,6 +149,7 @@ Görünüm ve akış [docs/prototip](../docs/prototip/README.md)'ten gelir. Aç�
 |---|---|
 | `/onboarding` · `/who` · `/profile` | Karşılama, kişi (ad yalnız telefonda), durum seçimi |
 | `/family` · `/person/[id]` · `/who?add=1` | Aile, kişi sayfası, kişi ekleme |
+| `/card/[id]` · `/list` | Gösterilecek kart (Türkçe/İngilizce, çevrimdışı), alışveriş listesini gönderme |
 | `/` · `/pantry/[id]` · `/save` | Dolap (ana ekran), dolaptaki ürün, "Hangi rafa?" |
 | `/scan` · `/review` | Kamera, okunan metin ya da elle yazma (`/review?new=1` boş başlar) |
 | `/results` · `/results/[conditionId]` · `/value/[field]` | Sonuç, Neden?, eksik sayı |

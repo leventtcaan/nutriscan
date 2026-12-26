@@ -28,6 +28,7 @@ export default function Index() {
         router.push('/review');
       }}
       onOpen={open}
+      onSend={() => router.push('/list')}
       onSection={() => router.push('/family')}
     />
   );

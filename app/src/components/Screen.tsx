@@ -11,10 +11,11 @@ interface RoundButtonProps {
   onPress: () => void;
   /** Dark disc for buttons that float over the photo. */
   overPhoto?: boolean;
+  color?: ColorValue;
   disabled?: boolean;
 }
 
-export function RoundButton({ icon, label, onPress, overPhoto = false, disabled = false }: RoundButtonProps) {
+export function RoundButton({ icon, label, onPress, overPhoto = false, color, disabled = false }: RoundButtonProps) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -25,7 +26,7 @@ export function RoundButton({ icon, label, onPress, overPhoto = false, disabled 
       onPress={onPress}
       style={({ pressed }) => [styles.round, overPhoto && { backgroundColor: fixed.overPhoto }, pressed && styles.dimmed]}
     >
-      <Icon name={icon} color={overPhoto ? fixed.white : colors.text} />
+      <Icon name={icon} color={overPhoto ? fixed.white : color ?? colors.text} />
     </Pressable>
   );
 }
