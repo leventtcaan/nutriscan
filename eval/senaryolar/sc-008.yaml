@@ -1,0 +1,14 @@
+id: SC-008
+urun: 'Sentetik geliştirme ürünü: fosfat katkılı içecek'
+icindekiler: 'İçindekiler: su, asitlik düzenleyici (E338), aroma verici.'
+besin:
+  basis: per_100ml
+  sodium_g: 0.04
+beklenen:
+  kronik_bobrek:
+    sonuc: Doğrulanamadı
+    gerekce: Fosfat katkısı eşleşmesi, etikette fosfor miktarını veya kişiye özgü CKD-MBD hedefini göstermez.
+    kaynak: CKD-02; KDIGO CKD-MBD 2017, Recommendations 4.1.5 and 4.1.8
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'

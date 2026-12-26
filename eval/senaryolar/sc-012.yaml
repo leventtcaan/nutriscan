@@ -1,0 +1,11 @@
+id: SC-012
+urun: 'Sentetik geliştirme ürünü: süt tozlu bisküvi'
+icindekiler: 'İçindekiler: yulaf unu, şeker, süt tozu.'
+beklenen:
+  laktoz_intoleransi:
+    sonuc: Dikkat
+    gerekce: Süt/laktoz kaynağı eşleşti; gerçek laktoz miktarı ve kişinin doza bağlı toleransı etiketten belirlenemez.
+    kaynak: LAK-01; EFSA Journal 2010;8(9):1777, Conclusions
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'

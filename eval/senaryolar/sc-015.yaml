@@ -1,0 +1,11 @@
+id: SC-015
+urun: 'Sentetik geliştirme ürünü: aspartam beyanı olmayan proteinli atıştırmalık'
+icindekiler: 'İçindekiler: yer fıstığı, nohut, kakao.'
+beklenen:
+  fenilketonuri:
+    sonuc: Doğrulanamadı
+    gerekce: Aspartam beyanı bulunmaması doğal proteinlerden gelen fenilalanin miktarını veya kişisel toleransı göstermez.
+    kaynak: PKU-02; ACMG PAH deficiency guideline, individualized management
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'

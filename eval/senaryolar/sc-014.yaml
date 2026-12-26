@@ -1,0 +1,11 @@
+id: SC-014
+urun: 'Sentetik geliştirme ürünü: aspartam içeren sakız'
+icindekiler: 'İçindekiler: tatlandırıcı (aspartam, E951), aroma verici.'
+beklenen:
+  fenilketonuri:
+    sonuc: Doğrulanamadı
+    gerekce: Aspartam/fenilalanin kaynağı eşleşmesi miktarı ve kişiye özgü fenilalanin planına uygunluğu göstermez.
+    kaynak: PKU-01; ACMG PAH deficiency guideline, management recommendations; Regulation (EU) 1169/2011 Annex III
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'

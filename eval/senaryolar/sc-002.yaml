@@ -1,0 +1,11 @@
+id: SC-002
+urun: 'Sentetik geliştirme ürünü: iz uyarılı kraker'
+icindekiler: 'İçindekiler: mısır unu, tuz. Eser miktarda buğday içerebilir.'
+beklenen:
+  colyak:
+    sonuc: Dikkat
+    gerekce: Buğday için ihtiyati içerebilir beyanı bulunuyor; gerçek bulaşma miktarı etiketten belirlenmiyor.
+    kaynak: CEL-02 (taslak ekip kararı); TGK Kılavuzu, bölüm 4(10)
+yazan: HilalHocaoglu
+kontrol_eden: Levent (inceleme bekliyor)
+yazildi: '2026-11-30'
