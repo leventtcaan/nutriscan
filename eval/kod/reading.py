@@ -48,9 +48,16 @@ def letter_errors(gold, read, folded=False):
     return distance(gold, read), len(gold)
 
 
+def line_errors(lines, read, folded=False):
+    """(edits, letters) over reference lines, each against the best matching place in the reading. Unlike letter_errors it
+    needs no complete reference text; writing the reader added elsewhere is not counted."""
+    read, plain = normalize(read, folded), [normalize(line, folded) for line in lines]
+    return sum(distance(line, read, anywhere=True) for line in plain), sum(map(len, plain))
+
+
 def checked_lines(gold):
-    """Reference lines with at least three letters or digits; anything shorter is found somewhere by chance."""
-    return [line.strip() for line in gold.splitlines() if len(re.sub(r"\W", "", normalize(line))) >= 3]
+    """Reference lines (a text or a list) with at least three letters or digits; anything shorter is found somewhere by chance."""
+    return [line.strip() for line in (gold.splitlines() if isinstance(gold, str) else gold) if len(re.sub(r"\W", "", normalize(line))) >= 3]
 
 
 def skipped_lines(gold, read):

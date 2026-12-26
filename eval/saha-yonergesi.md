@@ -31,7 +31,7 @@ Kolay okunan paketi seçme: raftan sırayla al, parlak ve buruşuk ambalajı atl
 
 ## Ne yazılır
 Paket başına klasör: `p01/1.jpg`, `p01/2.jpg`. Ortak tabloya bir satır: paket no · marka ve ürün adı · gramaj · raf · mağaza kodu (`M1`) · tarih · telefon ve
-iOS/Android sürümü · çeken kişi. İçindekiler metni **yazılmaz**; onu iki kişi sonra ayrı ayrı yazar ([etiketleme](etiketleme/README.md)).
+iOS/Android sürümü · çeken kişi. İçindekiler metni **yazılmaz**; onu iki model sonra ayrı ayrı yazar ([etiketleme](etiketleme/README.md)).
 
 ## Karar bekleyen
 - Saha fotoğrafları açık depoya girecek mi? Ambalaj görselinin hakkı üreticidedir. Karar verilene kadar depoya eklenmez, ortak klasörde durur.

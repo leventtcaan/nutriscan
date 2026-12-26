@@ -1,4 +1,4 @@
-"""Readings of the listed photos, one file per reader (eval/okumalar/). What is stored is what the app sends to the
+"""Readings of the listed photos, one file per reader (<folder>/<reader>.json). What is stored is what the app sends to the
 service: the phone's reading code (app/modules/label-ocr) followed by the phone's parser (parseReading.ts)."""
 import hashlib
 import json
@@ -9,13 +9,12 @@ from pathlib import Path
 
 from .labels import ROOT
 
-FOLDER = ROOT / "eval" / "okumalar"
 READ = ROOT / "app/modules/label-ocr/scripts/read-label.sh"
 PARSER = ROOT / "app/src/features/scan/parseReading.ts"
 CODE = [ROOT / "app/modules/label-ocr/ios/LabelReader.swift", *sorted(PARSER.parent.glob("*.ts"))]
 
 
-def load(folder=FOLDER):
+def load(folder):
     return {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted(Path(folder).glob("*.json"))}
 
 
@@ -26,7 +25,7 @@ def write(path, reader, environment, readings):
 
 
 def read_on_mac(photos):
-    """Needs macOS with Xcode and Node 22.15+. The photos are read in a few groups side by side."""
+    """(environment, readings, raw lines). Needs macOS with Xcode and Node 22.15+; reads a few groups side by side."""
     groups = [group for i in range(4) if (group := photos[i::4])]
     with ThreadPoolExecutor() as pool:
         raw = "".join(pool.map(lambda group: subprocess.run(
@@ -34,13 +33,16 @@ def read_on_mac(photos):
     parsed = subprocess.run(["node", "--no-warnings", Path(__file__).with_name("parse_reading.mjs"), PARSER], input=raw,
                             check=True, capture_output=True, text=True).stdout
     by_file = {row.pop("dosya"): row for row in map(json.loads, parsed.splitlines())}
+    lines = {row["file"]: row for row in map(json.loads, raw.splitlines())}
     code = hashlib.sha256(b"".join(path.read_bytes() for path in CODE)).hexdigest()[:12]
-    return f"macOS {platform.mac_ver()[0]}, okuma kodu {code}", {p["id"]: by_file[Path(p["dosya"]).name] for p in photos}
+    return f"macOS {platform.mac_ver()[0]}, okuma kodu {code}", {p["id"]: by_file[Path(p["dosya"]).name] for p in photos}, {
+        p["id"]: lines[Path(p["dosya"]).name] for p in photos}
 
 
 def from_simulator(path, photos, key="sim"):
-    """The simulator dump: file name → key → {t: text, c: complete}. Photos it does not hold stay unmeasured."""
+    """The simulator dump: file name → key → {t: text, c: complete}; no t where no list was found. Photos it does not hold
+    stay unmeasured."""
     dump = json.loads(Path(path).read_text(encoding="utf-8"))
     names = {Path(p["dosya"]).name: p["id"] for p in photos}
-    return {names[file]: {"tur": "label", "metin": entry[key]["t"], "tam": entry[key]["c"]}
-            for file, entry in dump.items() if file in names and key in entry}
+    return {names[file]: {"tur": "label", "metin": entry[key]["t"], "tam": entry[key]["c"]} if entry[key].get("t")
+            else {"tur": entry[key].get("tur", "no_ingredients")} for file, entry in dump.items() if file in names and key in entry}

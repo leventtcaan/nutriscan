@@ -1,7 +1,7 @@
 """From the text on the package to the outcome on the screen, measured against the reference (onkayit-uctan-uca.md).
 
-Every source of text goes through the product pipeline: the people's own text first ("insan metni"), then each reader.
-An error the people's text shares is the engine's; an error only a reader has comes from reading.
+Every source of text goes through the product pipeline: what each of the two labellers wrote, then what each reader read.
+An error the labellers' texts share is the engine's; an error only a reader has comes from reading.
 """
 import functools
 import json
@@ -18,10 +18,10 @@ from nutriscan.text import split_label
 
 from . import metrics, reading
 
-HUMAN = "insan metni"
 UNVERIFIED, NO_ISSUE = "Doğrulanamadı", "Engel bulunmadı"
 SET_NOTES = {
     "gelistirme": "Bu fotoğraflar okuma kodu ve sözlük yazılırken kullanıldı. Sonuç genelleme iddiası taşımaz, kabul ölçütleri uygulanmaz.",
+    "off": "Open Food Facts'e gönüllülerin yüklediği içindekiler fotoğrafları (CC BY-SA). Geliştirmede kullanılmadı; kategori kotalı, market geneline oranlanmaz.",
     "saha": "Mağazada toplanan, geliştirmede kullanılmayan paketler.",
 }
 
@@ -62,11 +62,11 @@ def _source(photos, gold, readings, analyze, dictionary):
     for photo in present:
         id, package, reference, read = photo["id"], photo["paket"], gold[photo["id"]], readings[photo["id"]]
         text = read.get("metin", "")
-        letters.append((package, *reading.letter_errors(reference["metin"], text)))
-        folded.append((package, *reading.letter_errors(reference["metin"], text, folded=True)))
-        skipped = reading.skipped_lines(reference["metin"], text)
-        lines.append((package, len(skipped), len(reading.checked_lines(reference["metin"]))))
-        wanted, _, _ = _concepts(dictionary, reference["metin"])
+        letters.append((package, *reading.line_errors(reference["satirlar"], text)))
+        folded.append((package, *reading.line_errors(reference["satirlar"], text, folded=True)))
+        skipped = reading.skipped_lines(reference["satirlar"], text)
+        lines.append((package, len(skipped), len(reading.checked_lines(reference["satirlar"]))))
+        wanted = set.intersection(*(_concepts(dictionary, written)[0] for written in reference["metinler"]))
         found, unknown, total = _concepts(dictionary, text) if text else (set(), 0, 0)
         concepts.append((package, len(wanted - found), len(wanted)))
         unnamed.append((package, unknown, total))
@@ -89,7 +89,7 @@ def _source(photos, gold, readings, analyze, dictionary):
     }
 
 
-def measure(reference, readers, photos, include_drafts=False, rules=None, dictionary=None):
+def measure(gold, labellers, readers, photos, include_drafts=False, rules=None, dictionary=None):
     if dictionary is None:
         dictionary = Dictionary()
         dictionary.match = functools.cache(dictionary.match)       # every source repeats the same words; fuzzy search is slow
@@ -100,7 +100,6 @@ def measure(reference, readers, photos, include_drafts=False, rules=None, dictio
     def analyze(text, conditions):
         return pipeline.analyze(text, {}, False, conditions, dictionary=dictionary, rules=rules, include_drafts=include_drafts).results
 
-    gold = reference["fotolar"]
     unlisted = sorted(set(gold) - {p["id"] for p in photos})
     if unlisted:
         raise ValueError(f"referansta listede olmayan fotoğraf var: {', '.join(unlisted)}")
@@ -108,15 +107,17 @@ def measure(reference, readers, photos, include_drafts=False, rules=None, dictio
     sets = {}
     for name in dict.fromkeys(p["kume"] for p in used):
         chosen = [p for p in used if p["kume"] == name]
-        human = {p["id"]: {"tur": "label", "metin": gold[p["id"]]["metin"], "tam": True} for p in chosen}
-        sources = {HUMAN: human, **{key: reader["okumalar"] for key, reader in readers.items()}}
+        written = {f"{who} metni": {p["id"]: {"tur": "label", "metin": gold[p["id"]]["metinler"][i], "tam": True} for p in chosen}
+                   for i, who in enumerate(labellers)}
+        sources = {**written, **{key: reader["okumalar"] for key, reader in readers.items()}}
         sets[name] = {"foto": len(chosen), "paket": len({p["paket"] for p in chosen}),
+                      "olculmeyen": {c: sum(c not in gold[p["id"]]["durumlar"] for p in chosen) for c in ("colyak", "laktoz_intoleransi")},
                       "zor_okunan": sum(bool(gold[p["id"]]["zor"]) for p in chosen),
                       "kaynaklar": {key: _source(chosen, gold, readings, analyze, dictionary) for key, readings in sources.items()}}
     return {"mod": mode, "taslak": include_drafts, "versions": build_versions(rules),
             "okuyucular": {key: f"{reader['okuyucu']} · {reader['ortam']}" for key, reader in readers.items()},
             "elenen": dict(Counter(e["uygunluk"] for e in gold.values() if e["uygunluk"] != "girer")),
-            "uzlasma_oncesi": reference.get("uzlasma_oncesi"), "kumeler": sets}
+            "etiketleyenler": labellers, "kumeler": sets}
 
 
 def _cell(rate):
@@ -131,15 +132,19 @@ def _table(head, rows):
 
 
 def markdown(result):
+    result = {"kisi_karari": 0, **result}
     lines = ["# Uçtan uca ölçüm", "", f"Kural modu: **{result['mod']}**. Elenen fotoğraf: {result['elenen'] or 'yok'}.", ""]
     lines += [f"- `{key}`: {text}" for key, text in result["okuyucular"].items()]
     lines += ["", "Hücreler pay/payda, oran ve %95 güven aralığıdır. Tek \"doğruluk\" sayısı bilerek yok (ön kayıt §1).", ""]
-    if before := result["uzlasma_oncesi"]:
+    lines += [f"**Referans yapay zekâ desteklidir:** iki yapay zekâ modeli ({' ve '.join(result['etiketleyenler'])}) fotoğrafları bağımsız etiketledi. "
+              f"{result['kisi_karari']} uyuşmazlığı bir kişi çözdü; kalanlar ölçüme girmedi. İki modelin anlaşması doğru oldukları anlamına gelmez.", ""]
+    if before := result.get("uyum"):
         rows = [["fotoğraf ölçüme girer mi", before["uygunluk"]], *before["durumlar"].items()]
-        lines += ["## İki kişinin uyumu (uzlaşma öncesi)", "", *_table(["Soru", "Aynı cevap", "Cohen kappa"], [
+        lines += ["## İki modelin uyumu (karar öncesi)", "", *_table(["Soru", "Aynı cevap", "Cohen kappa"], [
             [name, f"{x['ayni']}/{x['n']}", "tanımsız (tek tür cevap)" if x["kappa"] is None else f"{x['kappa']:.2f}"] for name, x in rows])]
     for name, part in result["kumeler"].items():
-        lines += [f"## Küme: {name}", "", f"{part['paket']} paket, {part['foto']} fotoğraf, {part['zor_okunan']} zor okunan. {SET_NOTES[name]}", ""]
+        lines += [f"## Küme: {name}", "", f"{part['paket']} paket, {part['foto']} fotoğraf, {part['zor_okunan']} zor okunan. {SET_NOTES[name]} "
+                  f"Sonucunda anlaşılamayan ya da kuralı olmayan (laktozsuz) fotoğraf: çölyak {part['olculmeyen']['colyak']}, laktoz {part['olculmeyen']['laktoz_intoleransi']}.", ""]
         sources = part["kaynaklar"]
         lines += ["### Okuma ve eşleme", "", *_table(
             ["Metin", "Harf hatası", "Türkçe harf farkı sayılmazsa", "Atlanan satır", "Okumada kaybolan kavram", "Tanınmayan ifade"],

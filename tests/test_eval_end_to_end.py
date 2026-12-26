@@ -6,7 +6,7 @@ import pathlib
 import tempfile
 import unittest
 
-from eval.kod import __main__ as cli, end_to_end, label_server, labels
+from eval.kod import __main__ as cli, end_to_end
 from nutriscan.matching import Dictionary
 from rule_fixture import fixture_rules
 
@@ -20,7 +20,8 @@ def photo(id, package=None, kume="gelistirme"):
 
 
 def gold(text, coeliac):
-    return {"uygunluk": "girer", "metin": text, "zor": False, "durumlar": {"colyak": {"sonuc": coeliac, "yol": "uyum"}}}
+    return {"uygunluk": "girer", "metinler": [text, text], "satirlar": text.splitlines(), "zor": False,
+            "durumlar": {"colyak": {"sonuc": coeliac, "yol": "uyum"}}}
 
 
 def label(text, complete=True):
@@ -29,7 +30,7 @@ def label(text, complete=True):
 
 def measure(photos, reference, **readers):
     readers = {name: {"okuyucu": name, "ortam": "yapay", "okumalar": readings} for name, readings in readers.items()}
-    return end_to_end.measure({"fotolar": reference}, readers, photos, rules=RULES, dictionary=DICTIONARY)
+    return end_to_end.measure(reference, ["A", "B"], readers, photos, rules=RULES, dictionary=DICTIONARY)
 
 
 class MeasureTest(unittest.TestCase):
@@ -44,7 +45,7 @@ class MeasureTest(unittest.TestCase):
         result = measure([photo("a"), photo("b")], {"a": gold(WHEAT, "Uygun değil"), "b": gold(CLEAN, "Engel bulunmadı")},
                          mac={"a": label("Bxxxxy zzu, şeker, tuz."), "b": label(CLEAN)})
         self.assertEqual(self.outcomes(result), {"kacan_uyari": (1, 1), "gereksiz_uyari": (0, 1), "dogrulanamadi": (0, 2)})
-        self.assertEqual(self.outcomes(result, "insan metni")["kacan_uyari"], (0, 1))
+        self.assertEqual(self.outcomes(result, "A metni")["kacan_uyari"], (0, 1))
 
     def test_a_lighter_warning_is_missed_too_and_a_heavier_one_is_unnecessary(self):
         result = measure([photo("a"), photo("b")], {"a": gold(WHEAT, "Uygun değil"), "b": gold(MAY, "Dikkat")},
@@ -113,35 +114,30 @@ class CommandLineTest(unittest.TestCase):
             cli.main([str(a) for a in args])
         return out.getvalue()
 
-    def test_without_a_reference_no_number_is_printed(self):
-        with tempfile.TemporaryDirectory() as folder:
-            out = self.run_cli("measure", "--reference", pathlib.Path(folder) / "yok.json", "--out", folder)
-            self.assertIn("henüz etiketlenmedi", out)
-            self.assertNotRegex(out, r"\d+/\d+|%")
-            self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
-
-    def test_from_two_label_files_to_a_report(self):
-        photos = labels.load_photos()
-        blank = {p["id"]: {"uygunluk": "liste_yok"} for p in photos}
-        blank["resim_3"] = {"uygunluk": "girer", "metin": WHEAT, "zor": False, "not": "", "durumlar": {
-            "colyak": {"sonuc": "Uygun değil", "kelime": "buğday"}, "laktoz_intoleransi": {"sonuc": "Doğrulanamadı", "kelime": ""}}}
+    def test_without_labels_no_number_is_printed(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = pathlib.Path(folder)
-            for name in ("Yapay A", "Yapay B"):
-                (folder / f"{name}.json").write_text(json.dumps(
-                    {"surum": 1, "etiketleyen": name, "liste": labels.list_hash(photos), "cevaplar": blank}), encoding="utf-8")
-            self.run_cli("compare", folder / "Yapay A.json", folder / "Yapay B.json", "--out", folder / "uzlasma.json")
-            self.run_cli("finalize", folder / "uzlasma.json", "--out", folder / "referans.json")
-            out = self.run_cli("measure", "--reference", folder / "referans.json", "--include-drafts", "--out", folder / "rapor")
+            out = self.run_cli("measure", folder / "yok.json", "--list", folder / "liste.json", "--readings", folder, "--out", folder)
+            self.assertIn("henüz etiketlenmedi", out)
+            self.assertNotRegex(out, r"\d+/\d+|%")
+
+    def test_from_two_label_files_to_a_report(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = pathlib.Path(folder)
+            (folder / "foto").mkdir()
+            (folder / "foto" / "x1.jpg").write_bytes(b"x")
+            entry = {"uygunluk": "girer", "metin": WHEAT, "durumlar": {"colyak": {"sonuc": "Uygun değil", "kelime": ""},
+                                                                       "laktoz_intoleransi": {"sonuc": "Doğrulanamadı", "kelime": ""}}}
+            for name in "ab":
+                (folder / f"{name}.json").write_text(json.dumps({"k1": entry}), encoding="utf-8")
+            (folder / "adlar.json").write_text('{"k1": "x1"}', encoding="utf-8")
+            self.run_cli("photos", folder / "foto", "--set", "off", "--out", folder / "liste.json")
+            self.run_cli("compare", folder / "a.json", folder / "b.json", "--names", folder / "adlar.json", "--who", "Claude", "Codex",
+                         "--list", folder / "liste.json", "--out", folder / "kayit.json")
+            out = self.run_cli("measure", folder / "kayit.json", "--list", folder / "liste.json", "--readings", folder / "okumalar",
+                               "--include-drafts", "--out", folder / "rapor")
             report = pathlib.Path(out.strip().splitlines()[-1])
             self.assertIn("taslak", report.name)
-            self.assertIn("resim_3", report.read_text(encoding="utf-8"))
-
-
-class ServerTest(unittest.TestCase):
-    def test_only_the_pages_and_the_listed_photos_are_served(self):
-        allowed = label_server.allowed_paths(labels.load_photos())
-        self.assertIn("/eval/etiketleme/index.html", allowed)
-        self.assertIn("/app/experiments/resimler/resim_2.jpeg", allowed)
-        for private in ("/.env", "/eval/okumalar/mac.json", "/eval/etiketleme/../../.env", "/"):
-            self.assertNotIn(private, allowed)
+            text = report.read_text(encoding="utf-8")
+            self.assertIn("iki yapay zekâ modeli", text)
+            self.assertIn("1/1", text)

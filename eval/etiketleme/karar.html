@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sen karar ver</title>
+<style>
+  :root { --paper: #faf8f3; --ink: #26231e; --soft: #6b655a; --line: #cfc8b8; --red: #b3261e; --mark: #fff0a3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.5 "Avenir Next", "Trebuchet MS", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 120px; }
+  h1, h2 { font-family: "Noteworthy", "Bradley Hand", "Segoe Print", cursive; line-height: 1.25; }
+  h1 { font-size: 34px; margin: 0 0 8px; } h2 { font-size: 23px; margin: 48px 0 10px; }
+  .soft { color: var(--soft); font-size: 16px; } mark { background: var(--mark); padding: 0 4px; }
+  .photo { overflow: auto; max-height: 60vh; border: 2px solid var(--ink); border-radius: 12px 9px 14px 8px; background: #fff; }
+  .photo img { display: block; width: 100%; cursor: zoom-in; } .photo img.big { width: 260%; cursor: zoom-out; }
+  button { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: #fff; border: 2px solid var(--ink); border-radius: 14px 10px 16px 9px; padding: 12px 16px; margin: 10px 0; cursor: pointer; }
+  button[aria-pressed=true] { background: var(--ink); color: var(--paper); } button.no { border-style: dashed; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  nav { position: fixed; inset: auto 0 0; background: var(--paper); border-top: 2px solid var(--ink); padding: 10px 14px; display: flex; gap: 14px; justify-content: center; align-items: center; }
+  nav button { width: auto; margin: 0; } textarea { width: 100%; height: 90px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sen karar ver</h1>
+  <p>İki yapay zekâ modeli bu fotoğrafları birbirinden habersiz okudu. Yalnız <mark>ayrıştıkları</mark> yerler burada.
+    Fotoğrafa bak, doğru olana dokun. Emin değilsen “İkisi de değil / belli değil”. Fotoğrafa dokununca büyür.</p>
+  <div id="list"></div>
+  <textarea id="out" hidden readonly aria-label="Cevaplar"></textarea>
+</main>
+<nav><span id="left" aria-live="polite"></span><button id="save">Dosyayı indir</button><button id="copy">Kopyala</button></nav>
+<script>
+'use strict';
+const QUESTIONS = /*SORULAR*/[];
+const ASK = {
+  uygunluk: 'Bu fotoğrafta okunabilir Türkçe içindekiler listesi var mı?',
+  colyak: 'Çölyaklı biri için etiket ne dedirtir?',
+  laktoz_intoleransi: 'Laktoz intoleransı olan biri için etiket ne dedirtir?',
+  kelime: 'Pakette hangisi yazıyor?',
+};
+const SAY = { girer: 'Var, okunuyor', gida_degil: 'Bu gıda değil', liste_yok: 'Türkçe liste yok', okunmuyor: 'Liste var ama okunmuyor', '': '(burada bir şey yazmıyor)' };
+const $ = (id) => document.getElementById(id), KEY = 'etiket-kararlari';
+let answers = {};
+try { answers = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* no storage: the file is the only copy */ }
+for (const key of Object.keys(answers)) if (!QUESTIONS.some((q) => q.anahtar === key)) delete answers[key];
+
+function count() {
+  const left = QUESTIONS.filter((q) => !(q.anahtar in answers)).length;
+  $('left').textContent = left ? `${left} kaldı` : 'Bitti';
+}
+function el(tag, props, ...children) { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; }
+
+$('list').replaceChildren(...QUESTIONS.map((q, i) => {
+  const box = el('section', {}, el('h2', { textContent: `${i + 1}. ${ASK[q.tur]}` }));
+  const image = el('img', { src: q.resim, alt: 'Paketin fotoğrafı' });
+  image.addEventListener('click', () => image.classList.toggle('big'));
+  box.append(el('div', { className: 'photo' }, image));
+  if (q.cevre) box.append(el('p', { className: 'soft', textContent: `Çevresi: ${q.cevre}` }));
+  const buttons = [[q.a, SAY[q.a] ?? q.a], [q.b, SAY[q.b] ?? q.b], [null, 'İkisi de değil / belli değil']].map(([value, text]) => {
+    const button = el('button', { type: 'button', textContent: text, className: value === null ? 'no' : '' });
+    button.setAttribute('aria-pressed', String(q.anahtar in answers && answers[q.anahtar] === value));
+    button.addEventListener('click', () => {
+      answers[q.anahtar] = value;
+      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+      try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch { /* keep going */ }
+      count();
+    });
+    return button;
+  });
+  box.append(...buttons);
+  return box;
+}));
+count();
+$('save').addEventListener('click', () => {
+  el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(answers, null, 1)], { type: 'application/json' })), download: 'kararlar.json' }).click();
+});
+$('copy').addEventListener('click', async () => {
+  const text = JSON.stringify(answers);
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Kopyalandı'; }
+  catch { $('out').hidden = false; $('out').value = text; $('out').select(); }
+});
+</script>
+</body>
+</html>
