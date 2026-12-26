@@ -114,38 +114,17 @@ def _as_e_number(concept_id):
     return f"E{m.group(1)}{m.group(2).upper()}" if m else None
 
 
-def _reachable_rule_concepts(concept_id, parents, rule_concepts):
-    seen = set()
-    pending = [concept_id]
-    while pending:
-        node = pending.pop()
-        if node not in seen and node in parents:
-            seen.add(node)
-            pending.extend(parents[node])
-    return seen & rule_concepts
-
-
 def _check_concepts(rows, rule_concepts, report):
-    union_parents, last_parents, imported = {}, {}, {}
+    parents, imported = {}, {}
     duplicates = {}
     for row in rows:
         concept_id = row["kavram_id"]
-        from_off = (row.get("kaynak") or "").startswith("OFF")
-        if concept_id in last_parents:
+        if concept_id in parents:
             duplicates[concept_id] = None
-        imported[concept_id] = imported.get(concept_id, True) and from_off
-        # The dictionary uses parent IDs as written in the CSV.
-        links = {parent for parent in row["ust_kavramlar"].split("|") if parent}
-        last_parents[concept_id] = links
-        union_parents.setdefault(concept_id, set()).update(links)
+        imported[concept_id] = imported.get(concept_id, True) and (row.get("kaynak") or "").startswith("OFF")
+        parents.setdefault(concept_id, set()).update(_parts(row["ust_kavramlar"]))
     for concept_id in duplicates:
-        serious = (not imported[concept_id] or concept_id in rule_concepts
-                   or _reachable_rule_concepts(concept_id, last_parents, rule_concepts)
-                   != _reachable_rule_concepts(concept_id, union_parents, rule_concepts))
-        report._add("concept_duplicate", _CONCEPTS, concept_id, "Kavram kimliği birden çok satırda kullanılıyor.",
-                    warning=not serious)
-    parents = {concept_id: {parent.strip() for parent in links if parent.strip()}
-               for concept_id, links in union_parents.items()}
+        report._add("concept_duplicate", _CONCEPTS, concept_id, "Kavram kimliği birden çok satırda kullanılıyor.")
     for concept_id, links in parents.items():
         for parent in sorted(links - parents.keys()):
             serious = (concept_id in rule_concepts or not imported[concept_id]

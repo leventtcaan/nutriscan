@@ -2,12 +2,14 @@
 Semantic candidate search (Qdrant) is a separate step for unknown mentions (docs/tasarim/05-esleme-hatti.md §4)."""
 import csv
 import difflib
+import re
 from dataclasses import dataclass, field
 
 from .. import config
 from ..text import e_code, load_patterns, normalize
 
 UNRECOGNISED_METHODS = frozenset({"unknown", "ambiguous", "abstain"})
+_NAMED_E_NUMBER = re.compile(r"(?P<name>.+?)[\s,:-]+(?P<code>e\s*-?\s*\d{3,4}[a-z]?)|(?P<code2>e\s*-?\s*\d{3,4}[a-z]?)[\s,:-]+(?P<name2>.+)")
 SEMANTIC_METHOD = "semantic"     # accepted C5 match: may raise risk, never grants an exemption (rules/engine.py)
 
 
@@ -102,6 +104,10 @@ class Dictionary:
                 return self._match_alias(stem, "plural", 1.0)
         if code is not None:
             return Match()
+        if named := _NAMED_E_NUMBER.fullmatch(norm):       # "aspartam e951": the name and the code say the same thing
+            code = e_code(named["code"] or named["code2"])
+            if code in self.concepts and code in self.index.get(named["name"] or named["name2"], []):
+                return Match(code, "e_code", 1.0, norm)
         for keys in (self.keys_tr, self.keys_all):
             close = difflib.get_close_matches(norm, keys, n=1, cutoff=self.fuzzy_cutoff)
             if close:

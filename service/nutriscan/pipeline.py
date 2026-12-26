@@ -2,18 +2,17 @@
 
 The API (#17) and the evaluation scripts call this same function, so what we measure is what we ship (NFR-8).
 """
-import re
 from dataclasses import dataclass, replace
 
 from .matching import Dictionary, Match
 from .matching.semantic import SemanticMatcher
 from .rules import active_rules, evaluate, load_rules
-from .text import Mention, flatten, load_patterns, split_label
+from .text import Mention, flatten, is_instruction, load_patterns, normalize, partitions, split_label
 from .types import SEVERITY_BY_LABEL as SEVERITY
 
 
 CERTAIN_HEAD_METHODS = frozenset({"exact", "plural"})
-E_NUMBER = re.compile(r"\be\s*-?\s*\d")             # same shape text.e_code reads
+CERTAIN_PART_METHODS = CERTAIN_HEAD_METHODS | {"e_code"}
 
 
 @dataclass
@@ -24,24 +23,61 @@ class AnalysisResult:
 
 
 def _instruction_only(m: Mention, x: Match) -> bool:
-    """A storage or date note ("serin yerde saklayınız") is not an ingredient. Dropped only when it is unread, has no
-    sub-ingredient, carries an instruction marker and every word of it is in the closed instruction vocabulary of
-    dil_kaliplari.toml. Any other word, a food the dictionary does not know included, keeps it as an unknown mention,
-    which raises risk (red line 3)."""
+    """A storage or date note is not an ingredient. Dropped only when it is unread and has no sub-ingredient."""
+    return x.method == "unknown" and not m.children and is_instruction(m.norm)
+
+
+def _not_an_ingredient(norm: str) -> bool:
+    """A warning, a denial ("süt tozu içermez") or a claim the splitter left inside an ingredient. A warning is already a may-contain mention, and
+    matching this copy would turn "may contain" into "contains"; a negated claim ("glutensiz değil") is kept as
+    uncertain text on purpose."""
     patterns = load_patterns()
-    if x.method != "unknown" or m.children or not patterns.instruction.search(m.norm):
-        return False
-    if E_NUMBER.search(m.norm):
-        return False                                       # "E250 tüketiniz": an additive joined to a note by OCR
-    tokens = re.findall(r"[^\W_]+", patterns.instruction_phrase.sub(" ", m.norm))
-    # Numbers ("2027") and single letters ("(p)", "°c") are notes' noise; a token mixing both ("b12") is not.
-    return all(t in patterns.instruction_vocabulary or t.isdigit() or (len(t) == 1 and t.isalpha()) for t in tokens)
+    return bool(patterns.may_contain_verb.search(norm) or patterns.denial.search(norm) or patterns.negated_claim.search(norm)
+                or any(claim.fullmatch(norm) for claim in patterns.claims.values()))        # "su, glutensiz"
+
+
+def _joined_parts(dictionary: Dictionary, raw: str) -> list[str]:
+    """[raw], or the ingredients it joins ("inek sütü ve yoğurt kültürü", a comma lost at a line end, "süt tozu E951").
+
+    The whole is read first, so "mono ve digliseritler" stays one item. An unread item is split when the dictionary knows
+    at least one part; the other parts stay in the list as unread text (red line 3). A fuzzy reading of the whole gives
+    way only when every part is known for certain."""
+    whole = dictionary.match(normalize(raw))
+    if whole.method not in ("unknown", "fuzzy"):
+        return [raw]
+    for parts in partitions(raw):
+        read = [dictionary.match(normalize(part)).method in CERTAIN_PART_METHODS for part in parts]
+        if all(read) or (whole.method == "unknown" and any(read)):
+            return [piece for part, known in zip(parts, read) for piece in ([part] if known else _joined_parts(dictionary, part))]
+    return [raw]
+
+
+def separate_joined(dictionary: Dictionary, mentions: list[Mention]) -> list[Mention]:
+    """Replace each mention that joins several ingredients by one mention per ingredient; the last keeps the children."""
+    out = []
+    for m in mentions:
+        m.children = separate_joined(dictionary, m.children)
+        parts = [m.raw]
+        if next(partitions(m.raw), None) and not _not_an_ingredient(m.norm):
+            x = dictionary.match(m.norm)
+            if not _instruction_only(m, x):
+                parts = _joined_parts(dictionary, m.raw)
+        if len(parts) > 1:
+            pieces = [Mention(raw=part, norm=normalize(part), kind=m.kind, parent=m.parent, declared=m.declared)
+                      for part in parts]
+            pieces[-1].children = m.children
+            for child in m.children:
+                child.parent = pieces[-1].norm
+            out.extend(pieces)
+        else:
+            out.append(m)
+    return out
 
 
 def match_all(dictionary: Dictionary, mentions: list[Mention],
               semantic: SemanticMatcher | None = None) -> list[tuple[Mention, Match]]:
     out = []
-    for m in flatten(mentions):
+    for m in flatten(separate_joined(dictionary, mentions)):
         x = dictionary.match(m.norm)
         if m.children:
             children = [dictionary.match(c.norm) for c in m.children]
@@ -56,13 +92,7 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
                 x = Match(method="function_label")      # "renklendirici (E102)": the head is a function name
         if _instruction_only(m, x):
             continue
-        # A warning the splitter left inside an ingredient ("buğday içerebilir") is already a may-contain mention;
-        # matching this copy would turn "may contain" into "contains".
-        # A negated claim ("glutensiz değil") is kept as uncertain text on purpose; it is not an ingredient either.
-        patterns = load_patterns()
-        if (x.method == "unknown" and semantic is not None and not patterns.may_contain_verb.search(m.norm)
-                and not patterns.negated_claim.search(m.norm)
-                and not any(claim.fullmatch(m.norm) for claim in patterns.claims.values())):   # "su, glutensiz"
+        if x.method == "unknown" and semantic is not None and not _not_an_ingredient(m.norm):
             x = semantic.match(m.norm)
         out.append((m, x))
     return out

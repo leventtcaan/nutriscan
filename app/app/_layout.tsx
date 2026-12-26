@@ -1,9 +1,14 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
+import { connectScan } from '../src/features/results/photo';
+import { locateText } from '../src/features/scan/locateText';
+import { clearScan, getScan, setScan, useScan } from '../src/features/scan/scanStore';
 import { PreferencesStartup } from '../src/features/settings/WelcomeScreen';
 import { LocalPreferencesProvider, useLocalPreferences } from '../src/state/localPreferences';
 import { useReducedMotion, useTheme } from '../src/theme';
+
+connectScan({ useScan, getScan, setScan, clearScan, locateText });
 
 function Navigation() {
   const { colors } = useTheme();

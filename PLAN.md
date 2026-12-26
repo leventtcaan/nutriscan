@@ -10,7 +10,7 @@ paketin üstünde işaretler, nedenini ve kaynağını gösterir. Emin olmadığ
 
 | # | İş | Nerede | Durum |
 |---|---|---|---|
-| 1 | Etiket metni: satır sonu, "aspartam E951" gibi yazımlar, glutensiz yulaf | `service/`, `data/sozluk/` | [ ] |
+| 1 | Etiket metni: satır sonu, "aspartam E951" gibi yazımlar, glutensiz yulaf | `service/`, `data/sozluk/` | [x] |
 | 2 | Telefonda metin okuma ve kamera (#36) | `app/modules/`, `app/src/features/scan/` | [ ] |
 | 3 | Ekranlar prototipteki hâline geçer | `app/` (2 numaranın dosyaları hariç) | [x] |
 | 4 | Dolap'ın sade hâli: kaydet, iki raf, sil. Yalnız telefonda | `app/src/features/pantry/` | [ ] |
