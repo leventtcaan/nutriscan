@@ -400,7 +400,7 @@ describe('ResultsScreen with a photo', () => {
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/Engel bulunmadı/);
     expect(screen.getByText(t('unread.title'))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t('unread.retake') }));
-    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'new' });
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'retake' });
     await fireEvent.press(screen.getByRole('button', { name: t('results.fixText') }));
     expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'text' });
   });

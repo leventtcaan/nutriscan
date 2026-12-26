@@ -8,6 +8,8 @@
     "expo-asset": "~12.0.14",
     "expo-camera": "~17.0.10",
     "expo-constants": "~18.0.14",
+    "expo-file-system": "~19.0.24",
+    "expo-image-manipulator": "~14.0.8",
     "expo-image-picker": "~17.0.11",
     "expo-linking": "~8.0.12",
     "expo-router": "~6.0.24",
@@ -41,7 +43,8 @@
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/experiments/"
+      "/experiments/",
+      "/__tests__/memoryPantryFiles.ts"
     ],
     "watchman": false,
     "testTimeout": 30000

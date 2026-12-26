@@ -15,7 +15,9 @@ const sources = {
   person: require('../../assets/icons/person.png'),
   plus: require('../../assets/icons/plus.png'),
   retry: require('../../assets/icons/retry.png'),
+  scan: require('../../assets/icons/scan.png'),
   settings: require('../../assets/icons/settings.png'),
+  shelf: require('../../assets/icons/shelf.png'),
   trash: require('../../assets/icons/trash.png'),
 };
 

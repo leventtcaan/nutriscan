@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { deviceStorage } from './profileStorage';
+import { getPantry } from '../features/pantry/pantry';
 import { forgetEverything } from '../features/results/photo';
 import { updateSession } from './session';
 
@@ -44,6 +45,7 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
     setErasing(true);
     try {
       await deviceStorage.clearProfile();
+      await getPantry().erase();
       forgetEverything();
       await deviceStorage.clearInformation();
       setStatus('pending');

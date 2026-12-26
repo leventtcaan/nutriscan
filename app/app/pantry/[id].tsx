@@ -1,0 +1,22 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { ProductScreen } from '../../src/features/pantry/ProductScreen';
+import { openStored } from '../../src/features/results/photo';
+import { replaceStored } from '../../src/state/session';
+
+export default function StoredProduct() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <ProductScreen
+      id={id}
+      onBack={() => router.dismissTo('/')}
+      onResult={(product) => {
+        openStored(product);
+        router.push('/results');
+      }}
+      onLookAgain={() => {
+        replaceStored(id);
+        router.push('/scan');
+      }}
+    />
+  );
+}
