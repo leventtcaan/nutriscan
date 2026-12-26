@@ -23,6 +23,7 @@ from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
 from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
+from .limits import TextTooComplex, bounded, check_text, client_key
 from .schemas import AnalysisRequest, Problem
 from .versions import build_versions
 
@@ -39,6 +40,7 @@ _PROBLEM_TITLES = {
 }
 _BODY_TOO_LARGE = "İstek gövdesi 65.536 baytı aşamaz."
 _SERVER_ERROR = "İstek işlenirken bir sunucu hatası oluştu."
+_TOO_COMPLEX = "Metin bir içindekiler listesi olarak okunamayacak kadar uzun ya da karmaşık. Yalnız içindekiler bölümünü gönderin."
 _log = logging.getLogger("nutriscan.api")
 
 _VALIDATION_MESSAGES = {
@@ -124,7 +126,7 @@ class _AnalysisQuota:
     async def __call__(self, scope: Scope, receive: Receive, send: Send):
         if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] == "/v1/analyses":
             client = (scope.get("client") or ("unknown", 0))[0]
-            wait = self.limiter.retry_after(client)
+            wait = self.limiter.retry_after(client_key(client))
             if wait is not None:
                 detail = f"Dakikada en fazla {self.limiter.per_minute} analiz; {wait} saniye sonra yeniden deneyin."
                 return await _problem(429, detail, headers={"Retry-After": str(wait)})(scope, receive, send)
@@ -275,8 +277,12 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
                 return _problem(422, f"body.conditions.{index} · Bilinmeyen durum kimliği.")
 
         nutrition, liquid = pipeline_nutrition(payload.nutrition)
-        analysis = pipeline.analyze(payload.ingredients_text, nutrition, liquid, payload.conditions,
-                                    dictionary=dictionary, rules=active_rows)
+        try:
+            check_text(payload.ingredients_text)
+            analysis = pipeline.analyze(payload.ingredients_text, nutrition, liquid, payload.conditions,
+                                        dictionary=bounded(dictionary), rules=active_rows)
+        except (TextTooComplex, RecursionError):               # RecursionError: brackets or colons nested without end
+            return _problem(422, _TOO_COMPLEX)
         mentions, mention_ids_by_position = mentions_to_api(analysis, dictionary)
         unknown_mentions = [mention["id"] for mention in mentions
                             if mention["match"]["method"] in UNRECOGNISED_METHODS]    # same set as the engine's D3 check
