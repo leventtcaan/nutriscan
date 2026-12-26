@@ -37,6 +37,13 @@ beforeEach(() => {
   updateSession({ catalog: conditionsFixture.conditions, analysis: enriched() });
 });
 
+/** The view around an element; `parent` alone may still be the component that drew it. */
+function hostParent(element: ReturnType<typeof screen.getByText>) {
+  let parent = element.parent;
+  while (parent && typeof parent.type !== 'string') parent = parent.parent;
+  return parent!;
+}
+
 describe('WhyScreen (07 §3 Neden?)', () => {
   it('content: header with badge, then every non-empty section', async () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
@@ -45,7 +52,7 @@ describe('WhyScreen (07 §3 Neden?)', () => {
       expect(screen.getByRole('header', { name: t(heading) })).toBeTruthy();
     }
     expect(screen.getAllByText(/bulunan: buğday unu/)).toHaveLength(1);
-    const reasons = screen.getByRole('header', { name: t('why.reasons') }).parent!;
+    const reasons = hostParent(screen.getByRole('header', { name: t('why.reasons') }));
     expect(within(reasons).getByText(/bulunan: buğday unu/)).toBeTruthy();
     expect(screen.getByText(t('source.eu-1169-2011'))).toBeTruthy();
     expect(screen.getByText('Ek II md. 1')).toBeTruthy();
@@ -83,8 +90,8 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
 
     expect(screen.getByLabelText('Çölyak, Doğrulanamadı')).toBeTruthy();
-    const decisive = screen.getByRole('header', { name: 'Sonucu belirleyen' }).parent!;
-    const other = screen.getByRole('header', { name: 'Diğer kontroller' }).parent!;
+    const decisive = hostParent(screen.getByRole('header', { name: 'Sonucu belirleyen' }));
+    const other = hostParent(screen.getByRole('header', { name: 'Diğer kontroller' }));
     const claim = /^Gluten kaynağı yok ve etikette 'glutensiz' beyanı var/u;
     expect(within(decisive).getByText(/Etiketteki 1 ifade tanınmadı/u)).toBeTruthy();
     expect(within(decisive).queryByText(claim)).toBeNull();
