@@ -327,6 +327,19 @@ class ValidatorTest(unittest.TestCase):
             self.copy.append("sozluk/kavram.csv", self.concept(concept_id))
         self.assertEqual({i.row for i in self.report().errors if i.code == "concept_duplicate"}, {"E338", "E100"})
 
+    def test_team_parent_rows_are_checked(self):
+        good = {"kavram_id": "en:sugar", "ust_id": "en:wheat", "iliski": "IS_A", "gerekce": "test", "durum": "taslak"}
+        cases = {"team_parent_unknown_concept": {"ust_id": "en:unicorn"}, "team_parent_bad_relation": {"iliski": "SAME_AS"},
+                 "team_parent_reason_missing": {"gerekce": " "}, "concept_cycle": {"kavram_id": "en:cereal"},
+                 "team_parent_opens_exemption": {"ust_id": "en:wheat-dextrose"},
+                 "team_parent_unreviewed": {"durum": "etkin"}}
+        original = self.copy.rows("sozluk/ekip_ust_kavram.csv")
+        for code, change in cases.items():
+            with self.subTest(code):
+                self.copy.write("sozluk/ekip_ust_kavram.csv", *original)
+                self.copy.append("sozluk/ekip_ust_kavram.csv", {**good, **change})
+                self.assertError(code)
+
     def test_missing_parent_of_a_rule_concept_is_an_error(self):
         self.copy.edit("sozluk/kavram.csv", "kavram_id", "en:wheat-glucose-syrup", ust_kavramlar="en:unicorn")
         self.assertError("concept_parent_missing")

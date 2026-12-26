@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from .. import codes, config
 from ..matching import SEMANTIC_METHOD, UNRECOGNISED_METHODS
 
-from ..text import flatten
+from ..text import flatten, fold
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
 SALT_TO_SODIUM = 2.5  # Reg. (EU) 1169/2011 Annex I: salt = sodium × 2.5
@@ -150,7 +150,7 @@ def _evaluate_rule(row, dictionary, matched, may_matched, full_text, nutrition, 
             positions = [position for position, _ in found]
     elif kind == "beyan":
         target = row["hedef"]
-        if target.strip() and target in full_text:
+        if target.strip() and fold(target) in fold(full_text):
             hit = f"beyan: {target}"
     elif kind == "varsayilan":
         hit = "varsayılan"

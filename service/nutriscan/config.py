@@ -10,8 +10,10 @@ _DEFAULT_RULES_FILE = "kurallar.csv"
 CONCEPTS_FILE = "sozluk/kavram.csv"
 ALIASES_FILE = "sozluk/esanlamli.csv"
 TEAM_ALIASES_FILE = "sozluk/ekip_esanlamli.csv"
+TEAM_PARENTS_FILE = "sozluk/ekip_ust_kavram.csv"
 PATTERNS_FILE = "sozluk/dil_kaliplari.toml"
 THRESHOLDS_FILE = "config/esikler.toml"
+WARNING_VERB_MAX_EDITS = 2        # "ierebili" still reads as "içerebilir": a missed warning is worse than an extra one
 MATCH_SCORE_DECIMALS = 3          # digits kept in a score shown in the response
 MAX_REPORTED_CANDIDATES = 5
 ACTIVE_ALIAS_STATUS = "etkin"
@@ -70,6 +72,10 @@ def aliases_path(data_dir=None) -> pathlib.Path:
 
 def team_aliases_path(data_dir=None) -> pathlib.Path:
     return _data_path(TEAM_ALIASES_FILE, data_dir)
+
+
+def team_parents_path(data_dir=None) -> pathlib.Path:
+    return _data_path(TEAM_PARENTS_FILE, data_dir)
 
 
 def patterns_path(data_dir=None) -> pathlib.Path:

@@ -15,6 +15,11 @@ CERTAIN_HEAD_METHODS = frozenset({"exact", "plural"})
 CERTAIN_PART_METHODS = CERTAIN_HEAD_METHODS | {"e_code"}
 
 
+def _read_whole(x: Match) -> bool:
+    """The dictionary knows this spelling, Turkish letters aside ("bugday unu"): enough to split a joined item there."""
+    return x.method in CERTAIN_PART_METHODS or (x.method == "fuzzy" and x.score == 1.0)
+
+
 @dataclass
 class AnalysisResult:
     matched: list          # [(Mention, Match)] for ingredient mentions, sub-ingredients included
@@ -43,10 +48,10 @@ def _joined_parts(dictionary: Dictionary, raw: str) -> list[str]:
     at least one part; the other parts stay in the list as unread text (red line 3). A fuzzy reading of the whole gives
     way only when every part is known for certain."""
     whole = dictionary.match(normalize(raw))
-    if whole.method not in ("unknown", "fuzzy"):
+    if whole.method not in ("unknown", "fuzzy") or _read_whole(whole):
         return [raw]
     for parts in partitions(raw):
-        read = [dictionary.match(normalize(part)).method in CERTAIN_PART_METHODS for part in parts]
+        read = [_read_whole(dictionary.match(normalize(part))) for part in parts]
         if all(read) or (whole.method == "unknown" and any(read)):
             return [piece for part, known in zip(parts, read) for piece in ([part] if known else _joined_parts(dictionary, part))]
     return [raw]

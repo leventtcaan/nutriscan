@@ -9,7 +9,11 @@ from . import config
 from .config import PATTERNS_FILE
 
 _TR_LOWER = str.maketrans({"I": "ı", "İ": "i"})
-_TR_ASCII = str.maketrans("çğıöşü", "cgiosu")
+_TR_ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+_SPELLINGS = {}                             # "c" → "cç": every letter that folds to it
+for _letter, _plain in _TR_ASCII.items():
+    _SPELLINGS[chr(_plain)] = _SPELLINGS.get(chr(_plain), chr(_plain)) + chr(_letter)
+_EITHER = {letter: f"[{letters}]" for letters in _SPELLINGS.values() for letter in letters}
 _PERCENT = re.compile(r"%\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*%")
 _E_CODE = re.compile(r"^e\s*-?\s*(\d{3,4})\s*([a-z])?(?:\s*\(?([ivx]+)\)?)?$")
 _NEGATION_GAP = r"[\s,;:—–-]+"            # "glutensiz değil", "glutensiz — değildir"
@@ -20,6 +24,11 @@ _LINE_END_HYPHEN = re.compile(r"(?P<before>[^\W\d_])[-‐\u00ad][ \t]*\r?\n[ \t]
 
 def _lower(text: str) -> str:
     return text.translate(_TR_LOWER).lower()
+
+
+def fold(norm: str) -> str:
+    """Normalised text without Turkish letters: "buğday" → "bugday"."""
+    return norm.translate(_TR_ASCII)
 
 
 def _fold_header(text: str) -> str:
@@ -47,7 +56,7 @@ class _Patterns:
     instruction_phrase: re.Pattern
     claims: dict[str, re.Pattern]
     negated_claim: re.Pattern
-    may_contain_verb: re.Pattern
+    may_contain_verb: "_WarningVerb"
     may_contain_prefix: re.Pattern
     list_conjunction: re.Pattern
     contains: re.Pattern
@@ -58,8 +67,41 @@ class _Patterns:
 
 
 def _alternatives(phrases):
-    escaped = [r"\s+".join(map(re.escape, phrase.split())) for phrase in phrases]
+    """Matches with or without Turkish letters ("içerebilir", "icerebilir", and "ıcerebılır" from capitals)."""
+    escaped = [r"\s+".join("".join(_EITHER.get(ch, re.escape(ch)) for ch in word) for word in phrase.split())
+               for phrase in phrases]
     return "(?:" + "|".join(escaped) + ")" if escaped else r"(?!)"
+
+
+def _within_edits(word: str, target: str, limit: int) -> bool:
+    """Levenshtein distance ≤ limit."""
+    if abs(len(word) - len(target)) > limit:
+        return False
+    row = list(range(len(target) + 1))
+    for i, a in enumerate(word, 1):
+        previous, row[0] = row[0], i
+        for j, b in enumerate(target, 1):
+            previous, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, previous + (a != b))
+    return row[-1] <= limit
+
+
+class _WarningVerb:
+    """Finds "içerebilir" the way a compiled pattern does, also misread ("ierebili", "icerebilr"). The first letter must
+    be right, so "verebilir" is another word. Only warnings get this tolerance: reading one too many raises risk,
+    while a tolerant claim ("glutensiz") would lower it."""
+    _WORD = re.compile(r"(?<=\s)[^\W\d_]+\b")
+
+    def __init__(self, verbs):
+        self.verbs = verbs
+
+    def finditer(self, text, start=0):
+        for match in self._WORD.finditer(text, start):
+            word = fold(match[0])
+            if any(word[:1] == verb[:1] and _within_edits(word, verb, config.WARNING_VERB_MAX_EDITS) for verb in self.verbs):
+                yield match
+
+    def search(self, text, start=0):
+        return next(self.finditer(text, start), None)
 
 
 PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
@@ -106,15 +148,15 @@ def compile_patterns(values: dict) -> _Patterns:
         instruction=re.compile(rf"\b{words('instruction_markers')}\b"),
         # Markers count word by word; a multi-word instruction phrase counts only as a whole ("serin ve kuru yerde").
         instruction_vocabulary=frozenset(
-            [w for phrase in values["instruction_markers"] for w in normalize(phrase).split()]
-            + [normalize(p) for p in values["instruction_words"] if " " not in p.strip()]),
+            [w for phrase in values["instruction_markers"] for w in fold(normalize(phrase)).split()]
+            + [fold(normalize(p)) for p in values["instruction_words"] if " " not in p.strip()]),
         instruction_phrase=re.compile(
             rf"\b{_alternatives(normalize(p) for p in values['instruction_words'] if ' ' in p.strip())}\b"),
         claims=claims,
         negated_claim=re.compile(
             rf"\b{_alternatives(normalize(p) for phrases in values['claims'].values() for p in phrases)}"
             rf"(?: {suffixes})?{_NEGATION_GAP}{negations}\b"),
-        may_contain_verb=re.compile(rf"(?<=\s){words('may_contain_verbs')}\b"),
+        may_contain_verb=_WarningVerb([fold(normalize(verb)) for verb in values["may_contain_verbs"]]),
         may_contain_prefix=re.compile(rf"\b{words('may_contain_prefix')}\b"),
         list_conjunction=re.compile(rf"\s+{words('list_conjunctions')}\s+"),
         contains=re.compile(rf"(.+?)\s+{words('contains_verbs')}"),
@@ -276,7 +318,7 @@ def is_instruction(norm: str) -> bool:
         return False                                       # "E250 tüketiniz": an additive joined to a note by OCR
     tokens = re.findall(r"[^\W_]+", patterns.instruction_phrase.sub(" ", norm))
     # Numbers ("2027") and single letters ("(p)", "°c") are notes' noise; a token mixing both ("b12") is not.
-    return all(t in patterns.instruction_vocabulary or t.isdigit() or (len(t) == 1 and t.isalpha()) for t in tokens)
+    return all(fold(t) in patterns.instruction_vocabulary or t.isdigit() or (len(t) == 1 and t.isalpha()) for t in tokens)
 
 
 def _bracket_groups(item: str):

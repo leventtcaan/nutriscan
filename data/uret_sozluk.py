@@ -10,6 +10,8 @@ Kaynaklar (ODbL, atıf gerekir — data/kaynaklar.md):
 Çıktı:
   data/sozluk/kavram.csv       kavram_id, tur, ad_tr, ad_en, e_kodu, wikidata, ust_kavramlar, kaynak
   data/sozluk/esanlamli.csv    kavram_id, metin, dil, iliski, kaynak
+Elle bakılan dosyalar (betik yazmaz, yalnız karşılaştırır):
+  data/sozluk/ekip_ust_kavram.csv   OFF'ta eksik olan üst kavram bağları ve "bağ yok" kararları
 """
 import csv, pathlib, re, sys
 
@@ -64,6 +66,13 @@ def birlestir(kavramlar):
     return list(tek.values())
 
 
+def kayip_kavramlar(kavramlar, yol):
+    """OFF sürümü değişince kimliği değişen kavramlar: ekip bağı sessizce boşa düşmesin."""
+    var = {satir[0] for satir in kavramlar}
+    with open(yol, encoding="utf-8", newline="") as f:
+        return sorted({kid for satir in csv.DictReader(f) for kid in (satir["kavram_id"], satir["ust_id"])} - var)
+
+
 def main(klasor, commit):
     klasor = pathlib.Path(klasor)
     kaynak_ing = f"OFF ingredients.txt @{commit[:8]}"
@@ -107,6 +116,8 @@ def main(klasor, commit):
                 esler.append([k["id"], metin, dil, "SAME_AS", kaynak_ing])
 
     kavramlar = birlestir(kavramlar)
+    for kid in kayip_kavramlar(kavramlar, KOK / "sozluk" / "ekip_ust_kavram.csv"):
+        print(f"UYARI: ekip_ust_kavram.csv yeni sürümde olmayan bir kavramı anıyor: {kid}")
     out = KOK / "sozluk"
     with open(out / "kavram.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
