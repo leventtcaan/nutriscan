@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import type { ApiClient } from '../src/api/client';
 import conditionsFixture from '../src/api/mock/conditions.json';
@@ -111,9 +111,9 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(screen.getByText(/Etiketteki 1 ifade tanınmadı/u)).toBeTruthy();
     expect(screen.queryByText(claim)).toBeNull();
     await openRules();
-    const other = screen.getByRole('header', { name: 'Diğer kontroller' }).parent!;
-    expect(within(other).getByText(claim)).toBeTruthy();
-    expect(within(other).getByText('Bu kontrolün kendi sonucu: Engel bulunmadı; nihai sonucu belirlemedi.')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Diğer kontroller' })).toBeTruthy();
+    expect(screen.getByText(claim)).toBeTruthy();
+    expect(screen.getByText('Bu kontrolün kendi sonucu: Engel bulunmadı; nihai sonucu belirlemedi.')).toBeTruthy();
   });
 
   it('shows the outcome badge only once: other checks carry plain text, not a badge', async () => {

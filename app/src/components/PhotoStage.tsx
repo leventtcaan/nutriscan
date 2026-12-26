@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   stage: { position: 'absolute', left: 0, top: 0, overflow: 'hidden', backgroundColor: fixed.night },
   shade: { position: 'absolute', left: 0, right: 0, top: 0, experimental_backgroundImage: 'linear-gradient(#000000A6, #00000000)' },
   mark: { position: 'absolute' },
-  clip: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  clip: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden' },
   fill: { flex: 1, borderRadius: 5 },
   highlight: { backgroundColor: '#FFE22E', opacity: 0.48 },
   dashed: { borderWidth: 2.5, borderStyle: 'dashed', borderColor: fixed.violet },
