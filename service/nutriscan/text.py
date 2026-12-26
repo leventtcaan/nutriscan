@@ -14,6 +14,8 @@ _PERCENT = re.compile(r"%\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*%")
 _E_CODE = re.compile(r"^e\s*-?\s*(\d{3,4})\s*([a-z])?(?:\s*\(?([ivx]+)\)?)?$")
 _NEGATION_GAP = r"[\s,;:—–-]+"            # "glutensiz değil", "glutensiz — değildir"
 _MARKUP = re.compile(r"[\"'“”‘’*•·_]")
+_SPACED_E_NUMBER = re.compile(r"\be\s*-?\s*\d")             # same shape e_code reads
+_LINE_END_HYPHEN = re.compile(r"(?P<before>[^\W\d_])[-‐\u00ad][ \t]*\r?\n[ \t]*(?P<after>[^\W\d_]+)")
 
 
 def _lower(text: str) -> str:
@@ -49,6 +51,7 @@ class _Patterns:
     may_contain_prefix: re.Pattern
     list_conjunction: re.Pattern
     contains: re.Pattern
+    denial: re.Pattern
     plural_suffix: re.Pattern
     plural_exceptions: frozenset[str]
     noise: re.Pattern
@@ -60,7 +63,7 @@ def _alternatives(phrases):
 
 
 PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
-                "list_conjunctions", "contains_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters",
+                "list_conjunctions", "contains_verbs", "denial_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters",
                 "instruction_markers", "instruction_words")
 
 
@@ -115,6 +118,7 @@ def compile_patterns(values: dict) -> _Patterns:
         may_contain_prefix=re.compile(rf"\b{words('may_contain_prefix')}\b"),
         list_conjunction=re.compile(rf"\s+{words('list_conjunctions')}\s+"),
         contains=re.compile(rf"(.+?)\s+{words('contains_verbs')}"),
+        denial=re.compile(rf"(?:^|\s){words('denial_verbs')}$"),
         plural_suffix=re.compile(rf"{words('plural_suffixes')}$"),
         plural_exceptions=frozenset(map(normalize, values["plural_exceptions"])),
         noise=re.compile(rf"[\d\s.,/()\[\]-]*[a-z{extra_letters}]?"),
@@ -150,8 +154,37 @@ class Claim:
     negated: bool
 
 
+def _join_hyphenated(text: str, patterns: _Patterns) -> str:
+    """"buğ-⏎day" → "buğday". The hyphen stays before a conjunction ("mono-⏎ve digliseritler") and where the letter case
+    changes ("Glukoz-⏎Fruktoz"): there it belongs to the text."""
+    def join(match):
+        before, after = match.group("before", "after")
+        if patterns.list_conjunction.fullmatch(f" {_lower(after)} ") or before.isupper() != after[0].isupper():
+            return match[0]
+        return before + after
+    return _LINE_END_HYPHEN.sub(join, text)
+
+
+def _drop_stray_brackets(text: str) -> str:
+    """A bracket without its pair (OCR lost the other one) becomes a comma, so it cannot turn the rest of the list into
+    one unreadable item. The length does not change."""
+    chars, stack = list(text), []
+    for index, ch in enumerate(text):
+        if ch in "([":
+            stack.append(index)
+        elif ch in ")]":
+            if stack:
+                stack.pop()
+            else:
+                chars[index] = ","
+    for index in stack:
+        chars[index] = ","
+    return "".join(chars)
+
+
 def _sentences(text: str, patterns: _Patterns):
-    body = unicodedata.normalize("NFC", text).strip()
+    body = _join_hyphenated(unicodedata.normalize("NFC", text).strip(), patterns)
+    body = _drop_stray_brackets(body)
     sentences = _split_sentences(body)
     folded = _fold_header(body)
     header = patterns.header.search(folded, 0, len(sentences[0])) if len(folded) == len(body) else None
@@ -234,17 +267,69 @@ def _split_top(s: str):
     return [i.strip() for i in items if i.strip()]
 
 
+def is_instruction(norm: str) -> bool:
+    """A storage or date note ("serin yerde saklayınız"): it carries an instruction marker and every word of it is in the
+    closed instruction vocabulary of dil_kaliplari.toml. Any other word, a food the dictionary does not know included,
+    makes it something else (red line 3)."""
+    patterns = load_patterns()
+    if not patterns.instruction.search(norm) or _SPACED_E_NUMBER.search(norm):
+        return False                                       # "E250 tüketiniz": an additive joined to a note by OCR
+    tokens = re.findall(r"[^\W_]+", patterns.instruction_phrase.sub(" ", norm))
+    # Numbers ("2027") and single letters ("(p)", "°c") are notes' noise; a token mixing both ("b12") is not.
+    return all(t in patterns.instruction_vocabulary or t.isdigit() or (len(t) == 1 and t.isalpha()) for t in tokens)
+
+
+def _bracket_groups(item: str):
+    """"a (x) b [y] (z)" → [("a", "x"), ("b", "y,z")]: text after a closed bracket is an item of its own (its comma was
+    lost, or it is a remark), and brackets in a row belong to the same head. The brackets must be balanced."""
+    out, head, inner, depth, start = [], "", [], 0, 0
+    for index, ch in enumerate(item):
+        if ch in "([":
+            if depth == 0:
+                between = item[start:index]
+                if not inner:
+                    head = between
+                elif normalize(between):
+                    out.append((head, ",".join(inner)))
+                    head, inner = between, []
+                start = index + 1
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+            if depth == 0:
+                inner.append(item[start:index])
+                start = index + 1
+    tail = item[start:]
+    if inner:
+        out.append((head, ",".join(inner)))
+        if normalize(tail):
+            out.append((tail, ""))
+    else:
+        out.append((tail, ""))
+    return out
+
+
+def _is_bare(verb: re.Pattern, text: str) -> bool:
+    """The text is the verb alone: "içerir", not "buğday unu içerir"."""
+    word = f"x {normalize(text)}"
+    match = verb.search(word)
+    return match is not None and match.end() == len(word) and word.count(" ") == 1
+
+
+def _attach_verb(groups, patterns: _Patterns):
+    """"aroma (buğday) içerebilir", "buğday unu (gluten) içermez": the verb changes what the group before it means, so
+    the two stay one unread item. The warning itself is recovered from it (_warnings_left_in_mentions)."""
+    if len(groups) > 1:
+        *rest, (head, inner), (verb, verb_inner) = groups
+        if not verb_inner and (_is_bare(patterns.may_contain_verb, verb) or _is_bare(patterns.denial, verb)):
+            return [*rest, (f"{head} ({inner}) {verb}", "")]
+    return groups
+
+
 def _mentions_from_list(text: str, kind: str, patterns: _Patterns, parent: str = ""):
     out = []
-    for item in _split_top(text):
-        m = re.match(r"^(.*?)\s*[(\[](.*)[)\]]\s*$", item)
-        head, inner = (m.group(1), m.group(2)) if m else (item, "")
-        if not inner and ":" in head:              # "emülgatör: lesitin" → class: member
-            head, inner = head.split(":", 1)
-        c = patterns.contains.fullmatch(normalize(head))
-        declared = bool(c and not inner)
-        if declared:                               # allergen statement "gluten içerir" → the substance itself
-            head = c.group(1)
+
+    def add(head, inner, declared=False):
         if not head.strip() and inner:          # "(E102)" alone
             head, inner = inner, ""
         mention = Mention(raw=head.strip(), norm=normalize(head), kind=kind, parent=parent, declared=declared)
@@ -252,7 +337,42 @@ def _mentions_from_list(text: str, kind: str, patterns: _Patterns, parent: str =
             mention.children = _mentions_from_list(inner, kind, patterns, parent=mention.norm)
         if mention.norm:
             out.append(mention)
+
+    for item in _split_top(text):
+        head, colon, member = item.partition(":")
+        if colon and member.strip() and not re.search(r"[(\[]", head):    # "emülgatör: lesitin" → class: member
+            add(head, member)
+            continue
+        if is_instruction(normalize(item)):        # "Son tüketim tarihi (STT) ambalaj üzerinde": one note, not a list
+            add(item, "")
+            continue
+        for index, (head, inner) in enumerate(_attach_verb(_bracket_groups(item), patterns)):
+            if index:                              # "yağ (palm)* ve tuz": the conjunction joins items, it is not a name
+                lowered = _MARKUP.sub(" ", _lower(head))
+                conjunction = patterns.list_conjunction.match(" " + lowered)
+                if conjunction and len(lowered) == len(head):
+                    head = head[conjunction.end() - 1:]
+                if out and not inner and _is_bare(patterns.contains, head):
+                    out[-1].declared = True        # "süt (inek) içerir"
+                    continue
+            label, colon, member = head.partition(":")
+            if colon and label.strip() and member.strip() and not re.search(r"[(\[]", label):   # "yağ (palm) emülgatör: lesitin (soya)"
+                add(label, f"{member} ({inner})" if inner else member)
+                continue
+            c = None if inner else patterns.contains.fullmatch(normalize(head))
+            if c:                                  # allergen statement "gluten içerir" → the substance itself
+                head = _without_verb(head, c.group(1), patterns)
+            add(head, inner, declared=bool(c))
     return out
+
+
+def _without_verb(head: str, substance: str, patterns: _Patterns) -> str:
+    """The declared substance; line breaks are kept, because one may stand for a lost comma ("Buğday unu⏎Gluten içerir")."""
+    *lines, last = head.strip().split("\n")
+    if not lines:
+        return substance
+    c = patterns.contains.fullmatch(normalize(last))
+    return "\n".join([*lines, c.group(1)] if c else lines)
 
 
 def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns):
@@ -283,7 +403,7 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns)
             break
         main_parts.append(sentence[:start])
         listed = patterns.list_conjunction.sub(",", listed)
-        may.extend(_mentions_from_list(listed, "may_contain", patterns))
+        may.extend(_mentions_from_list(_drop_stray_brackets(listed), "may_contain", patterns))
         tail = verb.end()                  # whatever follows the verb stays in the list: dropping it could hide a claim
         sentence, searchable, position, consumed = sentence[tail:], searchable[tail:], 0, True
     main_parts.append(sentence.rstrip("."))
@@ -297,11 +417,16 @@ def _warnings_left_in_mentions(mentions, patterns: _Patterns):
     out = []
     for mention in flatten(mentions):
         for verb in patterns.may_contain_verb.finditer(mention.norm):
-            before = re.split(r"[,;.()\[\]]", mention.norm[:verb.start()])[-1]
+            before = mention.norm[:verb.start()]
+            if before.rstrip().endswith(")"):      # "aroma (buğday) içerebilir": the warning is about the whole group
+                head, inner = _bracket_groups(_split_top(_drop_stray_brackets(before))[-1])[-1]
+                before = f"{head} ({inner})"
+            else:
+                before = re.split(r"[,;.()\[\]]", before)[-1]
             if prefix := list(patterns.may_contain_prefix.finditer(before)):
                 before = before[prefix[-1].end():]
             listed = patterns.list_conjunction.sub(",", normalize(before))
-            out.extend(_mentions_from_list(listed, "may_contain", patterns) if listed else [])
+            out.extend(_mentions_from_list(_drop_stray_brackets(listed), "may_contain", patterns) if listed else [])
     return out
 
 
@@ -319,13 +444,38 @@ def split_label(text: str):
         ingredients, may_mentions = _split_may_contain(sentence, index == 0, patterns)
         main_parts.extend(ingredients)
         may.extend(may_mentions)
-    mentions = _mentions_from_list(", ".join(main_parts), "ingredient", patterns)
+    mentions = _mentions_from_list(_drop_stray_brackets(", ".join(main_parts)), "ingredient", patterns)
     may.extend(_warnings_left_in_mentions(mentions, patterns))
     # The claim rule still reads this text (D8): a negated claim ("glutensiz değil") must not be found in it anywhere.
-    return mentions, may, re.sub(r"\s+", " ", patterns.negated_claim.sub(" ", normalize(text))).strip()
+    full = normalize(_join_hyphenated(unicodedata.normalize("NFC", text), patterns))
+    return mentions, may, re.sub(r"\s+", " ", patterns.negated_claim.sub(" ", full)).strip()
 
 
 def flatten(mentions):
     for m in mentions:
         yield m
         yield from flatten(m.children)
+
+
+# "E 220" with a space counts only at the start or end of an item: "vitamin e 100 mg" is an amount, not an additive.
+_E_NUMBER_WORD = re.compile(r"(?<![\w-])(?:e-?\d{3,4}[a-z]?(?!\w)|e\s*-?\s*\d{3,4}[a-z]?\s*$)|^\s*e\s*-?\s*\d{3,4}[a-z]?(?!\w)")
+_NUMBER_WORD = re.compile(r"(?:^|\s+)\d+(?:\s+|$)")
+
+
+def partitions(raw: str):
+    """Ways to read one item as several, best first: its lines, its conjunctions, its E-numbers, its loose numbers (what
+    is left of a percentage). The text alone cannot tell which one is right; matching decides (pipeline.separate_joined)."""
+    lowered = _lower(raw)
+    spans = [[m.span() for m in re.finditer(r"\s*\n\s*", raw)]]
+    if len(lowered) == len(raw):
+        spans.append([m.span() for m in load_patterns().list_conjunction.finditer(lowered)])
+        spans.append([(i, i) for m in _E_NUMBER_WORD.finditer(lowered) for i in m.span()])
+        spans.append([m.span() for m in _NUMBER_WORD.finditer(lowered)])
+    for cuts in spans:
+        parts, start = [], 0
+        for begin, end in [*cuts, (len(raw), len(raw))]:
+            parts.append(raw[start:begin].strip())
+            start = end
+        parts = [part for part in parts if normalize(part)]
+        if parts and cuts and parts != [raw.strip()]:
+            yield parts

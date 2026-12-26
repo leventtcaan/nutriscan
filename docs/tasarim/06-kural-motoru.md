@@ -17,7 +17,7 @@ Motor saf bir fonksiyondur: ağ, saat, rastgelelik yok. Aynı girdi + aynı `kb`
 |---|---|---|---|
 | D1 | Yalnız `etkin` satırlar yüklenir; taslak satır ürün modunda hiçbir sonucu etkilemez | K6 | B1, B2 |
 | D2 | Tanınan içerik sayısı 0 ise (boş, yalnız gürültü, hepsi tanınmayan) hiçbir durum "Engel bulunmadı" olamaz | Kırmızı çizgi 3 | A1 |
-| D3 | Bir durumda tanınmayan ya da belirsiz (`ambiguous`, `abstain`) ifade varsa ve o durumun `varlik` satırı varsa sonuç "Engel bulunmadı" olamaz → "Doğrulanamadı" | Kırmızı çizgi 3 | — (bugün de var) |
+| D3 | Bir durumda tanınmayan ya da belirsiz (`ambiguous`, `abstain`) ifade varsa ve o durumun `varlik` satırı varsa sonuç "Engel bulunmadı" olamaz → "Doğrulanamadı". "İçerebilir" uyarısındaki tanınmayan ifade de sayılır: okuma hatası uyarının tam konusunu bozmuş olabilir | Kırmızı çizgi 3 | — (bugün de var) |
 | D4 | "İçerebilir" ifadesi varken, durumun `icerebilir` satırı yoksa ve o ifade durumun `varlik` hedeflerinden birine eşleşiyorsa sonuç "Engel bulunmadı" olamaz → "Dikkat" | Kırmızı çizgi 3 | A2 |
 | D5 | Etkin satırı olmayan durum → "Doğrulanamadı" + kapsam notu | FR-13 | — |
 | D6 | Sonuç, tetiklenen satırların en ağır olanıdır: Uygun değil > Dikkat > Doğrulanamadı > Engel bulunmadı | K5 | — |
