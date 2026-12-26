@@ -7,7 +7,7 @@ SURUM=$(cat .surum); export SURUM
 
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
 echo
-docker compose exec -T caddy wget -qO- http://localhost:2019/metrics | awk '
+docker compose exec -T caddy wget -qO- http://127.0.0.1:2019/metrics | awk '
   /^caddy_http_request_duration_seconds_(count|sum)\{/ && /handler="reverse_proxy"/ {
     match($0, /code="[0-9]+"/); code = substr($0, RSTART + 6, RLENGTH - 7)
     if ($1 ~ /_count/) count[code] += $NF; else sum[code] += $NF

@@ -3,7 +3,7 @@
 {
 	metrics
 	log default {
-		exclude http.log.error http.handlers.reverse_proxy
+		exclude http.log.error http.handlers.reverse_proxy admin.api
 	}
 	servers {
 		timeouts {

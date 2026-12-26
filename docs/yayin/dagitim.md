@@ -35,8 +35,6 @@ cp .env.example .env
 
 Yeni sürüm açılmazsa betik eskisini kendisi geri getirir. Yalnız commit edilmiş dosyalar kurulur.
 
-Depo gizliyse `git clone` için sunucuya **salt okunur** bir dağıtım anahtarı gerekir.
-
 ## Ne tutulur, ne tutulmaz
 - **Tutulan:** durum koduna göre istek sayısı ve ortalama süre, beklenmeyen hatanın tür adı. Vekil yeniden başlayınca sıfırlanır.
 - **Tutulmayan:** etiket metni, sağlık durumu, kişinin adresi, istek yolu. Caddy'nin erişim kaydı hiç açılmadı, hata kaydı da kapatıldı,
