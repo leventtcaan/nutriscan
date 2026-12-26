@@ -21,6 +21,10 @@ jobs:
           shellcheck infra/yayin/*.sh
           docker run --rm -e ALAN_ADI=localhost -v "$PWD/infra/yayin/caddy:/etc/caddy:ro" caddy:2.11.9-alpine \
             caddy validate --config /etc/caddy/Caddyfile
+      - name: Free the web ports of the test machine
+        run: |
+          sudo ss -ltnp '( sport = :80 or sport = :443 )'
+          sudo systemctl stop nginx apache2 2>/dev/null || true
       - name: One command installs it
         run: |
           printf 'ALAN_ADI=localhost\nDAKIKADA_ISTEK=5\n' > infra/yayin/.env
