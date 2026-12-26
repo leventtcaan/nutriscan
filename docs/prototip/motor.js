@@ -13,12 +13,12 @@ const KAYNAK={tgk:['Türk Gıda Kodeksi, Gıda Etiketleme ve Tüketicileri Bilgi
 const GL=/(?<![a-zçğıöşü])(buğday(?: unu| nişastası| irmiği)?|arpa(?: maltı)?|çavdar|spelt|siyez|kamut|tritikale|irmik|bulgur|kuskus|wheat(?: flour)?|barley|rye|semolina)(?![a-zçğıöşü])/gi,SUT=/(yağsız süt tozu|süt tozu|peynir altı suyu tozu|peyniraltı suyu tozu|inek sütü|laktoz(?!suz)|tereyağı|peynir(?! altı)|kefir|kazein|milk|whey|butter|cheese|cream|yoğurt(?! kültürü)|süt(?! ürünü)(?![a-zçğıöşü]))/gi,SUL=/(kükürt dioksit|sülfit|E[ -]?22[0-8])/gi,ASP=/(aspartam|E[ -]?951|E[ -]?962)/gi,FOS=/(sodyum asit pirofosfat|difosfat(?:lar)?|trifosfat(?:lar)?|E ?45[0-2]|E ?3(?:38|39|40|41))/gi;
 const sayi=v=>v===undefined||String(v).trim()===''?null:Number(String(v).replace(',','.'));
 const yaz=n=>String(+n.toFixed(3)).replace('.',',');
-function bol(t){const iz=[];const ana=t.replace(/(?:eser miktarda[^.()]*?|[^.\],()]*?)içerebilir/gi,m=>{iz.push(m);return ' '});return [ana,iz.join('. ')]}
+function bol(t){const iz=[];const ana=t.replace(/(?:eser miktarda[^.()]*?|[^.\],;()]*?)içerebilir/gi,m=>{iz.push(m);return ' '});return [ana,iz.join('. ')]}
 function bul(re,t){return [...new Set([...t.matchAll(re)].map(x=>x[0]))]}
 /* Beyan ancak açık, olumsuzlanmamış ve en az iki okunan içerikle birlikteyse sayılır */
-const TANI=/(pirinç|mısır|patates|nişasta|su$|suyu|maden suyu|tuz|şeker|şurup|şurubu|yağ|maya|domates|soğan|sarımsak|fesleğen|baharat|karabuğday|psyllium|lesitin|kakao|fındık|fıstık|badem|süt|yoğurt|laktaz|yumurta|nohut|mercimek|bezelye|elma|limon|vanilya|sirke|rice|corn|potato|starch|water|salt|sugar|oil|yeast|^%?[\d., %]+$)/;
+const TANI=/^(pirinç|mısır|patates|nişasta|su|suyu|tuz|deniz|şeker|glikoz|şuru[pb]|yağ|ayçiçek|zeytin|bitkisel|palm|maya|domates|salça|soğan|sarımsak|fesleğen|baharat|karabuğday|psyllium|lesitin|kakao|fındık|fıstık|badem|süt|inek|yarım|yoğurt|laktaz|enzim|yumurta|nohut|mercimek|bezelye|elma|limon|vanil|sirke|un|unu|rice|flour|corn|potato|starch|water|salt|sugar|oil|yeast|[\d%.]+)/;
 function beyan(t){const k=t.toLocaleLowerCase('tr').replace(/i\u0307/g,'i');const c=k.split(/[.,;:\n()]/).map(x=>x.trim()).filter(x=>/gluten/.test(x)&&!/glutensiz (buğday|un)/.test(x));if(!c.length||!c.every(x=>/^(ürün(ümüz)? )?(glutensiz(dir)?|glutensiz ürün|gluten içermez)$/.test(x)))return false;
- const l=k.replace(/içindekiler|glutensiz|gluten içermez/g,'').split(/[,.;:()\[\]]/).map(x=>x.trim()).filter(x=>/[a-zçğıöşü]{2}/.test(x));return l.length>=2&&l.every(x=>TANI.test(x))}
+ const l=k.replace(/içindekiler|glutensiz|gluten içermez/g,'').split(/[,.;:()\[\]]/).map(x=>x.trim()).filter(x=>/[a-zçğıöşü]{2}/.test(x));return l.length>=2&&l.every(x=>x.split(/\s+/).every(y=>TANI.test(y)))}
 function karar(d,s){const [ana,iz]=bol(s.t);let lk=ana,h;
  const K=(o,w,x={})=>({d,o,w,h:[],...x});
  if(d==='colyak'){lk=lk.replace(/buğday(?: bazlı)? gl[iu]koz şurubu|gl[iu]koz şurubu \(buğday[^)]*\)/gi,'glikoz şurubu');h=bul(GL,lk);if(h.length)return K('NO',`Etikette “${h[0]}” yazıyor.`,{h,z:[h[0],'Buğday, arpa ya da çavdar','Gluten içeren tahıl'],kr:'Gluten içeren bir tahıl yazıyorsa sonuç “Uygun değil” olur.',src:'tgk',id:'CEL-01, sürüm 3'});

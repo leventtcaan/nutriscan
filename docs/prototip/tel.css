@@ -50,3 +50,4 @@
 @media(prefers-reduced-motion:no-preference){.can .mr path{stroke-dasharray:1;animation:ciz .55s var(--g) both ease-out}.can .mr b{animation:bo .4s var(--g) both ease-out}.can .mr em{animation:gel .3s calc(var(--g) + .4s) both}.can .ui>.sht{animation:yuk .42s cubic-bezier(.2,.9,.3,1) both}.can .kisl{animation:none}@keyframes ciz{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes bo{from{transform:scaleX(.1);transform-origin:0 50%}to{transform:none;transform-origin:0 50%}}@keyframes gel{from{opacity:0}}@keyframes yuk{from{transform:translateY(60px)}}}
 @media(prefers-reduced-motion:reduce){.im,.kos{transition:none}.tar:after{animation:none}}
 .mini .kc .phone,.kc .phone{transform:none}
+.mr.UV b{background:none;opacity:1;border:calc(3px/var(--z)) dashed #5B4E8C}.mr.UV em{background:#5B4E8C}

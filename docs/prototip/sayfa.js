@@ -46,7 +46,7 @@ const NOT={
 "Kamera",
 "İçindekiler listesini göster, çek.",
 "Bir elde paket, bir elde telefon var. Tek büyük düğme. Hazır çerçeve nereye tutacağını söyler.",
-"Kendiliğinden çekim sonraki adım. Demoda düğmeyle çekilir.",
+"Çerçeve bulunca renk değişir, çekimi kullanıcı yapar.",
 [
 "ok",
 "Demoda"
@@ -126,7 +126,7 @@ const NOT={
 "Ön yüzü",
 "Ürünü dolapta tanıyabilmen için ön yüzü çekilir.",
 "Kimse ürünü arkasından tanımaz. İsteyen atlar.",
-"Görsel telefonda kalır. Arka plan silme sonraki adım.",
+"Demoda bu adım yok, “Dolaba koy” doğrudan raf sorusuna gider.",
 [
 "",
 "Demodan sonra"
