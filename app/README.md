@@ -17,7 +17,7 @@ sözleşme: `docs/tasarim/openapi.yaml` (yalnız okunur; uygulama tipleri ondan 
 | openapi-typescript (yalnız `gen:api`, kurulmaz) | 7.13.0 |
 
 **Neden Expo 58 değil:** SDK 58 en az Xcode 26.4 ister. Ekipteki Mac'te Xcode 16.1 var ve onu destekleyen son sürüm SDK 54.
-Xcode yükseltilince Expo da yükseltilir, `plugins/withoutAssetCatalog.js` kaldırılır.
+Xcode yükseltilince Expo da yükseltilir, `plugins/withoutInterfaceBuilder.js` kaldırılır.
 
 Kilit dosyası `package-lock.json` commit'lidir; kurulum `npm ci`. Yeni paket `npx expo install <paket>` ile eklenir (SDK ile
 uyumlu sürümü seçer).

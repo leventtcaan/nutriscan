@@ -4,15 +4,15 @@ const { withDangerousMod, withInfoPlist, withXcodeProject, IOSConfig } = require
 const { generateImageAsync } = require('@expo/image-utils');
 
 /**
- * Ships the app icon as plain PNG files instead of an asset catalog.
+ * Ships the app icon as plain PNG files and the launch screen as an Info.plist entry.
  *
- * Xcode 16.1 compiles catalogs with a helper (AssetCatalogSimulatorAgent) that macOS 26 refuses to start, so every iOS
- * build stops at "Failed to launch AssetCatalogSimulatorAgent". Remove this plugin once Xcode 26 is installed; an App Store
- * upload needs the catalog.
+ * Xcode 16.1 compiles asset catalogs and storyboards with helpers that macOS 26 refuses to start, so every iOS build stops
+ * at "Failed to launch AssetCatalogSimulatorAgent" or "CompileStoryboard failed". Remove this plugin once Xcode 26 is
+ * installed; an App Store upload needs the catalog.
  */
 const ICONS = { 'Icon60@2x.png': 120, 'Icon60@3x.png': 180, 'Icon76@2x.png': 152 };
 
-module.exports = function withoutAssetCatalog(config) {
+module.exports = function withoutInterfaceBuilder(config) {
   config = withDangerousMod(config, ['ios', async (mod) => {
     const { projectRoot, platformProjectRoot, projectName } = mod.modRequest;
     for (const [name, size] of Object.entries(ICONS)) {
@@ -27,6 +27,8 @@ module.exports = function withoutAssetCatalog(config) {
 
   config = withInfoPlist(config, (mod) => {
     mod.modResults.CFBundleIcons = { CFBundlePrimaryIcon: { CFBundleIconFiles: ['Icon60'] } };
+    delete mod.modResults.UILaunchStoryboardName;
+    mod.modResults.UILaunchScreen = {};
     mod.modResults['CFBundleIcons~ipad'] = { CFBundlePrimaryIcon: { CFBundleIconFiles: ['Icon60', 'Icon76'] } };
     return mod;
   });
@@ -37,7 +39,7 @@ module.exports = function withoutAssetCatalog(config) {
     for (const { buildSettings } of Object.values(project.pbxXCBuildConfigurationSection())) {
       if (!buildSettings?.INFOPLIST_FILE) continue;
       delete buildSettings.ASSETCATALOG_COMPILER_APPICON_NAME;
-      buildSettings.EXCLUDED_SOURCE_FILE_NAMES = '"Images.xcassets"';
+      buildSettings.EXCLUDED_SOURCE_FILE_NAMES = '"Images.xcassets SplashScreen.storyboard"';
     }
     for (const name of Object.keys(ICONS)) {
       IOSConfig.XcodeUtils.addResourceFileToGroup({
