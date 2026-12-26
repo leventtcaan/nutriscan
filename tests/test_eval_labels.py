@@ -88,6 +88,7 @@ class CompareTest(unittest.TestCase):
     def test_a_different_outcome_needs_a_decision_and_a_reason(self):
         record = self.compare(label_file("Bir"), label_file("İki", f1=answer(coeliac="Dikkat")))
         entry = record["fotolar"]["f1"]["durumlar"]["colyak"]
+        self.assertIsNone(entry["karar"])                    # neither answer may be preselected
         entry["karar"] = "Uygun değil"
         with self.assertRaisesRegex(ValueError, "gerekçe"):
             labels.finalize(record)

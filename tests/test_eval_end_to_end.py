@@ -66,6 +66,11 @@ class MeasureTest(unittest.TestCase):
                          mac={"a1": label("okunmadı"), "a2": label("okunmadı"), "b": label(WHEAT)})
         self.assertEqual(self.outcomes(result)["kacan_uyari"], (1, 2))
 
+    def test_a_good_second_photo_does_not_erase_the_failure(self):
+        photos = [photo("a1", "a"), photo("a2", "a")]
+        result = measure(photos, {p["id"]: gold(WHEAT, "Uygun değil") for p in photos}, mac={"a1": label("okunmadı"), "a2": label(WHEAT)})
+        self.assertEqual(self.outcomes(result)["kacan_uyari"], (1, 1))
+
     def test_a_photo_without_a_reading_is_not_a_failure(self):
         photos = [photo("a"), photo("b")]
         result = measure(photos, {p["id"]: gold(WHEAT, "Uygun değil") for p in photos}, ios={"a": label(WHEAT)})
