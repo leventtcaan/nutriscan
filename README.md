@@ -1,66 +1,116 @@
 # NutriScan
 
-Paketli gıdanın içindekiler listesini ve besin tablosunu, kullanıcının seçtiği sağlık durumları için kaynaklı kurallarla değerlendirir; sonucu gerekçesi, kaynağı, kapsamı ve belirsizliğiyle gösterir. CSE 491/492 bitirme projesi · Akdeniz Üniversitesi Bilgisayar Mühendisliği · Grup 9 · Danışman: Dr. Taha Yiğit Alkan
+Paketin arkasını telefonla çekersin. NutriScan içindekiler yazısını okur, seçtiğin sağlık durumu için önemli olan kelimeyi paketin
+üstünde işaretler, nedenini ve kaynağını gösterir. **Emin olmadığında tahmin etmez, "Doğrulanamadı" der.**
 
-**Nereden başlamalı:** [PLAN.md](PLAN.md) — şimdiki durak ve içindeki işler. Arayüz: [docs/prototip/](docs/prototip/README.md).
-**Tek doğruluk kaynağı:** [docs/mimari-karar-belgesi.md](docs/mimari-karar-belgesi.md). Güncel kapsam, kararlar ve uygulama durumu oradadır.
-**Uygulama tasarımı:** [docs/tasarim/](docs/tasarim/README.md) (18 Kasım 2026 denetimi ve tasarım paketi, öneri durumunda).
+CSE 491/492 bitirme projesi · Akdeniz Üniversitesi Bilgisayar Mühendisliği · Grup 9 · Danışman: Dr. Taha Yiğit Alkan
 
-## V1 kapsamı
+<!-- EKRAN GÖRÜNTÜSÜ: docs/gorseller/ içine sonuc.png, neden.png, dogrulanamadi.png konunca bu satırın yerine:
+<p><img src="docs/gorseller/sonuc.png" width="240"> <img src="docs/gorseller/neden.png" width="240"> <img src="docs/gorseller/dogrulanamadi.png" width="240"></p>
+Görüntüde "Kurallar ekip onayında" yazısı görünmeli, başkasının markası görünmemeli. -->
 
-- Tek etiket başvurusu OCR ile okunur, kullanıcı metni düzeltebilir ve değerlendirme istek içinde yapılır.
-- Ürün kataloğu, saklanan tarama geçmişi ve aynı kategoride alternatif ürün önerileri v1 kapsamında değildir.
-- Hedef, etiketten kaynaklı kuralla değerlendirilebilen sağlık durumlarını kapsamak; kuralın olmadığı veya verinin yetmediği yerde **Doğrulanamadı** demektir. Sağlık durumu listesi için öneri (mevcut 7 durum) [docs/tasarim/12-karar-onerileri.md](docs/tasarim/12-karar-onerileri.md) Ö-05'te, ekip kararını bekliyor.
-- Depodaki güncel kural dosyasında 17 satır ve 7 sağlık durumu bulunur. Bu, mevcut veri kapsamıdır; hedef kapsamla karıştırılmamalıdır.
+> Tıbbi tavsiye değildir. Kurallar henüz taslak: iki kişi onaylamadan hiçbiri gerçek sonuç üretmez.
 
-## Hedeflenen mimari akış
+## Bir örnek
+Çölyak hastası biri için "İçindekiler: buğday unu, şeker, süt tozu." metni, taslak kurallarla:
 
+> **Uygun değil.** Bulunan: *buğday unu*. Kaynak: Türk Gıda Kodeksi Gıda Etiketleme Yönetmeliği, Ek-1.
+
+Dört sonuç vardır: **Uygun değil · Dikkat · Engel bulunmadı · Doğrulanamadı.**
+
+## Nasıl çalışır?
+
+```mermaid
+flowchart LR
+  subgraph T[Telefon]
+    F[Fotoğraf] --> O[Yazıyı okuma]
+    O --> K[Kişi bakar,<br/>isterse düzeltir]
+    G[Sonuç, neden, kaynak]
+  end
+  subgraph S[Servis · hiçbir şey saklamaz]
+    B[Maddelere böl] --> E[Sözlükte bul]
+    E --> R[Kural tablosu]
+  end
+  K -- "metin + seçilen durumlar" --> B
+  R -- "sonuç + gerekçe" --> G
+  D[(Sözlük<br/>5.436 kavram)] -.-> E
+  C[(Kurallar<br/>kaynağıyla)] -.-> R
 ```
-etiket → OCR + kullanıcı düzeltmesi → böl + türle → sözlük/eşleme → kural tablosu → sonuç + kaynak + kapsam → açıklama
-```
 
-OFF taksonomisinde bulunmayan Türkçe eşanlamlılar, gıda ve kimyasal terimler embedding edilerek Qdrant'ta vektör aramasıyla eşleşme adayları bulunur. Qdrant yalnız aday üretir, sağlık sonucu vermez. Adım kodda var (#26, `service/nutriscan/matching/semantic.py`); kabul kuralı eşik + ilk iki aday farkı, tek maddeye benzerlikle bağlanmaz (kırmızı çizgi 4). Model ve eşik geliştirme kümesinde seçilecek (#27); o zamana kadar serviste kapalı. AI/araçlar kaynaklı kural araştırması ve taslağına yardım edebilir; her kural satırı iki ekip üyesince bağımsız doğrulanmadan etkinleştirilmez. Sonucu yalnız gözden geçirilmiş kural tablosu belirler; LLM sonucu değiştiremez.
+- Fotoğraf telefondan çıkmaz.
+- Sonucu yalnız **kural tablosu** belirler. Yapay zekâ sonuç vermez ve sonucu değiştiremez.
+- Tanınmayan bir madde, eksik bir değer ya da olmayan bir kural sonucu iyileştiremez, yalnız "Doğrulanamadı"ya çeker.
 
-## Repodaki mevcut uygulama
-
-- `service/nutriscan/text.py`: etiket metnini ayırma ve normalize etme.
-- `service/nutriscan/matching/lexical.py`: E-kodu, birebir, Türkçe çoğul ve bulanık eşleşme.
-- `service/nutriscan/rules/engine.py`: CSV kural tablosuyla sonuç üretme.
-- `service/nutriscan/pipeline.py`: bir etiketi sırayla böl → eşle → değerlendir.
-- `service/run_labels.py`: etiket CSV'sinden Markdown raporu üretme.
-
-**Kurulum (bir kez):**
+## Çalıştır
+Python 3.12 gerekir.
 
 ```bash
-uv venv .venv && uv pip install --python .venv/bin/python -e "service[test]"
+python3 -m venv .venv && .venv/bin/pip install -e "service[test]"
 ```
 
-**Hepsi birden (servis + PostgreSQL + Qdrant), tek komut:** `docker compose -f infra/docker-compose.yml up --build` → API `http://localhost:8000`. Port doluysa `NUTRISCAN_API_PORT`, `NUTRISCAN_PG_PORT`, `NUTRISCAN_QDRANT_PORT`.
+**Servisi taslak kurallarla aç** (her yanıtta "DEMO" yazar):
 
-`uv` yoksa: `python3 -m venv .venv && .venv/bin/pip install -e "service[test]"`. Testler: `.venv/bin/python -m unittest discover -s tests -v`.
-- Analiz API'si `service/nutriscan/api/` (#17; çalıştırma `service/README.md`). Mobil uygulama `app/` (#11, #20, #35), anlamsal arama `service/nutriscan/matching/semantic.py` (#26), isteğe bağlı LLM anlatımı `service/nutriscan/explain/` (#38).
+```bash
+.venv/bin/python app/scripts/demo_service.py 8000
+```
 
-## Klasörler
+**Başka bir pencerede sor:**
 
-| Klasör | İçerik | Sahibi |
+```bash
+curl -s localhost:8000/v1/analyses -H 'content-type: application/json' -d '{"ingredients_text": "İçindekiler: buğday unu, şeker, süt tozu.", "conditions": ["colyak"]}' | python3 -m json.tool
+```
+
+**Uygulama** (Mac, Xcode, Node ve ilk derleme için yaklaşık 10 GB boş yer ister):
+
+```bash
+cd app && npm ci && EXPO_PUBLIC_API_URL=http://localhost:8000 EXPO_PUBLIC_TEST_RULES=1 npx expo run:ios
+```
+
+Kurulum yapmadan görmek için [docs/prototip/index.html](docs/prototip/README.md) tarayıcıda açılır. iPhone'a kurmak: [app/README.md](app/README.md).
+Danışman demosu: [demo/README.md](demo/README.md).
+
+**Testler:**
+
+```bash
+.venv/bin/python -m unittest discover -s tests
+```
+```bash
+cd app && npx tsc --noEmit && npx jest
+```
+
+## Bugünkü durum · 27 Aralık 2026
+
+| | Parça | Not |
 |---|---|---|
-| `docs/` | Karar belgesi, araştırma notları | Levent (editör) |
-| `data/sozluk/` | Kavramlar ve eşanlamlılar | Ozan |
-| `data/kurallar/` | Kural tablosu ve kanıt haritası | Hilal |
-| `data/kanit/` | CTD/JECFA çıkarımları, yalnız bilgi | Hilal |
-| `tests/` | Eşleme ve kural değerlendirme dosyaları | Hep birlikte |
-| `service/` | Etiket işleme, eşleme ve kural prototipi | Levent |
-| `app/` | Planlanan Expo mobil uygulaması | Ozan |
-| `toplanti/` | Tarihli toplantı kayıtları ve hazırlıklar; güncel karar belgesi esas alınır | — |
-| `plan/proposal/` | 18 Ekim 2026’da teslim edilmiş tarihsel proposal v1: [imzalı PDF](plan/proposal/NutriScan_CSE491_Proposal_v1.pdf), [Markdown kaynağı](plan/proposal/proposal-v1.md) ve [DOCX](plan/proposal/NutriScan_CSE491_Proposal_v1.docx) | — |
-| `kaynak/` | Ders şablonları (değiştirilmez) | — |
+| ✅ Çalışıyor | iPhone'da fotoğraftan metin okuma, elle yazma | Uçtan uca simülatörde denendi |
+| ✅ Çalışıyor | Metni bölme, sözlükte bulma, kuralla karşılaştırma, kaynağını gösterme | Otomatik testli |
+| 🔒 Kapalı | **Kuralların tamamı** | 19 durum için 61 satır, hepsi taslak. Demo dışında her sonuç "Doğrulanamadı" |
+| 🔒 Kapalı | Anlamsal arama (Qdrant), yapay zekâ ile açıklama | Kodu var, ayarı kapalı. İsabeti ölçülmeden açılmaz |
+| 🔒 Kapalı | Servisin internette yayını | Yalnız geliştirici bilgisayarında çalışıyor |
+| ❔ Ölçülmedi | **Sonuçların doğruluğu** | "Yüzde kaç doğru?" sorusunun cevabı henüz yok |
+| ❔ Ölçülmedi | Gerçek kullanıcıyla deneme | |
+| ⛔ Yok | Android'de metin okuma | Elle yazılabilir |
 
-## Kural hazırlığı ve güvence
+Sırada ne olduğu [PLAN.md](PLAN.md)'de.
 
-AI veya ilgili araçlar, resmî mevzuat ve klinik kılavuzlardan kaynak konumu belirtilmiş aday kural satırları çıkarmada kullanılabilir. Eşik, kapsam ve istisnalar kaynaktan kontrol edilir; iki ekip üyesi bağımsız onaylamadan hiçbir satır etkinleştirilmez (taslak satırlar `data/kurallar/` içinde `durum_satir=taslak` olarak durur, K6). Kullanıcıya yönelik karar deterministik, onaylı kural tablosundan gelir.
+## Nerede ne var?
 
-## Çalışma şekli
+| Klasör | İçerik |
+|---|---|
+| [`service/`](service/README.md) | Analiz servisi (Python, FastAPI) |
+| [`app/`](app/README.md) | iPhone uygulaması (Expo, React Native) |
+| [`data/`](data/README.md) | Sözlük, kurallar, kaynak ve lisans listesi |
+| [`tests/`](tests/README.md) · `eval/` | Servisin testleri · ölçüm kodu |
+| [`docs/mimari-karar-belgesi.md`](docs/mimari-karar-belgesi.md) | Neyi neden böyle yaptık: **tek doğruluk kaynağı** |
+| [`docs/tasarim/`](docs/tasarim/README.md) · [`docs/arastirma/`](docs/arastirma/README.md) | Ayrıntılı tasarım · araştırma notları |
+| `infra/` | Geliştirme ortamı (Docker) |
+| `toplanti/` · `plan/proposal/` | Toplantı kayıtları · teslim edilmiş proje önerisi |
 
-Kısa dal açılır, sahibi merge eder; haftalık ortak inceleme yapılır. Kapsam ve karar değişikliği doğrudan belgeye yazılmaz: karar belgesine en fazla üç cümlelik öneri olarak gelir ve Çarşamba ekip senkronunda ya da Cuma danışman görüşmesinde karara bağlanır.
+Projeye katkı ve değişmez kurallar: [AGENTS.md](AGENTS.md).
 
-Önceki yönün (hane planlama) belgeleri `arsiv/eski-yon-2026-10` etiketinde durur: `git checkout arsiv/eski-yon-2026-10`.
+## Kaynaklar ve lisans
+Madde adlarının bir bölümü [Open Food Facts](https://openfoodfacts.org) veritabanından gelir ve
+[Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/) ile sunulur. Bütün kaynaklar:
+[data/kaynaklar.md](data/kaynaklar.md). Projenin kendi kodu için henüz lisans seçilmedi.
+
+Önceki yönün (hane planlama) belgeleri `arsiv/eski-yon-2026-10` etiketindedir.
