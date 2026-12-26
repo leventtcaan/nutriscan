@@ -6,36 +6,39 @@ import type { ApiClient } from '../src/api/client';
 import fixture from '../src/api/mock/conditions.json';
 import { t } from '../src/i18n';
 
+const selection = { title: 'Neye dikkat ediyorsun?', selectedIds: [], onToggle: jest.fn() };
+
 describe('ConditionListScreen', () => {
-  it('shows loading, then every condition from the API with its coverage note', async () => {
-    await render(<ConditionListScreen client={createMockClient({ delayMs: 50 })} />);
+  it('shows loading, then every condition from the API; its coverage note is read out with it', async () => {
+    await render(<ConditionListScreen {...selection} client={createMockClient({ delayMs: 50 })} />);
     expect(screen.getByLabelText(t('conditions.loading'))).toBeTruthy();
     for (const c of fixture.conditions) {
       expect(await screen.findByText(c.name_tr)).toBeTruthy();
     }
-    expect(screen.getAllByText(fixture.conditions[0].coverage_note_tr).length).toBeGreaterThan(0);
+    const [first] = fixture.conditions;
+    expect(screen.getByRole('checkbox', { name: first.name_tr }).props.accessibilityHint).toContain(first.coverage_note_tr);
   });
 
   it('marks conditions without active rules with the FR-13 note', async () => {
-    await render(<ConditionListScreen client={createMockClient({ delayMs: 0 })} />);
+    await render(<ConditionListScreen {...selection} client={createMockClient({ delayMs: 0 })} />);
     await screen.findByText(fixture.conditions[0].name_tr);
     const withoutRules = fixture.conditions.filter((c) => c.active_rules === 0).length;
     expect(screen.queryAllByText(t('conditions.noActiveRules'))).toHaveLength(withoutRules);
   });
 
   it('shows the empty state with a retry button', async () => {
-    await render(<ConditionListScreen client={createMockClient({ delayMs: 0, mode: 'empty' })} />);
+    await render(<ConditionListScreen {...selection} client={createMockClient({ delayMs: 0, mode: 'empty' })} />);
     expect(await screen.findByText(t('conditions.empty'))).toBeTruthy();
     expect(screen.getByRole('button', { name: t('common.retry') })).toBeTruthy();
   });
 
   it('announces the error and empty feedback to screen readers', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
-    await render(<ConditionListScreen client={createMockClient({ delayMs: 0, mode: 'error' })} />);
+    await render(<ConditionListScreen {...selection} client={createMockClient({ delayMs: 0, mode: 'error' })} />);
     await screen.findByText(t('errors.network'));
     expect(announce).toHaveBeenCalledWith(t('errors.network'));
     announce.mockClear();
-    await render(<ConditionListScreen client={createMockClient({ delayMs: 0, mode: 'empty' })} />);
+    await render(<ConditionListScreen {...selection} client={createMockClient({ delayMs: 0, mode: 'empty' })} />);
     await screen.findByText(t('conditions.empty'));
     expect(announce).toHaveBeenCalledWith(t('conditions.empty'));
     announce.mockRestore();
@@ -49,7 +52,7 @@ describe('ConditionListScreen', () => {
       listConditions: () => (calls++ === 0 ? failing.listConditions() : ok.listConditions()),
       createAnalysis: ok.createAnalysis,
     };
-    await render(<ConditionListScreen client={client} />);
+    await render(<ConditionListScreen {...selection} client={client} />);
     expect(await screen.findByText(t('errors.network'))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
     expect(await screen.findByText(fixture.conditions[0].name_tr)).toBeTruthy();

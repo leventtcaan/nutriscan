@@ -1,62 +1,76 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, useColorScheme } from 'react-native';
+import { useContext, useEffect, useState } from 'react';
+import { AccessibilityInfo, Platform, useColorScheme } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import type { Outcome } from '../api/types';
 
-interface BadgeColors {
+interface Pair {
   background: string;
   text: string;
 }
 
+const yellow = '#FFD84A';
+const ink = '#16181D';
+
+/** Values from docs/prototip/tel.css. */
 export const colors = {
   light: {
-    background: '#FAF9F6',
-    surface: '#FFFFFF',
-    border: '#D9D1C5',
-    controlBorder: '#8A8175',
-    text: '#25231F',
-    mutedText: '#575149',
-    button: '#29486D',
-    buttonPressed: '#203A5B',
-    buttonText: '#FFFFFF',
-    note: { background: '#ECEFF3', text: '#3B4A5D' },
-    errorText: '#782C2C',
+    paper: '#FFFFFF',
+    soft: '#F3F2EE',
+    line: '#E3E1DA',
+    control: '#8B8982',
+    text: ink,
+    muted: '#63625D',
+    accent: '#2438B8',
+    onAccent: '#FFFFFF',
+    danger: '#C4301C',
     outcome: {
-      NOT_SUITABLE: { background: '#F7E5E2', text: '#782C2C' },
-      CAUTION: { background: '#FAECD5', text: '#66410F' },
-      NO_ISSUE_FOUND: { background: '#EBEBE8', text: '#444541' },
-      UNVERIFIED: { background: '#EAE8F1', text: '#4A405F' },
-    } satisfies Record<Outcome, BadgeColors>,
+      NOT_SUITABLE: { background: '#C4301C', text: '#FFFFFF' },
+      CAUTION: { background: yellow, text: ink },
+      NO_ISSUE_FOUND: { background: '#F3F2EE', text: ink },
+      UNVERIFIED: { background: '#F3F2EE', text: ink },
+    } satisfies Record<Outcome, Pair>,
   },
   dark: {
-    background: '#1B1A19',
-    surface: '#252321',
-    border: '#4A443D',
-    controlBorder: '#8F8275',
-    text: '#F5F0E9',
-    mutedText: '#CEC3B5',
-    button: '#BBD5F3',
-    buttonPressed: '#A5C6EB',
-    buttonText: '#24211E',
-    note: { background: '#293340', text: '#DAE4F0' },
-    errorText: '#FFD9D5',
+    paper: '#191A1F',
+    soft: '#26282F',
+    line: '#363841',
+    control: '#8B8982',
+    text: '#F3F2EE',
+    muted: '#ABA9A2',
+    accent: '#8E9DFF',
+    onAccent: ink,
+    danger: '#FF8A73',
     outcome: {
-      NOT_SUITABLE: { background: '#472B2B', text: '#FFD9D5' },
-      CAUTION: { background: '#43341E', text: '#FFE3AE' },
-      NO_ISSUE_FOUND: { background: '#353531', text: '#F0F0E9' },
-      UNVERIFIED: { background: '#373043', text: '#EDE1FF' },
-    } satisfies Record<Outcome, BadgeColors>,
+      NOT_SUITABLE: { background: '#C4301C', text: '#FFFFFF' },
+      CAUTION: { background: yellow, text: ink },
+      NO_ISSUE_FOUND: { background: '#26282F', text: '#F3F2EE' },
+      UNVERIFIED: { background: '#26282F', text: '#F3F2EE' },
+    } satisfies Record<Outcome, Pair>,
   },
 };
 
-export const spacing = { xs: 8, sm: 12, md: 16, lg: 24, xl: 32 };
-export const touchTarget = { minHeight: 48, minWidth: 48 } as const;
+/** Colors that sit on the photo or on a coloured surface and are the same in both themes. */
+export const fixed = {
+  yellow, ink, white: '#FFFFFF', pen: '#DB2F16', violet: '#5B4E8C', night: '#0D0E11', overPhoto: '#0D0E1199',
+} as const;
+
+export const spacing = { xs: 8, sm: 12, md: 16, lg: 20, xl: 28 };
+export const touchTarget = { minHeight: 44, minWidth: 44 } as const;
 
 export const typography = {
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '700' },
-  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 24 },
-  note: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  button: { fontSize: 16, lineHeight: 24, fontWeight: '700' },
+  title: { fontSize: 31, lineHeight: 35, fontWeight: '800', letterSpacing: -0.5 },
+  heading: { fontSize: 18, lineHeight: 23, fontWeight: '700' },
+  body: { fontSize: 17, lineHeight: 23 },
+  note: { fontSize: 15, lineHeight: 20 },
+  button: { fontSize: 18, lineHeight: 23, fontWeight: '700' },
+  /** Text as printed on a pack. */
+  label: {
+    fontSize: 21,
+    lineHeight: 30,
+    fontFamily: Platform.select({ ios: 'AvenirNextCondensed-Medium', default: 'sans-serif-condensed' }),
+  },
+  /** The pen note next to a marked word. */
+  handwriting: { fontSize: 17, lineHeight: 22, fontFamily: Platform.select({ ios: 'Noteworthy-Bold', default: 'cursive' }) },
 } as const;
 
 export function useTheme() {
@@ -64,19 +78,32 @@ export function useTheme() {
   return { colors: isDark ? colors.dark : colors.light, isDark };
 }
 
+const noInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+export function useInsets() {
+  return useContext(SafeAreaInsetsContext) ?? noInsets;
+}
+
+// The setting arrives asynchronously; remembering it keeps later screens from starting an animation first.
+let lastKnownReduceMotion = false;
+
 export function useReducedMotion(): boolean {
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(lastKnownReduceMotion);
 
   useEffect(() => {
     let useInitialPreference = true;
+    function apply(enabled: boolean) {
+      lastKnownReduceMotion = enabled;
+      setReduceMotion(enabled);
+    }
     const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
       useInitialPreference = false;
-      setReduceMotion(enabled);
+      apply(enabled);
     });
 
     void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
       if (useInitialPreference) {
-        setReduceMotion(enabled);
+        apply(enabled);
       }
     }, () => undefined);
 

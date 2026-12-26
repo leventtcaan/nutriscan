@@ -3,7 +3,7 @@ import { hasTranslation, t } from '../../i18n';
 import { displaySentence, displayText } from '../../i18n/displayText';
 import { nutrientLabel } from '../review/reviewModel';
 import { additionalMissingNutrition, cardLine, ruleDetail, uncertaintyLines } from '../results/outcomeExplanation';
-import { coverageNoteText, resultConditionName } from '../results/resultsModel';
+import { coverageNoteText, limitNote, resultConditionName } from '../results/resultsModel';
 
 type Reason = ConditionResult['reasons'][number];
 
@@ -40,6 +40,9 @@ export type WhyView = { status: 'missing' } | {
   reasons: string[];
   otherReasons: { text: string; outcome: Outcome }[];
   missingNutrition: ReturnType<typeof additionalMissingNutrition>;
+  limitNote: string | null;
+  /** The nutrient this result still waits for. */
+  neededField: string | null;
   hasUncertainty: boolean;
   sources: WhySource[];
   matched: WhyMention[];
@@ -131,6 +134,9 @@ export function viewFromWhy(
   const summarySentence = summary && displaySentence(summary);
   const summaryInReasons = reasons.some((reason) => displaySentence(reason) === summarySentence);
 
+  const missingNutrition = additionalMissingNutrition(result, nutrient);
+  const action = missingNutrition?.action ?? cardLine(result, response.mentions, nutrient).action;
+
   const matched = unique(result.reasons.flatMap((reason) => reason.mention_ids ?? []))
     .flatMap((id): WhyMention[] => {
       const mention = mentionById.get(id);
@@ -159,12 +165,14 @@ export function viewFromWhy(
     summary: summaryInReasons ? null : summary,
     reasons,
     otherReasons: [...otherReasons.values()],
-    missingNutrition: additionalMissingNutrition(result, nutrient),
+    missingNutrition,
+    limitNote: limitNote(result),
+    neededField: action?.kind === 'add_nutrient' ? action.field : null,
     hasUncertainty,
     sources: ruleSources(result.reasons),
     matched,
     unknown,
-    coverageNote: coverageNoteText(condition?.coverage_note_tr || result.coverage.note_tr),
+    coverageNote: coverageNoteText(result.coverage.note_tr || condition?.coverage_note_tr || ''),
     research: (result.evidence ?? []).map((record) => ({
       source: displayText(record.source),
       relation: displayText(record.relation),

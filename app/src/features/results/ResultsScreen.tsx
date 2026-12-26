@@ -1,62 +1,167 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { Button } from '../../components/Button';
-import { OutcomeBadge } from '../../components/OutcomeBadge';
+import { ConditionImage } from '../../components/ConditionImage';
+import { Icon } from '../../components/Icon';
+import { OutcomeIcon } from '../../components/OutcomeIcon';
+import { PhotoStage } from '../../components/PhotoStage';
+import { RoundButton, TopBar } from '../../components/Screen';
+import { Sheet } from '../../components/Sheet';
 import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
-import { getSession, updateSession } from '../../state/session';
-import { spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
+import {
+  confirmReading, getSession, type NutritionField, pendingReading, unreadLines, updateSession, useSession,
+} from '../../state/session';
+import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest } from '../review/reviewModel';
-import type { ResultAction } from './outcomeExplanation';
-import { type ResultCard, type ResultsView, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
+import { ConfirmReading } from './ConfirmReading';
+import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
+import { withUnreadLines } from './outcomeExplanation';
+import { adoptScan, locate, usePhotoLabel } from './photo';
+import { type ResultCard, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
-type Destination = { screen: 'review'; focusField?: string } | { screen: 'profile' } | { screen: 'new' }
-  | { screen: 'why'; conditionId: string };
+export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
+  | { screen: 'home' } | { screen: 'why'; conditionId: string };
 
 interface ResultsScreenProps {
   client?: ApiClient;
   onNavigate: (to: Destination) => void;
 }
 
+const noBoxes: never[] = [];
+
+/** The one line under a condition's name: the label's own words when they decided the result, else the sentence. */
+function shortLine(card: ResultCard): string {
+  if (card.words.length === 0) return displaySentence(card.line.text);
+  const [first, second, ...rest] = card.words;
+  return [first, second].filter(Boolean).join(', ') + (rest.length ? '…' : '');
+}
+
+function spoken(card: ResultCard, note?: string): string {
+  return [`${card.accessibilityLabel}.`, note ?? displaySentence(card.line.text), card.limitNote, card.missingNutrition?.text, card.scopeNote]
+    .filter(Boolean).join(' ');
+}
+
+interface CardProps {
+  card: ResultCard;
+  personName: string | null;
+  /** Replaces the sentence while a reading waits for its "yes", or when the value is not on the label. */
+  note?: string;
+  onOpen: (conditionId: string) => void;
+}
+
+const ResultBanner = memo(function ResultBanner({ card, personName, note, onOpen }: CardProps) {
+  const { colors } = useTheme();
+  const { background, text } = colors.outcome[card.outcome];
+  return (
+    <Pressable
+      testID="result-card"
+      accessibilityRole="button"
+      accessibilityLabel={spoken(card, note)}
+      accessibilityHint={t('results.whyHint')}
+      onPress={() => onOpen(card.conditionId)}
+      style={({ pressed }) => [
+        styles.banner, { backgroundColor: background }, card.outcome === 'UNVERIFIED' && [styles.dashed, { borderColor: colors.muted }],
+        pressed && styles.pressed,
+      ]}
+    >
+      <OutcomeIcon outcome={card.outcome} size={46} onBanner />
+      <View style={styles.fill}>
+        <Text maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: text }]}>{card.label}</Text>
+        <Text style={[typography.body, { color: text }]}>
+          {[personName, card.shortName, note ?? shortLine(card)].filter(Boolean).join(t('results.separator'))}
+        </Text>
+        {card.limitNote && <Text style={[typography.note, styles.gap, { color: text }]}>{card.limitNote}</Text>}
+        {card.missingNutrition && <Text style={[typography.note, styles.gap, { color: text }]}>{card.missingNutrition.text}</Text>}
+        {card.scopeNote && <Text style={[typography.note, styles.gap, { color: text }]}>{card.scopeNote}</Text>}
+      </View>
+      <Icon name="forward" color={text} />
+    </Pressable>
+  );
+});
+
+const ResultRow = memo(function ResultRow({ card, note, onOpen }: CardProps) {
+  const { colors } = useTheme();
+  const muted = [typography.note, { color: colors.muted }];
+  return (
+    <Pressable
+      testID="result-card"
+      accessibilityRole="button"
+      accessibilityLabel={spoken(card, note)}
+      accessibilityHint={t('results.whyHint')}
+      onPress={() => onOpen(card.conditionId)}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+    >
+      <ConditionImage conditionId={card.conditionId} size={48} />
+      <View style={styles.fill}>
+        <View style={styles.rowHead}>
+          <Text style={[typography.heading, styles.rowName, { color: colors.text }]}>{card.shortName}</Text>
+          <View style={styles.rowOutcome}>
+            <OutcomeIcon outcome={card.outcome} />
+            <Text style={[styles.outcomeText, { color: card.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{card.label}</Text>
+          </View>
+        </View>
+        <Text style={muted}>{note ?? shortLine(card)}</Text>
+        {card.limitNote && <Text style={muted}>{card.limitNote}</Text>}
+        {card.missingNutrition && <Text style={muted}>{card.missingNutrition.text}</Text>}
+        {card.scopeNote && <Text style={muted}>{card.scopeNote}</Text>}
+      </View>
+    </Pressable>
+  );
+});
+
 export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) {
   const [view, setView] = useState<ResultsView>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-  const [productOpen, setProductOpen] = useState(false);
   const [groupOpen, setGroupOpen] = useState(false);
-  const { colors } = useTheme();
+  const session = useSession();
+  const { revision, analysis, draft, personName, selected, absent } = session;
+  const photoLabel = usePhotoLabel();
+  const { colors, isDark } = useTheme();
+  const insets = useInsets();
   const reduceMotion = useReducedMotion();
+  const { width, height, fontScale } = useWindowDimensions();
 
   useEffect(() => {
+    // Taking over a new scan changes the revision, which runs this effect again with the new product.
+    adoptScan();
+    if (getSession().revision !== revision) return undefined;
+
     let active = true;
     setView({ status: 'loading' });
     setWaiting(false);
-    setProductOpen(false);
     setGroupOpen(false);
     updateSession({ analysis: null });
     const waitingTimer = setTimeout(() => {
-      if (active) {
-        setWaiting(true);
-      }
+      if (active) setWaiting(true);
     }, 2000);
 
     async function analyze() {
       try {
-        const { draft, selected, catalog } = getSession();
-        const response = await client.createAnalysis(buildAnalysisRequest(draft, selected));
+        const current = getSession();
+        const request = buildAnalysisRequest(current.draft, current.selected);
+        const [answer] = await Promise.all([
+          client.createAnalysis(request),
+          // Names come with the condition list. Without it the result is still right, so a failure here is not an error.
+          current.catalog.length > 0 ? null : Promise.resolve(client.listConditions())
+            .then((list) => updateSession({ catalog: list?.conditions ?? [] })).catch(() => undefined),
+        ]);
         if (active) {
-          const next = viewFromAnalysis(response, catalog, selected, draft.ingredientsText);
+          const response = unreadLines(current) ? withUnreadLines(answer) : answer;
+          const next = viewFromAnalysis(response, getSession().catalog, current.selected);
           updateSession({ analysis: next.status === 'content' ? response : null });
           setView(next);
         }
       } catch (error) {
-        if (active) {
-          // analysis was already cleared when this request started, so nothing stale is left for "Neden?".
-          setView(viewFromAnalysisError(error));
-        }
+        // analysis was already cleared when this request started, so nothing stale is left for "Neden?".
+        if (active) setView(viewFromAnalysisError(error));
       } finally {
         clearTimeout(waitingTimer);
       }
@@ -67,7 +172,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
       active = false;
       clearTimeout(waitingTimer);
     };
-  }, [client, attempt]);
+  }, [client, attempt, revision]);
 
   const retryAfter = view.status === 'error' ? view.retryAfterSeconds : undefined;
   useEffect(() => {
@@ -90,235 +195,280 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
 
   useEffect(() => {
     if (view.status === 'error') {
-      AccessibilityInfo.announceForAccessibility(view.message);
+      AccessibilityInfo.announceForAccessibility(`${view.title}. ${view.message}`);
     } else if (view.status === 'empty') {
       AccessibilityInfo.announceForAccessibility(t('results.empty'));
+    } else if (view.status === 'content') {
+      const [first] = view.cards;
+      AccessibilityInfo.announceForAccessibility(`${first.accessibilityLabel}.`);
     }
   }, [view]);
 
-  const body = [styles.body, { color: colors.text }];
-  const muted = [styles.body, { color: colors.mutedText }];
-  const heading = [styles.heading, { color: colors.text }];
+  const words = useMemo(() => (analysis
+    ? sortResults(analysis.results, selected).map((result) => (
+      result.outcome === 'UNVERIFIED' ? [] : resultWords(result, analysis.mentions)
+    )) : []), [analysis, selected]);
+  const { marks, focus } = useMemo(() => {
+    if (!photoLabel) return { marks: noBoxes, focus: noBoxes };
+    const place = (text: string) => locate(photoLabel, text);
+    // The photo moves to the first word of the most important result that can be found on it.
+    const first = words.flat().map(({ raw }) => place(raw)).find((boxes) => boxes.length > 0);
+    return { marks: placeWords(words.flat(), place), focus: first ?? ingredientsBoxes(photoLabel) };
+  }, [photoLabel, words]);
 
-  function backToReview() {
-    const focusField = view.status === 'error' ? view.focusField : undefined;
-    onNavigate(focusField ? { screen: 'review', focusField } : { screen: 'review' });
+  const openWhy = useCallback((conditionId: string) => onNavigate({ screen: 'why', conditionId }), [onNavigate]);
+  const body = [typography.body, { color: colors.text }];
+  const muted = [typography.note, { color: colors.muted }];
+  const notice = client.testRules ? 'results.testRules' as const : client.recordedExample ? 'results.recordedExample' as const : null;
+
+  function neededField(card: ResultCard): string | null {
+    const action = card.missingNutrition?.action ?? card.line.action;
+    return action?.kind === 'add_nutrient' ? action.field : null;
   }
 
-  function openWhy(card: ResultCard) {
-    onNavigate({ screen: 'why', conditionId: card.conditionId });
+  function noteFor(card: ResultCard): string | undefined {
+    const field = neededField(card);
+    // A result that already stands on other evidence keeps its own sentence.
+    if (!field || card.missingNutrition) return undefined;
+    if (absent.has(field)) return t('results.absentNutrient');
+    return pendingReading(field, session) === null ? undefined : t('results.confirmFirst');
   }
 
-  function renderAction(action: ResultAction | null) {
-    if (action?.kind === 'fix_text') {
-      return (
-        <Button
-          label={t('results.fixText')}
-          onPress={() => onNavigate({ screen: 'review', focusField: 'ingredients_text' })}
-          secondary
+  function renderAction(card: ResultCard) {
+    const field = neededField(card);
+    if (field) {
+      const label = addNutrientLabel(field);
+      if (!label || absent.has(field) || pendingReading(field, session) !== null) return null;
+      return <Button variant="pill" align="start" label={label} onPress={() => onNavigate({ screen: 'value', field })} />;
+    }
+    return card.line.action && !unreadLines(session)
+      ? <Button variant="pill" align="start" label={t('results.fixText')} onPress={() => onNavigate({ screen: 'text' })} />
+      : null;
+  }
+
+  function renderReadings(cards: ResultCard[]) {
+    const fields = [...new Set(cards.flatMap((card) => neededField(card) ?? []))];
+    return fields.map((field) => {
+      const value = pendingReading(field, session);
+      return value !== null && session.label && (
+        <ConfirmReading
+          key={field}
+          field={field}
+          value={value}
+          basis={session.label.basis}
+          onYes={() => confirmReading(field as NutritionField)}
+          onFix={() => onNavigate({ screen: 'value', field })}
         />
       );
-    }
-
-    if (action?.kind === 'add_nutrient') {
-      const label = addNutrientLabel(action.field);
-      return label && (
-        <Button
-          label={label}
-          onPress={() => onNavigate({ screen: 'review', focusField: action.field })}
-          secondary
-        />
-      );
-    }
-    return null;
-  }
-
-  function renderCard(card: ResultCard) {
-    const reason = displaySentence(card.line.text);
-    const missing = card.missingNutrition?.text;
-    const action = renderAction(card.missingNutrition?.action ?? card.line.action);
-    const announcement = [`${card.accessibilityLabel}.`, reason, missing, card.scopeNote].filter(Boolean).join(' ');
-    return (
-      <View key={card.conditionId} style={[styles.panel, { borderColor: colors.border }]}>
-        <Pressable
-          testID="result-card"
-          accessibilityRole="button"
-          accessibilityLabel={announcement}
-          accessibilityHint={t('results.whyHint')}
-          onPress={() => openWhy(card)}
-          style={({ pressed }) => [
-            styles.cardBody,
-            { backgroundColor: pressed ? colors.note.background : colors.surface },
-          ]}
-        >
-          <View style={styles.cardHeader}>
-            <Text style={heading}>{card.name}</Text>
-            <OutcomeBadge outcome={card.outcome} />
-          </View>
-          <Text style={body}>{reason}</Text>
-          {missing && <Text style={body}>{missing}</Text>}
-          {card.scopeNote && <Text style={[typography.note, { color: colors.mutedText }]}>{card.scopeNote}</Text>}
-          <Text style={[typography.note, styles.why, { color: colors.button }]}>{t('results.why')}</Text>
-        </Pressable>
-        {action && <View style={[styles.cardAction, { backgroundColor: colors.surface }]}>{action}</View>}
-      </View>
-    );
+    });
   }
 
   function renderGroup(cards: ResultCard[], noRules: boolean) {
     const [first] = cards;
     return (
-      <View testID="combined-result-card" style={[styles.panel, styles.group, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-        <Text accessibilityRole="header" style={heading}>{t('results.combinedTitle')}</Text>
-        <OutcomeBadge outcome={first.outcome} />
-        <Text style={body}>
-          {noRules ? t('results.combinedNoRules', { count: cards.length }) : displaySentence(first.line.text)}
-        </Text>
-        {renderAction(first.line.action)}
-        <Button label={t('results.why')} expanded={groupOpen} variant="text" onPress={() => setGroupOpen(!groupOpen)} />
+      <View testID="combined-result-card">
+        <View style={[styles.banner, styles.dashed, { backgroundColor: colors.soft, borderColor: colors.muted }]}>
+          <OutcomeIcon outcome={first.outcome} size={46} onBanner />
+          <View style={styles.fill}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: colors.text }]}>{first.label}</Text>
+            <Text style={body}>
+              {noRules ? t('results.combinedNoRules', { count: cards.length }) : noteFor(first) ?? displaySentence(first.line.text)}
+            </Text>
+          </View>
+        </View>
+        {renderReadings(cards)}
+        <View style={styles.action}>{renderAction(first)}</View>
+        <Button label={t('results.why')} expanded={groupOpen} variant="text" align="start" onPress={() => setGroupOpen(!groupOpen)} />
         {groupOpen && cards.map((card) => (
           <Button
             key={card.conditionId}
             label={card.name}
             accessibilityLabel={t('results.whyLabel', { name: card.name })}
             variant="text"
-            onPress={() => openWhy(card)}
-            fullWidth
+            align="start"
+            onPress={() => openWhy(card.conditionId)}
           />
         ))}
       </View>
     );
   }
 
-  function renderProduct(ingredients: string) {
-    if (!ingredients) return <Text style={muted}>{t('results.contextUnavailable')}</Text>;
-    const characters = Array.from(ingredients.replace(/\s+/g, ' '));
-    const preview = characters.slice(0, 60).join('') + (characters.length > 60 ? '…' : '');
+  function renderMessage(icon: ReactNode, title: string, messages: string[], actions: ReactNode) {
     return (
-      <View style={styles.product}>
-        <Text style={[muted, styles.productPreview]} numberOfLines={productOpen ? undefined : 1}>
-          {productOpen ? ingredients : preview}
-        </Text>
-        <Button
-          label={t(productOpen ? 'results.hideProductText' : 'results.productText')}
-          variant="text"
-          expanded={productOpen}
-          onPress={() => setProductOpen(!productOpen)}
-        />
+      <View style={styles.message}>
+        {icon}
+        <Text accessibilityRole="header" style={[typography.title, styles.center, styles.messageTitle, { color: colors.text }]}>{title}</Text>
+        {messages.map((message) => <Text key={message} accessibilityLiveRegion="polite" style={[body, styles.center]}>{message}</Text>)}
+        <View style={styles.messageActions}>{actions}</View>
       </View>
     );
   }
 
-  function renderResults() {
+  function renderContent() {
     if (view.status === 'loading') {
-      const label = t('results.loading');
-      return (
-        <>
-          <View style={styles.loading}>
-            <ActivityIndicator
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel={label}
-              animating={!reduceMotion}
-              hidesWhenStopped={false}
-              color={colors.text}
-            />
-            <Text aria-hidden style={[muted, styles.loadingLabel]}>{label}</Text>
-          </View>
-          {waiting && <Text accessibilityLiveRegion="polite" style={muted}>{t('results.waiting')}</Text>}
-          <Button label={t('results.cancel')} variant="text" onPress={backToReview} />
-        </>
+      return renderMessage(
+        <ActivityIndicator
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('results.loading')}
+          animating={!reduceMotion}
+          hidesWhenStopped={false}
+          color={colors.accent}
+          size="large"
+        />,
+        t('results.loading'),
+        waiting ? [t('results.waiting')] : [],
+        <Button label={t('common.cancel')} variant="text" onPress={() => onNavigate({ screen: 'home' })} />,
       );
     }
 
     if (view.status === 'empty' || view.status === 'error') {
-      const message = view.status === 'empty' ? t('results.empty') : view.message;
-      const action = view.status === 'empty' ? 'review' : view.action;
-      return (
+      const error = view.status === 'error' ? view : { title: t('results.empty'), message: t('errors.kept'), action: 'review', offline: false };
+      return renderMessage(
+        <Icon name={error.offline ? 'cloud-off' : 'retry'} size={40} color={colors.accent} />,
+        error.title,
+        [error.message, ...(error.action === 'retry' ? [t(photoLabel ? 'errors.keptPhoto' : 'errors.kept')] : [])],
         <>
-          <Text accessibilityLiveRegion="polite" style={body}>{message}</Text>
-          {action === 'retry' && (
+          {error.action === 'retry' && (
             <Button
               label={cooldown > 0 ? t('results.retryIn', { seconds: cooldown }) : t('common.retry')}
               disabled={cooldown > 0}
               onPress={() => setAttempt((current) => current + 1)}
             />
           )}
-          {action === 'profile' ? (
-            <Button label={t('results.backToProfile')} onPress={() => onNavigate({ screen: 'profile' })} />
-          ) : (
-            <Button label={t('results.backToReview')} onPress={backToReview} secondary={action === 'retry'} />
+          {error.action === 'profile' && <Button label={t('results.backToProfile')} onPress={() => onNavigate({ screen: 'profile' })} />}
+          {error.action !== 'profile' && (
+            <Button label={t('results.checkText')} variant={error.action === 'retry' ? 'text' : 'primary'} onPress={() => onNavigate({ screen: 'text' })} />
           )}
-        </>
+        </>,
       );
     }
 
+    const [first, ...others] = view.cards;
     return (
       <>
-        {renderProduct(view.ingredients)}
-        <Text style={[typography.note, styles.summary, { backgroundColor: colors.note.background, color: colors.note.text }]}>
-          {view.summary.map(({ outcome, count }) => t('results.summaryItem', { count, label: t(`outcome.${outcome}`) }))
-            .join(t('results.summarySeparator'))}
-        </Text>
-        {client.testRules && (
-          <Text style={[styles.body, styles.example, { color: colors.note.text, backgroundColor: colors.note.background }]}>
-            {t('results.testRules')}
-          </Text>
+        {unreadLines(session) && (
+          <View testID="unread-lines" style={[styles.unread, { borderColor: colors.muted }]}>
+            <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
+            <Text style={body}>{t('unread.body')}</Text>
+            <View style={styles.unreadActions}>
+              <Button variant="pill" label={t('unread.retake')} onPress={() => onNavigate({ screen: 'new' })} />
+              <Button variant="text" label={t('results.fixText')} onPress={() => onNavigate({ screen: 'text' })} />
+            </View>
+          </View>
         )}
-        {client.recordedExample && (
-          <Text style={[styles.body, styles.example, { color: colors.note.text, backgroundColor: colors.note.background }]}>
-            {t('results.recordedExample')}
-          </Text>
+        {view.sharedCause ? renderGroup(view.cards, view.sharedCause === 'no_rules') : (
+          <>
+            <ResultBanner card={first} personName={personName} note={noteFor(first)} onOpen={openWhy} />
+            {renderReadings(view.cards)}
+            <View style={styles.action}>{renderAction(first)}</View>
+            {others.map((card, index) => (
+              <View key={card.conditionId} style={index > 0 && { borderTopWidth: 1, borderColor: colors.line }}>
+                <ResultRow card={card} personName={null} note={noteFor(card)} onOpen={openWhy} />
+                <View style={styles.rowAction}>{renderAction(card)}</View>
+              </View>
+            ))}
+          </>
         )}
-        {view.sharedCause ? renderGroup(view.cards, view.sharedCause === 'no_rules') : view.cards.map(renderCard)}
         {view.explanation !== null && (
           <View style={styles.explanation}>
-            <Text accessibilityRole="header" style={heading}>{t('results.explanationTitle')}</Text>
+            <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('results.explanationTitle')}</Text>
             <Text style={body}>{view.explanation}</Text>
           </View>
         )}
-        <View style={[styles.footer, { borderColor: colors.border }]}>
-          <Text style={muted}>{t('disclaimer')}</Text>
-          <Text style={muted}>{t('settings.privacy')}</Text>
-        </View>
-        <Button label={t('results.newLabel')} onPress={() => onNavigate({ screen: 'new' })} fullWidth />
+        <Button label={t(session.label ? 'results.misread' : 'results.editText')} variant="text" onPress={() => onNavigate({ screen: 'text' })} />
+        <Text style={[muted, styles.center]}>{t('disclaimer')}</Text>
       </>
     );
   }
 
+  // Large text needs more of the screen; the photo gives way but never disappears.
+  const share = fontScale > 1.3 ? 0.74 : view.status === 'content' && view.cards.length > 2 ? 0.6 : 0.54;
+  const sheetHeight = Math.round(height * share);
+  const photoHeight = height - sheetHeight + 28;
+  const scroll = (
+    <>
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content}>{renderContent()}</ScrollView>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        {view.status === 'content' && notice && (
+          <Text accessibilityLiveRegion="polite" style={[typography.note, styles.center, { color: colors.muted }]}>{t(notice)}</Text>
+        )}
+        {/* "Dolaba koy" will be the main action here; this one then moves beside it as the smaller button. */}
+        {view.status === 'content' && <Button icon="camera" label={t('results.newLabel')} onPress={() => onNavigate({ screen: 'new' })} />}
+      </View>
+    </>
+  );
+  const close = <RoundButton icon="close" label={t('results.close')} overPhoto={photoLabel !== null} onPress={() => onNavigate({ screen: 'home' })} />;
+
+  if (photoLabel) {
+    return (
+      <View style={[styles.fill, { backgroundColor: fixed.night }]}>
+        <StatusBar style="light" />
+        <PhotoStage
+          photo={photoLabel.photo}
+          width={width}
+          height={photoHeight}
+          top={insets.top + 40}
+          focus={focus}
+          marks={marks}
+          dimmed={view.status === 'error'}
+          accessibilityLabel={marks.length > 0
+            ? t('results.photoMarked', { words: [...new Set(words.flat().map(({ raw }) => raw))].join(', ') })
+            : t('results.photo')}
+        />
+        <View style={[styles.overPhoto, { top: insets.top + 4 }]}>{close}</View>
+        <Sheet height={sheetHeight}>{scroll}</Sheet>
+      </View>
+    );
+  }
+
   return (
-    <ScrollView style={[styles.screen, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      {renderResults()}
-      {view.status !== 'content' && <Text style={[typography.note, { color: colors.mutedText }]}>{t('disclaimer')}</Text>}
-    </ScrollView>
+    <View style={[styles.fill, { backgroundColor: colors.paper, paddingTop: insets.top }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <TopBar left={close} title={personName ?? t('results.title')} />
+      <ScrollView style={[styles.labelText, { maxHeight: height * 0.2 }]} contentContainerStyle={styles.labelContent}>
+        <Text style={[typography.label, { color: colors.muted }]}>
+          {highlight(draft.ingredientsText.trim(), words.flat()).map((part, index) => (
+            <Text
+              key={index}
+              style={part.outcome && [styles.word, { color: part.outcome === 'NOT_SUITABLE' ? fixed.white : fixed.ink,
+                backgroundColor: part.outcome === 'NOT_SUITABLE' ? colors.outcome.NOT_SUITABLE.background : fixed.yellow }]}
+            >
+              {part.text}
+            </Text>
+          ))}
+        </Text>
+      </ScrollView>
+      {scroll}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.lg,
-    gap: spacing.md,
-  },
-  heading: typography.heading,
-  body: typography.body,
-  loading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  loadingLabel: { flexShrink: 1 },
-  product: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: spacing.md },
-  productPreview: { flexShrink: 1, maxWidth: '100%' },
-  summary: { padding: spacing.sm, borderRadius: spacing.xs },
-  panel: { borderWidth: 1, borderRadius: spacing.sm, overflow: 'hidden' },
-  cardBody: { ...touchTarget, gap: spacing.xs, padding: spacing.md },
-  cardAction: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-  group: { gap: spacing.xs, padding: spacing.md },
-  why: { alignSelf: 'flex-end' },
-  cardHeader: { gap: spacing.xs },
-  explanation: { gap: spacing.xs },
-  example: { ...typography.note, borderRadius: spacing.xs, padding: spacing.sm },
-  footer: { gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md },
+  fill: { flex: 1 },
+  center: { textAlign: 'center' },
+  gap: { marginTop: 4 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: spacing.md },
+  footer: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs },
+  overPhoto: { position: 'absolute', left: 14 },
+  banner: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: spacing.md },
+  dashed: { borderWidth: 2, borderStyle: 'dashed' },
+  pressed: { transform: [{ scale: 0.985 }] },
+  verdict: { fontSize: 29, lineHeight: 34, fontWeight: '800', letterSpacing: -0.4 },
+  row: { ...touchTarget, minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 10 },
+  rowHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: spacing.xs },
+  rowName: { flexShrink: 1 },
+  rowOutcome: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  outcomeText: { ...typography.note, fontWeight: '700' },
+  rowAction: { paddingLeft: 60, marginBottom: spacing.xs },
+  action: { marginTop: spacing.xs },
+  explanation: { gap: 4, paddingVertical: spacing.sm },
+  unread: { borderWidth: 2, borderStyle: 'dashed', borderRadius: 18, padding: spacing.md, gap: 4, marginBottom: spacing.sm },
+  unreadActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
+  message: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, paddingTop: spacing.sm },
+  messageTitle: { fontSize: 26, lineHeight: 31 },
+  messageActions: { alignSelf: 'stretch', marginTop: spacing.sm },
+  labelText: { flexGrow: 0 },
+  labelContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  word: { fontWeight: '700' },
 });

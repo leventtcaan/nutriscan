@@ -10,6 +10,8 @@ import { WhyScreen } from '../src/features/why/WhyScreen';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { t } from '../src/i18n';
 import { findForbidden } from '../src/i18n/forbidden';
+import { connectScan, createMemoryScan } from '../src/features/results/photo';
+import type { ScannedLabel } from '../src/features/scan/types';
 import { getSession, resetSession, updateSession } from '../src/state/session';
 import serviceResponses from './reviewedServiceResponses.json';
 
@@ -18,9 +20,10 @@ const names = Object.fromEntries(conditionsFixture.conditions.map((c) => [c.cond
 
 function reviewedCardLabel(id: string, badge: string) {
   const result = reviewedFixture.results.find((entry) => entry.condition_id === id)!;
-  const detail = result.reasons.find((reason) => reason.outcome === result.outcome)!.detail;
+  const { detail, rule_type } = result.reasons.find((reason) => reason.outcome === result.outcome)!;
+  const limit = rule_type === 'amount' ? ` ${t('results.limitNote')}` : '';
   const scope = result.outcome === 'NO_ISSUE_FOUND' ? ` ${t('results.noIssueScope')}` : '';
-  return `${names[id]}, ${badge}. ${detail[0].toLocaleUpperCase('tr-TR')}${detail.slice(1)}.${scope}`;
+  return `${names[id]}, ${badge}. ${detail[0].toLocaleUpperCase('tr-TR')}${detail.slice(1)}.${limit}${scope}`;
 }
 
 beforeEach(() => {
@@ -89,13 +92,14 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
     const cards = await screen.findAllByTestId('result-card');
     const card = cards.find((entry) => entry.props.accessibilityLabel.startsWith(`${names.laktoz_intoleransi},`))!;
-    const reason = within(card).getByText(/^Süt\/laktoz beyanı yok/u).props.children;
+    const reason = 'Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan).';
+    expect(within(card).getByText(reason, { exact: false })).toBeTruthy();
     const scope = within(card).getByText(t('results.noIssueScope')).props.children;
 
     expect(screen.getByRole('button', { name: `${names.laktoz_intoleransi}, Engel bulunmadı. ${reason} ${scope}` })).toBe(card);
   });
 
-  it('shows the label preview, severity counts and one combined card with access to each reason', async () => {
+  it('shows the label text and one combined card with access to each reason', async () => {
     const onNavigate = jest.fn();
     const label = 'Buğday unu, şeker, glikoz şurubu, bitkisel yağ, kakao, süt tozu ve baharat.';
     updateSession({ draft: { ...getSession().draft, ingredientsText: label } });
@@ -103,15 +107,12 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     const group = await screen.findByTestId('combined-result-card');
     expect(screen.queryAllByTestId('result-card')).toHaveLength(0);
     expect(within(group).getByText(t('results.combinedNoRules', { count: allIds.length }))).toBeTruthy();
-    expect(screen.getByText(`${allIds.length} Doğrulanamadı`)).toBeTruthy();
-    expect(screen.getByText(label.slice(0, 60) + '…')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: t('results.productText') }));
+    expect(within(group).getByText('Doğrulanamadı')).toBeTruthy();
     expect(screen.getByText(label)).toBeTruthy();
     await fireEvent.press(within(group).getByRole('button', { name: t('results.why') }));
     expect(within(group).getAllByRole('button')).toHaveLength(allIds.length + 1);
     await fireEvent.press(within(group).getByRole('button', { name: t('results.whyLabel', { name: names.colyak }) }));
     expect(onNavigate).toHaveBeenCalledWith({ screen: 'why', conditionId: 'colyak' });
-    expect(screen.getByText(t('settings.privacy'))).toBeTruthy();
   });
 
   it('sends exactly the draft and the selected ids', async () => {
@@ -127,12 +128,12 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     });
   });
 
-  it('missing sodium gets a salt message and a button that opens the review on salt', async () => {
+  it('missing sodium gets a salt message and a button that opens the salt entry', async () => {
     const onNavigate = jest.fn();
     await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={onNavigate} />);
     expect(await screen.findByText('Sonuç için tuz (ya da sodyum) değeri gerekiyor.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Tuz değerini ekle' }));
-    expect(onNavigate).toHaveBeenCalledWith({ screen: 'review', focusField: 'salt_g' });
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'value', field: 'salt_g' });
   });
 
   it('shows the phosphate caution and still offers to fill in the missing sodium', async () => {
@@ -144,10 +145,10 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await render(<ResultsScreen client={client} onNavigate={onNavigate} />);
     const card = await screen.findByTestId('result-card');
     expect(within(card).getByText('Dikkat')).toBeTruthy();
-    expect(within(card).getByText(/^Fosfat katkısı var/u)).toBeTruthy();
+    expect(within(card).getByText(/E450/u)).toBeTruthy();
     expect(screen.getByText('Ayrıca tuz (ya da sodyum) değeri girilmediği için bu durumun bir kısmı değerlendirilemedi.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Tuz değerini ekle' }));
-    expect(onNavigate).toHaveBeenCalledWith({ screen: 'review', focusField: 'salt_g' });
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'value', field: 'salt_g' });
   });
 
   it('hides the template explanation and keeps the fixed disclaimer', async () => {
@@ -202,9 +203,9 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     const onNavigate = jest.fn();
     await render(<ResultsScreen client={client} onNavigate={onNavigate} />);
     expect(await screen.findByText(t('errors.network'))).toBeTruthy();
-    expect(announce).toHaveBeenCalledWith(t('errors.network'));
-    await fireEvent.press(screen.getByRole('button', { name: t('results.backToReview') }));
-    expect(onNavigate).toHaveBeenCalledWith({ screen: 'review' });
+    expect(announce).toHaveBeenCalledWith(`${t('errors.offlineTitle')}. ${t('errors.network')}`);
+    await fireEvent.press(screen.getByRole('button', { name: t('results.checkText') }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'text' });
     await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
     expect(await screen.findAllByTestId('result-card')).toHaveLength(allIds.length);
     expect(client.calls).toBe(2);
@@ -216,8 +217,8 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await render(<ResultsScreen client={failingOnce(new ApiError('http', 'x', { status: 413 }))} onNavigate={onNavigate} />);
     expect(await screen.findByText(t('errors.tooLong'))).toBeTruthy();
     expect(screen.queryByRole('button', { name: t('common.retry') })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: t('results.backToReview') }));
-    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'review', focusField: 'ingredients_text' });
+    await fireEvent.press(screen.getByRole('button', { name: t('results.checkText') }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'text' });
 
     await render(<ResultsScreen client={failingOnce(new ApiError('http', 'x', { status: 422 }))} onNavigate={onNavigate} />);
     expect(await screen.findByText(t('errors.invalidRequest'))).toBeTruthy();
@@ -279,7 +280,7 @@ describe('ResultsScreen → "Neden?" and the real service (#35)', () => {
     const onNavigate = jest.fn();
     await render(<ResultsScreen client={client} onNavigate={onNavigate} />);
     await fireEvent.press(await screen.findByRole('button', { name: t('results.fixText') }));
-    expect(onNavigate).toHaveBeenCalledWith({ screen: 'review', focusField: 'ingredients_text' });
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'text' });
   });
 
   it('a malformed answer is an error with its own message, never a result', async () => {
@@ -336,5 +337,86 @@ describe('ResultsScreen → "Neden?" and the real service (#35)', () => {
     await render(<ResultsScreen client={product} onNavigate={jest.fn()} />);
     await screen.findAllByTestId('result-card');
     expect(screen.queryByText(t('results.testRules'))).toBeNull();
+  });
+});
+
+describe('ResultsScreen with a photo', () => {
+  const line = { x: 0.2, y: 0.3, width: 0.3, height: 0.02 };
+  const next = { x: 0.1, y: 0.33, width: 0.2, height: 0.02 };
+  const label: ScannedLabel = {
+    photo: { uri: 'file:///pack.jpg', width: 1000, height: 2000 },
+    lines: [{ text: 'Buğday', confidence: 1, box: line }, { text: 'unu, şeker', confidence: 1, box: next }],
+    ingredientsText: 'Buğday\nunu, şeker', nutrition: { sugars_g: '48', salt_g: '0,3' }, basis: 'per_100g', complete: true,
+  };
+
+  function scan(overrides: Partial<ScannedLabel> = {}) {
+    const source = createMemoryScan((_, text) => (text === 'buğday unu' ? [line, next] : []));
+    connectScan(source);
+    const scanned = { ...label, ...overrides };
+    source.setScan({ kind: 'label', label: scanned });
+    return { source, scanned };
+  }
+  afterEach(() => connectScan(createMemoryScan()));
+
+  const reviewed = () => createMockClient({ delayMs: 0, mode: 'reviewed' });
+
+  it('starts from the scan and marks every box of a phrase split over two lines', async () => {
+    const { scanned } = scan();
+    await render(<ResultsScreen client={reviewed()} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(getSession().draft.ingredientsText).toBe(scanned.ingredientsText);
+    expect(screen.getAllByTestId('mark-NOT_SUITABLE')).toHaveLength(2);
+    expect(screen.getAllByText('gluten')).toHaveLength(1);
+    expect(screen.getByLabelText(t('results.photoMarked', { words: 'buğday unu' }))).toBeTruthy();
+  });
+
+  it('sends no number read from the photo until one tap confirms it', async () => {
+    scan();
+    const client = reviewed();
+    const ask = jest.spyOn(client, 'createAnalysis');
+    await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+    expect(await screen.findByText('100 gramda 0,3 g tuz mı yazıyor?')).toBeTruthy();
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask.mock.calls[0][0].nutrition).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Tuz değerini ekle' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t('confirm.yesLabel', { value: '0,3', name: 'tuz' }) }));
+    await screen.findAllByTestId('result-card');
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(ask.mock.calls[1][0].nutrition).toEqual({ basis: 'per_100g', salt_g: 0.3 });
+  });
+
+  it('unread lines: no "Engel bulunmadı" anywhere, and both ways out', async () => {
+    scan({ complete: false });
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={reviewed()} onNavigate={onNavigate} />);
+    await screen.findAllByTestId('result-card');
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/Engel bulunmadı/);
+    expect(screen.getByText(t('unread.title'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t('unread.retake') }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'new' });
+    await fireEvent.press(screen.getByRole('button', { name: t('results.fixText') }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'text' });
+  });
+
+  it('a network error keeps the photo, text, numbers and person, and retry sends the same request', async () => {
+    const { source, scanned } = scan();
+    const client = failingOnce(new ApiError('network', 'x'));
+    const ask = jest.spyOn(client, 'createAnalysis');
+    updateSession({ personName: 'Elif' });
+    await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t('errors.keptPhoto'))).toBeTruthy();
+    const before = getSession();
+    await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
+    await screen.findAllByTestId('result-card');
+    expect(ask.mock.calls[1][0]).toEqual(ask.mock.calls[0][0]);
+    expect(getSession()).toMatchObject({ draft: before.draft, label: scanned, personName: 'Elif', selected: before.selected });
+    expect(source.getScan()).toEqual({ kind: 'label', label: scanned });
+  });
+
+  it('keeps the test-rule notice on every result', async () => {
+    scan();
+    await render(<ResultsScreen client={{ ...reviewed(), testRules: true }} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.getByText(/Kurallar ekip onayında/)).toBeTruthy();
   });
 });

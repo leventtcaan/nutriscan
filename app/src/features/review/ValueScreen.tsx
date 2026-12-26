@@ -1,0 +1,130 @@
+import { memo, useCallback, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Button } from '../../components/Button';
+import { ConditionImage } from '../../components/ConditionImage';
+import { Icon } from '../../components/Icon';
+import { Screen } from '../../components/Screen';
+import { t } from '../../i18n';
+import { type Basis, markAbsent, type NutritionField, setNutrient, useSession } from '../../state/session';
+import { spacing, touchTarget, typography, useTheme } from '../../theme';
+import { nutrientInRange, nutrientLabel, NUTRITION_FIELDS } from './reviewModel';
+
+const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '<'] as const;
+const bases = ['per_100g', 'per_100ml'] as const;
+
+/** "0,3" as typed on the pad; at most four digits, one comma. */
+export function pressKey(current: string, key: typeof keys[number]): string {
+  if (key === '<') return current.slice(0, -1);
+  if (key === ',') return current.includes(',') ? current : `${current || '0'},`;
+  if (current.replace(',', '').length >= 4) return current;
+  return current === '0' ? key : current + key;
+}
+
+const Pad = memo(function Pad({ onKey }: { onKey: (key: typeof keys[number]) => void }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.pad}>
+      {keys.map((key) => (
+        <Pressable
+          key={key}
+          accessibilityRole="keyboardkey"
+          accessibilityLabel={key === '<' ? t('value.delete') : key === ',' ? t('value.comma') : key}
+          onPress={() => onKey(key)}
+          style={({ pressed }) => [styles.key, { backgroundColor: pressed ? colors.line : colors.soft }]}
+        >
+          {key === '<'
+            ? <Icon name="back" color={colors.text} />
+            : <Text maxFontSizeMultiplier={1.4} style={[styles.keyText, { color: colors.text }]}>{key}</Text>}
+        </Pressable>
+      ))}
+    </View>
+  );
+});
+
+export function ValueScreen({ field, onDone, onBack }: { field: NutritionField; onDone: () => void; onBack: () => void }) {
+  const { draft, label } = useSession();
+  const { colors } = useTheme();
+  const hasValues = Object.keys(draft.nutrition).length > 0;
+  const [basis, setBasis] = useState<Basis>(!hasValues && label ? label.basis : draft.basis);
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const drawing = field === 'salt_g' || field === 'sodium_g' ? 'hipertansiyon' : 'diyabet';
+  const dropsOthers = basis !== draft.basis && Object.keys(draft.nutrition).some((key) => key !== field);
+
+  const onKey = useCallback((key: typeof keys[number]) => {
+    setError(null);
+    setValue((current) => pressKey(current, key));
+  }, []);
+
+  function submit() {
+    const typed = value.replace(/,$/, '');
+    if (!typed) return setError(t('value.empty'));
+    if (!nutrientInRange(field, typed)) {
+      return setError(t('value.tooLarge', { max: NUTRITION_FIELDS.find(({ key }) => key === field)?.max ?? 100 }));
+    }
+    setNutrient(field, typed, basis);
+    return onDone();
+  }
+
+  return (
+    <Screen
+      onBack={onBack}
+      footer={(
+        <View style={styles.actions}>
+          <View style={styles.action}>
+            <Button variant="text" label={t('value.absent')} onPress={() => { markAbsent(field); onDone(); }} />
+          </View>
+          <View style={styles.action}><Button label={t('value.done')} onPress={submit} /></View>
+        </View>
+      )}
+    >
+      <View style={styles.head}>
+        <ConditionImage conditionId={drawing} size={92} />
+        <Text accessibilityRole="header" style={[typography.title, styles.question, { color: colors.text }]}>
+          {t(`value.question.${basis}`, { name: nutrientLabel(field, true) })}
+        </Text>
+        <View style={[styles.segments, { backgroundColor: colors.soft }]}>
+          {bases.map((item) => (
+            <Pressable
+              key={item}
+              accessibilityRole="radio"
+              accessibilityLabel={t(`value.basis.${item}`)}
+              accessibilityState={{ checked: basis === item }}
+              onPress={() => setBasis(item)}
+              style={[styles.segment, basis === item && { backgroundColor: colors.paper }]}
+            >
+              <Text style={[typography.note, styles.strong, { color: basis === item ? colors.text : colors.muted }]}>{t(`value.basis.${item}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text accessibilityLiveRegion="polite" accessibilityLabel={t('value.current', { value: value || '0' })} maxFontSizeMultiplier={1.3}
+          style={[styles.value, { color: value ? colors.text : colors.line }]}
+        >
+          {value || '0'}<Text style={[styles.unit, { color: colors.text }]}> g</Text>
+        </Text>
+        {(error || dropsOthers) && (
+          <Text accessibilityLiveRegion="polite" style={[typography.note, styles.strong, styles.error, { color: colors.danger }]}>
+            {error ?? t('value.dropsOthers')}
+          </Text>
+        )}
+      </View>
+      <Pad onKey={onKey} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { alignItems: 'center', gap: spacing.xs, paddingBottom: spacing.sm },
+  question: { fontSize: 26, lineHeight: 31, textAlign: 'center' },
+  segments: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', borderRadius: 14, padding: 3, marginTop: 4 },
+  segment: { ...touchTarget, justifyContent: 'center', borderRadius: 11, paddingHorizontal: spacing.md },
+  strong: { fontWeight: '700' },
+  value: { fontSize: 76, lineHeight: 88, fontWeight: '800', marginVertical: spacing.sm },
+  unit: { fontSize: 28, fontWeight: '800' },
+  error: { textAlign: 'center' },
+  pad: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  key: { ...touchTarget, height: 52, flexGrow: 1, flexBasis: '31%', borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  keyText: { fontSize: 25, fontWeight: '600' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  action: { flexGrow: 1, flexBasis: 140 },
+});

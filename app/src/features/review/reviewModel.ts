@@ -54,6 +54,13 @@ export function parseAmount(raw: string): { ok: true; value: number | null } | {
   return Number.isFinite(value) ? { ok: true, value } : { ok: false };
 }
 
+/** A plain number the label can carry for this nutrient (0 to its maximum). */
+export function nutrientInRange(field: string, raw: string): boolean {
+  const amount = parseAmount(raw);
+  const max = NUTRITION_FIELDS.find(({ key }) => key === field)?.max;
+  return amount.ok && amount.value !== null && amount.value >= 0 && (max == null || amount.value <= max);
+}
+
 export type FieldError = 'invalid' | 'negative' | 'tooLarge';
 
 export interface DraftValidation {

@@ -1,8 +1,9 @@
 import { ApiError } from '../../api/errors';
 import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '../../api/types';
-import { t, type TrKey } from '../../i18n';
+import { hasTranslation, t, type TrKey } from '../../i18n';
 import { displayText } from '../../i18n/displayText';
 import { nutrientLabel } from '../review/reviewModel';
+import { resultWords } from './marks';
 import {
   additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, OUTCOME_SEVERITY, summaryStrip,
 } from './outcomeExplanation';
@@ -12,17 +13,22 @@ export { OUTCOME_SEVERITY } from './outcomeExplanation';
 export interface ResultCard {
   conditionId: string;
   name: string;
+  shortName: string;
   outcome: Outcome;
   label: string;
+  /** The label words that decided the result, when there are any: the shortest answer to "why". */
+  words: string[];
   line: CardLine;
   missingNutrition: ReturnType<typeof additionalMissingNutrition>;
   /** Fixed scope sentence; only for NO_ISSUE_FOUND, which must never read as "no problem" (07 §4.2). */
   scopeNote: string | null;
+  /** An amount rule compares with a legal claim limit; next to the number it must not read as a personal one. */
+  limitNote: string | null;
   accessibilityLabel: string;
 }
 
 export type ResultsView = { status: 'loading' } | { status: 'empty' }
-  | { status: 'error'; message: string; action: 'retry' | 'review' | 'profile'; retryAfterSeconds?: number; focusField?: string }
+  | { status: 'error'; title: string; offline: boolean; message: string; action: 'retry' | 'review' | 'profile'; retryAfterSeconds?: number; focusField?: string }
   | {
     status: 'content';
     cards: ResultCard[];
@@ -38,6 +44,16 @@ export function sortResults(results: readonly ConditionResult[], selectedOrder: 
     OUTCOME_SEVERITY[a.outcome] - OUTCOME_SEVERITY[b.outcome]
     || (rank.get(a.condition_id) ?? selectedOrder.length) - (rank.get(b.condition_id) ?? selectedOrder.length)
   ));
+}
+
+/** Everyday name for the tight places; the full name comes from the service. */
+export function shortConditionName(conditionId: string, name: string): string {
+  const key = `condition.short.${conditionId}`;
+  return hasTranslation(key) ? t(key) : name;
+}
+
+export function limitNote({ outcome, reasons }: ConditionResult): string | null {
+  return reasons.some((reason) => reason.rule_type === 'amount' && reason.outcome === outcome) ? t('results.limitNote') : null;
 }
 
 export function coverageNoteText(note: string): string {
@@ -68,11 +84,14 @@ export function viewFromAnalysis(
     return {
       conditionId,
       name,
+      shortName: shortConditionName(conditionId, name),
       outcome,
       label,
+      words: result.outcome === 'UNVERIFIED' ? [] : resultWords(result, mentions).flatMap(({ raw }) => displayText(raw) ?? []),
       line: cardLine(result, mentions, nutrient),
       missingNutrition: additionalMissingNutrition(result, nutrient),
       scopeNote: outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null,
+      limitNote: limitNote(result),
       accessibilityLabel: `${name}, ${label}`,
     };
   });
@@ -87,36 +106,20 @@ export function viewFromAnalysis(
   };
 }
 
-export function viewFromAnalysisError(error: unknown): ResultsView {
-  let message: TrKey = 'errors.generic';
-
-  if (error instanceof ApiError) {
-    if (error.kind === 'network' || error.kind === 'timeout') {
-      message = 'errors.network';
-    } else if (error.kind === 'invalid_response') {
-      message = 'errors.invalidResponse';
-    } else if (error.kind === 'http') {
-      if (error.status === 413) {
-        return { status: 'error', message: t('errors.tooLong'), action: 'review', focusField: 'ingredients_text' };
-      }
-      if (error.status === 422) {
-        return { status: 'error', message: t('errors.invalidRequest'), action: 'profile' };
-      }
-      if (error.status === 429) {
-        if (error.retryAfterSeconds !== undefined) {
-          return {
-            status: 'error',
-            message: t('errors.rateLimited'),
-            action: 'retry',
-            retryAfterSeconds: error.retryAfterSeconds,
-          };
-        }
-        message = 'errors.rateLimited';
-      } else if (error.status !== undefined && error.status >= 500) {
-        message = 'errors.server';
-      }
-    }
+export function viewFromAnalysisError(error: unknown): Extract<ResultsView, { status: 'error' }> {
+  const offline = error instanceof ApiError && error.kind === 'network';
+  const failure = (message: TrKey, action: 'retry' | 'review' | 'profile' = 'retry') => (
+    { status: 'error', title: t(offline ? 'errors.offlineTitle' : 'errors.noAnswerTitle'), offline, message: t(message), action } as const
+  );
+  if (!(error instanceof ApiError)) return failure('errors.generic');
+  if (error.kind === 'network' || error.kind === 'timeout') return failure('errors.network');
+  if (error.kind === 'invalid_response') return failure('errors.invalidResponse');
+  if (error.status === 413) return { ...failure('errors.tooLong', 'review'), focusField: 'ingredients_text' };
+  if (error.status === 422) return failure('errors.invalidRequest', 'profile');
+  if (error.status === 429) {
+    return error.retryAfterSeconds === undefined
+      ? failure('errors.rateLimited')
+      : { ...failure('errors.rateLimited'), retryAfterSeconds: error.retryAfterSeconds };
   }
-
-  return { status: 'error', message: t(message), action: 'retry' };
+  return failure(error.status !== undefined && error.status >= 500 ? 'errors.server' : 'errors.generic');
 }

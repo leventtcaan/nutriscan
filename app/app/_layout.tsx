@@ -1,43 +1,37 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
-import { Button } from '../src/components/Button';
-import { PreferencesStartup } from '../src/features/settings/InformationScreen';
-import { t } from '../src/i18n';
+import { PreferencesStartup } from '../src/features/settings/WelcomeScreen';
 import { LocalPreferencesProvider, useLocalPreferences } from '../src/state/localPreferences';
-import { useTheme } from '../src/theme';
+import { useReducedMotion, useTheme } from '../src/theme';
 
 function Navigation() {
   const { colors } = useTheme();
-  const { status, erasing } = useLocalPreferences();
+  const reduceMotion = useReducedMotion();
+  const { status } = useLocalPreferences();
   if (status === 'loading' || status === 'error') return <PreferencesStartup />;
 
   const accepted = status === 'accepted';
   return (
-    <Stack screenOptions={{
-      animation: 'none',
-      headerStyle: { backgroundColor: colors.background },
-      headerTintColor: colors.text,
-      headerShadowVisible: false,
-      headerBackVisible: false,
-      headerLeft: ({ canGoBack }) => canGoBack
-        ? <Button label={t('common.back')} variant="text" onPress={() => router.back()} disabled={erasing} />
-        : null,
-      contentStyle: { backgroundColor: colors.background },
-    }}>
+    <Stack
+      screenOptions={{ headerShown: false, animation: reduceMotion ? 'none' : 'default', contentStyle: { backgroundColor: colors.paper } }}
+    >
       <Stack.Protected guard={accepted}>
-        <Stack.Screen name="index" options={{
-          title: t('profile.title'),
-          headerRight: () => <Button label={t('settings.title')} variant="text" onPress={() => router.push('/settings')} />,
-        }} />
-        <Stack.Screen name="review" options={{ title: t('review.title') }} />
-        <Stack.Screen name="results" options={{ title: t('results.title') }} />
-        <Stack.Screen name="results/[conditionId]" options={{ title: t('why.title') }} />
-        <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
-        <Stack.Screen name="information" options={{ title: t('information.title') }} />
+        <Stack.Screen name="index" />
+        <Stack.Screen name="who" />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="scan" />
+        <Stack.Screen name="review" />
+        {/* The photo carries over between these two, so the page itself must not slide. */}
+        <Stack.Screen name="results" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="results/[conditionId]" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="value/[field]" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="privacy" />
+        <Stack.Screen name="about" />
       </Stack.Protected>
       <Stack.Protected guard={!accepted}>
-        <Stack.Screen name="onboarding" options={{ title: t('information.title') }} />
+        <Stack.Screen name="onboarding" />
       </Stack.Protected>
     </Stack>
   );

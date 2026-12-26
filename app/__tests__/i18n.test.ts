@@ -4,7 +4,7 @@ import { findForbidden, FORBIDDEN_ALLOWLIST_KEYS } from '../src/i18n/forbidden';
 
 describe('i18n', () => {
   it('returns the Turkish text for a known key', () => {
-    expect(t('conditions.title')).toBe((tr as Record<string, string>)['conditions.title']);
+    expect(t('profile.titleSelf')).toBe((tr as Record<string, string>)['profile.titleSelf']);
   });
 
   it('throws for an unknown key (no silent fallback to the key itself)', () => {

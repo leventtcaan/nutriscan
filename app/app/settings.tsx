@@ -7,6 +7,12 @@ export default function Settings() {
   usePreventRemove(erasing, () => {});
 
   return (
-    <SettingsScreen onProfile={() => router.dismissTo('/')} onInformation={() => router.push('/information')} />
+    <SettingsScreen
+      onBack={() => router.dismissTo('/')}
+      onPerson={() => router.push('/who')}
+      onConditions={() => router.push('/profile')}
+      onPrivacy={() => router.push('/privacy')}
+      onAbout={() => router.push('/about')}
+    />
   );
 }

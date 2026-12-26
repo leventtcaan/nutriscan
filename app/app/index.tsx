@@ -1,12 +1,20 @@
-import { router, useIsFocused } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ProfileScreen } from '../src/features/profile/ProfileScreen';
+import { Redirect, router } from 'expo-router';
+import { HomeScreen } from '../src/features/home/HomeScreen';
+import { startWithoutPhoto } from '../src/features/results/photo';
+import { useSession } from '../src/state/session';
 
 export default function Index() {
-  const focused = useIsFocused();
+  const { selected } = useSession();
+  if (selected.length === 0) return <Redirect href="/who" />;
   return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1 }}>
-      {focused && <ProfileScreen onContinue={() => router.push('/review')} />}
-    </SafeAreaView>
+    <HomeScreen
+      onScan={() => router.push('/scan')}
+      onType={() => {
+        startWithoutPhoto();
+        router.push('/review');
+      }}
+      onPerson={() => router.push('/who')}
+      onSettings={() => router.push('/settings')}
+    />
   );
 }

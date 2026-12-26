@@ -1,5 +1,5 @@
-import { InformationScreen } from '../src/features/settings/InformationScreen';
+import { WelcomeScreen } from '../src/features/settings/WelcomeScreen';
 
 export default function Onboarding() {
-  return <InformationScreen firstVisit />;
+  return <WelcomeScreen />;
 }

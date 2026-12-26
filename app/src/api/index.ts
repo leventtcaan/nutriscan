@@ -64,7 +64,7 @@ export function resolveTestRules(value: string | undefined): boolean {
 }
 
 export function createApiClient(config: ApiConfig, { testRules = false }: { testRules?: boolean } = {}): ApiClient {
-  return config.kind === 'http' ? createHttpClient({ ...config, testRules }) : createMockClient(config);
+  return config.kind === 'http' ? createHttpClient({ ...config, testRules }) : createMockClient({ ...config, testRules });
 }
 
 export const api = createApiClient(resolveApiConfig(process.env.EXPO_PUBLIC_API_URL), {

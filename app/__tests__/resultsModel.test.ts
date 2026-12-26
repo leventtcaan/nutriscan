@@ -190,24 +190,29 @@ describe('empty and error states (07 §3 Sonuç)', () => {
     [new ApiError('invalid_response', 'x'), 'errors.invalidResponse', 'retry'],
     [new Error('boom'), 'errors.generic', 'retry'],
   ] as const)('%p → %s, action %s', (error, key, action) => {
-    expect(viewFromAnalysisError(error)).toEqual({
+    expect(viewFromAnalysisError(error)).toMatchObject({
       status: 'error', message: t(key), action, ...(key === 'errors.tooLong' && { focusField: 'ingredients_text' }),
     });
   });
 });
 
+it('names a lost connection only when the request could not be sent', () => {
+  expect(viewFromAnalysisError(new ApiError('network', 'x'))).toMatchObject({ offline: true, title: t('errors.offlineTitle') });
+  expect(viewFromAnalysisError(new ApiError('timeout', 'x'))).toMatchObject({ offline: false, title: t('errors.noAnswerTitle') });
+});
+
 describe('analysis errors added in #35', () => {
   it('invalid_response → its own message, retry', () => {
-    expect(viewFromAnalysisError(new ApiError('invalid_response', 'x'))).toEqual({
+    expect(viewFromAnalysisError(new ApiError('invalid_response', 'x'))).toMatchObject({
       status: 'error', message: t('errors.invalidResponse'), action: 'retry',
     });
   });
 
   it('429 carries Retry-After seconds into the view; without it no countdown', () => {
-    expect(viewFromAnalysisError(new ApiError('http', 'x', { status: 429, retryAfterSeconds: 7 }))).toEqual({
+    expect(viewFromAnalysisError(new ApiError('http', 'x', { status: 429, retryAfterSeconds: 7 }))).toMatchObject({
       status: 'error', message: t('errors.rateLimited'), action: 'retry', retryAfterSeconds: 7,
     });
-    expect(viewFromAnalysisError(new ApiError('http', 'x', { status: 429 }))).toEqual({
+    expect(viewFromAnalysisError(new ApiError('http', 'x', { status: 429 }))).toMatchObject({
       status: 'error', message: t('errors.rateLimited'), action: 'retry',
     });
   });

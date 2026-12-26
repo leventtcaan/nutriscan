@@ -1,0 +1,69 @@
+import { useSyncExternalStore } from 'react';
+import { resetSession, startFromLabel, startManual, useSession } from '../../state/session';
+import type { Box, LocateText, ScannedLabel, ScanResult } from '../scan/types';
+
+/** What the screens need from the scan feature; the same signatures as `features/scan/scanStore.ts` plus `locateText`. */
+export interface ScanSource {
+  useScan(): ScanResult | null;
+  getScan(): ScanResult | null;
+  setScan(result: ScanResult): void;
+  clearScan(): void;
+  locateText: LocateText;
+}
+
+/** In-memory stand-in used until `connectScan` is called with the real store, and in tests. */
+export function createMemoryScan(locateText: LocateText = () => []): ScanSource {
+  let current: ScanResult | null = null;
+  const listeners = new Set<() => void>();
+  function put(next: ScanResult | null) {
+    current = next;
+    listeners.forEach((listener) => listener());
+  }
+  function subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  }
+  const getScan = () => current;
+  return {
+    useScan: () => useSyncExternalStore(subscribe, getScan, getScan),
+    getScan,
+    setScan: put,
+    clearScan: () => put(null),
+    locateText,
+  };
+}
+
+let source: ScanSource = createMemoryScan();
+
+/** Called once at startup, before any screen renders. */
+export function connectScan(next: ScanSource): void {
+  source = next;
+}
+
+/** Takes over a scan that has not been used yet; safe to call again. */
+export function adoptScan(): void {
+  const scan = source.getScan();
+  if (scan?.kind === 'label') startFromLabel(scan.label);
+}
+
+/** Starts an empty product typed by hand and lets go of the photo. */
+export function startWithoutPhoto(): void {
+  source.clearScan();
+  startManual();
+}
+
+export function forgetEverything(): void {
+  source.clearScan();
+  resetSession();
+}
+
+/** The label whose photo can be shown; null once the text was changed by hand, because the marks would no longer fit. */
+export function usePhotoLabel(): ScannedLabel | null {
+  const scan = source.useScan();
+  const { label, textEdited } = useSession();
+  return label && !textEdited && scan?.kind === 'label' && scan.label === label ? label : null;
+}
+
+export function locate(label: ScannedLabel, text: string): Box[] {
+  return source.locateText(label, text);
+}

@@ -1,22 +1,14 @@
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ReviewScreen } from '../src/features/review/ReviewScreen';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { startWithoutPhoto } from '../src/features/results/photo';
+import { TextScreen } from '../src/features/review/TextScreen';
 
-export default function Review() {
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const focused = useIsFocused();
-  return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1 }}>
-      {focused && (
-        <ReviewScreen
-          key={focus}
-          focusField={focus}
-          onSubmit={() => {
-            if (focus) router.setParams({ focus: undefined });
-            router.push('/results');
-          }}
-        />
-      )}
-    </SafeAreaView>
-  );
+/** `?new=1` starts an empty product; the scan screen uses it for "Elle yaz". */
+export default function EditText() {
+  const { new: fresh } = useLocalSearchParams<{ new?: string }>();
+  // Once, before the first paint, so the previous product's text never shows.
+  useState(() => {
+    if (fresh) startWithoutPhoto();
+  });
+  return <TextScreen onBack={router.back} onSubmit={() => router.dismissTo('/results')} />;
 }
