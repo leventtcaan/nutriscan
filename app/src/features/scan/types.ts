@@ -1,0 +1,54 @@
+/**
+ * What the screens know about reading a label. The camera and the text recognition live behind this file, so the
+ * screens can be built and tested without a phone, and the recognition engine can change without touching them.
+ */
+
+/** Position inside the photo, as fractions (0–1) of its width and height, origin at the top left. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface TextLine {
+  text: string;
+  /** 0–1, as reported by the recognition engine. */
+  confidence: number;
+  box: Box;
+}
+
+export interface Photo {
+  uri: string;
+  width: number;
+  height: number;
+}
+
+export type LabelNutrient = 'sugars_g' | 'salt_g' | 'carbohydrate_g';
+
+/** A photo that was read. It stays on the phone; only `ingredientsText` and confirmed nutrients go to the service. */
+export interface ScannedLabel {
+  photo: Photo;
+  /** Reading order. */
+  lines: TextLine[];
+  /** From the "İçindekiler" heading to the end of the block, warnings and claims included. */
+  ingredientsText: string;
+  /** Numbers read from the nutrition table, in Turkish decimal notation. Shown for confirmation, never trusted silently. */
+  nutrition: Partial<Record<LabelNutrient, string>>;
+  basis: 'per_100g' | 'per_100ml';
+  /**
+   * False when text was detected on the photo but could not be read. A skipped "içerebilir" line looks exactly like a
+   * clean label, so the screens must not show "Engel bulunmadı" then.
+   */
+  complete: boolean;
+}
+
+export type ScanResult =
+  | { kind: 'label'; label: ScannedLabel }
+  | { kind: 'no_ingredients' }
+  | { kind: 'unreadable' };
+
+export type ScanLabel = (photoUri: string) => Promise<ScanResult>;
+
+/** Boxes on the photo for a word the service reported (`Mention.raw`); empty when it cannot be placed. */
+export type LocateText = (label: ScannedLabel, text: string) => Box[];
