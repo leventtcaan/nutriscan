@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { t } from '../i18n';
@@ -57,13 +58,14 @@ interface ScreenProps {
 
 /** The plain page: back button, scrolling content, one main action at the bottom. */
 export function Screen({ children, title, onBack, backDisabled, left, right, footer, scroll = true }: ScreenProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useInsets();
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.screen, { backgroundColor: colors.paper, paddingTop: insets.top }]}
     >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <TopBar
         title={title}
         left={left ?? (onBack && <RoundButton icon="back" label={t('common.back')} onPress={onBack} disabled={backDisabled} />)}

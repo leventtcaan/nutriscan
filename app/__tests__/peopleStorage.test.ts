@@ -38,6 +38,16 @@ describe('people on the phone', () => {
     expect(await secureProfileStorage.load()).toEqual(['diyabet', 'colyak']);
   });
 
+  it('a half-failed erase cannot bring an old profile back', async () => {
+    values.set(PROFILE_KEY, '["diyabet"]');
+    await secureProfileStorage.save(['colyak']);
+    expect(values.has(PROFILE_KEY)).toBe(false);
+    values.set(PROFILE_KEY, '["diyabet"]');
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('storage failure'));
+    await expect(deviceStorage.clearProfile()).rejects.toThrow();
+    expect((await deviceStorage.loadPerson()).conditions).toEqual(['colyak']);
+  });
+
   it('forgets everything, the old profile included, and survives a damaged record', async () => {
     values.set(PROFILE_KEY, '["diyabet"]');
     await deviceStorage.choosePerson('Elif');

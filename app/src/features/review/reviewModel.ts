@@ -25,11 +25,14 @@ export function nutrientLabel(id: string, short = false): string {
   return t(short ? `nutrition.short.${field.key}` : `nutrition.${field.key}`);
 }
 
+export function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase('tr-TR') + text.slice(1);
+}
+
 export function addNutrientLabel(field: string): string | null {
   if (!NUTRITION_FIELDS.some(({ key }) => key === field)) return null;
 
-  const name = nutrientLabel(field, true);
-  return t('results.addNutrition', { field: name[0].toLocaleUpperCase('tr-TR') + name.slice(1) });
+  return t('results.addNutrition', { field: capitalize(nutrientLabel(field, true)) });
 }
 
 export function requiredNutritionFields(catalog: readonly ConditionInfo[], selected: readonly string[]): Set<string> {

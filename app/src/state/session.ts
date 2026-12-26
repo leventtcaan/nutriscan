@@ -101,7 +101,10 @@ export function submitText(ingredientsText: string): void {
 
 export function setNutrient(field: NutritionField, value: string, basis: Basis): void {
   const { draft, absent } = session;
-  const kept = basis === draft.basis ? draft.nutrition : {};
+  const kept = { ...(basis === draft.basis ? draft.nutrition : {}) };
+  // The label states one of the two; keeping both could send contradicting numbers.
+  if (field === 'salt_g') delete kept.sodium_g;
+  if (field === 'sodium_g') delete kept.salt_g;
   changeRequest({
     draft: { ...draft, basis, nutrition: { ...kept, [field]: value } },
     absent: new Set([...absent].filter((item) => item !== field)),
@@ -120,9 +123,13 @@ export function pendingReading(field: string, { label, draft, absent }: Session 
   return nutrientInRange(field, value) ? value : null;
 }
 
-export function confirmReading(field: NutritionField): void {
+/** False when the reading uses another measure than the values already given: accepting it would silently drop those. */
+export function confirmReading(field: NutritionField): boolean {
   const value = pendingReading(field);
-  if (value !== null && session.label) setNutrient(field, value, session.label.basis);
+  const { draft, label } = session;
+  if (value === null || !label || (label.basis !== draft.basis && Object.keys(draft.nutrition).length > 0)) return false;
+  setNutrient(field, value, label.basis);
+  return true;
 }
 
 export function unreadLines({ label, textChecked }: Session): boolean {

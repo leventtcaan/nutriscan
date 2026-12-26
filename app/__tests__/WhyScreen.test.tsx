@@ -212,8 +212,8 @@ describe('WhyScreen (07 §3 Neden?)', () => {
 
   it('renders no forbidden word and keeps the disclaimer', async () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
-    expect(screen.getByText(t('disclaimer'))).toBeTruthy();
-    const texts = renderedStrings(screen.toJSON()).filter((s) => s !== t('disclaimer'));
+    expect(screen.getByText(reviewedFixture.disclaimer)).toBeTruthy();
+    const texts = renderedStrings(screen.toJSON()).filter((s) => s !== reviewedFixture.disclaimer);
     expect(texts.flatMap(findForbidden)).toEqual([]);
   });
 

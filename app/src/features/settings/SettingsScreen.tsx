@@ -133,7 +133,7 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
     <Screen onBack={onBack}>
       <View style={styles.about}>
         <Image accessible={false} source={require('../../../assets/icon.png')} style={styles.logo} />
-        <Text accessibilityRole="header" style={[typography.title, styles.center, { color: colors.text }]}>{t('about.title')}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.center, { color: colors.text }]}>{t('about.title')}</Text>
         <Text style={[typography.body, styles.center, { color: colors.muted }]}>{t('about.body')}</Text>
         <Text style={[typography.body, styles.center, { color: colors.muted }]}>{t('about.uncertainty')}</Text>
         <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t('disclaimer')}</Text>

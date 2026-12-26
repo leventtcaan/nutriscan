@@ -1,3 +1,4 @@
+import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '../../api/types';
 import { hasTranslation, t, type TrKey } from '../../i18n';
@@ -52,6 +53,22 @@ export function shortConditionName(conditionId: string, name: string): string {
   return hasTranslation(key) ? t(key) : name;
 }
 
+/**
+ * What every result says about itself. The service can declare a demo in `disclaimer`; that shows even when the app was
+ * started without EXPO_PUBLIC_TEST_RULES, and the two never appear together. `pinned` stays visible while the rest scrolls.
+ */
+export function resultNotice(
+  { testRules, recordedExample }: Pick<ApiClient, 'testRules' | 'recordedExample'>,
+  response: Pick<AnalysisResponse, 'disclaimer'> | null,
+): { pinned: string | null; disclaimer: string | null } {
+  // Fixed text of the service, not generated: it names "teşhis" on purpose, so the forbidden-word filter does not apply.
+  const served = typeof response?.disclaimer === 'string' ? response.disclaimer.trim() : '';
+  const demo = /ekip onayında/iu.test(served);
+  const pinned = [demo ? served : testRules && t('results.testRules'), recordedExample && t('results.recordedExample')]
+    .filter(Boolean).join(' ');
+  return { pinned: pinned || null, disclaimer: demo ? null : served || t('disclaimer') };
+}
+
 export function limitNote({ outcome, reasons }: ConditionResult): string | null {
   return reasons.some((reason) => reason.rule_type === 'amount' && reason.outcome === outcome) ? t('results.limitNote') : null;
 }
@@ -87,7 +104,10 @@ export function viewFromAnalysis(
       shortName: shortConditionName(conditionId, name),
       outcome,
       label,
-      words: result.outcome === 'UNVERIFIED' ? [] : resultWords(result, mentions).flatMap(({ raw }) => displayText(raw) ?? []),
+      words: result.outcome === 'UNVERIFIED' ? [] : resultWords(result, mentions).flatMap(({ raw, mayContain }) => {
+        const word = displayText(raw);
+        return word ? [mayContain ? t('results.mayContain', { word }) : word] : [];
+      }),
       line: cardLine(result, mentions, nutrient),
       missingNutrition: additionalMissingNutrition(result, nutrient),
       scopeNote: outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null,

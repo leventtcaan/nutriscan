@@ -35,7 +35,7 @@ function MarkView({ mark, frame, delay, reduceMotion }: { mark: Mark; frame: Rec
   const { box, outcome, tag } = mark;
   const word = { width: box.width * frame.width, height: box.height * frame.height };
   const pen = outcome === 'NOT_SUITABLE';
-  const reach = pen ? { x: 12 + word.width * 0.06, y: 9 + word.height * 0.2 } : { x: 5, y: 3 };
+  const reach = pen ? { x: 14 + word.width * 0.03, y: 8 + word.height * 0.18 } : { x: 5, y: 3 };
   const width = word.width + 2 * reach.x;
   const height = word.height + 2 * reach.y;
   const source = pens.reduce((best, item) => (
@@ -70,6 +70,7 @@ interface PhotoStageProps {
   width: number;
   height: number;
   top?: number;
+  bottom?: number;
   focus: readonly Box[];
   marks?: readonly Mark[];
   lineHeight?: number;
@@ -82,12 +83,12 @@ let last: { uri: string; frame: Rect } | null = null;
 
 /** The label photo, zoomed to what matters, with the marks drawn on it. */
 export const PhotoStage = memo(function PhotoStage({
-  photo, source, width, height, top = 0, focus, marks = [], lineHeight, dimmed = false, accessibilityLabel,
+  photo, source, width, height, top = 0, bottom = 0, focus, marks = [], lineHeight, dimmed = false, accessibilityLabel,
 }: PhotoStageProps) {
   const reduceMotion = useReducedMotion();
   const frame = useMemo(
-    () => photoFrame({ photo, viewport: { width, height }, focus, top, lineHeight }),
-    [photo, width, height, focus, top, lineHeight],
+    () => photoFrame({ photo, viewport: { width, height }, focus, top, bottom, lineHeight }),
+    [photo, width, height, focus, top, bottom, lineHeight],
   );
   const start = useMemo(
     () => (last?.uri === photo.uri ? last.frame : photoFrame({ photo, viewport: { width, height }, focus: [] })),
@@ -144,12 +145,15 @@ export const PhotoStage = memo(function PhotoStage({
           />
         ))}
       </Animated.View>
+      {/* Keeps the clock and the buttons readable on a white pack. */}
+      <View pointerEvents="none" style={[styles.shade, { height: top + 44 }]} />
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   stage: { position: 'absolute', left: 0, top: 0, overflow: 'hidden', backgroundColor: fixed.night },
+  shade: { position: 'absolute', left: 0, right: 0, top: 0, experimental_backgroundImage: 'linear-gradient(#000000A6, #00000000)' },
   mark: { position: 'absolute' },
   clip: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   fill: { flex: 1, borderRadius: 5 },

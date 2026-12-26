@@ -45,7 +45,7 @@ export function WhoScreen({ onDone, onBack }: { onDone: () => void; onBack?: () 
         </>
       )}
     >
-      <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>{t('who.title')}</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{t('who.title')}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('who.self')}

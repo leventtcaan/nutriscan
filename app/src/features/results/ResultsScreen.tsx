@@ -18,12 +18,12 @@ import {
   confirmReading, getSession, type NutritionField, pendingReading, unreadLines, updateSession, useSession,
 } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
-import { addNutrientLabel, buildAnalysisRequest } from '../review/reviewModel';
+import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
 import { ConfirmReading } from './ConfirmReading';
 import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
 import { withUnreadLines } from './outcomeExplanation';
 import { adoptScan, locate, usePhotoLabel } from './photo';
-import { type ResultCard, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
+import { type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
 export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
   | { screen: 'home' } | { screen: 'why'; conditionId: string };
@@ -219,7 +219,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const openWhy = useCallback((conditionId: string) => onNavigate({ screen: 'why', conditionId }), [onNavigate]);
   const body = [typography.body, { color: colors.text }];
   const muted = [typography.note, { color: colors.muted }];
-  const notice = client.testRules ? 'results.testRules' as const : client.recordedExample ? 'results.recordedExample' as const : null;
+  const { pinned, disclaimer } = resultNotice(client, analysis);
 
   function neededField(card: ResultCard): string | null {
     const action = card.missingNutrition?.action ?? card.line.action;
@@ -256,7 +256,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           field={field}
           value={value}
           basis={session.label.basis}
-          onYes={() => confirmReading(field as NutritionField)}
+          onYes={() => { if (!confirmReading(field as NutritionField)) onNavigate({ screen: 'value', field }); }}
           onFix={() => onNavigate({ screen: 'value', field })}
         />
       );
@@ -297,7 +297,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     return (
       <View style={styles.message}>
         {icon}
-        <Text accessibilityRole="header" style={[typography.title, styles.center, styles.messageTitle, { color: colors.text }]}>{title}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.center, styles.messageTitle, { color: colors.text }]}>{title}</Text>
         {messages.map((message) => <Text key={message} accessibilityLiveRegion="polite" style={[body, styles.center]}>{message}</Text>)}
         <View style={styles.messageActions}>{actions}</View>
       </View>
@@ -376,8 +376,16 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             <Text style={body}>{view.explanation}</Text>
           </View>
         )}
+        {NUTRITION_FIELDS.filter(({ key }) => draft.nutrition[key] !== undefined).map(({ key }) => (
+          <Button
+            key={key}
+            variant="text"
+            label={t('results.editNutrient', { name: capitalize(nutrientLabel(key, true)), value: draft.nutrition[key]! })}
+            onPress={() => onNavigate({ screen: 'value', field: key })}
+          />
+        ))}
         <Button label={t(session.label ? 'results.misread' : 'results.editText')} variant="text" onPress={() => onNavigate({ screen: 'text' })} />
-        <Text style={[muted, styles.center]}>{t('disclaimer')}</Text>
+        {disclaimer && <Text style={[muted, styles.center]}>{disclaimer}</Text>}
       </>
     );
   }
@@ -390,8 +398,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     <>
       <ScrollView style={styles.fill} contentContainerStyle={styles.content}>{renderContent()}</ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        {view.status === 'content' && notice && (
-          <Text accessibilityLiveRegion="polite" style={[typography.note, styles.center, { color: colors.muted }]}>{t(notice)}</Text>
+        {view.status === 'content' && pinned && (
+          <Text maxFontSizeMultiplier={1.4} style={[typography.note, styles.center, { color: colors.muted }]}>{pinned}</Text>
         )}
         {/* "Dolaba koy" will be the main action here; this one then moves beside it as the smaller button. */}
         {view.status === 'content' && <Button icon="camera" label={t('results.newLabel')} onPress={() => onNavigate({ screen: 'new' })} />}
@@ -409,6 +417,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           width={width}
           height={photoHeight}
           top={insets.top + 40}
+          bottom={28}
           focus={focus}
           marks={marks}
           dimmed={view.status === 'error'}

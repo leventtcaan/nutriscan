@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
@@ -61,7 +61,8 @@ export function TextScreen({ onSubmit, onBack }: { onSubmit: () => void; onBack:
         {unknown.length > 0 && (
           <View style={styles.unknown}>
             <Text style={[typography.note, { color: colors.muted }]}>{t('text.unknownMentions')}</Text>
-            <View style={styles.chips}>
+            {/* Bounded, so many phrases never push the text itself out of reach. */}
+            <ScrollView style={styles.chipArea} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
               {unknown.map((mention) => (
                 <Pressable
                   key={mention}
@@ -73,7 +74,7 @@ export function TextScreen({ onSubmit, onBack }: { onSubmit: () => void; onBack:
                   <Text style={[typography.note, styles.strong, { color: colors.text }]}>{mention}</Text>
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
           </View>
         )}
         {/* No maxLength: cutting a pasted text silently could drop the "içerebilir" line at its end. */}
@@ -104,6 +105,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.sm },
   input: { ...touchTarget, flex: 1, maxHeight: 420, minHeight: 120, borderWidth: 2, borderRadius: 14, paddingHorizontal: spacing.md, paddingVertical: 13, textAlignVertical: 'top' },
   unknown: { gap: spacing.xs },
+  chipArea: { flexGrow: 0, maxHeight: 104 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { ...touchTarget, justifyContent: 'center', borderRadius: 22, paddingHorizontal: spacing.md },
   strong: { fontWeight: '700' },

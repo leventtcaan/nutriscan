@@ -65,8 +65,9 @@ async function read(): Promise<People> {
   return onePerson(null, isIds(old) ? old : []);
 }
 
-function write(people: People): Promise<void> {
-  return SecureStore.setItemAsync(PEOPLE_KEY, JSON.stringify(people), options);
+async function write(people: People): Promise<void> {
+  await SecureStore.setItemAsync(PEOPLE_KEY, JSON.stringify(people), options);
+  await SecureStore.deleteItemAsync(PROFILE_KEY);
 }
 
 function active({ activeId, people }: People): Person {
@@ -101,8 +102,9 @@ export const deviceStorage = {
     return SecureStore.setItemAsync(INFORMATION_KEY, '1', options);
   },
   clearProfile: (): Promise<void> => inOrder(async () => {
-    await SecureStore.deleteItemAsync(PEOPLE_KEY);
+    // The old record goes first: if the second step fails, nothing outdated can come back in its place.
     await SecureStore.deleteItemAsync(PROFILE_KEY);
+    await SecureStore.deleteItemAsync(PEOPLE_KEY);
   }),
   clearInformation(): Promise<void> {
     return SecureStore.deleteItemAsync(INFORMATION_KEY);

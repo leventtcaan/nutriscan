@@ -13,7 +13,7 @@ export default function Index() {
         startWithoutPhoto();
         router.push('/review');
       }}
-      onPerson={() => router.push('/who')}
+      onPerson={() => router.push('/who?change=1')}
       onSettings={() => router.push('/settings')}
     />
   );

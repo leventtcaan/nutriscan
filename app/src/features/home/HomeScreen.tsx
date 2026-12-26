@@ -58,7 +58,7 @@ export function HomeScreen({ client = api, onScan, onType, onPerson, onSettings 
         resizeMode="cover"
         style={[styles.photo, { height: Math.round(height * (fontScale > 1.3 ? 0.3 : 0.48)) }]}
       />
-      <Text accessibilityRole="header" style={[typography.title, styles.title, { color: colors.text }]}>{t('home.title')}</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.title, { color: colors.text }]}>{t('home.title')}</Text>
       <Text style={[typography.body, { color: colors.muted }]}>{t('home.body')}</Text>
     </Screen>
   );

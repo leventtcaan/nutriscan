@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { t } from '../../i18n';
 import { spacing, typography, useTheme } from '../../theme';
-import { nutrientLabel } from '../review/reviewModel';
+import { capitalize, nutrientLabel } from '../review/reviewModel';
 
 interface ConfirmReadingProps {
   field: string;
@@ -24,7 +24,7 @@ export function ConfirmReading({ field, value, basis, onYes, onFix }: ConfirmRea
           <Button variant="pill" label={t('confirm.yes')} accessibilityLabel={t('confirm.yesLabel', { value, name })} onPress={onYes} />
         </View>
         <View style={styles.action}>
-          <Button variant="text" label={t('confirm.fix')} accessibilityLabel={t('confirm.fixLabel', { name })} onPress={onFix} />
+          <Button variant="text" label={t('confirm.fix')} accessibilityLabel={t('confirm.fixLabel', { name: capitalize(name) })} onPress={onFix} />
         </View>
       </View>
     </View>

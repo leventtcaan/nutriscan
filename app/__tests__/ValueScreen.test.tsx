@@ -44,6 +44,21 @@ describe('ValueScreen (Eksik sayı)', () => {
     expect(onDone).toHaveBeenCalled();
   });
 
+  it('takes sodium as sodium when the label prints that', async () => {
+    await render(<ValueScreen field="salt_g" onDone={jest.fn()} onBack={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Etikette sodyum yazıyor' }));
+    expect(screen.getByRole('header', { name: '100 gramda kaç gram sodyum?' })).toBeTruthy();
+    await type('0,4');
+    await done();
+    expect(getSession().draft.nutrition).toEqual({ sodium_g: '0,4' });
+  });
+
+  it('opens on the value given before, so a typo can be corrected', async () => {
+    setNutrient('sugars_g', '48', 'per_100g');
+    await render(<ValueScreen field="sugars_g" onDone={jest.fn()} onBack={jest.fn()} />);
+    expect(screen.getByLabelText(t('value.current', { value: '48' }))).toBeTruthy();
+  });
+
   it('warns before a changed measure drops the other value', async () => {
     setNutrient('sugars_g', '4', 'per_100g');
     await render(<ValueScreen field="salt_g" onDone={jest.fn()} onBack={jest.fn()} />);

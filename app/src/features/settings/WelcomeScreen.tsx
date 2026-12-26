@@ -18,7 +18,7 @@ export function PreferencesStartup() {
   return (
     <Screen footer={!loading && <Button label={t('common.retry')} onPress={retry} />}>
       <View style={styles.startup}>
-        <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>{t('app.title')}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{t('app.title')}</Text>
         {loading
           ? <ActivityIndicator accessibilityLabel={t('startup.loading')} accessibilityRole="progressbar" color={colors.accent} animating={!reduceMotion} hidesWhenStopped={false} />
           : <Text accessibilityLiveRegion="polite" style={[typography.body, styles.center, { color: colors.text }]}>{t('startup.readError')}</Text>}
@@ -72,6 +72,7 @@ export function WelcomeScreen() {
         width={width}
         height={height - sheetHeight + 28}
         top={insets.top}
+        bottom={28}
         focus={focus}
         marks={marks}
         lineHeight={400}
@@ -79,7 +80,7 @@ export function WelcomeScreen() {
       />
       <Sheet height={sheetHeight}>
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-          <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>{t('welcome.title')}</Text>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{t('welcome.title')}</Text>
           <View style={styles.actions}>
             {error && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.danger }]}>{t('welcome.saveError')}</Text>}
             <Button label={t('welcome.start')} disabled={busy} onPress={() => void start()} />

@@ -17,7 +17,7 @@ import { fixed, spacing, touchTarget, typography, useInsets, useTheme } from '..
 import { ConfirmReading } from '../results/ConfirmReading';
 import { ingredientsBoxes, nutrientRow, placeWords, resultWords } from '../results/marks';
 import { locate, usePhotoLabel } from '../results/photo';
-import { resultConditionName, shortConditionName, sortResults } from '../results/resultsModel';
+import { resultConditionName, resultNotice, shortConditionName, sortResults } from '../results/resultsModel';
 import { addNutrientLabel } from '../review/reviewModel';
 import { viewFromWhy, type WhyMention } from './whyModel';
 
@@ -107,11 +107,12 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
     return t('why.otherCheckOutcome', { outcome: t(`outcome.${outcome}`) });
   }
 
-  const notice = client.testRules ? t('results.testRules') : client.recordedExample ? t('results.recordedExample') : null;
-  const ruleLines = view.sources.flatMap(({ rules, teamDecision }) => rules.map(({ id, version }) => [
+  const { pinned, disclaimer } = resultNotice(client, analysis);
+  const ruleLines = view.sources.flatMap(({ rules, section, teamDecision }) => rules.map(({ id, version }) => [
     id && t('why.ruleId', { id }),
     t('why.ruleVersion', { version: version ?? t('common.unknown') }),
     teamDecision && t('why.teamDecision'),
+    teamDecision && section,
     // On the test table the two reviewers are stand-ins, so the claim would not be true.
     !client.testRules && t('why.independentReview'),
   ].filter(Boolean).join(t('results.separator'))));
@@ -139,13 +140,12 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
           })}
         </ScrollView>
       )}
-      <ScrollView style={styles.fill} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md }]}>
-        {notice && <Text style={[muted, styles.notice]}>{notice}</Text>}
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
         <View accessible accessibilityRole="header" accessibilityLabel={view.accessibilityLabel}>
           <Text style={[typography.body, styles.strong, { color: colors.muted }]}>{view.name}</Text>
           <View style={styles.verdict}>
             <OutcomeIcon outcome={view.outcome} size={32} />
-            <Text style={[typography.title, styles.shrink, { color: view.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
+            <Text maxFontSizeMultiplier={1.7} style={[typography.title, styles.shrink, { color: view.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
               {t(`outcome.${view.outcome}`)}
             </Text>
           </View>
@@ -161,7 +161,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
             field={field}
             value={reading}
             basis={session.label.basis}
-            onYes={() => { confirmReading(field as NutritionField); onConfirmed(); }}
+            onYes={() => (confirmReading(field as NutritionField) ? onConfirmed() : onEditNutrient?.(field))}
             onFix={() => onEditNutrient?.(field)}
           />
         )}
@@ -180,7 +180,10 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
           </View>
         )}
         <View style={styles.items}>
-          {view.sources.map(({ title, section, url }, index) => (url ? (
+          {view.sources.map(({ title, section: passage, teamDecision, url }, index) => {
+            // The section of a team decision is an internal reference; it stays in "Kural özeti".
+            const section = teamDecision ? t('why.teamDecisionNote') : passage;
+            return url ? (
             <Pressable
               key={index}
               accessibilityRole="link"
@@ -196,13 +199,14 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
               </View>
               <Icon name="forward" size={18} color={colors.text} />
             </Pressable>
-          ) : <View key={index}>{item('document', title, section && <Text style={muted}>{section}</Text>)}</View>))}
+            ) : <View key={index}>{item('document', title, section && <Text style={muted}>{section}</Text>)}</View>;
+          })}
           {linkError && <Text accessibilityLiveRegion="polite" style={muted}>{t('why.sourceOpenError')}</Text>}
           {item('eye', t('why.coverage'), <Text style={muted}>{view.coverageNote}</Text>)}
           {view.hasUncertainty && <Text style={[muted, styles.gap]}>{t('why.engineSource')}</Text>}
           {(ruleLines.length > 0 || view.otherReasons.length > 0) && (
             <View style={[styles.disclosure, { borderColor: colors.line }]}>
-              <Button label={t('why.rules')} expanded={rulesOpen} variant="text" align="start" onPress={() => setRulesOpen(!rulesOpen)} />
+              <Button icon="forward" label={t('why.rules')} expanded={rulesOpen} variant="text" align="start" onPress={() => setRulesOpen(!rulesOpen)} />
               {rulesOpen && (
                 <>
                   {ruleLines.map((line) => <Text key={line} style={muted}>{line}</Text>)}
@@ -222,6 +226,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
           {view.research.length > 0 && (
             <View style={[styles.disclosure, { borderColor: colors.line }]}>
               <Button
+                icon="forward"
                 label={t('why.research')}
                 expanded={researchOpen}
                 variant="text"
@@ -238,8 +243,11 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
             </View>
           )}
         </View>
-        <Text style={[muted, styles.disclaimer, { borderColor: colors.line }]}>{t('disclaimer')}</Text>
+        {disclaimer && <Text style={[muted, styles.disclaimer, { borderColor: colors.line }]}>{disclaimer}</Text>}
       </ScrollView>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        {pinned && <Text maxFontSizeMultiplier={1.4} style={[muted, styles.center]}>{pinned}</Text>}
+      </View>
     </>
   );
   const back = <RoundButton icon="back" label={t('common.back')} overPhoto={photoLabel !== null} onPress={onBack} />;
@@ -254,6 +262,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
           width={width}
           height={photoHeight}
           top={insets.top}
+          bottom={28}
           focus={focus}
           marks={marks}
           lineHeight={40}
@@ -281,11 +290,12 @@ const styles = StyleSheet.create({
   gap: { marginTop: spacing.sm },
   dimmed: { opacity: 0.6 },
   overPhoto: { position: 'absolute', left: 14 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: 6 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: 6, paddingBottom: spacing.lg },
   tabs: { flexGrow: 0 },
   tabsContent: { gap: 6, paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: 10 },
   tab: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 22, borderWidth: 2, paddingHorizontal: 14 },
-  notice: { marginBottom: spacing.xs },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
+  center: { textAlign: 'center' },
   verdict: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
   reason: { fontSize: 20, lineHeight: 27, marginTop: spacing.xs },
   chain: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },

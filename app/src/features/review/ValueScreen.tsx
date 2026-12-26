@@ -41,15 +41,18 @@ const Pad = memo(function Pad({ onKey }: { onKey: (key: typeof keys[number]) => 
   );
 });
 
-export function ValueScreen({ field, onDone, onBack }: { field: NutritionField; onDone: () => void; onBack: () => void }) {
+export function ValueScreen({ field: requested, onDone, onBack }: { field: NutritionField; onDone: () => void; onBack: () => void }) {
   const { draft, label } = useSession();
   const { colors } = useTheme();
   const hasValues = Object.keys(draft.nutrition).length > 0;
+  // Labels print salt or sodium. Typing one as the other would be wrong by a factor of 2.5, so the user can switch.
+  const [field, setField] = useState<NutritionField>(requested === 'salt_g' && draft.nutrition.sodium_g !== undefined ? 'sodium_g' : requested);
+  const other = field === 'salt_g' ? 'sodium_g' : field === 'sodium_g' ? 'salt_g' : null;
   const [basis, setBasis] = useState<Basis>(!hasValues && label ? label.basis : draft.basis);
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(draft.nutrition[field] ?? '');
   const [error, setError] = useState<string | null>(null);
   const drawing = field === 'salt_g' || field === 'sodium_g' ? 'hipertansiyon' : 'diyabet';
-  const dropsOthers = basis !== draft.basis && Object.keys(draft.nutrition).some((key) => key !== field);
+  const dropsOthers = basis !== draft.basis && Object.keys(draft.nutrition).some((key) => key !== field && key !== other);
 
   const onKey = useCallback((key: typeof keys[number]) => {
     setError(null);
@@ -72,7 +75,7 @@ export function ValueScreen({ field, onDone, onBack }: { field: NutritionField; 
       footer={(
         <View style={styles.actions}>
           <View style={styles.action}>
-            <Button variant="text" label={t('value.absent')} onPress={() => { markAbsent(field); onDone(); }} />
+            <Button variant="text" label={t('value.absent')} onPress={() => { markAbsent(requested); onDone(); }} />
           </View>
           <View style={styles.action}><Button label={t('value.done')} onPress={submit} /></View>
         </View>
@@ -80,7 +83,7 @@ export function ValueScreen({ field, onDone, onBack }: { field: NutritionField; 
     >
       <View style={styles.head}>
         <ConditionImage conditionId={drawing} size={92} />
-        <Text accessibilityRole="header" style={[typography.title, styles.question, { color: colors.text }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.question, { color: colors.text }]}>
           {t(`value.question.${basis}`, { name: nutrientLabel(field, true) })}
         </Text>
         <View style={[styles.segments, { backgroundColor: colors.soft }]}>
@@ -109,6 +112,13 @@ export function ValueScreen({ field, onDone, onBack }: { field: NutritionField; 
         )}
       </View>
       <Pad onKey={onKey} />
+      {other && (
+        <Button
+          variant="text"
+          label={t('value.switch', { name: nutrientLabel(other, true) })}
+          onPress={() => { setField(other); setValue(draft.nutrition[other] ?? ''); setError(null); }}
+        />
+      )}
     </Screen>
   );
 }

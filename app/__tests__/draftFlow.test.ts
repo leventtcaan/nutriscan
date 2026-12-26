@@ -48,6 +48,19 @@ describe('draft from a photo', () => {
     expect(getSession().draft.nutrition.sugars_g).toBeUndefined();
   });
 
+  it('does not accept a reading that would drop values given for the other measure', () => {
+    startFromLabel(label);
+    setNutrient('salt_g', '1', 'per_100ml');
+    expect(confirmReading('sugars_g')).toBe(false);
+    expect(getSession().draft).toMatchObject({ basis: 'per_100ml', nutrition: { salt_g: '1' } });
+  });
+
+  it('keeps salt or sodium, never both', () => {
+    setNutrient('salt_g', '1', 'per_100g');
+    setNutrient('sodium_g', '0,4', 'per_100g');
+    expect(getSession().draft.nutrition).toEqual({ sodium_g: '0,4' });
+  });
+
   it('"not on the label" removes the value and stops asking; typing one brings it back', () => {
     startFromLabel(label);
     confirmReading('sugars_g');

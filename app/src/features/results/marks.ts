@@ -7,11 +7,13 @@ export interface MarkedWord {
   raw: string;
   outcome: Outcome;
   tag: string | null;
+  /** From an "içerebilir" warning, so the product may hold it, not does. */
+  mayContain?: boolean;
 }
 
 /** Label words behind one result: what decided it, then what could not be recognised. */
 export function resultWords(result: ConditionResult, mentions: AnalysisResponse['mentions']): MarkedWord[] {
-  const raw = new Map(mentions.map((mention) => [mention.id, mention.raw.trim()]));
+  const byId = new Map(mentions.map((mention) => [mention.id, mention]));
   const decided = result.outcome === 'NO_ISSUE_FOUND' ? [] : result.reasons
     .filter(({ outcome }) => outcome === result.outcome)
     .flatMap(({ mention_ids }) => mention_ids ?? []);
@@ -19,8 +21,9 @@ export function resultWords(result: ConditionResult, mentions: AnalysisResponse[
   const key = `mark.${result.condition_id}`;
   const tag = result.outcome !== 'UNVERIFIED' && hasTranslation(key) ? t(key) : null;
   return [...new Set(ids)].flatMap((id) => {
-    const word = raw.get(id);
-    return word ? [{ raw: word, outcome: result.outcome, tag }] : [];
+    const mention = byId.get(id);
+    const raw = mention?.raw.trim();
+    return raw ? [{ raw, outcome: result.outcome, tag, mayContain: mention?.kind === 'may_contain' }] : [];
   });
 }
 
@@ -41,6 +44,15 @@ export function placeWords(words: readonly MarkedWord[], locate: (text: string) 
 
 const fold = (text: string) => text.normalize('NFC').toLocaleLowerCase('tr-TR');
 
+/** "gluten" must not match inside "glutensiz": both neighbours have to be something other than a letter or digit. */
+function wholePhrase(text: string, phrase: string): number {
+  const inWord = (character?: string) => character !== undefined && /[\p{L}\p{N}]/u.test(character);
+  for (let start = text.indexOf(phrase); phrase && start >= 0; start = text.indexOf(phrase, start + 1)) {
+    if (!inWord(text[start - 1]) && !inWord(text[start + phrase.length])) return start;
+  }
+  return -1;
+}
+
 /** Splits the text for display when there is no photo to mark. */
 export function highlight(text: string, words: readonly MarkedWord[]): { text: string; outcome: Outcome | null }[] {
   // The label's line breaks go to the service; on screen a phrase must be found across them.
@@ -50,7 +62,7 @@ export function highlight(text: string, words: readonly MarkedWord[]): { text: s
   // Lower-casing can change the length of a few characters; without a one-to-one match nothing is marked.
   for (const { raw, outcome } of folded.length === source.length ? words : []) {
     const phrase = raw.normalize('NFC').replace(/\s+/gu, ' ');
-    const start = folded.indexOf(fold(phrase));
+    const start = wholePhrase(folded, fold(phrase));
     const end = start + phrase.length;
     if (start >= 0 && !found.some((other) => start < other.end && end > other.start)) found.push({ start, end, outcome });
   }

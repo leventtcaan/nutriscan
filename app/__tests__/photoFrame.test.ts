@@ -25,6 +25,12 @@ describe('photoFrame: one transform places both the photo and its marks', () => 
     }
   });
 
+  it('keeps a line at the very bottom of the photo above the strip the panel covers', () => {
+    const box = { x: 0, y: 0.98, width: 1, height: 0.02 };
+    const rect = project(photoFrame({ photo, viewport, focus: [box], bottom: 28 }), box);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(viewport.height - 28 + 0.001);
+  });
+
   it('keeps the photo proportions, zooms in on a word and covers the area for a landscape photo too', () => {
     const close = photoFrame({ photo, viewport, focus: [word] });
     expect(close.width / close.height).toBeCloseTo(0.5);

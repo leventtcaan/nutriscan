@@ -156,7 +156,7 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await screen.findAllByTestId('result-card');
     expect(screen.queryByText(reviewedFixture.explanation.text_tr)).toBeNull();
     expect(screen.queryByText(t('results.explanationTitle'))).toBeNull();
-    expect(screen.getByText(t('disclaimer'))).toBeTruthy();
+    expect(screen.getByText(reviewedFixture.disclaimer)).toBeTruthy();
   });
 
   it('shows the LLM explanation block and the fixed disclaimer below the cards', async () => {
@@ -169,7 +169,7 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
     expect(await screen.findByText(text)).toBeTruthy();
     expect(screen.getByText(t('results.explanationTitle'))).toBeTruthy();
-    expect(screen.getByText(t('disclaimer'))).toBeTruthy();
+    expect(screen.getByText(reviewedFixture.disclaimer)).toBeTruthy();
     expect(screen.getAllByText(/^(Uygun değil|Açıklama)$/u).map((node) => node.props.children)).toEqual([
       'Uygun değil', 'Açıklama',
     ]);
@@ -180,13 +180,13 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
     await screen.findAllByTestId('result-card');
     expect(screen.queryByText(t('results.explanationTitle'))).toBeNull();
-    expect(screen.getByText(t('disclaimer'))).toBeTruthy();
+    expect(screen.getByText(reviewedFixture.disclaimer)).toBeTruthy();
   });
 
   it('renders no forbidden word', async () => {
     await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={jest.fn()} />);
     await screen.findAllByTestId('result-card');
-    const texts = renderedStrings(screen.toJSON()).filter((s) => s !== t('disclaimer'));
+    const texts = renderedStrings(screen.toJSON()).filter((s) => s !== reviewedFixture.disclaimer);
     expect(texts.length).toBeGreaterThan(20);
     expect(texts.flatMap(findForbidden)).toEqual([]);
   });
@@ -383,6 +383,13 @@ describe('ResultsScreen with a photo', () => {
     await screen.findAllByTestId('result-card');
     expect(ask).toHaveBeenCalledTimes(2);
     expect(ask.mock.calls[1][0].nutrition).toEqual({ basis: 'per_100g', salt_g: 0.3 });
+  });
+
+  it('a given number stays editable after the result', async () => {
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={reviewed()} onNavigate={onNavigate} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Şeker 48 g, düzelt' }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'value', field: 'sugars_g' });
   });
 
   it('unread lines: no "Engel bulunmadı" anywhere, and both ways out', async () => {

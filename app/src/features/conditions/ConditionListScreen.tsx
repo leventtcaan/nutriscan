@@ -31,10 +31,11 @@ interface ConditionTileProps {
   condition: ConditionInfo;
   checked: boolean;
   disabled: boolean;
+  width: number;
   onToggle: (id: string) => void;
 }
 
-const ConditionTile = memo(function ConditionTile({ condition, checked, disabled, onToggle }: ConditionTileProps) {
+const ConditionTile = memo(function ConditionTile({ condition, checked, disabled, width, onToggle }: ConditionTileProps) {
   const { colors } = useTheme();
   const note = conditionRuleNote(condition);
   const name = displayText(condition.name_tr) ?? t('conditions.unknownName');
@@ -48,7 +49,7 @@ const ConditionTile = memo(function ConditionTile({ condition, checked, disabled
       disabled={disabled}
       onPress={() => onToggle(condition.condition_id)}
       style={({ pressed }) => [
-        styles.tile,
+        styles.tile, { width },
         { backgroundColor: checked ? colors.paper : colors.soft, borderColor: checked ? colors.accent : colors.soft },
         pressed && styles.pressed,
       ]}
@@ -87,7 +88,10 @@ export function ConditionListScreen({
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   // Two columns leave no room for long names at the accessibility text sizes.
-  const columns = useWindowDimensions().fontScale > 1.4 ? 1 : 2;
+  const window = useWindowDimensions();
+  const columns = window.fontScale > 1.4 ? 1 : 2;
+  // Fixed, so an odd last tile keeps the size of the others.
+  const tileWidth = (Math.min(window.width, 640) - 2 * spacing.lg - (columns - 1) * 10) / columns;
 
   useEffect(() => {
     let active = true;
@@ -137,9 +141,10 @@ export function ConditionListScreen({
       condition={item}
       checked={selectedIds.includes(item.condition_id)}
       disabled={selectionPending}
+      width={tileWidth}
       onToggle={onToggle}
     />
-  ), [onToggle, selectedIds, selectionPending]);
+  ), [tileWidth, onToggle, selectedIds, selectionPending]);
 
   function renderFeedback() {
     if (view.status === 'content') {
@@ -192,7 +197,7 @@ export function ConditionListScreen({
         renderItem={renderCondition}
         ListHeaderComponent={(
           <View style={styles.intro}>
-            <Text accessibilityRole="header" style={[typography.title, { color: colors.text }]}>{title}</Text>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{title}</Text>
             {stale && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>{t('profile.staleList')}</Text>}
             {inactiveCount > 0 && (
               <Text style={[typography.note, { color: colors.muted }]}>{t('conditions.noRulesSummary', { count: inactiveCount })}</Text>
@@ -212,7 +217,7 @@ const styles = StyleSheet.create({
   },
   columns: { gap: 10 },
   intro: { gap: spacing.xs, marginBottom: 10 },
-  tile: { ...touchTarget, flex: 1, minHeight: 126, borderRadius: 20, borderWidth: 2.5, padding: 12, justifyContent: 'space-between', gap: 6 },
+  tile: { ...touchTarget, minHeight: 126, borderRadius: 20, borderWidth: 2.5, padding: 12, justifyContent: 'space-between', gap: 6 },
   drawing: { alignItems: 'center' },
   check: { position: 'absolute', right: 10, top: 10, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.97 }] },

@@ -8,7 +8,7 @@ import {
   OUTCOME_SEVERITY,
   sortResults,
   viewFromAnalysis,
-  viewFromAnalysisError,
+  resultNotice, viewFromAnalysisError,
 } from '../src/features/results/resultsModel';
 
 const catalog = conditionsFixture.conditions as ConditionInfo[];
@@ -193,6 +193,34 @@ describe('empty and error states (07 §3 Sonuç)', () => {
     expect(viewFromAnalysisError(error)).toMatchObject({
       status: 'error', message: t(key), action, ...(key === 'errors.tooLong' && { focusField: 'ingredients_text' }),
     });
+  });
+});
+
+it('never states a trace warning as an ingredient', () => {
+  const response = copy();
+  response.mentions.push({ id: 'm90', raw: 'süt', normalized: 'süt', kind: 'may_contain', match: { method: 'exact' } });
+  const milk = response.results.find((r) => r.condition_id === 'laktoz_intoleransi')!;
+  milk.outcome = 'CAUTION';
+  milk.reasons = [{ ...milk.reasons[0], outcome: 'CAUTION', mention_ids: ['m90'] }];
+  expect(content(response).cards.find((c) => c.conditionId === 'laktoz_intoleransi')!.words).toEqual(['süt içerebilir']);
+});
+
+describe('what every result says about itself', () => {
+  const demo = { disclaimer: 'Demo: kurallar ekip onayında. Teşhis değildir.' };
+  it('shows a demo declared by the service even without the app flag, and only one line with it', () => {
+    for (const client of [{}, { testRules: true }]) {
+      expect(resultNotice(client, demo)).toEqual({ pinned: demo.disclaimer, disclaimer: null });
+    }
+  });
+  it('a recorded answer says so in demo mode too', () => {
+    const { pinned } = resultNotice({ testRules: true, recordedExample: true }, null);
+    expect(pinned).toContain(t('results.testRules'));
+    expect(pinned).toContain(t('results.recordedExample'));
+  });
+  it('keeps the flag notice when the service is silent, and always has a disclaimer', () => {
+    expect(resultNotice({ testRules: true }, { disclaimer: 'Tıbbi tavsiye değildir.' }))
+      .toEqual({ pinned: t('results.testRules'), disclaimer: 'Tıbbi tavsiye değildir.' });
+    expect(resultNotice({}, null)).toEqual({ pinned: null, disclaimer: t('disclaimer') });
   });
 });
 

@@ -207,5 +207,9 @@
   "about.body": "Sonuç yalnız pakette yazana ve kurallarımıza dayanır. Sağlığınla ilgili kararlarda hekimine ya da diyetisyenine danış.",
   "about.uncertainty": "Emin olmadığında tahmin etmez, Doğrulanamadı der.",
   "common.continue": "Devam",
-  "results.limitNote": "Yasal beyan sınırıdır; kişisel ya da klinik bir sınır değildir."
+  "results.limitNote": "Yasal beyan sınırıdır; kişisel ya da klinik bir sınır değildir.",
+  "results.editNutrient": "{name} {value} g, düzelt",
+  "value.switch": "Etikette {name} yazıyor",
+  "why.teamDecisionNote": "Kesin bir sınır olmadığında temkinli davranıyoruz.",
+  "results.mayContain": "{word} içerebilir"
 }

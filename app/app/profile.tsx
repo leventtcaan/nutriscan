@@ -6,7 +6,7 @@ export default function Profile() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   return (
     <ProfileScreen
-      onBack={router.canGoBack() ? router.back : undefined}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/who'))}
       onContinue={() => {
         if (from === 'results') {
           requestAgain();
