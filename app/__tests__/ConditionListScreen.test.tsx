@@ -58,4 +58,30 @@ describe('ConditionListScreen', () => {
     expect(await screen.findByText(fixture.conditions[0].name_tr)).toBeTruthy();
     expect(calls).toBe(2);
   });
+
+  describe('with the allergies', () => {
+    const allergies = ['Yumurta', 'Yer fıstığı', 'Soya', 'Süt', 'Sert kabuklu meyve', 'Balık', 'Kabuklu deniz ürünü', 'Yumuşakça', 'Susam', 'Hardal', 'Kereviz', 'Acı bakla']
+      .map((name, index) => ({ ...fixture.conditions[0], condition_id: `a${index}_alerjisi`, name_tr: `${name} alerjisi` }));
+    const client: ApiClient = {
+      listConditions: async () => ({ versions: {}, conditions: [...allergies, ...fixture.conditions] } as never), createAnalysis: jest.fn(),
+    };
+
+    it('shows the others first and opens the allergies on demand', async () => {
+      await render(<ConditionListScreen {...selection} client={client} />);
+      await screen.findByRole('checkbox', { name: fixture.conditions[0].name_tr });
+      expect(screen.getAllByRole('checkbox')).toHaveLength(fixture.conditions.length);
+      const group = screen.getByRole('button', { name: 'Alerjiler' });
+      expect(group.props.accessibilityState.expanded).toBe(false);
+      await fireEvent.press(group);
+      expect(screen.getAllByRole('checkbox')).toHaveLength(19);
+      await fireEvent.press(screen.getByRole('checkbox', { name: 'Susam alerjisi' }));
+      expect(selection.onToggle).toHaveBeenCalledWith('a8_alerjisi');
+    });
+
+    it('never hides a chosen allergy', async () => {
+      await render(<ConditionListScreen {...selection} selectedIds={['a3_alerjisi']} client={client} />);
+      expect((await screen.findByRole('checkbox', { name: 'Süt alerjisi' })).props.accessibilityState.checked).toBe(true);
+      expect(screen.getByRole('button', { name: 'Alerjiler' }).props.accessibilityState.expanded).toBe(true);
+    });
+  });
 });

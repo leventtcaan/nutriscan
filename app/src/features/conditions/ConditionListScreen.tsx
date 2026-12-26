@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
@@ -27,15 +27,20 @@ interface ConditionListProps {
   selectionPending?: boolean;
 }
 
+/** Twelve of the nineteen conditions; the service names them all this way. An unknown one stays in the main group. */
+const isAllergy = (id: string) => id.endsWith('_alerjisi');
+
 interface ConditionTileProps {
   condition: ConditionInfo;
   checked: boolean;
   disabled: boolean;
   width: number;
+  /** Without the drawing, for a long group. */
+  compact?: boolean;
   onToggle: (id: string) => void;
 }
 
-const ConditionTile = memo(function ConditionTile({ condition, checked, disabled, width, onToggle }: ConditionTileProps) {
+const ConditionTile = memo(function ConditionTile({ condition, checked, disabled, width, compact = false, onToggle }: ConditionTileProps) {
   const { colors } = useTheme();
   const note = conditionRuleNote(condition);
   const name = displayText(condition.name_tr) ?? t('conditions.unknownName');
@@ -49,13 +54,13 @@ const ConditionTile = memo(function ConditionTile({ condition, checked, disabled
       disabled={disabled}
       onPress={() => onToggle(condition.condition_id)}
       style={({ pressed }) => [
-        styles.tile, { width },
+        styles.tile, compact && styles.compact, { width },
         { backgroundColor: checked ? colors.paper : colors.soft, borderColor: checked ? colors.accent : colors.soft },
         pressed && styles.pressed,
       ]}
     >
-      <View style={styles.drawing}><ConditionImage conditionId={condition.condition_id} size={64} /></View>
-      <View>
+      {!compact && <View style={styles.drawing}><ConditionImage conditionId={condition.condition_id} size={64} /></View>}
+      <View style={compact && styles.compactText}>
         <Text style={[typography.heading, { color: colors.text }]}>{name}</Text>
         {note && <Text style={[typography.note, { color: colors.muted }]}>{note}</Text>}
       </View>
@@ -87,6 +92,7 @@ export function ConditionListScreen({
   const [attempt, setAttempt] = useState(0);
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
+  const [opened, setOpened] = useState(false);
   // Two columns leave no room for long names at the accessibility text sizes.
   const window = useWindowDimensions();
   const columns = window.fontScale > 1.4 ? 1 : 2;
@@ -119,7 +125,10 @@ export function ConditionListScreen({
   }, [client, attempt, onLoaded]);
 
   const stale = view.status === 'error' && view.offline && (fallbackConditions?.length ?? 0) > 0;
-  const conditions = view.status === 'content' ? view.conditions : stale ? fallbackConditions ?? [] : [];
+  const conditions = useMemo(
+    () => (view.status === 'content' ? view.conditions : stale ? [...fallbackConditions ?? []] : []),
+    [fallbackConditions, stale, view],
+  );
   const inactiveCount = conditions.filter(({ active_rules }) => active_rules === 0).length;
   const usable = view.status === 'content' || Boolean(stale);
 
@@ -135,6 +144,14 @@ export function ConditionListScreen({
       AccessibilityInfo.announceForAccessibility(t('conditions.empty'));
     }
   }, [view, stale]);
+
+  const [main, allergies] = useMemo(() => [
+    conditions.filter(({ condition_id }) => !isAllergy(condition_id)),
+    conditions.filter(({ condition_id }) => isAllergy(condition_id)),
+  ], [conditions]);
+  const chosenAllergies = selectedIds.filter(isAllergy).length;
+  // Open once something in it is chosen: a selection must never be out of sight.
+  const allergiesOpen = opened || chosenAllergies > 0 || main.length === 0;
 
   const renderCondition = useCallback(({ item }: { item: ConditionInfo }) => (
     <ConditionTile
@@ -191,7 +208,7 @@ export function ConditionListScreen({
         columnWrapperStyle={columns > 1 ? styles.columns : undefined}
         style={styles.list}
         contentContainerStyle={styles.listContent}
-        data={conditions}
+        data={main}
         extraData={selectedIds}
         keyExtractor={(item) => item.condition_id}
         renderItem={renderCondition}
@@ -204,7 +221,40 @@ export function ConditionListScreen({
             )}
           </View>
         )}
-        ListEmptyComponent={renderFeedback()}
+        ListEmptyComponent={conditions.length > 0 ? undefined : renderFeedback()}
+        ListFooterComponent={allergies.length > 0 ? (
+          <View style={styles.group}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('conditions.allergies')}
+              accessibilityHint={t('conditions.allergiesHint', { count: allergies.length })}
+              accessibilityState={{ expanded: allergiesOpen, disabled: chosenAllergies > 0 }}
+              onPress={() => setOpened(!opened)}
+              style={({ pressed }) => [styles.groupHead, pressed && styles.pressed]}
+            >
+              <View style={styles.groupText}>
+                <Text style={[styles.groupTitle, { color: colors.text }]}>{t('conditions.allergies')}</Text>
+                <Text style={[typography.note, { color: colors.muted }]}>{t('conditions.allergiesHint', { count: allergies.length })}</Text>
+              </View>
+              <View style={allergiesOpen && styles.turned}><Icon name="forward" color={colors.text} /></View>
+            </Pressable>
+            {allergiesOpen && (
+              <View style={styles.groupItems}>
+                {allergies.map((item) => (
+                  <ConditionTile
+                    key={item.condition_id}
+                    compact
+                    condition={item}
+                    checked={selectedIds.includes(item.condition_id)}
+                    disabled={selectionPending}
+                    width={tileWidth}
+                    onToggle={onToggle}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        ) : null}
       />
     </Screen>
   );
@@ -218,6 +268,14 @@ const styles = StyleSheet.create({
   columns: { gap: 10 },
   intro: { gap: spacing.xs, marginBottom: 10 },
   tile: { ...touchTarget, minHeight: 126, borderRadius: 20, borderWidth: 2.5, padding: 12, justifyContent: 'space-between', gap: 6 },
+  compact: { minHeight: 72, justifyContent: 'center' },
+  compactText: { paddingRight: 32 },
+  group: { marginTop: spacing.sm, gap: 10 },
+  groupHead: { ...touchTarget, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  groupText: { flex: 1 },
+  groupTitle: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
+  groupItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  turned: { transform: [{ rotate: '90deg' }] },
   drawing: { alignItems: 'center' },
   check: { position: 'absolute', right: 10, top: 10, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.97 }] },

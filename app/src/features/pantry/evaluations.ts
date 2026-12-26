@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { ApiClient } from '../../api/client';
+import { MAX_CONDITIONS } from '../../api/http';
 import type { ConditionResult, Outcome } from '../../api/types';
 import type { Person } from '../../state/people';
 import { OUTCOME_SEVERITY, withUnreadLines } from '../results/outcomeExplanation';
@@ -52,7 +53,7 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
         }
         const [id, { product, conditions, client }] = queue.entries().next().value!;
         queue.delete(id);
-        sent.push(now());
+        sent.push(...Array.from({ length: Math.ceil(conditions.length / MAX_CONDITIONS) }, now));
         const answer = await client.createAnalysis(buildAnalysisRequest(product, conditions));
         const { results } = product.complete ? answer : withUnreadLines(answer);
         publish(new Map(known).set(id, { key: keyOf(product, conditions), outcomes: outcomesOf(results) }));
