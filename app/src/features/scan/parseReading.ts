@@ -19,6 +19,7 @@ export function parseReading(raw: RawReading, photoUri: string): ScanResult {
   if (!start) return { kind: 'no_ingredients' };
 
   const block = heading ? collect(raw.lines, heading) : keepAll(raw.lines);
+  if (!/\p{L}{2}/u.test(block.text)) return { kind: 'unreadable' };
   const nutrition = readNutrition(raw.lines.filter((line) => !block.lines.has(line)));
   const inside = raw.lines.filter((line) => block.lines.has(line)).map((line) => ({ ...line, inIngredients: true }));
   const first = raw.lines.findIndex((line) => block.lines.has(line));
@@ -42,6 +43,8 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 
 interface Position {
   line: number;
+  /** Where the heading itself starts. */
+  start: number;
   /** Where the text after the heading starts. */
   after: number;
 }
@@ -71,7 +74,7 @@ function findHeading(lines: RawLine[], fromLine: number, fromChar = 0): Position
         // "İçindekiler / Ingredients:" is one heading in two languages.
         const rest = /^\s*[/|]\s*\p{L}+/u.exec(text.slice(end));
         const next = end + (rest ? rest[0].length : 0);
-        return { line: i, after: next + (/^[\s:;.]*/.exec(text.slice(next))?.[0].length ?? 0) };
+        return { line: i, start, after: next + (/^[\s:;.]*/.exec(text.slice(next))?.[0].length ?? 0) };
       }
     }
   }
@@ -80,8 +83,8 @@ function findHeading(lines: RawLine[], fromLine: number, fromChar = 0): Position
 
 function findForeignHeading(lines: RawLine[]): Position | null {
   for (let i = 0; i < lines.length; i++) {
-    for (const { word, end } of tokens(lines[i].text)) {
-      if (isForeignHeading(word, lines[i].text.slice(end), 4)) return { line: i, after: end };
+    for (const { word, start, end } of tokens(lines[i].text)) {
+      if (isForeignHeading(word, lines[i].text.slice(end), 4)) return { line: i, start, after: end };
     }
   }
   return null;
@@ -153,12 +156,15 @@ interface Block {
   complete: boolean;
 }
 
-const NUTRITION_CELL = /ener|yag|doym|trans|karb|seker|lif|protein|tuz|kcal|\(g|^[^\p{L}]*\p{L}{0,3}[^\p{L}]*$/u;
+/** A table cell ("Yağ (g)", "3,8 g"), as opposed to a piece of the list ("Yağsız Süt Tozu,", "Tuz, Süt"). */
+const NUTRITION_CELL =
+  /^(?!.*,(?!\d))(?:.*\(g|[^\p{L}]*(?:(?:ener|doym|trans|karb)\p{L}*|seker\p{L}{0,4}|yag|lif|protein|tuz|\p{L}{0,3})[^\p{L}]*$)/u;
 
 function collect(lines: RawLine[], heading: Position): Block {
   const used = new Set<RawLine>();
   const parts: string[] = [];
   const loose: { text: string; line: RawLine }[] = lines.slice(0, heading.line).map((line) => ({ text: line.text, line }));
+  loose.push({ text: lines[heading.line].text.slice(0, heading.start), line: lines[heading.line] });
   let complete = true;
   let position: Position | null = heading;
 
@@ -263,6 +269,9 @@ function nothingMissed(block: RawLine[], unread: RawReading['unread']): boolean 
     && region.y < bottom(area) + 2 * height && bottom(region) > area.y - 2 * height
     && region.x < right(area) && right(region) > area.x);
   if (near) return false;
+
+  // The next line may be outside the photo.
+  if (area.y < 0.005 || bottom(area) > 1 - height) return false;
 
   // A line that neither pass saw leaves a hole between its neighbours.
   const rows = block.map((line) => middleY(line.box)).sort((a, b) => a - b);

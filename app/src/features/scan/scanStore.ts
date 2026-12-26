@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { forgetPhoto } from '../../../modules/label-ocr';
 import type { ScanResult } from './types';
 
 // Memory only: a scanned product is gone when the app closes, unless the user saves it.
@@ -8,6 +9,8 @@ const listeners = new Set<() => void>();
 export const getScan = (): ScanResult | null => scan;
 
 export function setScan(result: ScanResult | null): void {
+  const [before, after] = [scan, result].map((entry) => (entry?.kind === 'label' ? entry.label.photo.uri : null));
+  if (before && before !== after) forgetPhoto(before);
   scan = result;
   listeners.forEach((listener) => listener());
 }

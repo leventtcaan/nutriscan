@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { canReadLabels, cancelReading } from '../../../modules/label-ocr';
+import { canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
 import { camera as look } from './look';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
@@ -32,9 +32,14 @@ interface CameraScreenProps {
 
 export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps) {
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
-  const [phase, setPhase] = useState<Phase>({ is: 'aiming' });
+  const [phase, setPhase] = useState<Phase>(
+    canReadLabels ? { is: 'aiming' } : { is: 'problem', problem: 'unavailable', photo: null },
+  );
   const [light, setLight] = useState(false);
   const [ready, setReady] = useState(false);
+  const [broken, setBroken] = useState(false);
+  /** The photo on this screen; deleted unless it goes on to the results. */
+  const held = useRef<string | null>(null);
   const cameraRef = useRef<CameraView>(null);
   /** Changes with every start and cancel, so an answer that comes too late is dropped. */
   const attempt = useRef(0);
@@ -52,7 +57,13 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
   useEffect(() => () => {
     attempt.current++;
     cancelReading();
+    drop();
   }, []);
+
+  function drop() {
+    if (held.current) forgetPhoto(held.current);
+    held.current = null;
+  }
 
   /** `choose` gives the photo, or null when the user changed their mind. */
   async function read(choose: () => Promise<string | null>) {
@@ -61,15 +72,17 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
     let photo: string | null = null;
     try {
       photo = await choose();
-      if (!current()) return;
+      if (!current()) return void (photo && forgetPhoto(photo));
       if (!photo) return setPhase({ is: 'aiming' });
-      if (!canReadLabels) return setPhase({ is: 'problem', problem: 'unavailable', photo });
+      held.current = photo;
       setLight(false);
       setPhase({ is: 'reading', photo });
       const result = await scanLabel(photo);
       if (!current()) return;
-      if (result.kind === 'label') onScanned(result);
-      else setPhase({ is: 'problem', problem: result.kind, photo });
+      if (result.kind === 'label') {
+        held.current = null;
+        onScanned(result);
+      } else setPhase({ is: 'problem', problem: result.kind, photo });
     } catch (error) {
       if (__DEV__) console.warn('scan failed', error);
       if (current()) setPhase({ is: 'problem', problem: 'failed', photo });
@@ -99,6 +112,7 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
   function aim() {
     attempt.current++;
     cancelReading();
+    drop();
     setPhase({ is: 'aiming' });
   }
 
@@ -121,7 +135,9 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
     <View style={styles.screen}>
       <View style={styles.finder}>
         {permission?.granted && phase.is !== 'problem' && !photo && (
-          <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={light} onCameraReady={() => setReady(true)} />
+          <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={light}
+            onCameraReady={() => setReady(true)} onMountError={() => { setReady(false); setBroken(true); }}
+          />
         )}
         {photo && (
           <Image source={{ uri: photo }} resizeMode="contain" blurRadius={phase.is === 'problem' ? 12 : 0} style={StyleSheet.absoluteFill} />
@@ -139,7 +155,7 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
 
       {phase.is !== 'problem' && (
         <View style={[styles.panel, { paddingBottom: insets.bottom + 16 }]}>
-          <Text accessibilityLiveRegion="polite" style={styles.hint}>{phase.is === 'reading' ? strings.reading : strings.aim}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.hint}>{phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : strings.aim}</Text>
           {phase.is === 'reading' ? (
             <View style={styles.controls}><QuietAction label={strings.cancel} onPress={aim} onPhoto /></View>
           ) : (

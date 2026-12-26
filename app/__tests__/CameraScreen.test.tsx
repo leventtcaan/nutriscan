@@ -28,7 +28,7 @@ jest.mock('expo-camera', () => {
 });
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
-jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true, cancelReading: jest.fn(), readLabel: jest.fn() }));
+jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true, cancelReading: jest.fn(), forgetPhoto: jest.fn(), readLabel: jest.fn() }));
 jest.mock('../src/features/scan/scanLabel', () => ({ scanLabel: jest.fn() }));
 
 const scan = jest.mocked(scanLabel);
@@ -129,10 +129,22 @@ describe('CameraScreen', () => {
     expect(screen.getByTestId('camera')).toHaveProp('accessibilityValue', { text: 'false' });
   });
 
-  it('says so where the phone cannot read text', async () => {
-    jest.replaceProperty(LabelOcr, 'canReadLabels', false);
+  it('deletes a photo that is not used, and only that', async () => {
+    const view = show();
+    await press(strings.capture);
+    view.unmount();
+    expect(LabelOcr.forgetPhoto).not.toHaveBeenCalled();
+    scan.mockResolvedValue({ kind: 'unreadable' });
     show();
     await press(strings.capture);
+    await pressText(strings.again);
+    expect(LabelOcr.forgetPhoto).toHaveBeenCalledWith('file:///a.jpg');
+  });
+
+  it('says so where the phone cannot read text', async () => {
+    jest.replaceProperty(LabelOcr, 'canReadLabels', false);
+    Object.assign(mockPermission, { granted: false, canAskAgain: false });
+    show();
     expect(screen.getByText(strings.unavailableTitle)).toBeOnTheScreen();
     expect(scan).not.toHaveBeenCalled();
   });
@@ -165,6 +177,7 @@ it('keeps the last scan in memory until it is cleared', () => {
   expect(getScan()).toBe(label);
   clearScan();
   expect(getScan()).toBeNull();
+  expect(LabelOcr.forgetPhoto).toHaveBeenCalledWith('file:///a.jpg');
 });
 
 it('uses no forbidden words', () => {

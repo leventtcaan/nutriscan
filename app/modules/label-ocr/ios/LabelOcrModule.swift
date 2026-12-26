@@ -4,9 +4,8 @@ public class LabelOcrModule: Module {
   /// One photo at a time: two 10 MP photos in memory at once is too much for an iPhone 11.
   private static let queue = DispatchQueue(label: "com.nutriscan.label-ocr", qos: .userInitiated)
 
-  /// Every reading takes a number; cancelling makes all numbers up to now invalid.
+  /// Readings are numbered by the caller, so one that is still waiting in the queue can be cancelled too.
   private let lock = NSLock()
-  private var started = 0
   private var cancelledUpTo = 0
 
   public func definition() -> ModuleDefinition {
@@ -18,15 +17,15 @@ public class LabelOcrModule: Module {
       Self.removeOldPhotos()
     }
 
-    Function("cancelReading") {
-      self.lock.withLock { self.cancelledUpTo = self.started }
+    Function("cancelReading") { (upTo: Int) in
+      self.lock.withLock { self.cancelledUpTo = max(self.cancelledUpTo, upTo) }
     }
 
-    AsyncFunction("readLabel") { (url: URL) -> [String: Any] in
-      let number = self.lock.withLock { () -> Int in
-        self.started += 1
-        return self.started
-      }
+    Function("forgetPhoto") { (url: URL) in
+      Self.removePhoto(url)
+    }
+
+    AsyncFunction("readLabel") { (url: URL, number: Int) -> [String: Any] in
       let reading = try LabelReader.read(url: url) { self.lock.withLock { self.cancelledUpTo >= number } }
       return [
         "width": reading.width,
@@ -47,11 +46,20 @@ public class LabelOcrModule: Module {
     .runOnQueue(Self.queue)
   }
 
+  private static var photoFolders: [URL] {
+    let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)
+    return cache.flatMap { [$0.appendingPathComponent("Camera"), $0.appendingPathComponent("ImagePicker")] }
+  }
+
   private static func removeOldPhotos() {
-    guard let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
-    for folder in ["Camera", "ImagePicker"] {
-      try? FileManager.default.removeItem(at: cache.appendingPathComponent(folder))
-    }
+    for folder in photoFolders { try? FileManager.default.removeItem(at: folder) }
+  }
+
+  /// Only the copies this app made; never a file from somewhere else.
+  private static func removePhoto(_ url: URL) {
+    let folder = url.standardizedFileURL.resolvingSymlinksInPath().deletingLastPathComponent().path
+    guard photoFolders.contains(where: { $0.resolvingSymlinksInPath().path == folder }) else { return }
+    try? FileManager.default.removeItem(at: url)
   }
 
   private static func box(_ rect: CGRect) -> [String: Double] {

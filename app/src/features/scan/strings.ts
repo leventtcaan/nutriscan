@@ -11,6 +11,7 @@ export const strings = {
   deniedSettings: 'Ayarları aç',
 
   aim: 'İçindekiler listesini göster',
+  noCamera: 'Kamera açılamadı. Fotoğraflardan seçebilirsin.',
   reading: 'Okuyorum',
   cancel: 'Vazgeç',
   close: 'Kamerayı kapat',

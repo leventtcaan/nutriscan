@@ -42,6 +42,7 @@ enum LabelReader {
   static let tileOverlap: CGFloat = 0.12
 
   static func read(url: URL, isCancelled: () -> Bool = { false }) throws -> LabelReading {
+    if isCancelled() { throw LabelReaderError.cancelled }
     let start = Date()
     let (image, width, height) = try load(url)
     var lines = try recognize(image)

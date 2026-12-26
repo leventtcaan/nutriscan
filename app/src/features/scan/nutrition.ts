@@ -19,13 +19,15 @@ interface Cell {
 /** Sugar, salt and carbohydrate per 100 g or ml. A number we are not sure about is left out; the user can type it. */
 export function readNutrition(lines: RawLine[]): Pick<ScannedLabel, 'nutrition' | 'basis'> {
   const headers = lines.flatMap((line) => {
-    const match = PER_100.exec(fold(line.text));
-    return match ? [{ line, unit: match[1] }] : [];
+    const text = fold(line.text);
+    const match = PER_100.exec(text);
+    return match && !/\bnet\b/.test(text) ? [{ line, unit: match[1] }] : [];
   });
-  const basis = headers.some(({ unit }) => unit === 'ml') ? 'per_100ml' : 'per_100g';
-  if (!headers.length) return { nutrition: {}, basis };
+  if (!headers.length) return { nutrition: {}, basis: 'per_100g' };
 
-  const header = headers.find(({ line }) => line.text.length < 16) ?? headers[0];
+  // A short line is the title of a column; in a long one the numbers follow in the running text.
+  const title = headers.find(({ line }) => line.text.length < 16);
+  const basis = (title ?? headers[0]).unit === 'ml' ? 'per_100ml' : 'per_100g';
   const slope = tilt(lines);
   const cells = lines.flatMap(numberCell);
   const nutrition: ScannedLabel['nutrition'] = {};
@@ -33,7 +35,7 @@ export function readNutrition(lines: RawLine[]): Pick<ScannedLabel, 'nutrition' 
     for (const line of lines) {
       const at = name.exec(fold(line.text));
       if (!at) continue;
-      const value = inlineValue(line.text.slice(at.index)) ?? cellValue(line, cells, header.line.box, slope);
+      const value = inlineValue(line, at.index, title?.line.box) ?? (title ? cellValue(line, cells, title.line.box, slope) : null);
       if (value) {
         nutrition[nutrient] = value;
         break;
@@ -54,13 +56,22 @@ function accept(text: string): string | null {
   return toNumber(text) <= 100 ? text.replace('.', ',') : null;
 }
 
-/** "Şekerler (g) 6,0" or "Şekerler 36 g". The unit in parentheses is dropped first: "(g)" is often read as "(0)". */
-function inlineValue(text: string): string | null {
-  const match = /^[^\d]{0,40}/.exec(text.replace(/\([^)]{0,3}\)/g, ' '));
-  const rest = text.replace(/\([^)]{0,3}\)/g, ' ').slice(match?.[0].length ?? 0);
-  const number = NUMBER.exec(rest);
-  return number?.index === 0 ? accept(number[1]) : null;
+/**
+ * "Şekerler (g) 6,0" or "Şekerler 36 g". The unit in parentheses is dropped first: "(g)" is often read as "(0)". When the
+ * table has a 100 g column, the number must stand in it; "<0,5" is a limit and not a number.
+ */
+function inlineValue(line: RawLine, from: number, column: Box | undefined): string | null {
+  const text = line.text.slice(from).replace(/\([^)]{0,3}\)/g, ' ');
+  const lead = /^[^\d]{0,40}/.exec(text)?.[0] ?? '';
+  const number = NUMBER.exec(text.slice(lead.length));
+  if (number?.index !== 0 || /[<≤]\s*$/.test(lead)) return null;
+  if (!column) return accept(number[1]);
+  const inColumn = line.words.filter((word) => word.box.x > line.box.x && inside(word.box, column))
+    .flatMap((word) => NUMBER.exec(word.text)?.index === 0 ? [NUMBER.exec(word.text)![1]] : []);
+  return inColumn.length === 1 ? accept(inColumn[0]) : null;
 }
+
+const inside = (box: Box, column: Box) => Math.abs(middleX(box) - middleX(column)) < Math.max(column.width, 0.08);
 
 function numberCell(line: RawLine): Cell[] {
   const text = line.text.trim();
@@ -82,7 +93,7 @@ function cellValue(label: RawLine, cells: Cell[], header: Box, slope: number): s
     .filter((cell) => cell.box.x > label.box.x + label.box.width / 2)
     .map((cell) => ({ ...cell, off: Math.abs(middleY(cell.box) - middleY(last) - slope * (middleX(cell.box) - middleX(last))) }))
     .filter((cell) => cell.off < 0.8 * Math.min(cell.box.height, last.height));
-  const column = row.filter((cell) => Math.abs(middleX(cell.box) - middleX(header)) < Math.max(header.width, 0.08));
+  const column = row.filter((cell) => inside(cell.box, header));
   const best = column.sort((a, b) => a.off - b.off)[0];
   return best && right(best.box) > right(last) ? accept(best.value) : null;
 }

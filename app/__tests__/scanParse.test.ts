@@ -83,6 +83,25 @@ describe('ingredients block', () => {
   });
 });
 
+describe('text that must not get lost silently', () => {
+  it('keeps a warning printed before the heading on the same line', () => {
+    expect(label(rows('Eser miktarda süt içerebilir. İçindekiler: Şeker.')).ingredientsText).toContain('Eser miktarda süt içerebilir.');
+  });
+
+  it.each(['Yağsız Süt Tozu,', 'Tuz, Süt', 'Buğday Unu'])('is not complete when %p beside a short line is left out', (fragment) => {
+    const scanned = label(reading([line('İçindekiler: Şeker,', 0.1, 0.05, 0.3), line(fragment, 0.1, 0.5, 0.3)]));
+    expect(scanned.ingredientsText.includes(fragment) || !scanned.complete).toBe(true);
+  });
+
+  it('is not complete when the text runs off the bottom of the photo', () => {
+    expect(label(reading([line('İçindekiler: Şeker,', 0.95), line('Kakao, tuz,', 0.975)])).complete).toBe(false);
+  });
+
+  it('does not call a lone heading a label', () => {
+    expect(parseReading(rows('İçindekiler:', 'Enerji ve Besin Öğeleri', '100 g'), 'x').kind).toBe('unreadable');
+  });
+});
+
 describe('what could not be read', () => {
   const block = [line('İçindekiler: Şeker, Tuz,', 0.1), line('Kakao, Süt.', 0.13), line('Enerji ve Besin Öğeleri', 0.4)];
 
@@ -137,6 +156,23 @@ describe('nutrition table', () => {
 
   it('gives no number without a 100 g or 100 ml column', () => {
     expect(label(table(['1 porsiyon', 0.3, 0.5, 0.2], ['Tuz (g)', 0.33, 0.1, 0.2], ['0,2', 0.33, 0.5, 0.1])).nutrition).toEqual({});
+  });
+
+  it('finds the 100 g column inside a row that was read as one line', () => {
+    const row = line('Tuz (g) 0,1 0,4', 0.33, 0.1, 0.8);
+    row.words[2].box = { x: 0.5, y: 0.33, width: 0.08, height: 0.02 };
+    row.words[3].box = { x: 0.75, y: 0.33, width: 0.08, height: 0.02 };
+    const raw = reading([line('İçindekiler: Un.', 0.1), line('1 porsiyon', 0.3, 0.45, 0.18), line('100 g', 0.3, 0.74, 0.1), row]);
+    expect(label(raw).nutrition).toEqual({ salt_g: '0,4' });
+  });
+
+  it('takes the unit from the table, not from the net quantity', () => {
+    const scanned = label(table(['Net 100 ml', 0.25, 0.1, 0.2], ['100 g', 0.3, 0.5, 0.1], ['Tuz (g)', 0.33, 0.1, 0.2], ['0,2', 0.33, 0.5, 0.1]));
+    expect(scanned.basis).toBe('per_100g');
+  });
+
+  it('does not turn "less than" into a number', () => {
+    expect(label(table(['100 g', 0.3, 0.5, 0.1], ['Tuz (g) <0,01', 0.33, 0.1, 0.5])).nutrition).toEqual({});
   });
 
   it('drops impossible pairs instead of choosing one', () => {
