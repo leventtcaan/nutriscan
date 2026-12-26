@@ -10,6 +10,9 @@
 > - **En önemli hata:** `resim_2`'de (uzun, parlak gofret ambalajı) bütün fotoğraf okunduğunda "Eser miktarda … içerebilir" satırı
 >   **sessizce atlandı**. Ayar değişikliği ve iki kat büyütme düzeltmedi. Fotoğraf 3×2 örtüşen parçaya bölününce satır okundu.
 > - **Sonuç:** iki geçişli okuma (bütün + parçalar). Yazı bulunup okunamayan bölge kalırsa kullanıcı uyarılır ve olumlu sonuç gösterilmez.
+> - **Düzeltme, aynı gün:** iOS 18'in Apple Vision okuyucusu **Türkçe desteklemiyor** (18.1 simülatöründe `supportedRecognitionLanguages`
+>   ile görüldü; 18.6 telefonda henüz bakılmadı). Yukarıdaki süre ve ortak kelime sayıları macOS 26'dandır, telefona taşınamaz.
+>   Farkın sonuca etkisi: [okuma-karsilastirma.md](okuma-karsilastirma.md).
 > - **Sınır:** elle yazılmış referans yok, harf hata oranı ölçülmedi. Android'de henüz karşılığı yok.
 
 **Karar — 16 Aralık 2026:** Ozan'ın seçimiyle kullanılacak OCR hizmeti
