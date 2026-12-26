@@ -15445,9 +15445,9 @@
     "Susam Ezmesi",
     "susam ezmesi",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:sesame-paste",
+    "exact",
+    1.0
    ],
    [
     "Yağı Azaltılmış Kakao Tozu %6",
@@ -15632,13 +15632,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Pamuk, Pamuk, Susam Ezmesi, Keçiboynuzu Unu",
+      "neden": "tanınmayan içerik: Pamuk, Pamuk, Keçiboynuzu Unu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        5,
        20,
-       22,
        27
       ]
      }
