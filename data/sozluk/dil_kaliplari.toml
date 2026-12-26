@@ -7,6 +7,8 @@ may_contain_verbs = ["içerebilir", "bulunabilir"]
 may_contain_prefix = ["eser miktarda"]
 list_conjunctions = ["ve", "veya"]
 contains_verbs = ["içerir"]
+# "Buğday unu içermez": adı geçen madde içerik sayılmaz; ifade okunmamış metin olarak kalır (olumlu sonuç da vermez).
+denial_verbs = ["içermez", "içermemektedir"]
 plural_suffixes = ["leri", "lerı", "lari", "ları", "ler", "lar"]
 plural_exceptions = []
 noise_extra_letters = "çğıöşü"

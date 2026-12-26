@@ -230,7 +230,7 @@ def _load_conditions(path, all_rows, active_rows):
 
 
 def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
-               llm_provider: Provider | None = None) -> FastAPI:
+               llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER) -> FastAPI:
     if rules is None:
         report = kb.validate(config.data_dir())
         if report.errors:
@@ -279,8 +279,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
                                     dictionary=dictionary, rules=active_rows)
         mentions, mention_ids_by_position = mentions_to_api(analysis, dictionary)
         unknown_mentions = [mention["id"] for mention in mentions
-                            if mention["match"]["method"] == "ambiguous"       # same set as the engine's uncertainty check
-                            or (mention["kind"] == "ingredient" and mention["match"]["method"] in UNRECOGNISED_METHODS)]
+                            if mention["match"]["method"] in UNRECOGNISED_METHODS]    # same set as the engine's D3 check
         results = [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
                                            rows_by_id, unknown_mentions, mention_ids_by_position)
                    for condition_id in payload.conditions]
@@ -291,7 +290,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
             "mentions": mentions,
             "results": results,
             "explanation": asdict(selected_explainer.explain(results, mentions=mentions)),
-            "disclaimer": _DISCLAIMER,
+            "disclaimer": disclaimer,
         }
 
     @app.get("/v1/conditions", operation_id="listConditions")

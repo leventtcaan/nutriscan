@@ -48,6 +48,22 @@ def parse(path):
     return bloklar
 
 
+def birlestir(kavramlar):
+    """Aynı kimliği taşıyan satırlar tek satır olur (OFF bazı kavramları iki blokta tanımlıyor). Dolu olan ilk değer
+    kalır; üst kavramların birleşimi alınır, çünkü ikisi de doğrudur ve birini atmak kuralların okuduğu bağı koparır."""
+    tek = {}
+    for satir in kavramlar:
+        onceki = tek.setdefault(satir[0], list(satir))
+        for i, (eski, yeni) in enumerate(zip(onceki, satir)):
+            if i == 6:                                          # ust_kavramlar
+                onceki[i] = "|".join(dict.fromkeys(x for x in f"{eski}|{yeni}".split("|") if x))
+            elif i == 7 and yeni not in eski.split(" + "):      # kaynak
+                onceki[i] = f"{eski} + {yeni}"
+            elif not eski:
+                onceki[i] = yeni
+    return list(tek.values())
+
+
 def main(klasor, commit):
     klasor = pathlib.Path(klasor)
     kaynak_ing = f"OFF ingredients.txt @{commit[:8]}"
@@ -90,6 +106,7 @@ def main(klasor, commit):
             for metin in k["ad"].get(dil, []):
                 esler.append([k["id"], metin, dil, "SAME_AS", kaynak_ing])
 
+    kavramlar = birlestir(kavramlar)
     out = KOK / "sozluk"
     with open(out / "kavram.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

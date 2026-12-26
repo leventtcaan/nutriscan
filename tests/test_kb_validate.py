@@ -314,30 +314,18 @@ class ValidatorTest(unittest.TestCase):
         self.assertError("bad_derived_field")
 
     # --- concepts and aliases ---------------------------------------------------------------------------------------
-    # Concept defects are errors when they can change a rule's evaluation: a team-entered row, a concept a rule names
-    # (hedef/muaf), or a missing parent spelled as a rule's E-number target. Elsewhere in the OFF import: warnings.
+    # A duplicate id is always an error. A missing parent is an error when it can change a rule's evaluation: a
+    # team-entered row, a concept a rule names (hedef/muaf), or a parent spelled as a rule's E-number target.
+    # Elsewhere in the OFF import it is a warning.
     def concept(self, concept_id):
         _, rows = self.copy.rows("sozluk/kavram.csv")
         return next(r for r in rows if r["kavram_id"] == concept_id)
 
-    def test_duplicate_of_a_rule_concept_is_an_error(self):
-        self.copy.append("sozluk/kavram.csv", self.concept("E338"))
-        self.assertError("concept_duplicate")
-
-    def test_duplicate_team_concept_is_an_error(self):
-        row = {**self.concept("E100"), "kavram_id": "ekip:test", "kaynak": "ekip"}
-        self.copy.append("sozluk/kavram.csv", row)
-        self.copy.append("sozluk/kavram.csv", row)
-        self.assertError("concept_duplicate")
-
-    def test_duplicate_that_cuts_a_rule_chain_is_an_error(self):
-        # The matcher keeps the last row of a duplicate id; a parentless copy of en:wheat-flour cuts it off en:wheat.
-        self.copy.append("sozluk/kavram.csv", {**self.concept("en:wheat-flour"), "ust_kavramlar": ""})
-        self.assertError("concept_duplicate")
-
-    def test_duplicate_in_the_off_import_is_a_warning(self):
-        self.copy.append("sozluk/kavram.csv", self.concept("E100"))
-        self.assertWarning("concept_duplicate")
+    def test_duplicate_concept_id_is_an_error(self):
+        """Also in the OFF import: the dictionary would silently keep the last row, and a database primary key rejects it."""
+        for concept_id in ("E338", "E100"):          # a rule target and a concept no rule names
+            self.copy.append("sozluk/kavram.csv", self.concept(concept_id))
+        self.assertEqual({i.row for i in self.report().errors if i.code == "concept_duplicate"}, {"E338", "E100"})
 
     def test_missing_parent_of_a_rule_concept_is_an_error(self):
         self.copy.edit("sozluk/kavram.csv", "kavram_id", "en:wheat-glucose-syrup", ust_kavramlar="en:unicorn")

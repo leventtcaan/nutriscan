@@ -6,7 +6,6 @@ from urllib.parse import urlsplit
 from .. import codes, config
 from ..matching import SEMANTIC_METHOD, UNRECOGNISED_METHODS
 
-UNSETTLED_METHODS = frozenset({"ambiguous", "abstain"})   # D3 "belirsiz": candidates exist but none was accepted
 from ..text import flatten
 from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
@@ -195,7 +194,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
         derived["sodyum_g_100"] = ("tuz_g_100", nutrition["tuz_g_100"])
     unknown = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method in UNRECOGNISED_METHODS]
     unknown += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched))
-                if match.method in UNSETTLED_METHODS]   # D3: ambiguous or abstain; a plain unknown warning is not counted
+                if match.method in UNRECOGNISED_METHODS]   # D3: OCR can garble the very word the warning is about
     semantic = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method == SEMANTIC_METHOD]
     has_recognised_ingredient = any(x.concept_id and x.method != SEMANTIC_METHOD for _, x in matched)
     results = {}

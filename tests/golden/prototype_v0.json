@@ -509,11 +509,35 @@
     1.0
    ],
    [
-    "şeker (S)* veya fruktoz-glukoz şurubu (F)*",
-    "şeker (s) veya fruktoz-glukoz şurubu (f)",
+    "şeker",
+    "şeker",
+    "ingredient",
+    "en:sugar",
+    "exact",
+    1.0
+   ],
+   [
+    "S",
+    "s",
     "ingredient",
     "",
-    "unknown",
+    "noise",
+    0.0
+   ],
+   [
+    "fruktoz-glukoz şurubu",
+    "fruktoz-glukoz şurubu",
+    "ingredient",
+    "en:glucose-fructose-syrup",
+    "fuzzy",
+    0.952
+   ],
+   [
+    "F",
+    "f",
+    "ingredient",
+    "",
+    "noise",
     0.0
    ],
    [
@@ -618,7 +642,7 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       6
+       9
       ]
      }
     ]
@@ -637,7 +661,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -646,16 +670,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       1
-      ]
      }
     ]
    },
@@ -673,7 +687,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -682,16 +696,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       1
-      ]
      }
     ]
    }
@@ -715,12 +719,20 @@
     1.0
    ],
    [
-    "şeker veya fruktoz-glikoz şurubu",
-    "şeker veya fruktoz-glikoz şurubu",
+    "şeker",
+    "şeker",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:sugar",
+    "exact",
+    1.0
+   ],
+   [
+    "fruktoz-glikoz şurubu",
+    "fruktoz-glikoz şurubu",
+    "ingredient",
+    "en:glucose-fructose-syrup",
+    "exact",
+    1.0
    ],
    [
     "portakal pulpu",
@@ -806,9 +818,9 @@
     "askorbik asit",
     "askorbik asit",
     "ingredient",
-    "E200",
-    "fuzzy",
-    0.917
+    "E300",
+    "exact",
+    1.0
    ],
    [
     "renklendirici",
@@ -868,14 +880,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: şeker veya fruktoz-glikoz şurubu, portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
+      "neden": "tanınmayan içerik: portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
-       2,
        3,
-       9
+       4,
+       10
       ]
      }
     ]
@@ -907,14 +918,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: şeker veya fruktoz-glikoz şurubu, portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
+      "neden": "tanınmayan içerik: portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
-       2,
        3,
-       9
+       4,
+       10
       ]
      }
     ]
@@ -946,14 +956,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: şeker veya fruktoz-glikoz şurubu, portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
+      "neden": "tanınmayan içerik: portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
-       2,
        3,
-       9
+       4,
+       10
       ]
      }
     ]
@@ -1321,12 +1330,20 @@
     0.0
    ],
    [
-    "emülgatör: lesitin",
-    "emülgatör: lesitin",
+    "emülgatör",
+    "emülgatör",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:emulsifier",
+    "exact",
+    1.0
+   ],
+   [
+    "lesitin",
+    "lesitin",
+    "ingredient",
+    "E322",
+    "exact",
+    1.0
    ],
    [
     "soya",
@@ -1435,7 +1452,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -1444,16 +1461,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       8
-      ]
      }
     ]
    }
@@ -1789,12 +1796,20 @@
     1.0
    ],
    [
-    "emülgatör: lesitin",
-    "emülgatör: lesitin",
+    "emülgatör",
+    "emülgatör",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:emulsifier",
+    "exact",
+    1.0
+   ],
+   [
+    "lesitin",
+    "lesitin",
+    "ingredient",
+    "E322",
+    "exact",
+    1.0
    ],
    [
     "soya",
@@ -1849,7 +1864,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -1858,16 +1873,6 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       6
-      ]
      }
     ]
    },
@@ -1913,7 +1918,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -1922,16 +1927,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       6
-      ]
      }
     ]
    }
@@ -2195,12 +2190,20 @@
     0.0
    ],
    [
-    "%7) (hindistan cevizi kreması, su",
-    ") (hindistan cevizi kreması, su",
+    "hindistan cevizi kreması",
+    "hindistan cevizi kreması",
     "ingredient",
     "",
     "unknown",
     0.0
+   ],
+   [
+    "su",
+    "su",
+    "ingredient",
+    "en:water",
+    "exact",
+    1.0
    ],
    [
     "hindistan cevizi suyu",
@@ -2344,7 +2347,7 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       5
+       6
       ]
      }
     ]
@@ -2376,16 +2379,16 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi sütü, %7) (hindistan cevizi kreması, su, doğal hindistancevizi aroması, vitaminler, B12, D2",
+      "neden": "tanınmayan içerik: hindistan cevizi sütü, hindistan cevizi kreması, doğal hindistancevizi aroması, vitaminler, B12, D2",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
        2,
-       6,
-       12,
+       7,
        13,
-       14
+       14,
+       15
       ]
      }
     ]
@@ -2417,16 +2420,16 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi sütü, %7) (hindistan cevizi kreması, su, doğal hindistancevizi aroması, vitaminler, B12, D2",
+      "neden": "tanınmayan içerik: hindistan cevizi sütü, hindistan cevizi kreması, doğal hindistancevizi aroması, vitaminler, B12, D2",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
        2,
-       6,
-       12,
+       7,
        13,
-       14
+       14,
+       15
       ]
      }
     ]
@@ -2507,12 +2510,20 @@
     0.0
    ],
    [
-    "emülgatör: lesitin",
-    "emülgatör: lesitin",
+    "emülgatör",
+    "emülgatör",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:emulsifier",
+    "exact",
+    1.0
+   ],
+   [
+    "lesitin",
+    "lesitin",
+    "ingredient",
+    "E322",
+    "exact",
+    1.0
    ],
    [
     "soya",
@@ -2567,7 +2578,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -2576,16 +2587,6 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       8
-      ]
      }
     ]
    },
@@ -2631,7 +2632,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -2640,16 +2641,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: emülgatör: lesitin",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       8
-      ]
      }
     ]
    }
@@ -2877,12 +2868,20 @@
     1.0
    ],
    [
-    "emulgator: lesitin",
-    "emulgator: lesitin",
+    "emulgator",
+    "emulgator",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:emulsifier",
+    "exact",
+    1.0
+   ],
+   [
+    "lesitin",
+    "lesitin",
+    "ingredient",
+    "E322",
+    "exact",
+    1.0
    ],
    [
     "soya",
@@ -3048,7 +3047,7 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
-       12
+       13
       ]
      }
     ]
@@ -3080,14 +3079,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Pastorize edilmiş süt, emulgator: lesitin, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
+      "neden": "tanınmayan içerik: Pastorize edilmiş süt, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        0,
-       6,
-       24,
-       25
+       25,
+       26
       ]
      }
     ]
@@ -3115,8 +3113,8 @@
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       13,
-       18
+       14,
+       19
       ]
      }
     ]
@@ -3148,14 +3146,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Pastorize edilmiş süt, emulgator: lesitin, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
+      "neden": "tanınmayan içerik: Pastorize edilmiş süt, Bitter çikolatada kakao kuru maddesi minimum %35, Ürünlerimizde domuz yağı ve katkıları yoktur",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        0,
-       6,
-       24,
-       25
+       25,
+       26
       ]
      }
     ]
@@ -3443,9 +3440,9 @@
     "sert kabuklu meyveler",
     "sert kabuklu meyveler",
     "may_contain",
-    "",
-    "unknown",
-    0.0
+    "en:tree-nut",
+    "plural",
+    1.0
    ]
   ],
   "results": {
@@ -3827,12 +3824,20 @@
     0.0
    ],
    [
-    "3%) (hindistan cevizi kreması, su",
-    ") (hindistan cevizi kreması, su",
+    "hindistan cevizi kreması",
+    "hindistan cevizi kreması",
     "ingredient",
     "",
     "unknown",
     0.0
+   ],
+   [
+    "su",
+    "su",
+    "ingredient",
+    "en:water",
+    "exact",
+    1.0
    ],
    [
     "şeker",
@@ -4064,8 +4069,8 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       7,
-       17
+       8,
+       18
       ]
      }
     ]
@@ -4097,19 +4102,19 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi sütü, 3%) (hindistan cevizi kreması, su, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
+      "neden": "tanınmayan içerik: hindistan cevizi sütü, hindistan cevizi kreması, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
        3,
-       11,
-       18,
+       12,
        19,
-       21,
+       20,
        22,
-       24,
-       26
+       23,
+       25,
+       27
       ]
      }
     ]
@@ -4141,19 +4146,19 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi sütü, 3%) (hindistan cevizi kreması, su, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
+      "neden": "tanınmayan içerik: hindistan cevizi sütü, hindistan cevizi kreması, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
        3,
-       11,
-       18,
+       12,
        19,
-       21,
+       20,
        22,
-       24,
-       26
+       23,
+       25,
+       27
       ]
      }
     ]
@@ -4250,12 +4255,28 @@
     0.0
    ],
    [
-    "4) [*buğday unu*, şeker",
-    "4 [ buğday unu , şeker",
+    "4",
+    "4",
     "ingredient",
     "",
-    "unknown",
+    "noise",
     0.0
+   ],
+   [
+    "*buğday unu*",
+    "buğday unu",
+    "ingredient",
+    "en:wheat-flour",
+    "exact",
+    1.0
+   ],
+   [
+    "şeker",
+    "şeker",
+    "ingredient",
+    "en:sugar",
+    "exact",
+    1.0
    ],
    [
     "peyniraltı suyu tozu",
@@ -4364,15 +4385,17 @@
   ],
   "results": {
    "colyak": {
-    "sonuc": "Dikkat",
+    "sonuc": "Uygun değil",
     "kurallar": [
      {
-      "kural_id": "CEL-04",
-      "sonuc": "Dikkat",
-      "neden": "Gluten kaynağı görünmüyor ama 'glutensiz' beyanı yok; çapraz bulaşma bilinmiyor (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "Ekip kararı. Önceki kaynak kaydı: Ekip kararı (belirsizlik riski yalnız artırır). Varsayılan sonuç diğer çölyak kuralları değerlendirildikten sonra uygulanır. CEL-03 tetiklenirse bu satır uygulanmaz.. Önceki parametre: yalniz_CEL01_CEL02_CEL03_tetiklenmediyse",
-      "ifadeler": []
+      "kural_id": "CEL-01",
+      "sonuc": "Uygun değil",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *buğday unu*)",
+      "kaynak": "eu-1169-2011",
+      "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
+      "ifadeler": [
+       11
+      ]
      }
     ]
    },
@@ -4426,9 +4449,9 @@
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        1,
-       11,
-       12,
-       13
+       13,
+       14,
+       15
       ]
      }
     ]
@@ -4460,15 +4483,14 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: çıtır kadayıf parçacıkları, 4) [*buğday unu*, şeker, amonyum fosfatitler, spirulina ekstraktı, Kakao kuru maddesi en az %30'dur",
+      "neden": "tanınmayan içerik: çıtır kadayıf parçacıkları, amonyum fosfatitler, spirulina ekstraktı, Kakao kuru maddesi en az %30'dur",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        9,
-       10,
-       17,
-       22,
-       23
+       19,
+       24,
+       25
       ]
      }
     ]
@@ -4493,11 +4515,35 @@
     1.0
    ],
    [
-    "şeker (S)* veya fruktoz-glukoz şurubu (F)*",
-    "şeker (s) veya fruktoz-glukoz şurubu (f)",
+    "şeker",
+    "şeker",
+    "ingredient",
+    "en:sugar",
+    "exact",
+    1.0
+   ],
+   [
+    "S",
+    "s",
     "ingredient",
     "",
-    "unknown",
+    "noise",
+    0.0
+   ],
+   [
+    "fruktoz-glukoz şurubu",
+    "fruktoz-glukoz şurubu",
+    "ingredient",
+    "en:glucose-fructose-syrup",
+    "fuzzy",
+    0.952
+   ],
+   [
+    "F",
+    "f",
+    "ingredient",
+    "",
+    "noise",
     0.0
    ],
    [
@@ -4622,12 +4668,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*, doğal limon aroma vericileri",
+      "neden": "tanınmayan içerik: doğal limon aroma vericileri",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
-       11
+       14
       ]
      }
     ]
@@ -4659,12 +4704,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*, doğal limon aroma vericileri",
+      "neden": "tanınmayan içerik: doğal limon aroma vericileri",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
-       11
+       14
       ]
      }
     ]
@@ -4679,7 +4723,7 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek III ('fenilalanin kaynağı içerir' ibaresi)",
       "ifadeler": [
-       8
+       11
       ]
      }
     ]
@@ -4698,12 +4742,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: şeker (S)* veya fruktoz-glukoz şurubu (F)*, doğal limon aroma vericileri",
+      "neden": "tanınmayan içerik: doğal limon aroma vericileri",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
-       11
+       14
       ]
      }
     ]
@@ -4915,12 +4958,20 @@
     0.0
    ],
    [
-    "palm çekirdeği) fındık püresi (%10",
-    "palm çekirdeği) fındık püresi (",
+    "palm çekirdeği",
+    "palm çekirdeği",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:palm-kernel-oil",
+    "exact",
+    1.0
+   ],
+   [
+    "fındık püresi",
+    "fındık püresi",
+    "ingredient",
+    "en:hazelnut-paste",
+    "exact",
+    1.0
    ],
    [
     "süt tozu",
@@ -5014,12 +5065,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: tam hidrojenize palm, palm çekirdeği) fındık püresi (%10",
+      "neden": "tanınmayan içerik: tam hidrojenize palm",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       4,
-       5
+       4
       ]
      }
     ]
@@ -5047,7 +5097,7 @@
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       6
+       7
       ]
      }
     ]
@@ -5079,12 +5129,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: tam hidrojenize palm, palm çekirdeği) fındık püresi (%10",
+      "neden": "tanınmayan içerik: tam hidrojenize palm",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       4,
-       5
+       4
       ]
      }
     ]
@@ -5149,12 +5198,124 @@
     0.0
    ],
    [
-    "%6) [*peynir altı suyu tozu*, şeker, tuz, sarımsak tozu (%8), soğan tozu (%8), aroma vericiler, asitlik düzenleyici (sitrik asit), ekşi maya, sade yağ (*süt*), bitkisel yağ (ayçiçek), dereotu (%1), maydanoz (%1).",
-    "[ peynir altı suyu tozu , şeker, tuz, sarımsak tozu , soğan tozu , aroma vericiler, asitlik düzenleyici sitrik asit , ekşi maya, sade yağ süt , bitkisel yağ ayçiçek , dereotu , maydanoz",
+    "*peynir altı suyu tozu*",
+    "peynir altı suyu tozu",
+    "ingredient",
+    "en:whey-powder",
+    "exact",
+    1.0
+   ],
+   [
+    "şeker",
+    "şeker",
+    "ingredient",
+    "en:sugar",
+    "exact",
+    1.0
+   ],
+   [
+    "tuz",
+    "tuz",
+    "ingredient",
+    "en:salt",
+    "exact",
+    1.0
+   ],
+   [
+    "sarımsak tozu",
+    "sarımsak tozu",
+    "ingredient",
+    "en:garlic-powder",
+    "fuzzy",
+    0.923
+   ],
+   [
+    "soğan tozu",
+    "soğan tozu",
+    "ingredient",
+    "en:onion-powder",
+    "exact",
+    1.0
+   ],
+   [
+    "aroma vericiler",
+    "aroma vericiler",
+    "ingredient",
+    "en:flavouring",
+    "plural",
+    1.0
+   ],
+   [
+    "asitlik düzenleyici",
+    "asitlik düzenleyici",
+    "ingredient",
+    "en:acidity-regulator",
+    "exact",
+    1.0
+   ],
+   [
+    "sitrik asit",
+    "sitrik asit",
+    "ingredient",
+    "E330",
+    "exact",
+    1.0
+   ],
+   [
+    "ekşi maya",
+    "ekşi maya",
     "ingredient",
     "",
     "unknown",
     0.0
+   ],
+   [
+    "sade yağ",
+    "sade yağ",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "*süt*",
+    "süt",
+    "ingredient",
+    "en:milk",
+    "exact",
+    1.0
+   ],
+   [
+    "bitkisel yağ",
+    "bitkisel yağ",
+    "ingredient",
+    "en:vegetable-oil",
+    "exact",
+    1.0
+   ],
+   [
+    "ayçiçek",
+    "ayçiçek",
+    "ingredient",
+    "en:sunflower",
+    "exact",
+    1.0
+   ],
+   [
+    "dereotu",
+    "dereotu",
+    "ingredient",
+    "en:dill",
+    "exact",
+    1.0
+   ],
+   [
+    "maydanoz",
+    "maydanoz",
+    "ingredient",
+    "en:parsley",
+    "exact",
+    1.0
    ],
    [
     "*tam buğday unu*",
@@ -5353,9 +5514,9 @@
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
        0,
-       7,
-       12,
-       14
+       21,
+       26,
+       28
       ]
      }
     ]
@@ -5391,8 +5552,8 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       18,
-       24
+       32,
+       38
       ]
      }
     ]
@@ -5411,29 +5572,17 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
-      "kural_id": "LAK-02",
-      "sonuc": "Engel bulunmadı",
-      "neden": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
-      "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: patates unu, yoğurt aromalı ve mevsim yeşillikli çeşni, %6) [*peynir altı suyu tozu*, şeker, tuz, sarımsak tozu (%8), soğan tozu (%8), aroma vericiler, asitlik düzenleyici (sitrik asit), ekşi maya, sade yağ (*süt*), bitkisel yağ (ayçiçek), dereotu (%1), maydanoz (%1)., *buğday kepeği*, laktik asit, yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
+      "kural_id": "LAK-01",
+      "sonuc": "Dikkat",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: *peynir altı suyu tozu*, *süt*)",
+      "kaynak": "efsa-laktoz-2010",
+      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       1,
-       5,
        6,
-       9,
-       23,
-       26
+       16
       ]
      }
     ]
@@ -5461,7 +5610,7 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12",
       "ifadeler": [
-       29
+       43
       ]
      }
     ]
@@ -6117,12 +6266,14 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Çiğ İç Fındık, The Küçük couldans",
+      "neden": "tanınmayan içerik: Çiğ İç Fındık, The Küçük couldans, diğer sert kabuklu meyveler, süt ürünleri",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        0,
-       1
+       1,
+       3,
+       9
       ]
      }
     ]
@@ -7529,12 +7680,28 @@
     1.0
    ],
    [
-    "Aroma Vericiler (Tereyağı,\n Vanilya)",
-    "aroma vericiler (tereyağı, vanilya)",
+    "Aroma Vericiler",
+    "aroma vericiler",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:flavouring",
+    "plural",
+    1.0
+   ],
+   [
+    "Tereyağı",
+    "tereyağı",
+    "ingredient",
+    "en:butter",
+    "exact",
+    1.0
+   ],
+   [
+    "Vanilya",
+    "vanilya",
+    "ingredient",
+    "en:vanilla",
+    "exact",
+    1.0
    ],
    [
     "Koruyucu",
@@ -7657,7 +7824,7 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12",
       "ifadeler": [
-       18
+       20
       ]
      }
     ]
@@ -7682,8 +7849,320 @@
     1.0
    ],
    [
+    "*Buğday unu",
+    "buğday unu",
+    "ingredient",
+    "en:wheat-flour",
+    "exact",
+    1.0
+   ],
+   [
+    "gluten",
+    "gluten",
+    "ingredient",
+    "en:gluten",
+    "exact",
+    1.0
+   ],
+   [
+    "şeker",
+    "şeker",
+    "ingredient",
+    "en:sugar",
+    "exact",
+    1.0
+   ],
+   [
+    "bitkisel yağ",
+    "bitkisel yağ",
+    "ingredient",
+    "en:vegetable-oil",
+    "exact",
+    1.0
+   ],
+   [
+    "palm",
+    "palm",
+    "ingredient",
+    "en:palm",
+    "exact",
+    1.0
+   ],
+   [
+    "buğday nişastası",
+    "buğday nişastası",
+    "ingredient",
+    "en:wheat-starch",
+    "exact",
+    1.0
+   ],
+   [
+    "nem verici",
+    "nem verici",
+    "ingredient",
+    "en:humectant",
+    "exact",
+    1.0
+   ],
+   [
+    "sorbitol",
+    "sorbitol",
+    "ingredient",
+    "E420",
+    "exact",
+    1.0
+   ],
+   [
+    "gliserol",
+    "gliserol",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "glukoz şurubu",
+    "glukoz şurubu",
+    "ingredient",
+    "en:glucose-syrup",
+    "exact",
+    1.0
+   ],
+   [
+    "*yumurta*",
+    "yumurta",
+    "ingredient",
+    "en:egg",
+    "exact",
+    1.0
+   ],
+   [
+    "yumurta akı tozu",
+    "yumurta akı tozu",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "emülgatör",
+    "emülgatör",
+    "ingredient",
+    "en:emulsifier",
+    "exact",
+    1.0
+   ],
+   [
+    "yağ asitlerinin poligliserol esterleri",
+    "yağ asitlerinin poligliserol esterleri",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "yağ asitlerinin mono ve digliseritleri",
+    "yağ asitlerinin mono ve digliseritleri",
+    "ingredient",
+    "E471",
+    "exact",
+    1.0
+   ],
+   [
+    "kabartıcı",
+    "kabartıcı",
+    "ingredient",
+    "en:raising-agent",
+    "exact",
+    1.0
+   ],
+   [
+    "amonyum bikarbonat",
+    "amonyum bikarbonat",
+    "ingredient",
+    "E503",
+    "exact",
+    1.0
+   ],
+   [
+    "sodyum asit pirofosfat",
+    "sodyum asit pirofosfat",
+    "ingredient",
+    "E450",
+    "exact",
+    1.0
+   ],
+   [
+    "sodyum bikarbonat",
+    "sodyum bikarbonat",
+    "ingredient",
+    "E500",
+    "exact",
+    1.0
+   ],
+   [
+    "yağsız *süt tozu*",
+    "yağsız süt tozu",
+    "ingredient",
+    "en:skimmed-milk-powder",
+    "exact",
+    1.0
+   ],
+   [
+    "modifiye patates nişastası",
+    "modifiye patates nişastası",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "tuz",
+    "tuz",
+    "ingredient",
+    "en:salt",
+    "exact",
+    1.0
+   ],
+   [
+    "aroma verici",
+    "aroma verici",
+    "ingredient",
+    "en:flavouring",
+    "exact",
+    1.0
+   ],
+   [
+    "koruyucu",
+    "koruyucu",
+    "ingredient",
+    "en:preservative",
+    "exact",
+    1.0
+   ],
+   [
+    "potasyum sorbat",
+    "potasyum sorbat",
+    "ingredient",
+    "E202",
+    "exact",
+    1.0
+   ],
+   [
     "Portakal Jölesi",
     "portakal jölesi",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "glukoz şurubu",
+    "glukoz şurubu",
+    "ingredient",
+    "en:glucose-syrup",
+    "exact",
+    1.0
+   ],
+   [
+    "şeker",
+    "şeker",
+    "ingredient",
+    "en:sugar",
+    "exact",
+    1.0
+   ],
+   [
+    "portakal pulpu",
+    "portakal pulpu",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "glukoz-fruktoz şurubu",
+    "glukoz-fruktoz şurubu",
+    "ingredient",
+    "en:glucose-fructose-syrup",
+    "exact",
+    1.0
+   ],
+   [
+    "nem verici",
+    "nem verici",
+    "ingredient",
+    "en:humectant",
+    "exact",
+    1.0
+   ],
+   [
+    "sorbitol",
+    "sorbitol",
+    "ingredient",
+    "E420",
+    "exact",
+    1.0
+   ],
+   [
+    "kıvam arttırıcı",
+    "kıvam arttırıcı",
+    "ingredient",
+    "en:thickener",
+    "exact",
+    1.0
+   ],
+   [
+    "pektin",
+    "pektin",
+    "ingredient",
+    "E440",
+    "exact",
+    1.0
+   ],
+   [
+    "modifiye pirinç nişastası",
+    "modifiye pirinç nişastası",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "aroma verici",
+    "aroma verici",
+    "ingredient",
+    "en:flavouring",
+    "exact",
+    1.0
+   ],
+   [
+    "asitlik düzenleyici",
+    "asitlik düzenleyici",
+    "ingredient",
+    "en:acidity-regulator",
+    "exact",
+    1.0
+   ],
+   [
+    "sitrik asit",
+    "sitrik asit",
+    "ingredient",
+    "E330",
+    "exact",
+    1.0
+   ],
+   [
+    "renklendirici",
+    "renklendirici",
+    "ingredient",
+    "en:colour",
+    "exact",
+    1.0
+   ],
+   [
+    "beta karoten",
+    "beta karoten",
     "ingredient",
     "",
     "unknown",
@@ -7698,12 +8177,60 @@
     1.0
    ],
    [
-    "%32) [şeker, kakao kitlesi, kakao yağı, kakao tozu, emülgatör (ayçiçek lesitini), aroma verici",
-    "[şeker, kakao kitlesi, kakao yağı, kakao tozu, emülgatör ayçiçek lesitini , aroma verici",
+    "şeker",
+    "şeker",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:sugar",
+    "exact",
+    1.0
+   ],
+   [
+    "kakao kitlesi",
+    "kakao kitlesi",
+    "ingredient",
+    "en:cocoa-paste",
+    "exact",
+    1.0
+   ],
+   [
+    "kakao yağı",
+    "kakao yağı",
+    "ingredient",
+    "en:cocoa-butter",
+    "exact",
+    1.0
+   ],
+   [
+    "kakao tozu",
+    "kakao tozu",
+    "ingredient",
+    "en:cocoa-powder",
+    "exact",
+    1.0
+   ],
+   [
+    "emülgatör",
+    "emülgatör",
+    "ingredient",
+    "en:emulsifier",
+    "exact",
+    1.0
+   ],
+   [
+    "ayçiçek lesitini",
+    "ayçiçek lesitini",
+    "ingredient",
+    "en:sunflower-lecithin",
+    "exact",
+    1.0
+   ],
+   [
+    "aroma verici",
+    "aroma verici",
+    "ingredient",
+    "en:flavouring",
+    "exact",
+    1.0
    ],
    [
     "Bitter çikolata min",
@@ -7724,15 +8251,18 @@
   ],
   "results": {
    "colyak": {
-    "sonuc": "Dikkat",
+    "sonuc": "Uygun değil",
     "kurallar": [
      {
-      "kural_id": "CEL-04",
-      "sonuc": "Dikkat",
-      "neden": "Gluten kaynağı görünmüyor ama 'glutensiz' beyanı yok; çapraz bulaşma bilinmiyor (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "Ekip kararı. Önceki kaynak kaydı: Ekip kararı (belirsizlik riski yalnız artırır). Varsayılan sonuç diğer çölyak kuralları değerlendirildikten sonra uygulanır. CEL-03 tetiklenirse bu satır uygulanmaz.. Önceki parametre: yalniz_CEL01_CEL02_CEL03_tetiklenmediyse",
-      "ifadeler": []
+      "kural_id": "CEL-01",
+      "sonuc": "Uygun değil",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *Buğday unu, gluten)",
+      "kaynak": "eu-1169-2011",
+      "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
+      "ifadeler": [
+       1,
+       2
+      ]
      }
     ]
    },
@@ -7759,6 +8289,16 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
+     },
+     {
+      "kural_id": "CKD-02",
+      "sonuc": "Dikkat",
+      "neden": "Fosfat katkısı var; etikette miktarı olmadığı için hesap yapılmaz (bulunan: sodyum asit pirofosfat)",
+      "kaynak": "kdigo-2024",
+      "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
+      "ifadeler": [
+       18
+      ]
      }
     ]
    },
@@ -7776,26 +8316,16 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
-      "kural_id": "LAK-02",
-      "sonuc": "Engel bulunmadı",
-      "neden": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
-      "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Portakal Jölesi, %32) [şeker, kakao kitlesi, kakao yağı, kakao tozu, emülgatör (ayçiçek lesitini), aroma verici, %47 kakao kuru maddesi içermektedir",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
+      "kural_id": "LAK-01",
+      "sonuc": "Dikkat",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: yağsız *süt tozu*)",
+      "kaynak": "efsa-laktoz-2010",
+      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       1,
-       3,
-       5
+       20
       ]
      }
     ]
@@ -7827,13 +8357,19 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Portakal Jölesi, %32) [şeker, kakao kitlesi, kakao yağı, kakao tozu, emülgatör (ayçiçek lesitini), aroma verici, %47 kakao kuru maddesi içermektedir",
+      "neden": "tanınmayan içerik: gliserol, yumurta akı tozu, yağ asitlerinin poligliserol esterleri, modifiye patates nişastası, Portakal Jölesi, portakal pulpu, modifiye pirinç nişastası, beta karoten, %47 kakao kuru maddesi içermektedir",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
-       3,
-       5
+       9,
+       12,
+       14,
+       21,
+       26,
+       29,
+       35,
+       40,
+       50
       ]
      }
     ]
@@ -7858,8 +8394,8 @@
     1.0
    ],
    [
-    "35%) Kaplı Karamel (28%",
-    ") kaplı karamel (",
+    "Kaplı Karamel",
+    "kaplı karamel",
     "ingredient",
     "",
     "unknown",
@@ -7874,12 +8410,12 @@
     0.0
    ],
    [
-    "22%) ve Nuga (14%",
-    ") ve nuga (",
+    "Nuga",
+    "nuga",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:nougat",
+    "exact",
+    1.0
    ],
    [
     "İçindekiler",
@@ -7906,8 +8442,16 @@
     1.0
    ],
    [
-    "buğday veya mısırdan",
-    "buğday veya mısırdan",
+    "buğday",
+    "buğday",
+    "ingredient",
+    "en:wheat",
+    "exact",
+    1.0
+   ],
+   [
+    "mısırdan",
+    "mısırdan",
     "ingredient",
     "",
     "unknown",
@@ -8044,15 +8588,17 @@
   ],
   "results": {
    "colyak": {
-    "sonuc": "Dikkat",
+    "sonuc": "Uygun değil",
     "kurallar": [
      {
-      "kural_id": "CEL-04",
-      "sonuc": "Dikkat",
-      "neden": "Gluten kaynağı görünmüyor ama 'glutensiz' beyanı yok; çapraz bulaşma bilinmiyor (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "Ekip kararı. Önceki kaynak kaydı: Ekip kararı (belirsizlik riski yalnız artırır). Varsayılan sonuç diğer çölyak kuralları değerlendirildikten sonra uygulanır. CEL-03 tetiklenirse bu satır uygulanmaz.. Önceki parametre: yalniz_CEL01_CEL02_CEL03_tetiklenmediyse",
-      "ifadeler": []
+      "kural_id": "CEL-01",
+      "sonuc": "Uygun değil",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: buğday)",
+      "kaynak": "eu-1169-2011",
+      "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
+      "ifadeler": [
+       7
+      ]
      }
     ]
    },
@@ -8105,8 +8651,8 @@
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       9,
-       13
+       10,
+       14
       ]
      }
     ]
@@ -8138,20 +8684,19 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: 35%) Kaplı Karamel (28%, Kızartılmış Yerfıstığı, 22%) ve Nuga (14%, İçindekiler, buğday veya mısırdan, peynir altı suyu permeati, yumurta beyazı tozu, içerebilir: fındık, Sütlü çikolatadaki kakao kuru maddesi en az 25% 'tir, Domuz yağı içermez Sütlü çikolata kakao yağına ek olarak bitkisel yağ da içermektedir",
+      "neden": "tanınmayan içerik: Kaplı Karamel, Kızartılmış Yerfıstığı, İçindekiler, mısırdan, peynir altı suyu permeati, yumurta beyazı tozu, içerebilir: fındık, Sütlü çikolatadaki kakao kuru maddesi en az 25% 'tir, Domuz yağı içermez Sütlü çikolata kakao yağına ek olarak bitkisel yağ da içermektedir",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
        2,
-       3,
        4,
-       7,
-       12,
-       20,
+       8,
+       13,
        21,
        22,
-       23
+       23,
+       24
       ]
      }
     ]
@@ -9008,11 +9553,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ay çekirdeği",
+      "neden": "tanınmayan içerik: Ay çekirdeği, pikan cevizi, kaju fıstığı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0
+       0,
+       6,
+       8
       ]
      }
     ]
@@ -9044,11 +9591,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ay çekirdeği",
+      "neden": "tanınmayan içerik: Ay çekirdeği, pikan cevizi, kaju fıstığı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0
+       0,
+       6,
+       8
       ]
      }
     ]
@@ -9080,11 +9629,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ay çekirdeği",
+      "neden": "tanınmayan içerik: Ay çekirdeği, pikan cevizi, kaju fıstığı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0
+       0,
+       6,
+       8
       ]
      }
     ]
@@ -9141,7 +9692,7 @@
     1.0
    ],
    [
-    "asitlik düzenleyici ffosforik asit)",
+    "asitlik düzenleyici ffosforik asit",
     "asitlik düzenleyici ffosforik asit",
     "ingredient",
     "",
@@ -9181,24 +9732,24 @@
     0.0
    ],
    [
-    "Enerji ve Besin Ojeleri (100 ml için)",
-    "enerji ve besin ojeleri (100 ml için)",
+    "Enerji ve Besin Ojeleri",
+    "enerji ve besin ojeleri",
     "ingredient",
     "",
     "unknown",
     0.0
    ],
    [
-    "Enerji",
-    "enerji",
+    "100 ml için",
+    "100 ml için",
     "ingredient",
     "",
     "unknown",
     0.0
    ],
    [
-    "180 kJ/42 kcal",
-    "180 kj/42 kcal",
+    ": Enerji: 180 kJ/42 kcal",
+    "enerji: 180 kj/42 kcal",
     "ingredient",
     "",
     "unknown",
@@ -9237,35 +9788,27 @@
     1.0
    ],
    [
-    "0.1 kutu için (330 ml)",
-    "0.1 kutu için (330 ml)",
+    "0.1 kutu için",
+    "0.1 kutu için",
     "ingredient",
     "",
     "unknown",
     0.0
    ],
    [
-    "Enerji",
-    "enerji",
+    "330 ml",
+    "330 ml",
     "ingredient",
     "",
     "unknown",
     0.0
    ],
    [
-    "594 kJ/139 kcal Yağ",
-    "594 kj/139 kcal yağ",
+    ": Enerji: 594 kJ/139 kcal Yağ:0 g",
+    "enerji: 594 kj/139 kcal yağ:0 g",
     "ingredient",
     "",
     "unknown",
-    0.0
-   ],
-   [
-    "0 g",
-    "0 g",
-    "ingredient",
-    "",
-    "noise",
     0.0
    ],
    [
@@ -9349,8 +9892,24 @@
     0.0
    ],
    [
-    "1 kutu için (330ml) %RA*",
-    "1 kutu için (330ml) %ra",
+    "1 kutu için",
+    "1 kutu için",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "330ml",
+    "330ml",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "%RA*",
+    "%ra",
     "ingredient",
     "",
     "unknown",
@@ -9413,8 +9972,32 @@
     1.0
    ],
    [
-    "*Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
-    "ortalama bi yetişkinin referans alım ra değeri 8400 kj/2000 kcall",
+    "*Ortalama bi yetişkinin referans alım",
+    "ortalama bi yetişkinin referans alım",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "RA",
+    "ra",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "değeri",
+    "değeri",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "8400 kJ/2000 kcall",
+    "8400 kj/2000 kcall",
     "ingredient",
     "",
     "unknown",
@@ -9488,7 +10071,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit), maks. 0, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
+      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit, maks. 0, 150 g/1, Enerji ve Besin Ojeleri, 100 ml için, : Enerji: 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için, 330 ml, : Enerji: 594 kJ/139 kcal Yağ:0 g, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için, 330ml, %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım, RA, değeri, 8400 kJ/2000 kcall",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -9504,15 +10087,20 @@
        17,
        18,
        19,
-       21,
-       23,
-       25,
+       20,
+       22,
+       24,
+       30,
        31,
        32,
-       34,
+       33,
        35,
        36,
-       39
+       37,
+       40,
+       41,
+       42,
+       43
       ]
      }
     ]
@@ -9544,7 +10132,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit), maks. 0, 150 g/1, Enerji ve Besin Ojeleri (100 ml için), Enerji, 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için (330 ml), Enerji, 594 kJ/139 kcal Yağ, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için (330ml) %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım (RA) değeri (8400 kJ/2000 kcall",
+      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit, maks. 0, 150 g/1, Enerji ve Besin Ojeleri, 100 ml için, : Enerji: 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için, 330 ml, : Enerji: 594 kJ/139 kcal Yağ:0 g, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için, 330ml, %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım, RA, değeri, 8400 kJ/2000 kcall",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -9560,15 +10148,20 @@
        17,
        18,
        19,
-       21,
-       23,
-       25,
+       20,
+       22,
+       24,
+       30,
        31,
        32,
-       34,
+       33,
        35,
        36,
-       39
+       37,
+       40,
+       41,
+       42,
+       43
       ]
      }
     ]
@@ -9944,7 +10537,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: değişen miktarlarda ayçiçek, yoğurt tozu, laktik asit, kalsiyum disodyum EDTA, Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur",
+      "neden": "tanınmayan içerik: değişen miktarlarda ayçiçek, yoğurt tozu, laktik asit, kalsiyum disodyum EDTA, Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur, ız miktarda hardal, balık ürünü",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -9952,7 +10545,9 @@
        11,
        17,
        29,
-       30
+       30,
+       31,
+       34
       ]
      }
     ]
@@ -9984,7 +10579,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: değişen miktarlarda ayçiçek, yoğurt tozu, laktik asit, kalsiyum disodyum EDTA, Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur",
+      "neden": "tanınmayan içerik: değişen miktarlarda ayçiçek, yoğurt tozu, laktik asit, kalsiyum disodyum EDTA, Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur, ız miktarda hardal, balık ürünü",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -9992,7 +10587,9 @@
        11,
        17,
        29,
-       30
+       30,
+       31,
+       34
       ]
      }
     ]
@@ -11414,9 +12011,9 @@
     "askorbik asit",
     "askorbik asit",
     "ingredient",
-    "E200",
-    "fuzzy",
-    0.917
+    "E300",
+    "exact",
+    1.0
    ],
    [
     "doğal aroma verici maddeler",
@@ -12352,11 +12949,35 @@
     0.0
    ],
    [
-    "şeker (S)* veya glikoz-fruktoz şurubu (G)*",
-    "şeker (s) veya glikoz-fruktoz şurubu (g)",
+    "şeker",
+    "şeker",
+    "ingredient",
+    "en:sugar",
+    "exact",
+    1.0
+   ],
+   [
+    "S",
+    "s",
     "ingredient",
     "",
-    "unknown",
+    "noise",
+    0.0
+   ],
+   [
+    "glikoz-fruktoz şurubu",
+    "glikoz-fruktoz şurubu",
+    "ingredient",
+    "en:glucose-fructose-syrup",
+    "exact",
+    1.0
+   ],
+   [
+    "G",
+    "g",
+    "ingredient",
+    "",
+    "noise",
     0.0
    ],
    [
@@ -12424,8 +13045,40 @@
     0.0
    ],
    [
-    "Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir",
-    "tavsiye edilen tüketim tarihi (tett) ve parti/seri no (sn) ambalajın üzerindedir",
+    "Tavsiye Edilen Tüketim Tarihi",
+    "tavsiye edilen tüketim tarihi",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "TETT",
+    "tett",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "Parti/Seri No",
+    "parti/seri no",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "SN",
+    "sn",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "ambalajın üzerindedir",
+    "ambalajın üzerindedir",
     "ingredient",
     "",
     "unknown",
@@ -12448,35 +13101,115 @@
     0.0
    ],
    [
-    "Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0",
-    "enerji ve besin öğeleri 100 g için enerji (kj/kcal) 396/96 yağ (g) 0",
+    "Enerji ve Besin Öğeleri 100 g İçin Enerji",
+    "enerji ve besin öğeleri 100 g için enerji",
     "ingredient",
     "",
     "unknown",
     0.0
    ],
    [
-    "1 - Doymuş yağ (g) 0",
-    "1 - doymuş yağ (g) 0",
+    "kJ/kcal",
+    "kj/kcal",
     "ingredient",
     "",
     "unknown",
     0.0
    ],
    [
-    "0 Karbonhidrat (g) 22",
-    "0 karbonhidrat (g) 22",
+    "396/96 Yağ",
+    "396/96 yağ",
     "ingredient",
     "",
     "unknown",
     0.0
    ],
    [
-    "4 - Şekerler (g) 17",
-    "4 - şekerler (g) 17",
+    "g",
+    "g",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "0",
+    "0",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "1 - Doymuş yağ",
+    "1 - doymuş yağ",
     "ingredient",
     "",
     "unknown",
+    0.0
+   ],
+   [
+    "g",
+    "g",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "0",
+    "0",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "0 Karbonhidrat",
+    "0 karbonhidrat",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "g",
+    "g",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "22",
+    "22",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "4 - Şekerler",
+    "4 - şekerler",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "g",
+    "g",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "17",
+    "17",
+    "ingredient",
+    "",
+    "noise",
     0.0
    ],
    [
@@ -12488,19 +13221,51 @@
     0.0
    ],
    [
-    "0 Protein (g) 1",
-    "0 protein (g) 1",
+    "0 Protein",
+    "0 protein",
     "ingredient",
     "",
     "unknown",
     0.0
    ],
    [
-    "0 Tuz (g) 2",
-    "0 tuz (g) 2",
+    "g",
+    "g",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "1",
+    "1",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "0 Tuz",
+    "0 tuz",
     "ingredient",
     "",
     "unknown",
+    0.0
+   ],
+   [
+    "g",
+    "g",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "2",
+    "2",
+    "ingredient",
+    "",
+    "noise",
     0.0
    ],
    [
@@ -12544,8 +13309,24 @@
     0.0
    ],
    [
-    "73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş",
-    "73 sancaktepe/istanbul bu ürün (khc turkey gıda sanayi a.ş. tarafından) bım birleşik mağazalar a.ş",
+    "73 Sancaktepe/İstanbul Bu ürün",
+    "73 sancaktepe/istanbul bu ürün",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "KHC Turkey Gıda Sanayi A.Ş. tarafından",
+    "khc turkey gıda sanayi a.ş. tarafından",
+    "ingredient",
+    "",
+    "unknown",
+    0.0
+   ],
+   [
+    "BIM Birleşik Mağazalar A.Ş",
+    "bım birleşik mağazalar a.ş",
     "ingredient",
     "",
     "unknown",
@@ -12600,8 +13381,16 @@
     0.0
    ],
    [
-    "(0266) 864 14 15",
-    "(0266) 864 14 15",
+    "0266",
+    "0266",
+    "ingredient",
+    "",
+    "noise",
+    0.0
+   ],
+   [
+    "864 14 15",
+    "864 14 15",
     "ingredient",
     "",
     "noise",
@@ -12675,15 +13464,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
+      "neden": "tanınmayan içerik: domates salçası, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi, TETT, Parti/Seri No, SN, ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji, kJ/kcal, 396/96 Yağ, 1 - Doymuş yağ, 0 Karbonhidrat, 4 - Şekerler, 4 Lif 1, 0 Protein, 0 Tuz, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün, KHC Turkey Gıda Sanayi A.Ş. tarafından, BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
-       2,
-       7,
-       8,
-       9,
        10,
        11,
        12,
@@ -12698,15 +13483,26 @@
        21,
        22,
        23,
-       24,
-       25,
        26,
-       27,
-       28,
        29,
-       30,
-       31,
-       32
+       32,
+       35,
+       36,
+       39,
+       42,
+       43,
+       44,
+       45,
+       46,
+       47,
+       48,
+       49,
+       50,
+       51,
+       52,
+       53,
+       54,
+       55
       ]
      }
     ]
@@ -12738,15 +13534,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: domates salçası, şeker (S)* veya glikoz-fruktoz şurubu (G)*, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi (TETT) ve Parti/Seri No (SN) ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji (kJ/kcal) 396/96 Yağ (g) 0, 1 - Doymuş yağ (g) 0, 0 Karbonhidrat (g) 22, 4 - Şekerler (g) 17, 4 Lif 1, 0 Protein (g) 1, 0 Tuz (g) 2, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün (KHC Turkey Gıda Sanayi A.Ş. tarafından) BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
+      "neden": "tanınmayan içerik: domates salçası, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi, TETT, Parti/Seri No, SN, ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji, kJ/kcal, 396/96 Yağ, 1 - Doymuş yağ, 0 Karbonhidrat, 4 - Şekerler, 4 Lif 1, 0 Protein, 0 Tuz, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün, KHC Turkey Gıda Sanayi A.Ş. tarafından, BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
-       2,
-       7,
-       8,
-       9,
        10,
        11,
        12,
@@ -12761,15 +13553,26 @@
        21,
        22,
        23,
-       24,
-       25,
        26,
-       27,
-       28,
        29,
-       30,
-       31,
-       32
+       32,
+       35,
+       36,
+       39,
+       42,
+       43,
+       44,
+       45,
+       46,
+       47,
+       48,
+       49,
+       50,
+       51,
+       52,
+       53,
+       54,
+       55
       ]
      }
     ]
@@ -13937,8 +14740,16 @@
     1.0
    ],
    [
-    "Kakao (%5) Alerjen Uyarısı",
-    "kakao alerjen uyarısı",
+    "Kakao",
+    "kakao",
+    "ingredient",
+    "en:cocoa",
+    "exact",
+    1.0
+   ],
+   [
+    "Alerjen Uyarısı",
+    "alerjen uyarısı",
     "ingredient",
     "",
     "unknown",
@@ -14065,7 +14876,7 @@
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        2,
-       6
+       7
       ]
      }
     ]
@@ -14097,15 +14908,15 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Toz Şeker, Kakao (%5) Alerjen Uyarısı, trans yağ içermez, *Ürünümüz domuz yağı ve katkılarını içermez, *Ürünümüz yüksek oranda fındık içermesi ve emülgatör kullanılmaması sebebiyle çabuk yağlanacaktır",
+      "neden": "tanınmayan içerik: Toz Şeker, Alerjen Uyarısı, trans yağ içermez, *Ürünümüz domuz yağı ve katkılarını içermez, *Ürünümüz yüksek oranda fındık içermesi ve emülgatör kullanılmaması sebebiyle çabuk yağlanacaktır",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
-       4,
-       9,
+       5,
        10,
-       11
+       11,
+       12
       ]
      }
     ]
@@ -14333,9 +15144,9 @@
     "sert kabuklu meyveler",
     "sert kabuklu meyveler",
     "may_contain",
-    "",
-    "unknown",
-    0.0
+    "en:tree-nut",
+    "plural",
+    1.0
    ]
   ],
   "results": {
@@ -14986,9 +15797,9 @@
     "sert kabuklu meyveler",
     "sert kabuklu meyveler",
     "may_contain",
-    "",
-    "unknown",
-    0.0
+    "en:tree-nut",
+    "plural",
+    1.0
    ],
    [
     "yer fıstığı",
@@ -15550,9 +16361,9 @@
     "askorbik asit",
     "askorbik asit",
     "ingredient",
-    "E200",
-    "fuzzy",
-    0.917
+    "E300",
+    "exact",
+    1.0
    ]
   ],
   "results": {
