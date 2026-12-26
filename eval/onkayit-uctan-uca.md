@@ -3,6 +3,9 @@
 > **Durum:** taslak, 27 Aralık 2026. Bu dosya saha paketleri okutulmadan **önce** dondurulur (tek commit; sonra değişmez).
 > `[..]` olan yerler ekip kararıdır; yanındaki öneridir, karar değildir. Eşleme sınavının ön kaydı ayrıdır (`docs/tasarim/09-degerlendirme-protokolu.md` §4).
 
+> **Yöntem değişikliği, 27 Aralık 2026 (etiket yazılmadan ve ölçüm yapılmadan önce):** referansı iki insan yerine **iki yapay zekâ modeli**
+> bağımsız yazar; uyuşmazlıkları bir kişi çözer. Ayrıntı §4 ve §5. Rapor bunu her sayının yanında söyler; "insan etiketli" denmez.
+
 ## 1. Soru
 Kişi paketi telefonla çektiğinde, ekranda gördüğü sonuç etiketin gerektirdiği sonuç mu?
 
@@ -23,10 +26,10 @@ Her durum (çölyak, laktoz) ayrı raporlanır, toplanmaz. Aralık: Wilson %95.
 - Okuyucu içindekiler listesini bulamazsa sonuç "Doğrulanamadı" sayılır; uyarı gerekiyorsa **kaçan uyarıdır**.
 - Eksik okunan fotoğrafta "Engel bulunmadı", uygulamadaki gibi "Doğrulanamadı" sayılır.
 - Okuması hiç alınmamış fotoğraf ölçülmemiştir; paydaya girmez ve raporda adıyla yazılır.
-- Aynı ölçüler önce **insanın yazdığı metinle** alınır. Orada da olan hata motorundur; yalnız okuyucuda olan hata okumanındır.
+- Aynı ölçüler iki etiketleyicinin **kendi yazdığı metinle** de alınır. Orada da olan hata motorundur; yalnız okuyucuda olan okumanındır.
 
 Ek ölçüler (paket başına toplanır, aralık paketleri yeniden örnekleyerek; tohum 2026, 2000 tekrar; hiç hata yoksa aralık yazılmaz):
-harf hata oranı (ekleme + silme + değiştirme / referans harfi), aynısı Türkçe harf farkı sayılmadan, atlanan satır, okumada
+harf hata oranı (iki etiketleyicinin aynı yazdığı satırlarda; her satır okunan metnin en benzeyen yerine karşı, fazladan okunan yazı sayılmaz), aynısı Türkçe harf farkı sayılmadan, atlanan satır, okumada
 kaybolan kavram, tanınmayan ifade. Kavramın **doğru** kavram olup olmadığını eşleme sınavı ölçer (`python -m eval.kod run`).
 
 ## 3. Atlanan satır tanımı
@@ -36,21 +39,30 @@ yaklaşık %95'i ya da fazlası %40'ın üstünde kalıyor; aynı satırın köt
 kısa satır başka bir yere tesadüfen benzeyebilir; o yüzden atlanan satır sayısı olduğundan az çıkabilir.
 
 ## 4. Referans
-- İki kişi, birbirinin ve programın cevabını görmeden yazar. Uzlaşma öncesi Cohen kappa durum başına raporlanır.
-- Sonuç tanımları `eval/etiketleme/index.html` içindedir ve taslak kural tablosundan yazılmıştır (CEL-01…06, LAK-01…03).
-  Yani bu ölçüm **okuma + eşleme + kuralın uygulanmasını** sınar; kuralın tıbben doğru olduğunu sınamaz. Onu iki kişilik kural
-  onayı sağlar. Kural değişirse sonuç cevapları yeniden yazılır, metinler kalır.
-- Fotoğraf eleme de iki kişiliktir: gıda değil · Türkçe liste fotoğrafta yok · insan gözüyle okunmuyor.
-- Yapay zekâ ya da metin okuma aracı referans yazmaz.
+- **Etiketleyiciler:** Claude ve Codex (iki ayrı firma). İkisi de fotoğrafın kendisine bakar. Yalnız karışık adlı fotoğrafların ve
+  `eval/etiketleme/tarif.md`'nin olduğu bir klasör görürler; OCR çıktısı, motorun sonucu, ürün adı ve birbirleri yoktur. Metin okuma aracı çalıştırmaları yasaktır.
+  Etiketleri yazan Claude ajanı, bu projenin okumalarını görmemiş temiz bir oturumdur.
+- **Dondurma:** iki dosyanın SHA-256 karması karşılaştırmadan önce yazılır.
+- **Uyuşmazlık:** ölçüme girmez. Uygunluk, sonuç ya da kritik kelime ayrışırsa bir kişiye sorulur (en çok 15 madde); sıra: uygunluk, sonuç, kritik
+  kelime; kendi içinde fotoğraf sırası. Sorulmayanlar sayılarıyla raporlanır.
+- **Uyum:** Cohen kappa, karar öncesi. Uyum doğruluk değildir: iki model bulanık bir kelimeyi aynı yanlış kelimeye tamamlayabilir.
+  Ayrıca zor fotoğraflar daha çok ayrışıp ölçüm dışında kalır; bu yüzden sonuç **olduğundan iyi** çıkabilir. Ölçüm dışında kalan paket sayısı tabloda durur.
+- Sonuç tanımları taslak kural tablosundan yazıldı (CEL-01…06, LAK-01…03). Ölçüm **okuma + eşleme + kuralın uygulanmasını** sınar; kuralın
+  tıbben doğru olduğunu sınamaz. "Laktozsuz" yazan ürün için kural yoktur; laktoz ölçümüne girmez, sayılır.
 
 ## 5. Kümeler
 | Küme | Ne | Ne için |
 |---|---|---|
-| `gelistirme` | `resim_1`–`resim_20` (20 fotoğraf) | Aracı denemek. Okuma kodu ve sözlük bu fotoğraflara bakılarak yazıldı; buradaki sayı genelleme iddiası taşımaz. |
-| `saha` | mağazadan toplanacak yeni paketler | Kabul ölçütleri yalnız burada uygulanır. |
+| `gelistirme` | `resim_1`–`resim_20` | Okuma kodu ve sözlük bunlara bakılarak yazıldı. Genelleme iddiası taşımaz. |
+| `off` | Open Food Facts, Türkiye, en çok 60 içindekiler fotoğrafı | Geliştirmede kullanılmamış fotoğraflar. Bu gecenin asıl tablosu. |
+| `saha` | mağazadan toplanacak paketler | Kabul ölçütleri yalnız burada uygulanır. |
 
-`docs/prototip/` içindeki `gofret`, `kuruyemis`, `yogurt` listeye alınmadı: `resim_3`, `resim_14`, `resim_20`'nin yeniden kırpılmış
-hâlleridir, yeni paket değildir. `biskuvi` gerçek paket değildir.
+Kümeler toplanmaz. `off` için: resmî dökümün Türkiye satırları; kategori başına kota (bisküvi/kek 12, gofret 8, çikolata 10, süt ürünü 12,
+makarna 6, un 4, glutensiz 8); kategori içinde tohum **20261227** ile rastgele sıra; Türkçe içindekiler fotoğrafı seçilmiş ilk ürünler.
+`tests/eslesme/off_etiketler.csv`'deki 60 ürün **çıkarılır** (sözlük onlarla kuruldu). Sınır: bu fotoğrafları gönüllüler çekmiş ve kırpmıştır; telefonda
+bizim kullanıcımızın çekeceğinden kolay ya da zor olabilir. Kategori payları kota ile konduğundan market geneline oranlanmaz.
+
+`docs/prototip/` içindeki `gofret`, `kuruyemis`, `yogurt`, `resim_3`, `resim_14`, `resim_20`'nin kırpılmış hâlleridir; `biskuvi` gerçek paket değildir.
 
 ## 6. Kabul ölçütleri (ölçmeden önce doldurulacak)
 | Ölçüt (saha, telefon okuyucusu, durum başına) | Karar | Öneri | Gerekçe |
