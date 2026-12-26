@@ -144,7 +144,7 @@ def _check_team_parents(data_dir, parents, rules, report):
             node = pending.pop()
             if node not in seen:
                 seen.add(node)
-                pending.extend(parents.get(node, ()) | links.get(node, set()))
+                pending.extend(set(parents.get(node, ())) | links.get(node, set()))
         if opened := sorted(seen & exempt):
             report._add("team_parent_opens_exemption", _TEAM_PARENTS, concept_id,
                         f"Bağ yalnız riski artırabilir; muaf kavrama ulaşıyor: {', '.join(opened)}.")
