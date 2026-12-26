@@ -1978,8 +1978,8 @@
     "yağsız süttozu",
     "ingredient",
     "en:skimmed-milk-powder",
-    "fuzzy",
-    0.966
+    "exact",
+    1.0
    ],
    [
     "kakao yağı",
@@ -2113,12 +2113,13 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: yağsız süttozu, süt)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: yağsız süttozu, süt, süt yağı)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        4,
-       7
+       7,
+       9
       ]
      }
     ]
@@ -2185,9 +2186,9 @@
     "hindistan cevizi sütü",
     "hindistan cevizi sütü",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:coconut-milk",
+    "exact",
+    1.0
    ],
    [
     "hindistan cevizi kreması",
@@ -2379,11 +2380,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi sütü, hindistan cevizi kreması, doğal hindistancevizi aroması, vitaminler, B12, D2",
+      "neden": "tanınmayan içerik: hindistan cevizi kreması, doğal hindistancevizi aroması, vitaminler, B12, D2",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
        2,
        7,
        13,
@@ -2420,11 +2420,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi sütü, hindistan cevizi kreması, doğal hindistancevizi aroması, vitaminler, B12, D2",
+      "neden": "tanınmayan içerik: hindistan cevizi kreması, doğal hindistancevizi aroması, vitaminler, B12, D2",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
        2,
        7,
        13,
@@ -2698,15 +2697,17 @@
   ],
   "results": {
    "colyak": {
-    "sonuc": "Dikkat",
+    "sonuc": "Uygun değil",
     "kurallar": [
      {
-      "kural_id": "CEL-04",
-      "sonuc": "Dikkat",
-      "neden": "Gluten kaynağı görünmüyor ama 'glutensiz' beyanı yok; çapraz bulaşma bilinmiyor (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "Ekip kararı. Önceki kaynak kaydı: Ekip kararı (belirsizlik riski yalnız artırır). Varsayılan sonuç diğer çölyak kuralları değerlendirildikten sonra uygulanır. CEL-03 tetiklenirse bu satır uygulanmaz.. Önceki parametre: yalniz_CEL01_CEL02_CEL03_tetiklenmediyse",
-      "ifadeler": []
+      "kural_id": "CEL-01",
+      "sonuc": "Uygun değil",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: _çavdar_ unu)",
+      "kaynak": "eu-1169-2011",
+      "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
+      "ifadeler": [
+       1
+      ]
      }
     ]
    },
@@ -3740,12 +3741,13 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: _süt_, tam yağlı _süt_ tozu)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: _süt_, tam yağlı _süt_ tozu, _süt_ yağı)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        3,
-       6
+       6,
+       7
       ]
      }
     ]
@@ -3811,9 +3813,9 @@
     "hindistan cevizi sütü",
     "hindistan cevizi sütü",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:coconut-milk",
+    "exact",
+    1.0
    ],
    [
     "3",
@@ -4102,11 +4104,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi sütü, hindistan cevizi kreması, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
+      "neden": "tanınmayan içerik: hindistan cevizi kreması, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
        3,
        12,
        19,
@@ -4146,11 +4147,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi sütü, hindistan cevizi kreması, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
+      "neden": "tanınmayan içerik: hindistan cevizi kreması, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
        3,
        12,
        19,
@@ -4283,8 +4283,8 @@
     "peyniraltı suyu tozu",
     "ingredient",
     "en:whey-powder",
-    "fuzzy",
-    0.976
+    "exact",
+    1.0
    ],
    [
     "*süt*",
@@ -4299,8 +4299,8 @@
     "yağsız süttozu",
     "ingredient",
     "en:skimmed-milk-powder",
-    "fuzzy",
-    0.966
+    "exact",
+    1.0
    ],
    [
     "maltodekstrin",
@@ -4868,7 +4868,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -4877,6 +4877,16 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Dikkat",
+      "neden": "içerebilir: süt ürünü (bu durum için 'içerebilir' kuralı yok)",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": "",
+      "ifadeler": [
+       3
+      ]
      }
     ]
    },
@@ -5227,7 +5237,7 @@
     "ingredient",
     "en:garlic-powder",
     "fuzzy",
-    0.923
+    1.0
    ],
    [
     "soğan tozu",
@@ -5337,9 +5347,9 @@
     "*buğday kepeği*",
     "buğday kepeği",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:wheat-bran",
+    "exact",
+    1.0
    ],
    [
     "maltodekstrin",
@@ -5509,14 +5519,16 @@
      {
       "kural_id": "CEL-01",
       "sonuc": "Uygun değil",
-      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *Buğday unu*, *tam buğday unu*, *buğday gluteni*, yulaf ezmesi)",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *Buğday unu*, *tam buğday unu*, *buğday kepeği*, *buğday gluteni*, yulaf ezmesi, arpa maltı ekstraktı)",
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
        0,
        21,
+       23,
        26,
-       28
+       28,
+       29
       ]
      }
     ]
@@ -6386,8 +6398,8 @@
     "peyniraltı suyu tozu",
     "ingredient",
     "en:whey-powder",
-    "fuzzy",
-    0.976
+    "exact",
+    1.0
    ],
    [
     "tuz",
@@ -6434,8 +6446,8 @@
     "yağsız süttozu",
     "ingredient",
     "en:skimmed-milk-powder",
-    "fuzzy",
-    0.966
+    "exact",
+    1.0
    ],
    [
     "peynir tozu",
@@ -7277,12 +7289,14 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Yağsız *Süt Tozu*, Peynir Altı Suyu Tozu)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Yağsız *Süt Tozu*, Peynir Altı Suyu Tozu, *Süt Ürünü*, *Süt Ürünü*)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        8,
-       11
+       11,
+       12,
+       26
       ]
      }
     ]
@@ -7652,8 +7666,8 @@
     "yağsız süttozu",
     "ingredient",
     "en:skimmed-milk-powder",
-    "fuzzy",
-    0.966
+    "exact",
+    1.0
    ],
    [
     "Gıda Sanayi Tuzu",
@@ -8256,12 +8270,13 @@
      {
       "kural_id": "CEL-01",
       "sonuc": "Uygun değil",
-      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *Buğday unu, gluten)",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *Buğday unu, gluten, buğday nişastası)",
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
        1,
-       2
+       2,
+       6
       ]
      }
     ]
@@ -8470,8 +8485,8 @@
     "yağsız süttozu",
     "ingredient",
     "en:skimmed-milk-powder",
-    "fuzzy",
-    0.966
+    "exact",
+    1.0
    ],
    [
     "kakao yağı",
@@ -8647,12 +8662,14 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: yağsız süttozu, süt)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Sütlü çikolata, yağsız süttozu, süt, süt yağı)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
+       0,
        10,
-       14
+       14,
+       16
       ]
      }
     ]
@@ -9224,8 +9241,8 @@
     "peyniraltı suyu tozu",
     "ingredient",
     "en:whey-powder",
-    "fuzzy",
-    0.976
+    "exact",
+    1.0
    ],
    [
     "_süt_",
@@ -9287,9 +9304,9 @@
     "_buğday_ proteini",
     "buğday proteini",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:wheat-protein",
+    "exact",
+    1.0
    ],
    [
     "aroma vericiler",
@@ -9315,11 +9332,12 @@
      {
       "kural_id": "CEL-01",
       "sonuc": "Uygun değil",
-      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: _buğday_ unu)",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: _buğday_ unu, _buğday_ proteini)",
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
-       3
+       3,
+       15
       ]
      }
     ]
@@ -9408,12 +9426,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: albümin, _buğday_ proteini",
+      "neden": "tanınmayan içerik: albümin",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       9,
-       15
+       9
       ]
      }
     ]
@@ -9847,9 +9864,9 @@
     "Sekerler",
     "sekerler",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:sugar",
+    "fuzzy",
+    1.0
    ],
    [
     "35 9",
@@ -10071,7 +10088,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit, maks. 0, 150 g/1, Enerji ve Besin Ojeleri, 100 ml için, : Enerji: 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için, 330 ml, : Enerji: 594 kJ/139 kcal Yağ:0 g, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için, 330ml, %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım, RA, değeri, 8400 kJ/2000 kcall",
+      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit, maks. 0, 150 g/1, Enerji ve Besin Ojeleri, 100 ml için, : Enerji: 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için, 330 ml, : Enerji: 594 kJ/139 kcal Yağ:0 g, Doymuş yağ, Karbonhidrat, 1 kutu için, 330ml, %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım, RA, değeri, 8400 kJ/2000 kcall",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -10089,7 +10106,6 @@
        19,
        20,
        22,
-       24,
        30,
        31,
        32,
@@ -10132,7 +10148,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit, maks. 0, 150 g/1, Enerji ve Besin Ojeleri, 100 ml için, : Enerji: 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için, 330 ml, : Enerji: 594 kJ/139 kcal Yağ:0 g, Doymuş yağ, Karbonhidrat, Sekerler, 1 kutu için, 330ml, %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım, RA, değeri, 8400 kJ/2000 kcall",
+      "neden": "tanınmayan içerik: renklendird, asitlik düzenleyici ffosforik asit, maks. 0, 150 g/1, Enerji ve Besin Ojeleri, 100 ml için, : Enerji: 180 kJ/42 kcal, Og, Doymus 9, 0.1 kutu için, 330 ml, : Enerji: 594 kJ/139 kcal Yağ:0 g, Doymuş yağ, Karbonhidrat, 1 kutu için, 330ml, %RA*, Ener %7, Doymuş yağ, Karbonhidrat, % Şekerler, *Ortalama bi yetişkinin referans alım, RA, değeri, 8400 kJ/2000 kcall",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -10150,7 +10166,6 @@
        19,
        20,
        22,
-       24,
        30,
        31,
        32,
@@ -10524,30 +10539,17 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
-      "kural_id": "LAK-02",
-      "sonuc": "Engel bulunmadı",
-      "neden": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
-      "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: değişen miktarlarda ayçiçek, yoğurt tozu, laktik asit, kalsiyum disodyum EDTA, Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur, ız miktarda hardal, balık ürünü",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
+      "kural_id": "LAK-01",
+      "sonuc": "Dikkat",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: süt ürünü, süt ürünü)",
+      "kaynak": "efsa-laktoz-2010",
+      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       2,
-       11,
-       17,
-       29,
-       30,
-       31,
-       34
+       9,
+       12
       ]
      }
     ]
@@ -10737,9 +10739,9 @@
     "malt ekstraktı",
     "malt ekstraktı",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:malt-extract",
+    "exact",
+    1.0
    ],
    [
     "arpa ürünü",
@@ -10941,12 +10943,13 @@
      {
       "kural_id": "CEL-01",
       "sonuc": "Uygun değil",
-      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *buğday unu*, tam buğday unu %24)",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *buğday unu*, tam buğday unu %24, malt ekstraktı)",
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
        1,
-       2
+       2,
+       16
       ]
      }
     ]
@@ -11006,12 +11009,14 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: yağsız *süt tozu*, tam yağlı *süt tozu*, yağsız *süt tozu*)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: yağsız *süt tozu*, sütlü çikolata %29, tam yağlı *süt tozu*, *süt ürünü*, yağsız *süt tozu*)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        10,
+       25,
        27,
+       31,
        34
       ]
      }
@@ -11044,13 +11049,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: pamuk, pastörize *yumurta*, malt ekstraktı, arpa ürünü, kepek, mono ve digliseritlerin diasetil tartarik asit esterleri, kakao kuru maddesi en az %27'dir",
+      "neden": "tanınmayan içerik: pamuk, pastörize *yumurta*, arpa ürünü, kepek, mono ve digliseritlerin diasetil tartarik asit esterleri, kakao kuru maddesi en az %27'dir",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        6,
        15,
-       16,
        17,
        18,
        22,
@@ -12219,8 +12223,8 @@
     "peyniraltı suyu tozu",
     "ingredient",
     "en:whey-powder",
-    "fuzzy",
-    0.976
+    "exact",
+    1.0
    ],
    [
     "_süt_",
@@ -12541,15 +12545,17 @@
   ],
   "results": {
    "colyak": {
-    "sonuc": "Dikkat",
+    "sonuc": "Uygun değil",
     "kurallar": [
      {
-      "kural_id": "CEL-04",
-      "sonuc": "Dikkat",
-      "neden": "Gluten kaynağı görünmüyor ama 'glutensiz' beyanı yok; çapraz bulaşma bilinmiyor (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "Ekip kararı. Önceki kaynak kaydı: Ekip kararı (belirsizlik riski yalnız artırır). Varsayılan sonuç diğer çölyak kuralları değerlendirildikten sonra uygulanır. CEL-03 tetiklenirse bu satır uygulanmaz.. Önceki parametre: yalniz_CEL01_CEL02_CEL03_tetiklenmediyse",
-      "ifadeler": []
+      "kural_id": "CEL-01",
+      "sonuc": "Uygun değil",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: Buğday Nişastası)",
+      "kaynak": "eu-1169-2011",
+      "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
+      "ifadeler": [
+       4
+      ]
      }
     ]
    },
@@ -12718,9 +12724,9 @@
     "FOSFORIK ASIT",
     "fosforık asıt",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E338",
+    "fuzzy",
+    1.0
    ],
    [
     "AROMA VERİCİLER",
@@ -12766,9 +12772,9 @@
     "KAFEIN",
     "kafeın",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:caffeine",
+    "fuzzy",
+    1.0
    ],
    [
     "0",
@@ -12815,7 +12821,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -12826,17 +12832,13 @@
       "ifadeler": []
      },
      {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, FOSFORIK ASIT, DOĞAL, KAFEIN, 1 g/L",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
+      "kural_id": "CKD-02",
+      "sonuc": "Dikkat",
+      "neden": "Fosfat katkısı var; etikette miktarı olmadığı için hesap yapılmaz (bulunan: FOSFORIK ASIT)",
+      "kaynak": "kdigo-2024",
+      "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       4,
-       6,
-       8,
-       12,
-       14
+       6
       ]
      }
     ]
@@ -12868,14 +12870,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, FOSFORIK ASIT, DOĞAL, KAFEIN, 1 g/L",
+      "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, DOĞAL, 1 g/L",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        4,
-       6,
        8,
-       12,
        14
       ]
      }
@@ -12908,14 +12908,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, FOSFORIK ASIT, DOĞAL, KAFEIN, 1 g/L",
+      "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, DOĞAL, 1 g/L",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        4,
-       6,
        8,
-       12,
        14
       ]
      }
@@ -14648,12 +14646,13 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: _süt_ tozu, peynir altı suyu tozu)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: _süt_ tozu, peynir altı suyu tozu, _süt ürünü_)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        5,
-       10
+       10,
+       11
       ]
      }
     ]
@@ -15605,12 +15604,13 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Krema %30, Laktoz)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Krema %30, Laktoz, Süt Ürünü)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        15,
-       25
+       25,
+       26
       ]
      }
     ]

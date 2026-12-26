@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .. import codes, config
 from .. import rules as rule_table
+from ..matching.lexical import LINK, LINK_SELF, NO_LINK
 from ..text import PATTERN_KEYS, PATTERNS_FILE, compile_patterns, normalize
 from ..types import SEVERITY_BY_LABEL, Outcome
 
@@ -18,6 +19,7 @@ _SOURCES = "kaynaklar.csv"
 _CONCEPTS = "sozluk/kavram.csv"
 _ALIASES = "sozluk/esanlamli.csv"
 _TEAM_ALIASES = "sozluk/ekip_esanlamli.csv"
+_TEAM_PARENTS = config.TEAM_PARENTS_FILE
 _RULE_COLUMNS = """kural_id durum kural_turu hedef muaf bantlar bagimlilik sonuc aciklama_tr kaynak_id
     kaynak_bolum kaynak_turu surum durum_satir yazan kontrol_eden_1 kontrol_eden_2 kontrol_tarihi not""".split()
 _SOURCE_COLUMNS = "kaynak_id baslik url surum_tarihi lisans lisans_durumu alinan_alanlar tur kontrol_eden".split()
@@ -114,7 +116,42 @@ def _as_e_number(concept_id):
     return f"E{m.group(1)}{m.group(2).upper()}" if m else None
 
 
-def _check_concepts(rows, rule_concepts, report):
+def _check_team_parents(data_dir, parents, rules, report):
+    """Team links only add rule targets. Returns the inherited links as {concept: parents} for the cycle check."""
+    path = data_dir / _TEAM_PARENTS
+    links, own_links = defaultdict(set), defaultdict(set)
+    if not path.is_file():
+        return links
+    targets = {concept for row in rules if row.get("kural_turu") == "varlik" for concept in _parts(row.get("hedef") or "")}
+    exempt = {concept for row in rules for concept in _parts(row.get("muaf") or "")} - targets
+    for row in _read_csv(path)[1]:
+        concept_id, parent, relation = row["kavram_id"], row["ust_id"], row["iliski"]
+        for unknown in sorted({concept_id, parent} - parents.keys()):
+            report._add("team_parent_unknown_concept", _TEAM_PARENTS, concept_id, f"Kavram bulunamadı: {unknown}.")
+        if relation not in (LINK, LINK_SELF, NO_LINK):
+            report._add("team_parent_bad_relation", _TEAM_PARENTS, concept_id, f"Geçersiz ilişki: {relation!r}.")
+        if not row["gerekce"].strip():
+            report._add("team_parent_reason_missing", _TEAM_PARENTS, concept_id, "Gerekçe boş olamaz.")
+        if row["durum"].startswith("etkin"):
+            first, second = (row[key].strip().casefold() for key in ("onaylayan_1", "onaylayan_2"))
+            if not first or not second or first == second:
+                report._add("team_parent_unreviewed", _TEAM_PARENTS, concept_id, "Etkin bağ için iki farklı inceleyici gerekli.")
+        if relation in (LINK, LINK_SELF):
+            (links if relation == LINK else own_links)[concept_id].add(parent)
+    for concept_id in sorted(links.keys() | own_links.keys()):
+        seen, pending = set(), [*links.get(concept_id, ()), *own_links.get(concept_id, ())]
+        while pending:
+            node = pending.pop()
+            if node not in seen:
+                seen.add(node)
+                pending.extend(set(parents.get(node, ())) | links.get(node, set()))
+        if opened := sorted(seen & exempt):
+            report._add("team_parent_opens_exemption", _TEAM_PARENTS, concept_id,
+                        f"Bağ yalnız riski artırabilir; muaf kavrama ulaşıyor: {', '.join(opened)}.")
+    return links
+
+
+def _check_concepts(data_dir, rows, rules, rule_concepts, report):
     parents, imported = {}, {}
     duplicates = {}
     for row in rows:
@@ -132,7 +169,8 @@ def _check_concepts(rows, rule_concepts, report):
             hint = f" ({_as_e_number(parent)} olarak var)" if _as_e_number(parent) in parents else ""
             report._add("concept_parent_missing", _CONCEPTS, concept_id, f"Üst kavram bulunamadı: {parent}{hint}.",
                         warning=not serious)
-    for cycle in _cycles({concept_id: sorted(links) for concept_id, links in parents.items()}):
+    team = _check_team_parents(data_dir, parents, rules, report)
+    for cycle in _cycles({concept_id: sorted(links | team[concept_id]) for concept_id, links in parents.items()}):
         report._add("concept_cycle", _CONCEPTS, cycle[0], f"Üst kavram döngüsü: {' → '.join(cycle)}.")
     return parents.keys()
 
@@ -304,7 +342,7 @@ def validate(data_dir: Path) -> Report:
     rule_concepts = {concept for row in rules
                      for column in ("hedef", "muaf") for concept in _parts(row.get(column) or "")}
     _, rows = _read_csv(data_dir / _CONCEPTS)
-    concepts = _check_concepts(rows, rule_concepts, report)
+    concepts = _check_concepts(data_dir, rows, rules, rule_concepts, report)
     _check_aliases(data_dir, concepts, report)
     _check_patterns(data_dir, report)
     _, rows = _read_csv(data_dir / _DERIVED_FIELDS)
