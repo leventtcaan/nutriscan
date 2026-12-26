@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uzlaşma defteri</title>
+<style>
+  :root { --paper: #faf8f3; --ink: #26231e; --soft: #6b655a; --line: #cfc8b8; --red: #b3261e; --mark: #fff0a3; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 "Avenir Next", "Trebuchet MS", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 18px 110px; }
+  h1, h2 { font-family: "Noteworthy", "Bradley Hand", "Segoe Print", cursive; line-height: 1.25; } h1 { font-size: 34px; margin: 0 0 8px; }
+  h2 { font-size: 24px; margin: 44px 0 10px; } .soft { color: var(--soft); font-size: 15px; } .red { color: var(--red); } mark { background: var(--mark); }
+  img { display: block; max-width: 100%; border: 2px solid var(--ink); border-radius: 12px 9px 14px 8px; }
+  .item { border-left: 4px solid var(--red); padding: 4px 0 4px 14px; margin: 18px 0; } .item.ok { border-color: var(--line); }
+  button { font: inherit; color: inherit; background: #fff; border: 1.5px solid var(--ink); border-radius: 12px 9px 13px 8px; padding: 8px 14px; margin: 4px 6px 4px 0; cursor: pointer; }
+  button[aria-pressed=true] { background: var(--ink); color: var(--paper); } :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  input[type=text] { width: 100%; box-sizing: border-box; font: inherit; border: 1.5px solid var(--line); border-radius: 8px; padding: 9px 11px; background: #fff; margin-top: 6px; }
+  nav { position: fixed; inset: auto 0 0; background: var(--paper); border-top: 2px solid var(--ink); padding: 10px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Uzlaşma defteri</h1>
+  <p>İki kişi birlikte açar. Yalnız <mark>farklı</mark> cevaplar sorulur. Fotoğrafa bakın; A'nın ya da B'nin kim olduğu önemli değil.
+    Anlaşamazsanız üçüncü kişi karar verir. Programın sonucuna bakılmaz.</p>
+  <p><label>Uzlaşma dosyası: <input type="file" id="file" accept=".json,application/json"></label></p>
+  <p id="problem" class="red" role="alert"></p>
+  <div id="list"></div>
+</main>
+<nav id="nav" hidden><span id="left" aria-live="polite"></span> <button id="save">Dosyayı indir</button></nav>
+<script src="fotolar.js"></script>
+<script>
+'use strict';
+const OUTCOMES = ['Uygun değil', 'Dikkat', 'Engel bulunmadı', 'Doğrulanamadı'];
+const ELIGIBILITY = { girer: 'Ölçüme girer', gida_degil: 'Gıda değil', liste_yok: 'Liste fotoğrafta yok', okunmuyor: 'Okunmuyor' };
+const TITLES = { colyak: 'Çölyak', laktoz_intoleransi: 'Laktoz intoleransı', sulfit_hassasiyeti: 'Sülfit hassasiyeti' };
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+let record = null;
+
+const settled = {
+  text: (part) => part.karar !== null,
+  outcome: (given) => OUTCOMES.includes(given.karar) && (given.a?.sonuc === given.b?.sonuc || given.gerekce.trim() !== ''),
+};
+const open = () => Object.values(record.fotolar).reduce((sum, { uygunluk, metin, durumlar }) => {
+  if (!uygunluk.karar) return sum + 1;
+  if (uygunluk.karar !== 'girer') return sum;
+  return sum + metin.filter((part) => typeof part === 'object' && !settled.text(part)).length
+    + Object.values(durumlar).filter((given) => !settled.outcome(given)).length;
+}, 0);
+function count() { $('left').textContent = open() ? `${open()} karar kaldı` : 'Bitti: dosyayı indirin'; }
+
+function pick(options, current, choose) {
+  const row = el('div');
+  for (const [value, text] of options) {
+    const button = el('button', { type: 'button', textContent: text });
+    button.setAttribute('aria-pressed', String(current() === value));
+    button.addEventListener('click', () => {
+      choose(value);
+      for (const other of row.children) other.setAttribute('aria-pressed', String(other === button));
+      count();
+    });
+    row.append(button);
+  }
+  return row;
+}
+const shown = (text) => (text === '' ? '(hiçbir şey)' : text.replaceAll('\n', ' ⏎ '));
+
+function textItem(part, before, after) {
+  const own = el('input', { type: 'text', placeholder: 'İkisi de değilse doğrusunu yaz', autocomplete: 'off', spellcheck: false });
+  if (part.karar !== null && part.karar !== part.a && part.karar !== part.b) own.value = part.karar;
+  const row = pick([[part.a, `A: ${shown(part.a)}`], [part.b, `B: ${shown(part.b)}`]], () => part.karar, (value) => { part.karar = value; own.value = ''; });
+  own.setAttribute('aria-label', 'Doğru yazım');
+  own.addEventListener('input', () => {
+    part.karar = own.value.trim() ? own.value : null;
+    for (const button of row.children) button.setAttribute('aria-pressed', 'false');
+    count();
+  });
+  return el('div', { className: 'item' }, el('div', { className: 'soft' }, `… ${before.slice(-45)} `, el('mark', { textContent: '?' }), ` ${after.slice(0, 45)} …`), row, own);
+}
+function outcomeItem(condition, given) {
+  const why = el('input', { type: 'text', value: given.gerekce, placeholder: 'Neden bu? (bir cümle, zorunlu)', autocomplete: 'off' });
+  why.setAttribute('aria-label', `${TITLES[condition]}: gerekçe`);
+  why.addEventListener('input', () => { given.gerekce = why.value; count(); });
+  const said = (x) => (x ? `${x.sonuc}${x.kelime ? ` (${x.kelime})` : ''}` : 'cevap yok');
+  return el('div', { className: 'item' }, el('b', { textContent: TITLES[condition] }), el('div', { className: 'soft', textContent: `A: ${said(given.a)} · B: ${said(given.b)}` }),
+    pick(OUTCOMES.map((o) => [o, o]), () => given.karar, (value) => { given.karar = value; }), why);
+}
+function drawPhoto(photo) {
+  const entry = record.fotolar[photo.id], { uygunluk } = entry;
+  const box = el('section'), items = el('div');
+  const inside = () => {
+    items.replaceChildren();
+    if (uygunluk.karar !== 'girer') return;
+    entry.metin.forEach((part, i) => {
+      if (typeof part !== 'object') return;
+      const near = (j) => (typeof entry.metin[j] === 'string' ? entry.metin[j].replaceAll('\n', ' ') : '');
+      items.append(textItem(part, near(i - 1), near(i + 1)));
+    });
+    for (const [condition, given] of Object.entries(entry.durumlar)) if (given.a?.sonuc !== given.b?.sonuc || !given.a) items.append(outcomeItem(condition, given));
+  };
+  inside();
+  if (uygunluk.a === uygunluk.b && !items.childElementCount) return null;
+  box.append(el('h2', { textContent: `Fotoğraf ${window.FOTOLAR.indexOf(photo) + 1}` }), el('a', { href: `../../${photo.dosya}`, target: '_blank' }, el('img', { src: `../../${photo.dosya}`, alt: 'Etiket fotoğrafı (büyütmek için aç)', loading: 'lazy' })));
+  if (uygunluk.a !== uygunluk.b) {
+    box.append(el('div', { className: 'item' }, el('b', { textContent: 'Fotoğraf ölçüme girer mi?' }),
+      el('div', { className: 'soft', textContent: `A: ${ELIGIBILITY[uygunluk.a]} · B: ${ELIGIBILITY[uygunluk.b]}` }),
+      pick(Object.entries(ELIGIBILITY), () => uygunluk.karar, (value) => { uygunluk.karar = value; inside(); })));
+  }
+  box.append(items);
+  return box;
+}
+$('file').addEventListener('change', async ({ target }) => {
+  try {
+    record = JSON.parse(await target.files[0].text());
+    if (record.liste !== window.LISTE) throw new Error();
+    const sections = window.FOTOLAR.map(drawPhoto).filter(Boolean);
+    $('list').replaceChildren(...(sections.length ? sections : [el('p', { textContent: 'İki kişi her yerde aynı cevabı vermiş.' })]));
+    $('problem').textContent = ''; $('nav').hidden = false; count();
+  } catch { record = null; $('problem').textContent = 'Bu dosya bu fotoğraf listesi için yazılmış bir uzlaşma dosyası değil.'; }
+});
+$('save').addEventListener('click', () => {
+  const link = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(record, null, 1)], { type: 'application/json' })), download: open() ? 'uzlasma-yarim.json' : 'uzlasma-bitti.json' });
+  link.click();
+});
+addEventListener('beforeunload', (event) => { if (record) event.preventDefault(); });
+</script>
+</body>
+</html>
