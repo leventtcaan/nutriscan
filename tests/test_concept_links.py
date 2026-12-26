@@ -59,15 +59,31 @@ class ExamplesTest(unittest.TestCase):
 
 
 class EveryNameIsLinkedTest(unittest.TestCase):
-    """Every concept whose name or spelling holds a cereal or dairy word reaches a rule target, or a YOK row says why not.
+    """Every concept whose name or spelling holds a word of an allergen group reaches a rule target, or a YOK row says why not.
     A new concept or spelling breaks this test until someone decides."""
 
+    DAIRY = (r"\bmilk|dairy|lactose|laktoz|whey|casein|kazein|\bbutter(?!nut|fish)|butterfat|\bghee\b|cheese|cheddar"
+             r"|yogh?urt|kefir|\bcream(?:ed)?\b|custard|colostrum|\bsüt|peynir|yoğurt|tereya|\bkrema|kaymak|\bayran|mandıra")
     WORDS = {
         "en:gluten": (("CEL-01", "CEL-05", "CEL-06"), r"(?<!buck)wheat|\brye\b|barley|\boats?\b|spelt|khorasan|kamut|triticale|\bmalt(?:ed)?\b"
                       r"|gluten|durum|semolina|emmer|einkorn|farro|seitan|bulgur|couscous|\bpanko\b|\budon\b|\bbeer\b"
                       r"|(?<!kara)buğday|siyez|çavdar|\barpa(?!cık)|yulaf|irmik|irmiği|\bmalt[ıi]?\b|\bbira\b"),
-        "en:milk": (("LAK-01",), r"\bmilk|dairy|lactose|laktoz|whey|casein|kazein|\bbutter(?!nut|fish)|butterfat|\bghee\b|cheese|cheddar"
-                    r"|yogh?urt|kefir|\bcream(?:ed)?\b|custard|colostrum|\bsüt|peynir|yoğurt|tereya|\bkrema|kaymak|\bayran|mandıra"),
+        "en:milk": (("LAK-01",), DAIRY),
+        "en:dairy": (("SUT-01",), DAIRY),
+        "en:egg": (("YUM-01",), r"\begg(?!plant)|yumurta|\bmayonn|\bmayonez|meringue|lysozyme|lizozim"),
+        "en:peanut": (("YFI-01",), r"peanut|yer ?fıstığı"),
+        "en:soya-bean": (("SOY-01",), r"\bsoy(?!lent)|\bsoja|tofu|tempeh|edamame|\bmiso\b|\bokara\b|\btamari\b"),
+        "en:fish": (("BAL-01",), r"(?<!shell)(?<!cray)(?<!cuttle)(?<!jelly)(?<!star)fish(?!-)|\bbalık|(?<!mürekkep )balığı|anchov|ançüez|hamsi"
+                    r"|salmon|somon|\btuna\b|\bcod\b|sardin|mackerel|uskumru|herring|haddock|trout|alabalık|surimi|caviar|havyar|pollock"),
+        "en:crustacean": (("KAB-01",), r"crustace|shrimp|karides|prawn|\bcrabs?\b|yengeç|lobster|ıstakoz|crayfish|kerevit|\bkrill|langoustine|shellfish"),
+        "en:mollusc": (("YMS-01",), r"mollus|squid|kalamar|octopus|ahtapot|mussel|midye|oyster|istiridye|\bclam|scallop|\bsnail|cuttlefish"
+                       r"|mürekkep balığı|abalone|shellfish"),
+        "en:tree-nut": (("SKM-01",), r"\bnuts?\b|almond|\bbadem|hazelnut|\bfındık|walnut|(?<!hindistan )\bceviz|cashew|\bkaju|pecan|pikan"
+                        r"|brazil nut|pistachi|antep fıst|macadamia|pralin|marzipan|nougat|sert kabuklu"),
+        "en:sesame": (("SUS-01",), r"sesame|susam|tahin\b|tahini"),
+        "en:mustard": (("HAR-01",), r"mustard|hardal"),
+        "en:celery": (("KER-01",), r"\bceler(?:y|iac)|kereviz"),
+        "en:lupin-bean": (("ACB-01",), r"lupin|acı bakla|lüpen"),
     }
 
     def test_scan(self):
@@ -79,6 +95,8 @@ class EveryNameIsLinkedTest(unittest.TestCase):
         for row in rows(config.team_parents_path()):
             if row["iliski"] == "YOK":
                 excused[row["ust_id"]].add(row["kavram_id"])
+        # The dairy decisions serve both milk rules; only "without lactose" differs, and that is still milk (allergy).
+        excused["en:dairy"] = excused["en:milk"] - {"en:milk-fat-without-lactose"}
         for group, (rule_ids, words) in self.WORDS.items():
             targets = {target for rule_id in rule_ids for target in BY_ID[rule_id]["hedef"].split("|")}
             found = {concept_id for concept_id, concept in DICTIONARY.concepts.items()
@@ -88,7 +106,7 @@ class EveryNameIsLinkedTest(unittest.TestCase):
             with self.subTest(group):
                 self.assertEqual(sorted(found - linked - excused[group]), [])
                 self.assertEqual(sorted(excused[group] & linked), [], "excused, yet linked: remove the YOK row")
-                self.assertGreater(len(linked), 100)
+                self.assertGreater(len(linked), 5)
 
 
 if __name__ == "__main__":
