@@ -54,14 +54,20 @@ describe('the card', () => {
 
   it('works for a condition this version does not know, and does not pretend to translate it', async () => {
     updateSession({
-      people: [{ ...people[0], conditions: ['yumurta_alerjisi'] }],
-      catalog: [{ ...conditions.conditions[0], condition_id: 'yumurta_alerjisi', name_tr: 'Yumurta alerjisi' }],
+      people: [{ ...people[0], conditions: ['kivi_alerjisi'] }],
+      catalog: [{ ...conditions.conditions[0], condition_id: 'kivi_alerjisi', name_tr: 'Kivi alerjisi' }],
     });
     await render(<CardScreen id="1" onClose={jest.fn()} />);
-    expect(screen.getByRole('header', { name: 'Yumurta alerjisi' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Kivi alerjisi' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'English' }));
-    expect(screen.getByRole('header', { name: 'Yumurta alerjisi' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Kivi alerjisi' })).toBeTruthy();
     expect(screen.getByText(t('card.untranslated'))).toBeTruthy();
+  });
+
+  it('has all four sentences for every condition it knows', () => {
+    const known = [...new Set(Object.keys(tr).flatMap((key) => /^card\.(\w+)\.tr$/.exec(key)?.[1] ?? []))];
+    expect(known).toHaveLength(19);
+    for (const id of known) for (const part of ['en', 'moreTr', 'moreEn']) expect(tr).toHaveProperty([`card.${id}.${part}`]);
   });
 
   it('keeps to the allowed words', () => {
