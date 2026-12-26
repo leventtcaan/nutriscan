@@ -1,4 +1,5 @@
-import { router, usePreventRemove } from 'expo-router';
+import { router } from 'expo-router';
+import { usePreventRemove } from '../src/navigation';
 import { SettingsScreen } from '../src/features/settings/SettingsScreen';
 import { useLocalPreferences } from '../src/state/localPreferences';
 

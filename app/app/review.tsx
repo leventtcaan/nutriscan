@@ -1,5 +1,6 @@
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useIsFocused } from '../src/navigation';
 import { ReviewScreen } from '../src/features/review/ReviewScreen';
 
 export default function Review() {
