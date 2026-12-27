@@ -61,6 +61,7 @@ class _Patterns:
     list_conjunction: re.Pattern
     contains: re.Pattern
     denial: re.Pattern
+    qualifier: re.Pattern
     plural_suffix: re.Pattern
     plural_exceptions: frozenset[str]
     noise: re.Pattern
@@ -105,7 +106,7 @@ class _WarningVerb:
 
 
 PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
-                "list_conjunctions", "contains_verbs", "denial_verbs", "plural_suffixes", "plural_exceptions", "noise_extra_letters",
+                "list_conjunctions", "contains_verbs", "denial_verbs", "qualifiers", "plural_suffixes", "plural_exceptions", "noise_extra_letters",
                 "instruction_markers", "instruction_words")
 
 
@@ -161,6 +162,7 @@ def compile_patterns(values: dict) -> _Patterns:
         list_conjunction=re.compile(rf"\s+{words('list_conjunctions')}\s+"),
         contains=re.compile(rf"(.+?)\s+{words('contains_verbs')}"),
         denial=re.compile(rf"(?:^|\s){words('denial_verbs')}$"),
+        qualifier=re.compile(rf"\b{words('qualifiers')}\b"),
         plural_suffix=re.compile(rf"{words('plural_suffixes')}$"),
         plural_exceptions=frozenset(map(normalize, values["plural_exceptions"])),
         noise=re.compile(rf"[\d\s.,/()\[\]-]*[a-z{extra_letters}]?"),

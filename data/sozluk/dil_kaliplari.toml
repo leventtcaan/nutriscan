@@ -4,11 +4,13 @@ headers = ["içindekiler", "bileşenler", "ingredients"]
 claim_suffixes = ["ürün", "üründür"]
 negations = ["değil", "değildir"]
 may_contain_verbs = ["içerebilir", "bulunabilir"]
-may_contain_prefix = ["eser miktarda"]
+may_contain_prefix = ["eser miktarda", "eser miktarlarda", "iz miktarda", "iz miktarlarda"]
 list_conjunctions = ["ve", "veya"]
 contains_verbs = ["içerir"]
 # "Buğday unu içermez": adı geçen madde içerik sayılmaz; ifade okunmamış metin olarak kalır (olumlu sonuç da vermez).
 denial_verbs = ["içermez", "içermemektedir"]
+# Maddenin ne olduğunu değiştirmeyen niteleyiciler: önce ifade bütün olarak aranır, bulunamazsa bunlar atılıp yeniden aranır.
+qualifiers = ["değişen miktarlarda", "değişen oranlarda", "kurutulmuş", "öğütülmüş", "organik", "pastörize", "homojenize"]
 plural_suffixes = ["leri", "lerı", "lari", "ları", "ler", "lar"]
 plural_exceptions = []
 noise_extra_letters = "çğıöşü"
@@ -17,11 +19,12 @@ noise_extra_letters = "çğıöşü"
 # (sözlükte olmayan bir gıda adı da) ifadeyi tanınmayan içerik olarak bırakır (kırmızı çizgi 3). Bu listelere gıda adı
 # yazılmaz. Birden çok kelimelik satır yalnız bütün olarak sayılır ("kuru" tek başına bir gıdanın başı olabilir).
 instruction_markers = ["saklayınız", "saklanmalıdır", "muhafaza ediniz", "tüketilmelidir", "tüketiniz",
-                       "son tüketim tarihi", "parti no"]
+                       "son tüketim tarihi", "parti no", "parti numarası", "tavsiye edilen tüketim tarihi", "tett",
+                       "maruz bırakmayınız"]
 instruction_words = ["son", "tüketim", "tarihi", "tarihine", "stt", "skt", "ve", "parti", "no", "ambalaj",
                      "ambalajın", "üzerinde", "olup", "kadar", "buzdolabında", "de", "da", "serin ve kuru yerde", "serin yerde",
                      "açıldıktan", "sonra", "lütfen", "karıştırarak", "muhafaza", "ediniz", "güneş", "ışığından",
-                     "uzak", "oda", "sıcaklığında"]
+                     "uzak", "oda", "sıcaklığında", "tavsiye", "edilen", "üzerindedir", "doğrudan", "ışığına", "seri", "numarası"]
 
 [claims]
 gluten_free = ["glutensiz"]

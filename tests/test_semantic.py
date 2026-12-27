@@ -64,14 +64,14 @@ SUGAR, SALT, E330, ADDITIVE_CLASS = "en:sugar", "en:salt", "E330", "en:emulsifie
 
 class AcceptanceRuleTest(unittest.TestCase):
     def test_clear_best_candidate_is_accepted(self):
-        m = matcher([Hit(SUGAR, "şeker", 0.93), Hit(SALT, "tuz", 0.70)]).match("toz şekerim")
+        m = matcher([Hit(SUGAR, "şeker", 0.93), Hit(SALT, "tuz", 0.70)]).match("zxqv şekerim")
         self.assertEqual((m.concept_id, m.method, m.score, m.alias), (SUGAR, "semantic", 0.93, "şeker"))
         self.assertEqual(m.scored_candidates, [{"concept_id": SUGAR, "alias": "şeker", "score": 0.93},
                                                {"concept_id": SALT, "alias": "tuz", "score": 0.7}])
         self.assertEqual(m.candidates, [])      # engine reads candidates as ambiguous concepts: must stay empty
 
     def test_below_tau_abstains(self):
-        m = matcher([Hit(SUGAR, "şeker", 0.79)]).match("toz şekerim")
+        m = matcher([Hit(SUGAR, "şeker", 0.79)]).match("zxqv şekerim")
         self.assertEqual((m.method, m.concept_id), ("abstain", ""))
         self.assertEqual(m.scored_candidates[0]["concept_id"], SUGAR)
 
@@ -157,8 +157,8 @@ class AcceptanceRuleTest(unittest.TestCase):
 
     def test_query_uses_top_k_and_the_mention_text(self):
         embedder, index = FakeEmbedder(), FakeIndex([Hit(SUGAR, "şeker", 0.9)])
-        SemanticMatcher(DICTIONARY, embedder, index, SETTINGS).match("toz şekerim")
-        self.assertEqual(embedder.calls, [["toz şekerim"]])
+        SemanticMatcher(DICTIONARY, embedder, index, SETTINGS).match("zxqv şekerim")
+        self.assertEqual(embedder.calls, [["zxqv şekerim"]])
         self.assertEqual(index.queries[0][1], 5)
 
     def test_at_most_five_candidates_are_reported(self):
@@ -191,15 +191,15 @@ class MatcherSetupTest(unittest.TestCase):
 
 class PipelineTest(unittest.TestCase):
     def test_only_unknown_mentions_reach_the_semantic_step(self):
-        mentions, _, _ = split_label("şeker, toz şekerim, zeytin yaprağı özütü (E330)")
+        mentions, _, _ = split_label("şeker, zxqv şekerim, zeytin yaprağı özütü (E330)")
         embedder = FakeEmbedder()
         sm = SemanticMatcher(DICTIONARY, embedder, FakeIndex([Hit(SALT, "tuz", 0.95)]), SETTINGS)
         methods = {m.norm: x.method for m, x in match_all(DICTIONARY, mentions, semantic=sm)}
         self.assertEqual(methods["şeker"], "exact")
-        self.assertEqual(methods["toz şekerim"], "semantic")
+        self.assertEqual(methods["zxqv şekerim"], "semantic")
         self.assertEqual(methods["zeytin yaprağı özütü"], "function_label")     # checked before C5
         self.assertEqual(methods["e330"], "e_code")
-        self.assertEqual(embedder.calls, [["toz şekerim"]])
+        self.assertEqual(embedder.calls, [["zxqv şekerim"]])
 
     def test_a_warning_left_inside_an_ingredient_is_not_sent_to_c5(self):
         """"şeker (buğday içerebilir)": the warning is already a may-contain mention; matching the leftover ingredient
@@ -218,7 +218,7 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual([(m.norm, x.method) for m, x in result.may_matched], [("zeytin yaprağı özütü", "semantic")])
 
     def test_without_a_semantic_matcher_method_a_is_unchanged(self):
-        mentions, _, _ = split_label("şeker, toz şekerim")
+        mentions, _, _ = split_label("şeker, zxqv şekerim")
         methods = [x.method for _, x in match_all(DICTIONARY, mentions)]
         self.assertEqual(methods, ["exact", "unknown"])
 

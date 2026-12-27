@@ -746,9 +746,9 @@
     "portakal suyu konsantresi",
     "portakal suyu konsantresi",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:concentrated-orange-juice",
+    "exact",
+    1.0
    ],
    [
     "asitliği düzenleyiciler",
@@ -794,9 +794,9 @@
     "ağaç reçinesinin gliserol esterleri",
     "ağaç reçinesinin gliserol esterleri",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E445",
+    "exact",
+    1.0
    ],
    [
     "aroma vericiler",
@@ -836,7 +836,7 @@
     "ingredient",
     "E160A",
     "fuzzy",
-    0.88
+    0.957
    ]
   ],
   "results": {
@@ -880,13 +880,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
+      "neden": "tanınmayan içerik: portakal pulpu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       3,
-       4,
-       10
+       3
       ]
      }
     ]
@@ -918,13 +916,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
+      "neden": "tanınmayan içerik: portakal pulpu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       3,
-       4,
-       10
+       3
       ]
      }
     ]
@@ -956,13 +952,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: portakal pulpu, portakal suyu konsantresi, ağaç reçinesinin gliserol esterleri",
+      "neden": "tanınmayan içerik: portakal pulpu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       3,
-       4,
-       10
+       3
       ]
      }
     ]
@@ -1062,17 +1056,17 @@
     "vitaminler",
     "vitaminler",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "B2",
     "b2",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "Riboflavin",
@@ -1086,17 +1080,17 @@
     "B12",
     "b12",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "Siyanokobalamin",
     "siyanokobalamin",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "D",
@@ -1110,9 +1104,9 @@
     "Ergokalsiferol",
     "ergokalsiferol",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -1158,16 +1152,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Yulaf karışımı, vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
+      "neden": "tanınmayan içerik: Yulaf karışımı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       10,
-       11,
-       13,
-       14,
-       16
+       0
       ]
      }
     ]
@@ -1199,16 +1188,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Yulaf karışımı, vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
+      "neden": "tanınmayan içerik: Yulaf karışımı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       10,
-       11,
-       13,
-       14,
-       16
+       0
       ]
      }
     ]
@@ -1240,16 +1224,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Yulaf karışımı, vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
+      "neden": "tanınmayan içerik: Yulaf karışımı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       10,
-       11,
-       13,
-       14,
-       16
+       0
       ]
      }
     ]
@@ -1551,17 +1530,17 @@
     "vitaminler",
     "vitaminler",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "B2",
     "b2",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "Riboflavin",
@@ -1575,17 +1554,17 @@
     "B12",
     "b12",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "Siyanokobalamin",
     "siyanokobalamin",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "D",
@@ -1599,9 +1578,9 @@
     "Ergokalsiferol",
     "ergokalsiferol",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -1670,7 +1649,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -1679,20 +1658,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       9,
-       10,
-       12,
-       13,
-       15
-      ]
      }
     ]
    },
@@ -1710,7 +1675,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -1719,20 +1684,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: vitaminler, B2, B12, Siyanokobalamin, Ergokalsiferol",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       9,
-       10,
-       12,
-       13,
-       15
-      ]
      }
     ]
    }
@@ -2282,17 +2233,17 @@
     "vitaminler",
     "vitaminler",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "B12",
     "b12",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "D2",
@@ -2380,14 +2331,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi kreması, doğal hindistancevizi aroması, vitaminler, B12, D2",
+      "neden": "tanınmayan içerik: hindistan cevizi kreması, doğal hindistancevizi aroması, D2",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        2,
        7,
-       13,
-       14,
        15
       ]
      }
@@ -2420,14 +2369,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi kreması, doğal hindistancevizi aroması, vitaminler, B12, D2",
+      "neden": "tanınmayan içerik: hindistan cevizi kreması, doğal hindistancevizi aroması, D2",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        2,
        7,
-       13,
-       14,
        15
       ]
      }
@@ -3173,9 +3120,9 @@
     "Doğal maden suyu",
     "doğal maden suyu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:mineral-water",
+    "exact",
+    1.0
    ],
    [
     "Natural rich mineral water",
@@ -3240,7 +3187,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -3249,16 +3196,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Doğal maden suyu",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    },
@@ -3276,7 +3213,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -3285,16 +3222,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Doğal maden suyu",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    }
@@ -3369,9 +3296,9 @@
     "yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri",
     "yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E472E",
+    "exact",
+    1.0
    ],
    [
     "asitlik düzenleyiciler",
@@ -3540,7 +3467,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -3549,16 +3476,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       7
-      ]
      }
     ]
    }
@@ -3665,9 +3582,9 @@
     "vanilya ekstraktı",
     "vanilya ekstraktı",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:vanilla-extract",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -3711,13 +3628,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: toz krema, lesitin soya, vanilya ekstraktı",
+      "neden": "tanınmayan içerik: toz krema, lesitin soya",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        2,
-       9,
-       11
+       9
       ]
      }
     ]
@@ -3779,13 +3695,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: toz krema, lesitin soya, vanilya ekstraktı",
+      "neden": "tanınmayan içerik: toz krema, lesitin soya",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        2,
-       9,
-       11
+       9
       ]
      }
     ]
@@ -3901,9 +3816,9 @@
     "keçiboynuzu gamı",
     "keçiboynuzu gamı",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E410",
+    "exact",
+    1.0
    ],
    [
     "emülgatör",
@@ -3957,17 +3872,17 @@
     "vitaminler",
     "vitaminler",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "B2",
     "b2",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "Riboflavin",
@@ -3981,17 +3896,17 @@
     "B12",
     "b12",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "Siyanokobalamin",
     "siyanokobalamin",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ],
    [
     "E",
@@ -4021,9 +3936,9 @@
     "Ergokalsiferol",
     "ergokalsiferol",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "ekip:vitamin",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -4104,18 +4019,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi kreması, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
+      "neden": "tanınmayan içerik: hindistan cevizi kreması, DL-alfa-tokoferil asetat",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        3,
-       12,
-       19,
-       20,
-       22,
-       23,
-       25,
-       27
+       25
       ]
      }
     ]
@@ -4147,18 +4056,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: hindistan cevizi kreması, keçiboynuzu gamı, vitaminler, B2, B12, Siyanokobalamin, DL-alfa-tokoferil asetat, Ergokalsiferol",
+      "neden": "tanınmayan içerik: hindistan cevizi kreması, DL-alfa-tokoferil asetat",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        3,
-       12,
-       19,
-       20,
-       22,
-       23,
-       25,
-       27
+       25
       ]
      }
     ]
@@ -4330,9 +4233,9 @@
     "amonyum fosfatitler",
     "amonyum fosfatitler",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E442",
+    "exact",
+    1.0
    ],
    [
     "poligliserol polirisinoleat",
@@ -4378,9 +4281,9 @@
     "Kakao kuru maddesi en az %30'dur",
     "kakao kuru maddesi en az dur",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cocoa",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -4483,14 +4386,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: çıtır kadayıf parçacıkları, amonyum fosfatitler, spirulina ekstraktı, Kakao kuru maddesi en az %30'dur",
+      "neden": "tanınmayan içerik: çıtır kadayıf parçacıkları, spirulina ekstraktı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        9,
-       19,
-       24,
-       25
+       24
       ]
      }
     ]
@@ -4963,9 +4864,9 @@
     "tam hidrojenize palm",
     "tam hidrojenize palm",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:palm",
+    "exact",
+    1.0
    ],
    [
     "palm çekirdeği",
@@ -5062,7 +4963,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -5071,16 +4972,6 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: tam hidrojenize palm",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       4
-      ]
      }
     ]
    },
@@ -5126,7 +5017,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -5135,16 +5026,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: tam hidrojenize palm",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       4
-      ]
      }
     ]
    }
@@ -5171,9 +5052,9 @@
     "patates unu",
     "patates unu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:potato-flour",
+    "exact",
+    1.0
    ],
    [
     "bitkisel yağ",
@@ -5283,9 +5164,9 @@
     "sade yağ",
     "sade yağ",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:clarified-butter",
+    "exact",
+    1.0
    ],
    [
     "*süt*",
@@ -5459,9 +5340,9 @@
     "laktik asit",
     "laktik asit",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E270",
+    "exact",
+    1.0
    ],
    [
     "trikalsiyum fosfat",
@@ -5483,9 +5364,9 @@
     "yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri",
     "yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E472E",
+    "exact",
+    1.0
    ],
    [
     "aroma vericiler",
@@ -5589,11 +5470,12 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: *peynir altı suyu tozu*, *süt*)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: *peynir altı suyu tozu*, sade yağ, *süt*)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        6,
+       15,
        16
       ]
      }
@@ -5840,9 +5722,9 @@
     "Öğütülmüş Kahve",
     "öğütülmüş kahve",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:coffee",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -5899,7 +5781,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -5908,16 +5790,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Öğütülmüş Kahve",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    },
@@ -5935,7 +5807,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -5944,16 +5816,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Öğütülmüş Kahve",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    }
@@ -6202,9 +6064,9 @@
     "süt ürünleri",
     "süt ürünleri",
     "may_contain",
-    "",
-    "unknown",
-    0.0
+    "en:dairy",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -6263,7 +6125,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -6275,14 +6137,11 @@
      },
      {
       "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Çiğ İç Fındık, The Küçük couldans, diğer sert kabuklu meyveler, süt ürünleri",
+      "sonuc": "Dikkat",
+      "neden": "içerebilir: süt ürünleri (bu durum için 'içerebilir' kuralı yok)",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       1,
-       3,
        9
       ]
      }
@@ -6874,9 +6733,9 @@
     "Pamuk",
     "pamuk",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cottonseed",
+    "exact",
+    1.0
    ],
    [
     "Şeker",
@@ -7106,9 +6965,9 @@
     "Kakao Kuru Maddesi En Az %53'tür.",
     "kakao kuru maddesi en az tür",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cocoa",
+    "exact",
+    1.0
    ],
    [
     "Gofret Yaprağı %7",
@@ -7326,13 +7185,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Kakaolu Krema %66, Pamuk, Kakao Kuru Maddesi En Az %53'tür., Gofret Yaprağı %7",
+      "neden": "tanınmayan içerik: Kakaolu Krema %66, Gofret Yaprağı %7",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        0,
-       5,
-       34,
        35
       ]
      }
@@ -7928,9 +7785,9 @@
     "gliserol",
     "gliserol",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E422",
+    "exact",
+    1.0
    ],
    [
     "glukoz şurubu",
@@ -7968,9 +7825,9 @@
     "yağ asitlerinin poligliserol esterleri",
     "yağ asitlerinin poligliserol esterleri",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E475",
+    "exact",
+    1.0
    ],
    [
     "yağ asitlerinin mono ve digliseritleri",
@@ -8024,9 +7881,9 @@
     "modifiye patates nişastası",
     "modifiye patates nişastası",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:modified-potato-starch",
+    "exact",
+    1.0
    ],
    [
     "tuz",
@@ -8136,9 +7993,9 @@
     "modifiye pirinç nişastası",
     "modifiye pirinç nişastası",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:modified-rice-starch",
+    "exact",
+    1.0
    ],
    [
     "aroma verici",
@@ -8176,9 +8033,9 @@
     "beta karoten",
     "beta karoten",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E160A",
+    "exact",
+    1.0
    ],
    [
     "Bitter Çikolata",
@@ -8370,17 +8227,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: gliserol, yağ asitlerinin poligliserol esterleri, modifiye patates nişastası, Portakal Jölesi, portakal pulpu, modifiye pirinç nişastası, beta karoten, %47 kakao kuru maddesi içermektedir",
+      "neden": "tanınmayan içerik: Portakal Jölesi, portakal pulpu, %47 kakao kuru maddesi içermektedir",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       9,
-       14,
-       21,
        26,
        29,
-       35,
-       40,
        50
       ]
      }
@@ -9447,9 +9299,9 @@
     "Ay çekirdeği",
     "ay çekirdeği",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:sunflower-seed",
+    "exact",
+    1.0
    ],
    [
     "tuz",
@@ -9554,7 +9406,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -9563,16 +9415,6 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ay çekirdeği",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    },
@@ -9590,7 +9432,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -9599,16 +9441,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ay çekirdeği",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    },
@@ -9626,7 +9458,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -9635,16 +9467,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ay çekirdeği",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       0
-      ]
      }
     ]
    }
@@ -10203,9 +10025,9 @@
     "değişen miktarlarda ayçiçek",
     "değişen miktarlarda ayçiçek",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:sunflower",
+    "exact",
+    1.0
    ],
    [
     "kanola",
@@ -10275,9 +10097,9 @@
     "yoğurt tozu",
     "yoğurt tozu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:yogurt-powder",
+    "exact",
+    1.0
    ],
    [
     "süt ürünü",
@@ -10323,9 +10145,9 @@
     "laktik asit",
     "laktik asit",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E270",
+    "exact",
+    1.0
    ],
    [
     "kıvam arttırıcı",
@@ -10419,9 +10241,9 @@
     "kalsiyum disodyum EDTA",
     "kalsiyum disodyum edta",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E385",
+    "exact",
+    1.0
    ],
    [
     "Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur",
@@ -10432,12 +10254,12 @@
     0.0
    ],
    [
-    "ız miktarda hardal",
-    "ız miktarda hardal",
+    "hardal",
+    "hardal",
     "may_contain",
-    "",
-    "unknown",
-    0.0
+    "en:mustard",
+    "exact",
+    1.0
    ],
    [
     "kereviz",
@@ -10459,9 +10281,9 @@
     "balık ürünü",
     "balık ürünü",
     "may_contain",
-    "",
-    "unknown",
-    0.0
+    "en:fish",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -10535,11 +10357,12 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: süt ürünü, süt ürünü)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: süt ürünü, yoğurt tozu, süt ürünü)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        9,
+       11,
        12
       ]
      }
@@ -10572,17 +10395,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: değişen miktarlarda ayçiçek, yoğurt tozu, laktik asit, kalsiyum disodyum EDTA, Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur, ız miktarda hardal, balık ürünü",
+      "neden": "tanınmayan içerik: Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       2,
-       11,
-       17,
-       29,
-       30,
-       31,
-       34
+       30
       ]
      }
     ]
@@ -10650,9 +10467,9 @@
     "pamuk",
     "pamuk",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cottonseed",
+    "exact",
+    1.0
    ],
    [
     "kanola",
@@ -10778,9 +10595,9 @@
     "mono ve digliseritlerin diasetil tartarik asit esterleri",
     "mono ve digliseritlerin diasetil tartarik asit esterleri",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E472E",
+    "exact",
+    1.0
    ],
    [
     "renklendirici",
@@ -10922,9 +10739,9 @@
     "kakao kuru maddesi en az %27'dir",
     "kakao kuru maddesi en az dir",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cocoa",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -11040,15 +10857,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: pamuk, arpa ürünü, kepek, mono ve digliseritlerin diasetil tartarik asit esterleri, kakao kuru maddesi en az %27'dir",
+      "neden": "tanınmayan içerik: arpa ürünü, kepek",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       6,
        17,
-       18,
-       22,
-       40
+       18
       ]
      }
     ]
@@ -11124,9 +10938,9 @@
     "karamelize şeker şurubu",
     "karamelize şeker şurubu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:caramelised-sugar-syrup",
+    "exact",
+    1.0
    ],
    [
     "kola aroma verici",
@@ -11156,9 +10970,9 @@
     "karnauba mumu",
     "karnauba mumu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E903",
+    "exact",
+    1.0
    ],
    [
     "bal mumu",
@@ -11210,13 +11024,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: karamelize şeker şurubu, kola aroma verici, karnauba mumu",
+      "neden": "tanınmayan içerik: kola aroma verici",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       7,
-       8,
-       11
+       8
       ]
      }
     ]
@@ -11248,13 +11060,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: karamelize şeker şurubu, kola aroma verici, karnauba mumu",
+      "neden": "tanınmayan içerik: kola aroma verici",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       7,
-       8,
-       11
+       8
       ]
      }
     ]
@@ -11286,13 +11096,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: karamelize şeker şurubu, kola aroma verici, karnauba mumu",
+      "neden": "tanınmayan içerik: kola aroma verici",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       7,
-       8,
-       11
+       8
       ]
      }
     ]
@@ -12400,9 +12208,9 @@
     "Kurutulmuş Patates",
     "kurutulmuş patates",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:potato",
+    "exact",
+    1.0
    ],
    [
     "Bitkisel Yağ",
@@ -12602,11 +12410,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Kurutulmuş Patates, Palmiye Yağı, Mısır Kaynaklı",
+      "neden": "tanınmayan içerik: Palmiye Yağı, Mısır Kaynaklı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
        2,
        7
       ]
@@ -12640,11 +12447,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Kurutulmuş Patates, Palmiye Yağı, Mısır Kaynaklı",
+      "neden": "tanınmayan içerik: Palmiye Yağı, Mısır Kaynaklı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
        2,
        7
       ]
@@ -12698,9 +12504,9 @@
     "AMONYUM SÜLFIT KARAMEL",
     "amonyum sülfıt karamel",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E150D",
+    "fuzzy",
+    1.0
    ],
    [
     "ASİT",
@@ -12860,11 +12666,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, DOĞAL, 1 g/L",
+      "neden": "tanınmayan içerik: DOĞAL, 1 g/L",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       4,
        8,
        14
       ]
@@ -12898,11 +12703,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: AMONYUM SÜLFIT KARAMEL, DOĞAL, 1 g/L",
+      "neden": "tanınmayan içerik: DOĞAL, 1 g/L",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       4,
        8,
        14
       ]
@@ -12932,9 +12736,9 @@
     "domates salçası",
     "domates salçası",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:tomato-concentrate",
+    "exact",
+    1.0
    ],
    [
     "şeker",
@@ -13035,14 +12839,6 @@
    [
     "Tavsiye Edilen Tüketim Tarihi",
     "tavsiye edilen tüketim tarihi",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
-    "TETT",
-    "tett",
     "ingredient",
     "",
     "unknown",
@@ -13452,11 +13248,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: domates salçası, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi, TETT, Parti/Seri No, SN, ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji, kJ/kcal, 396/96 Yağ, 1 - Doymuş yağ, 0 Karbonhidrat, 4 - Şekerler, 4 Lif 1, 0 Protein, 0 Tuz, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün, KHC Turkey Gıda Sanayi A.Ş. tarafından, BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
+      "neden": "tanınmayan içerik: acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi, Parti/Seri No, SN, ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji, kJ/kcal, 396/96 Yağ, 1 - Doymuş yağ, 0 Karbonhidrat, 4 - Şekerler, 4 Lif 1, 0 Protein, 0 Tuz, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün, KHC Turkey Gıda Sanayi A.Ş. tarafından, BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
        10,
        11,
        12,
@@ -13470,13 +13265,13 @@
        20,
        21,
        22,
-       23,
-       26,
-       29,
-       32,
+       25,
+       28,
+       31,
+       34,
        35,
-       36,
-       39,
+       38,
+       41,
        42,
        43,
        44,
@@ -13489,8 +13284,7 @@
        51,
        52,
        53,
-       54,
-       55
+       54
       ]
      }
     ]
@@ -13522,11 +13316,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: domates salçası, acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi, TETT, Parti/Seri No, SN, ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji, kJ/kcal, 396/96 Yağ, 1 - Doymuş yağ, 0 Karbonhidrat, 4 - Şekerler, 4 Lif 1, 0 Protein, 0 Tuz, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün, KHC Turkey Gıda Sanayi A.Ş. tarafından, BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
+      "neden": "tanınmayan içerik: acı biber ekstraktı, &quot, Kullanılan şeker veya glikoz-fruktoz şurubu ambalaj üzerine kodlanmıştır, Bu ürün hardal içeren ürünler ile aynı hatta üretilmiştir, Tavsiye Edilen Tüketim Tarihi, Parti/Seri No, SN, ambalajın üzerindedir, Şişmiş ve sızıntılı ambalajları satın almayınız, Güneş ışığından koruyunuz, Enerji ve Besin Öğeleri 100 g İçin Enerji, kJ/kcal, 396/96 Yağ, 1 - Doymuş yağ, 0 Karbonhidrat, 4 - Şekerler, 4 Lif 1, 0 Protein, 0 Tuz, 0 Gıda İşletmecisi, BİM BİRLEŞİK MAĞAZALAR A.Ş, Abdurrahmangazi Mah, Ebubekir Cad, No, 73 Sancaktepe/İstanbul Bu ürün, KHC Turkey Gıda Sanayi A.Ş. tarafından, BIM Birleşik Mağazalar A.Ş, adına üretilmiştir, Üretici Adresi, Kepekler Mah, Sivritepe Mevkii, Susurluk/Balıkesir İşletme Kayıt No, TR-10-K-000054 Üretici Tel No",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
        10,
        11,
        12,
@@ -13540,13 +13333,13 @@
        20,
        21,
        22,
-       23,
-       26,
-       29,
-       32,
+       25,
+       28,
+       31,
+       34,
        35,
-       36,
-       39,
+       38,
+       41,
        42,
        43,
        44,
@@ -13559,8 +13352,7 @@
        51,
        52,
        53,
-       54,
-       55
+       54
       ]
      }
     ]
@@ -13628,9 +13420,9 @@
     "karmelize şeker şurubu",
     "karmelize şeker şurubu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:caramelised-sugar-syrup",
+    "fuzzy",
+    0.978
    ],
    [
     "asitlik düzenleyici",
@@ -13684,9 +13476,9 @@
     "mürver",
     "mürver",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:elderberry",
+    "exact",
+    1.0
    ],
    [
     "siyah kuşüzümü",
@@ -13708,9 +13500,9 @@
     "kırmızı üzüm",
     "kırmızı üzüm",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:red-grape",
+    "exact",
+    1.0
    ],
    [
     "aroma vericiler",
@@ -13740,9 +13532,9 @@
     "karnauba mumu",
     "karnauba mumu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E903",
+    "exact",
+    1.0
    ],
    [
     "bal mumu",
@@ -13802,17 +13594,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, mürver, siyah kuşüzümü, kırmızı kuşüzümü, kırmızı üzüm, karnauba mumu, mürver ekstraktı",
+      "neden": "tanınmayan içerik: çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, mürver ekstraktı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       6,
        9,
-       13,
        14,
        15,
-       16,
-       20,
        22
       ]
      }
@@ -13845,17 +13633,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, mürver, siyah kuşüzümü, kırmızı kuşüzümü, kırmızı üzüm, karnauba mumu, mürver ekstraktı",
+      "neden": "tanınmayan içerik: çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, mürver ekstraktı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       6,
        9,
-       13,
        14,
        15,
-       16,
-       20,
        22
       ]
      }
@@ -13888,17 +13672,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, mürver, siyah kuşüzümü, kırmızı kuşüzümü, kırmızı üzüm, karnauba mumu, mürver ekstraktı",
+      "neden": "tanınmayan içerik: çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, mürver ekstraktı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       6,
        9,
-       13,
        14,
        15,
-       16,
-       20,
        22
       ]
      }
@@ -14319,9 +14099,9 @@
     "_Fındık_ kreması %73",
     "fındık kreması",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:hazelnut",
+    "exact",
+    1.0
    ],
    [
     "1",
@@ -14559,9 +14339,9 @@
     "maya ekstraktı",
     "maya ekstraktı",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:yeast-extract",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -14674,13 +14454,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: _Fındık_ kreması %73, gofret yaprağı %26, maya ekstraktı",
+      "neden": "tanınmayan içerik: gofret yaprağı %26",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
-       16,
-       30
+       16
       ]
      }
     ]
@@ -14708,9 +14486,9 @@
     "Toz Şeker",
     "toz şeker",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:sugar",
+    "exact",
+    1.0
    ],
    [
     "Süt Tozu",
@@ -14897,11 +14675,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Toz Şeker, Alerjen Uyarısı, trans yağ içermez, *Ürünümüz domuz yağı ve katkılarını içermez, *Ürünümüz yüksek oranda fındık içermesi ve emülgatör kullanılmaması sebebiyle çabuk yağlanacaktır",
+      "neden": "tanınmayan içerik: Alerjen Uyarısı, trans yağ içermez, *Ürünümüz domuz yağı ve katkılarını içermez, *Ürünümüz yüksek oranda fındık içermesi ve emülgatör kullanılmaması sebebiyle çabuk yağlanacaktır",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       1,
        5,
        10,
        11,
@@ -15101,9 +14878,9 @@
     "Kakao kuru maddesi en az %30'dur",
     "kakao kuru maddesi en az dur",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cocoa",
+    "exact",
+    1.0
    ],
    [
     "gluten",
@@ -15168,7 +14945,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -15177,16 +14954,6 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Kakao kuru maddesi en az %30'dur",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       8
-      ]
      }
     ]
    },
@@ -15232,7 +14999,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -15241,16 +15008,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Kakao kuru maddesi en az %30'dur",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       8
-      ]
      }
     ]
    }
@@ -15309,9 +15066,9 @@
     "Pamuk",
     "pamuk",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cottonseed",
+    "exact",
+    1.0
    ],
    [
     "Kanola",
@@ -15429,9 +15186,9 @@
     "Pamuk",
     "pamuk",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:cottonseed",
+    "exact",
+    1.0
    ],
    [
     "Kanola",
@@ -15632,12 +15389,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Pamuk, Pamuk, Keçiboynuzu Unu",
+      "neden": "tanınmayan içerik: Keçiboynuzu Unu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       5,
-       20,
        27
       ]
      }
@@ -15910,9 +15665,9 @@
     "Domates püresi",
     "domates püresi",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:tomato",
+    "exact",
+    1.0
    ],
    [
     "sirke",
@@ -16022,11 +15777,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Domates püresi, bitki özütleri",
+      "neden": "tanınmayan içerik: bitki özütleri",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
        5
       ]
      }
@@ -16059,11 +15813,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Domates püresi, bitki özütleri",
+      "neden": "tanınmayan içerik: bitki özütleri",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       0,
        5
       ]
      }
@@ -16290,9 +16043,9 @@
     "ağaç reçinesinin gliserol esterleri",
     "ağaç reçinesinin gliserol esterleri",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "E445",
+    "exact",
+    1.0
    ],
    [
     "doğal aroma verici",
@@ -16376,11 +16129,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: ağaç reçinesinin gliserol esterleri, aspir çiçeği konsantresi",
+      "neden": "tanınmayan içerik: aspir çiçeği konsantresi",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       5,
        8
       ]
      }
@@ -16413,11 +16165,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: ağaç reçinesinin gliserol esterleri, aspir çiçeği konsantresi",
+      "neden": "tanınmayan içerik: aspir çiçeği konsantresi",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       5,
        8
       ]
      }
@@ -16450,11 +16201,10 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: ağaç reçinesinin gliserol esterleri, aspir çiçeği konsantresi",
+      "neden": "tanınmayan içerik: aspir çiçeği konsantresi",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       5,
        8
       ]
      }

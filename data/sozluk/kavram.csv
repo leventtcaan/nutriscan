@@ -5436,3 +5436,7 @@ en:vegetable-fat-based-pizza-topping,gida_kavrami,,vegetable fat based pizza top
 en:scalding-and-sourdough,gida_kavrami,,scalding and sourdough,,,en:scalding|en:sourdough,OFF ingredients.txt @14cbdc68
 en:caramelized-apple,gida_kavrami,,caramelized apple,,,,OFF ingredients.txt @14cbdc68
 ekip:laktozsuz-sut,gida_kavrami,laktozsuz süt ürünü,,,,en:dairy,ekip — OFF karşılığı yok (27.12.2026)
+ekip:vitamin,gida_kavrami,vitamin,,,,,ekip — OFF karşılığı yok (27.12.2026)
+ekip:mineral,gida_kavrami,mineral,,,,,ekip — OFF karşılığı yok (27.12.2026)
+ekip:taurin,gida_kavrami,taurin,,,,,ekip — OFF karşılığı yok (27.12.2026)
+E270,katki_maddesi,laktik asit,Lactic acid,E270,,,ekip — OFF aktarımında eksik katkı kodu (27.12.2026)
