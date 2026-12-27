@@ -33,6 +33,7 @@ Söz verilmiş iş değildir; konuşulacak adaylardır.
 - **Ürün verisi ve "peki ne alayım?":** Open Food Facts ile başlar. PostgreSQL bu adımda gerçekten gerekli olur.
 - **Aile ve Dolap'ın tamamı,** ardından Defter, kart ve liste.
 - **Kapsam:** etikette bildirimi zorunlu alerjenler.
+- **Android'de metin okuma:** Google Vision yolu kodda var, kapalı duruyor (K10: okuma telefonda). ML Kit aynı 20 fotoğrafta denenip karar verilir.
 
 Dersin değişmeyen teslimleri: CSE 491 final raporu (#40) · CSE 492 deneyi, poster ve final.
 

@@ -4,6 +4,7 @@ import { Text } from '../../components/Text';
 import { Icon, type IconName } from '../../components/Icon';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
+import { cloudOcrAvailable } from '../scan/googleScan';
 import { useLocalPreferences } from '../../state/localPreferences';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
 
@@ -100,7 +101,7 @@ export function PrivacyScreen({ onBack }: { onBack: () => void }) {
           <Icon name={icon} size={30} color={colors.accent} />
           <View style={styles.fill}>
             <Text accessibilityRole="header" style={[styles.factTitle, { color: colors.text }]}>{t(key)}</Text>
-            <Text style={[typography.body, { color: colors.muted }]}>{t(`${key}Body`)}</Text>
+            <Text style={[typography.body, { color: colors.muted }]}>{t(key === 'privacy.sent' && cloudOcrAvailable ? 'privacy.sentCloudBody' : `${key}Body`)}</Text>
           </View>
         </View>
       ))}
