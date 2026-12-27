@@ -3,14 +3,16 @@
     python data/onay.py hazirla <products.jsonl>     builds the review page in var/onay/ (git-ignored)
     python data/onay.py sun [--lan]                  serves it, so a phone can open it; answers are saved on this computer
     python data/onay.py isle <answers.json>          writes ONE person's answers into the tables
+    python data/onay.py esitle                       recomputes the review cells from the recorded decisions (after a merge)
     python data/onay.py denetle                      every active row must be backed by two recorded decisions
 
 What makes a row active is fixed here and never typed by hand:
   - two different people said "doğru", neither of them the row's author, and nobody's last word is "yanlış";
-  - a decision belongs to the exact content that was shown: it does not carry over to a changed row;
+  - only decisions in data/onay_kararlari.csv count; a name typed into a table does not;
+  - a decision belongs to the exact content that was shown (for a rule, its source record too): it does not carry over;
   - answers are applied by the person who gave them (git identity), so nobody can file them for someone else;
   - `kb validate` must stay clean, otherwise the row stays a draft.
-Every decision is appended to data/onay_kararlari.csv, the audit trail.
+The decision file is append-only; the review cells in the tables are derived from it.
 """
 import argparse
 import csv
@@ -73,6 +75,21 @@ def content(table, row):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
+def digest_of(kind, row, sources):
+    """What an approval is bound to. A rule is read against its source, so a new edition or address asks for a new look."""
+    source = sources.get(row["kaynak_id"], {}) if kind == "kural" else {}
+    text = json.dumps([content(TABLES[kind], row), *(source.get(c, "") for c in ("baslik", "url", "surum_tarihi"))], ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def read_sources(data):
+    return {row["kaynak_id"]: row for row in read(data / "kaynaklar.csv")}
+
+
+def read_log(data):
+    return read(data / LOG) if (data / LOG).is_file() else []
+
+
 def read(path):
     with open(path, encoding="utf-8", newline="") as file:
         return list(csv.DictReader(file))
@@ -111,38 +128,104 @@ def authors(data=DATA):
 def last_words(log, kind, key, digest):
     """{person: decision}: each person's latest decision on this exact content."""
     return {entry["kisi"]: entry["karar"] for entry in log
-            if (entry["tur"], entry["anahtar"], entry["icerik"]) == (kind, key, digest)}
+            if entry["kisi"] in PEOPLE and (entry["tur"], entry["anahtar"], entry["icerik"]) == (kind, key, digest)}
+
+
+def times_decided(log, person, kind, key, digest):
+    return sum((e["kisi"], e["tur"], e["anahtar"], e["icerik"]) == (person, kind, key, digest) for e in log)
 
 
 def _reviewed(row, table, words, author, day):
-    """The row's new review cells. A name already in the table without a recorded decision is kept as it was."""
-    kept = [row[column] for column in table.reviewers if row[column] and row[column] not in words]
-    names = [name for name in dict.fromkeys([*kept, *(person for person, word in words.items() if word == YES)]) if name != author]
-    disputed = NO in words.values()
-    active = len(names) >= 2 and not disputed
+    """The row's review cells as the recorded decisions make them. An older name without a recorded decision stays
+    visible while there is room, but it does not count."""
+    counted = [person for person, word in words.items() if word == YES and person != author]
+    older = [row[column] for column in table.reviewers if row[column] and row[column] not in words and row[column] != author]
+    disputed, active = NO in words.values(), len(counted) >= 2 and NO not in words.values()
     if table.status == "durum_satir":
-        status, extra = "etkin" if active else "taslak", {"kontrol_tarihi": day if active else ""}
+        date = row["kontrol_tarihi"] if row[table.status] == "etkin" and row["kontrol_tarihi"] else day
+        status, extra = "etkin" if active else "taslak", {"kontrol_tarihi": date if active else ""}
     else:
         status, extra = "etkin" if active else DISPUTED if disputed else WAITING, {}
-    return {**dict(zip(table.reviewers, (names + ["", ""])[:2])), table.status: status, **extra}
+    return {**dict(zip(table.reviewers, (counted + older + ["", ""])[:2])), table.status: status, **extra}
+
+
+def _records(text):
+    """The file's CSV records with their own line ends; a quoted cell may hold a line break."""
+    record = ""
+    for line in text.splitlines(keepends=True):
+        record += line
+        if record.count('"') % 2 == 0:
+            yield record
+            record = ""
+    if record:
+        yield record
 
 
 def _rewrite(path, table, changes):
     """Change only the review cells of the rows in `changes`; every other byte of the file stays."""
-    lines = path.read_bytes().decode("utf-8").splitlines(keepends=True)
-    header = next(csv.reader([lines[0]]))
-    for number, line in enumerate(lines[1:], 1):
-        row = dict(zip(header, next(csv.reader([line]))))
-        if new := changes.get((row_key(table, row), content(table, row))):
-            if any(row[column] != value for column, value in new.items()):
-                out = io.StringIO()
-                csv.writer(out, lineterminator=line[len(line.rstrip("\r\n")):]).writerow([{**row, **new}[c] for c in header])
-                lines[number] = out.getvalue()
-    path.write_bytes("".join(lines).encode("utf-8"))
+    records = list(_records(path.read_bytes().decode("utf-8")))
+    header = next(csv.reader([records[0]]))
+    for number, record in enumerate(records[1:], 1):
+        if not record.strip():
+            continue
+        row = dict(zip(header, next(csv.reader(io.StringIO(record, newline="")))))
+        if (new := changes.get(row_key(table, row))) and any(row[column] != value for column, value in new.items()):
+            out = io.StringIO()
+            csv.writer(out, lineterminator=record[len(record.rstrip("\r\n")):]).writerow([{**row, **new}[c] for c in header])
+            records[number] = out.getvalue()
+    path.write_bytes("".join(records).encode("utf-8"))
+
+
+def _derive(data, log, known_authors, day):
+    """Write the review cells of every row that has a decision on its present content; returns {(kind, key): cells} and
+    the rows that have their two approvals but fail the validator."""
+    sources, decided = read_sources(data), {(e["tur"], e["anahtar"], e["icerik"]) for e in log}
+    cells = {}
+    for kind, table in TABLES.items():
+        for row in read(data / table.path):
+            key, digest = row_key(table, row), digest_of(kind, row, sources)
+            author = known_authors.get((kind, key, content(table, row)))
+            if (kind, key, digest) in decided and author and row[table.status] != "emekli":
+                cells[kind, key] = _reviewed(row, table, last_words(log, kind, key, digest), author, day)
+    before = {(i.code, i.path, i.row) for i in kb.validate(data).errors}
+    blocked = {}
+    while True:
+        with tempfile.TemporaryDirectory() as folder:
+            trial = pathlib.Path(folder) / "data"
+            shutil.copytree(data, trial)
+            for kind, table in TABLES.items():
+                _rewrite(trial / table.path, table, {key: new for (k, key), new in cells.items() if k == kind})
+            errors = [i for i in kb.validate(trial).errors if (i.code, i.path, i.row) not in before]
+        if not errors:
+            break
+        culprits = {(kind, key): issue.message for issue in errors for (kind, key), new in cells.items()
+                    if issue.path == TABLES[kind].path and issue.row in key.split("|") and new[TABLES[kind].status] == "etkin"}
+        if not culprits:
+            raise Refused(f"Bilgi tabanı denetimi geçmedi: {errors[0].message}")
+        for kind, key in culprits:
+            cells[kind, key].update({"durum_satir": "taslak", "kontrol_tarihi": ""} if kind == "kural" else {"durum": WAITING})
+        blocked.update(culprits)
+    for kind, table in TABLES.items():
+        _rewrite(data / table.path, table, {key: new for (k, key), new in cells.items() if k == kind})
+    return cells, blocked
+
+
+def _outcome(cells, blocked, only=None):
+    out = {"etkin satır": [key for (kind, key), new in cells.items()
+                           if new[TABLES[kind].status] == "etkin" and (only is None or (kind, key) in only)]}
+    if blocked:
+        out["iki onayı var ama denetimden geçmedi, taslak kaldı"] = [f"{key}: {message}" for (_, key), message in blocked.items()]
+    return out
+
+
+def reconcile(data=DATA, known_authors=None, day=None):
+    """Recompute the cells from the decisions alone. It adds no decision, so anyone may run it, e.g. after two branches merge."""
+    known_authors = authors(data) if known_authors is None else known_authors
+    return _outcome(*_derive(data, read_log(data), known_authors, day or datetime.date.today().isoformat()))
 
 
 def apply(answers, identity, data=DATA, known_authors=None, day=None):
-    """Apply one person's answers; returns a summary. Nothing is written unless every check passes."""
+    """Record one person's answers and derive the review cells; returns a summary."""
     day = day or datetime.date.today().isoformat()
     person = answers.get("kisi")
     if person not in PEOPLE:
@@ -151,71 +234,38 @@ def apply(answers, identity, data=DATA, known_authors=None, day=None):
         raise Refused(f"Bu cevaplar {person} adına, ama bu bilgisayardaki Git kimliği {identity or 'tanınmıyor'}. "
                       "Cevapları yalnız veren kişi kendi bilgisayarında işler.")
     known_authors = authors(data) if known_authors is None else known_authors
-    current = {(kind, row_key(table, row)): (row, content(table, row))
-               for kind, table in TABLES.items() for row in read(data / table.path)}
-    log = read(data / LOG) if (data / LOG).is_file() else []
-    summary, new = defaultdict(list), []
+    sources = read_sources(data)
+    current = {(kind, row_key(table, row)): row for kind, table in TABLES.items() for row in read(data / table.path)}
+    log, summary, touched, added = read_log(data), defaultdict(list), set(), []
     for answer in answers["kararlar"]:
         kind, key, digest, word = (answer[k] for k in ("tur", "anahtar", "icerik", "karar"))
         if word not in (YES, NO, UNSURE):
             raise Refused(f"Geçersiz karar: {word!r}.")
-        row, now = current.get((kind, key), (None, None))
-        if row is None or now != digest:
-            summary["satır değişmiş, yeniden bakılmalı"].append(key)
-        elif (author := known_authors.get((kind, key, digest))) is None:
+        row = current.get((kind, key))
+        if row is None or digest_of(kind, row, sources) != digest:
+            summary["satır ya da kaynağı değişmiş, yeniden bakılmalı"].append(key)
+        elif (author := known_authors.get((kind, key, content(TABLES[kind], row)))) is None:
             summary["yazarı bilinmiyor (satır henüz commit edilmemiş)"].append(key)
         elif author == person and word != NO:
             summary["kendi satırı, onaylayamaz"].append(key)
         elif row.get("durum_satir") == "emekli":
             summary["emekli satır"].append(key)
-        elif last_words(log, kind, key, digest).get(person) != word:
-            new.append({"tarih": day, "kisi": person, "tur": kind, "anahtar": key, "icerik": digest, "karar": word,
-                        "not": " ".join(str(answer.get("not") or "").split())[:300]})
-    log += new
-
-    def review_cells(blocked):
-        changes = defaultdict(dict)
-        for entry in new:
-            kind, key, digest = entry["tur"], entry["anahtar"], entry["icerik"]
-            table, (row, _) = TABLES[kind], current[kind, key]
-            cells = _reviewed(row, table, last_words(log, kind, key, digest), known_authors[kind, key, digest], day)
-            if (kind, key) in blocked:
-                cells = {**cells, table.status: "taslak" if kind == "kural" else WAITING}
-                cells.update({"kontrol_tarihi": ""} if kind == "kural" else {})
-            changes[kind][key, digest] = cells
-        return changes
-
-    before = {(i.code, i.path, i.row) for i in kb.validate(data).errors}
-    blocked = {}
-    while True:
-        with tempfile.TemporaryDirectory() as folder:
-            trial = pathlib.Path(folder) / "data"
-            shutil.copytree(data, trial)
-            changes = review_cells(blocked)
-            for kind, table in TABLES.items():
-                _rewrite(trial / table.path, table, changes[kind])
-            errors = [i for i in kb.validate(trial).errors if (i.code, i.path, i.row) not in before]
-        culprits = {(kind, key): issue.message for issue in errors for kind, table in TABLES.items()
-                    for (key, digest), cells in changes[kind].items()
-                    if issue.path == table.path and issue.row in key.split("|") and cells[table.status] == "etkin"}
-        if not errors:
-            break
-        if not culprits:
-            raise Refused(f"Bilgi tabanı denetimi geçmedi: {errors[0].message}")
-        blocked.update(culprits)
-    for kind, table in TABLES.items():
-        _rewrite(data / table.path, table, changes[kind])
-    if new:
+        elif last_words(log, kind, key, digest).get(person) == word:
+            touched.add((kind, key))                      # already recorded; the cells are still derived again
+        elif answer.get("onceki", 0) != times_decided(log, person, kind, key, digest):
+            summary["bu satırda daha yeni bir kararın var; sayfayı yeniden hazırla"].append(key)
+        else:
+            touched.add((kind, key))
+            added.append({"tarih": day, "kisi": person, "tur": kind, "anahtar": key, "icerik": digest, "karar": word,
+                          "not": " ".join(str(answer.get("not") or "").split())[:300]})
+            log.append(added[-1])
+    cells, blocked = _derive(data, log, known_authors, day)
+    if added:
         with open(data / LOG, "w", encoding="utf-8", newline="") as file:
             writer = csv.DictWriter(file, LOG_COLUMNS, lineterminator="\n")
             writer.writeheader()
             writer.writerows(log)
-    summary["kaydedilen karar"] = [entry["anahtar"] for entry in new]
-    summary["etkinleşen"] = [key for kind, table in TABLES.items() for (key, _), cells in changes[kind].items()
-                             if cells[table.status] == "etkin"]
-    if blocked:
-        summary["iki onayı var ama denetimden geçmedi, taslak kaldı"] = [f"{key}: {message}" for (_, key), message in blocked.items()]
-    return dict(summary)
+    return {**summary, "kaydedilen karar": [entry["anahtar"] for entry in added], **_outcome(cells, blocked, touched)}
 
 
 def unbacked(data=DATA, known_authors=None):
@@ -224,11 +274,11 @@ def unbacked(data=DATA, known_authors=None):
     if not active:
         return []
     known_authors = authors(data) if known_authors is None else known_authors
-    log = read(data / LOG) if (data / LOG).is_file() else []
+    log, sources = read_log(data), read_sources(data)
     out = []
     for kind, table, row in active:
-        key, digest = row_key(table, row), content(table, row)
-        words, author = last_words(log, kind, key, digest), known_authors.get((kind, key, digest))
+        key, digest = row_key(table, row), digest_of(kind, row, sources)
+        words, author = last_words(log, kind, key, digest), known_authors.get((kind, key, content(table, row)))
         if author is None or NO in words.values() or sum(w == YES and p != author for p, w in words.items()) < 2:
             out.append(f"{table.path}: {key}")
     return out
@@ -273,6 +323,11 @@ def serve(folder, address, port, report=print):
     return server
 
 
+def _print(summary):
+    for title, keys in summary.items():
+        print(f"{title}: {len(keys)}" + "".join(f"\n  {key}" for key in keys[:10] if title != "kaydedilen karar"))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Taslak satırların onayı (data/README.md › Onay)")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -282,6 +337,7 @@ def main(argv=None):
     show.add_argument("--lan", action="store_true", help="aynı ağdaki telefon da açabilsin")
     show.add_argument("--port", type=int, default=8765)
     commands.add_parser("isle").add_argument("answers", type=pathlib.Path)
+    commands.add_parser("esitle")
     commands.add_parser("denetle")
     args = parser.parse_args(argv)
     try:
@@ -305,8 +361,9 @@ def main(argv=None):
                 pass
         elif args.command == "isle":
             name = subprocess.run(["git", "config", "user.name"], cwd=DATA, capture_output=True, text=True).stdout.strip()
-            for title, keys in apply(json.loads(args.answers.read_text(encoding="utf-8")), person_of(name)).items():
-                print(f"{title}: {len(keys)}" + "".join(f"\n  {key}" for key in keys[:10] if title != "kaydedilen karar"))
+            _print(apply(json.loads(args.answers.read_text(encoding="utf-8")), person_of(name)))
+        elif args.command == "esitle":
+            _print(reconcile())
         elif rows := unbacked():
             raise Refused("Onay kaydı olmayan etkin satırlar:\n  " + "\n  ".join(rows))
         else:

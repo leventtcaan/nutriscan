@@ -25,7 +25,11 @@ Taslak yazım, bağ ve kural satırları iki kişi onaylamadan etkin olmaz (K6, 
 3. `isle` komutunu **kendi** bilgisayarında çalıştır: Git kimliğin cevaptaki adla aynı olmalı. Değişen CSV'leri ve
    `onay_kararlari.csv`'yi PR ile gönder.
 
-Tek "yanlış" satırı taslakta tutar. Onay satırın o günkü içeriğine verilir; satır değişirse yeniden sorulur. `denetle` komutu etkin
+İki kişi ayrı dallarda onay verdiyse birleştirirken CSV'de iki taraftan birini alın (`onay_kararlari.csv` kendiliğinden birleşir),
+sonra `esitle` komutunu çalıştırın: hücreleri karar kaydından yeniden yazar. Kararını değiştirmek için sayfayı yeniden hazırla ve
+"Daha önce karar verdiklerim" destesini aç.
+
+Tek "yanlış" satırı taslakta tutar. Onay satırın o günkü içeriğine verilir; satır ya da kuralın kaynağı değişirse yeniden sorulur. `denetle` komutu etkin
 satırların onay kaydını kontrol eder, CI da koşar. Ürün dosyası depoda yoktur (`service/README.md` › Ürün verisi).
 
 Sütunlar karar belgesi §4'teki şemayı izler. Lisansı `kaynaklar.md`'ye yazılmamış veri buraya girmez.

@@ -22,7 +22,7 @@ footer>div{max-width:640px;margin:0 auto;display:flex;gap:8px}footer button{flex
 <p>Bir satır, onu ekleyen dışında <b>iki kişi</b> doğru deyince etkin olur.</p>
 <label>GitHub adın: <input id="ad" autocomplete="off" autocapitalize="off" spellcheck="false"></label> <button id="basla">Başla</button>
 <p id="hata" role="alert"></p><p class="soluk" id="egri"></p></section>
-<section id="kart" hidden><div class="ust"><select id="deste" aria-label="Deste"><option value="sozluk">Yazım ve bağ</option><option value="kural">Kural</option></select>
+<section id="kart" hidden><div class="ust"><select id="deste" aria-label="Deste"><option value="sozluk">Yazım ve bağ</option><option value="kural">Kural</option><option value="eski">Daha önce karar verdiklerim</option></select>
 <span class="soluk" id="durum" aria-live="polite"></span></div><p class="soluk" id="kapsam"></p>
 <h1 id="baslik" tabindex="-1"></h1><p class="iddia" id="iddia"></p><div id="ornek"></div>
 <div class="sonuc"><p id="dogruysa"></p><p id="yanlissa"></p><p id="etki"></p></div><ul class="soluk" id="ayrinti"></ul><p><a id="adres" target="_blank" rel="noopener noreferrer">Kaynağı aç</a></p>
@@ -40,20 +40,21 @@ const sakla=()=>{try{localStorage.setItem("onay:"+kisi,JSON.stringify(cevap))}ca
 const yaz=(i,t)=>{$(i).textContent=t;$(i).hidden=!t};
 function kapsam(n){let a=V.egri[0];for(const b of V.egri){if(b[0]>=n){const p=b[0]===a[0]?0:(n-a[0])/(b[0]-a[0]);return a[1]+p*(b[1]-a[1])}a=b}return a[1]}
 const yuzNokta=V.egri.find(p=>p[0]===100)||V.egri.at(-1);
-$("egri").textContent=`Bugün onaylı satırlarla etiketlerdeki ifadelerin ${yuz(V.egri[0][1])} kadarı okunuyor. İlk ${yuzNokta[0]} satır iki kişice onaylanırsa ${yuz(yuzNokta[1])}, hepsi onaylanırsa ${yuz(V.egri.at(-1)[1])}.`;
-function hazirla(){const kural=$("deste").value==="kural";sira=V.kartlar.filter(k=>(k.tur==="kural")===kural&&k.yazan!==kisi&&!k.bakan.includes(kisi));goster()}
-function goster(){simdiki=sira.find(k=>!cevap[kimlik(k)])||null;const n=sira.filter(k=>cevap[kimlik(k)]).length,kural=$("deste").value==="kural";
+$("egri").textContent=!yuzNokta?"Kapsam ölçülmedi.":`Bugün onaylı satırlarla etiketlerdeki ifadelerin ${yuz(V.egri[0][1])} kadarı okunuyor. İlk ${yuzNokta[0]} satır iki kişice onaylanırsa ${yuz(yuzNokta[1])}, hepsi onaylanırsa ${yuz(V.egri.at(-1)[1])}.`;
+const adlar={dogru:"doğru",yanlis:"yanlış",emin_degilim:"emin değilim"};
+function hazirla(){const d=$("deste").value;sira=V.kartlar.filter(k=>d==="eski"?k.bakan[kisi]:(k.tur==="kural")===(d==="kural")&&k.yazan!==kisi&&!k.bakan[kisi]);goster()}
+function goster(){simdiki=sira.find(k=>!cevap[kimlik(k)])||null;const n=sira.filter(k=>cevap[kimlik(k)]).length,kural=$("deste").value!=="sozluk"||!yuzNokta;
 $("durum").textContent=`${n} / ${sira.length} bakıldı`;
 yaz("kapsam",kural||!sira.length?"":`Buraya kadarki satırlar iki onay alırsa okunan ifade: yaklaşık ${yuz(kapsam(V.kartlar.filter(k=>k.tur!=="kural").findIndex(k=>k===(simdiki||sira.at(-1)))+(simdiki?0:1)))} (ilk ${yuzNokta[0]} satır: ${yuz(yuzNokta[1])}, hepsi: ${yuz(V.egri.at(-1)[1])})`);
 for(const i of["baslik","iddia","ornek","dogruysa","yanlissa","etki","ayrinti","not"])$(i).hidden=!simdiki;
 document.querySelector(".sonuc").hidden=!simdiki;$("bitti").hidden=!!simdiki;document.querySelectorAll("[data-k]").forEach(b=>b.disabled=!simdiki);$("geri").disabled=!iz.length;
 $("adres").hidden=!(simdiki&&simdiki.adres);if(!simdiki)return;const k=simdiki;
-yaz("baslik",k.baslik);yaz("iddia",k.iddia);yaz("dogruysa","Doğruysa: "+k.dogruysa);yaz("yanlissa","Yanlışsa: "+k.yanlissa);
+yaz("baslik",k.baslik);yaz("iddia",k.iddia+(k.bakan[kisi]?` (önceki kararın: ${adlar[k.bakan[kisi][0]]})`:""));yaz("dogruysa","Doğruysa: "+k.dogruysa);yaz("yanlissa","Yanlışsa: "+k.yanlissa);
 yaz("etki",k.etki.length?"Sonucu değiştirebilir: "+k.etki.join(" · "):"");if(k.adres)$("adres").href=k.adres;
 $("ornek").replaceChildren(...(k.ornek.length?k.ornek.map(o=>{const q=document.createElement("blockquote"),m=document.createElement("mark");m.textContent=o[1];q.append(o[0],m,o[2]);return q}):[]),
 Object.assign(document.createElement("p"),{className:"soluk",textContent:k.etiket===null?"Etiket sayısı ölçülmedi (besin değerine ya da varsayılana bağlı).":`${V.etiket} etiketin ${k.etiket} tanesinde geçiyor.`}));
 $("ayrinti").replaceChildren(...k.ayrinti.map(t=>Object.assign(document.createElement("li"),{textContent:t})));$("not").value="";scrollTo(0,0);$("baslik").focus({preventScroll:true})}
-function karar(w){if(!simdiki)return;const id=kimlik(simdiki);cevap[id]={tur:simdiki.tur,anahtar:simdiki.anahtar,icerik:simdiki.icerik,karar:w,not:$("not").value};iz.push(id);sakla();$("mesaj").textContent="";goster()}
+function karar(w){if(!simdiki)return;const id=kimlik(simdiki);cevap[id]={tur:simdiki.tur,anahtar:simdiki.anahtar,icerik:simdiki.icerik,onceki:(simdiki.bakan[kisi]||[0,0])[1],karar:w,not:$("not").value};iz.push(id);sakla();$("mesaj").textContent="";goster()}
 function geri(){const id=iz.pop();if(id){delete cevap[id];sakla();goster()}}
 async function gonder(){const govde=JSON.stringify({kisi,sayfa:V.tarih,kararlar:Object.values(cevap)},null,1);
 if(location.protocol!=="file:")try{const y=await fetch("cevap",{method:"POST",body:govde});if(y.ok){$("mesaj").textContent=`Bilgisayara kaydedildi: cevap-${kisi}.json (${Object.keys(cevap).length} karar)`;return}}catch{}
@@ -62,5 +63,5 @@ $("basla").onclick=()=>{const a=$("ad").value.trim();if(!V.kisiler.includes(a)){
 kisi=a;try{cevap=JSON.parse(localStorage.getItem("onay:"+kisi))||{}}catch{cevap={}}iz=Object.keys(cevap);$("giris").hidden=true;$("kart").hidden=$("alt").hidden=false;hazirla()};
 $("ad").onkeydown=e=>{if(e.key==="Enter")$("basla").click()};$("deste").onchange=hazirla;$("geri").onclick=geri;$("gonder").onclick=gonder;
 document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>karar(b.dataset.k));
-document.onkeydown=e=>{if($("alt").hidden||["INPUT","SELECT"].includes(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;const w={d:"dogru",y:"yanlis",e:"emin_degilim"}[e.key.toLowerCase()];if(w)karar(w);else if(e.key==="Backspace"){e.preventDefault();geri()}};
+document.onkeydown=e=>{if(e.repeat||$("alt").hidden||["INPUT","SELECT"].includes(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;const w={d:"dogru",y:"yanlis",e:"emin_degilim"}[e.key.toLowerCase()];if(w)karar(w);else if(e.key==="Backspace"){e.preventDefault();geri()}};
 </script></body></html>

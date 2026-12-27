@@ -75,7 +75,8 @@ def coverage(aliases, texts, pool, data=onay.DATA):
             writer.writeheader()
             writer.writerows(row for row in rows if onay.row_key(table, row) in aliases)
         labels = list(pool.map(_rates, [(str(copy), text) for text in texts], chunksize=40))
-    return sum(r for r, _ in labels) / sum(t for _, t in labels), sum(r == t for r, t in labels) / len(labels)
+    total = sum(t for _, t in labels)
+    return (sum(r for r, _ in labels) / total if total else 0.0), sum(r == t for r, t in labels) / len(labels)
 
 
 def _excerpt(text, raw):
@@ -99,10 +100,11 @@ def cards(texts, pool, data=onay.DATA):
     def effects(concept):
         return sorted(set().union(*(targets.get(c, set()) for c in (concept, *dictionary.ancestors(concept)))))
 
-    by_alias, by_concept, by_rule = defaultdict(dict), defaultdict(dict), defaultdict(set)
+    by_alias, by_concept, by_itself, by_rule = defaultdict(dict), defaultdict(dict), defaultdict(dict), defaultdict(set)
     for number, (found, fired) in enumerate(pool.map(_read, texts, chunksize=20)):
         for alias, concept, raw in found:
             by_alias[alias, concept].setdefault(number, raw)
+            by_itself[concept].setdefault(number, raw)
             for c in (concept, *dictionary.ancestors(concept)):
                 by_concept[c].setdefault(number, raw)
         for rule_id in fired:
@@ -112,16 +114,17 @@ def cards(texts, pool, data=onay.DATA):
         shown = [e for number, raw in list(hits.items())[:20] if (e := _excerpt(texts[number], raw))]
         return shown[:EXAMPLES]
 
-    known, sources = onay.authors(data), {row["kaynak_id"]: row for row in onay.read(data / "kaynaklar.csv")}
-    log = onay.read(data / onay.LOG) if (data / onay.LOG).is_file() else []
+    known, sources = onay.authors(data), onay.read_sources(data)
+    log, rows_by_id = onay.read_log(data), {row["kural_id"]: row for row in onay.read(data / onay.TABLES["kural"].path)}
     out = []
     for kind, table in onay.TABLES.items():
         for row in onay.read(data / table.path):
             if onay.is_active(row, table) or row[table.status] == "emekli":
                 continue
-            key, digest = onay.row_key(table, row), onay.content(table, row)
-            card = {"tur": kind, "anahtar": key, "icerik": digest, "yazan": known.get((kind, key, digest)),
-                    "bakan": sorted(onay.last_words(log, kind, key, digest))}
+            key, digest = onay.row_key(table, row), onay.digest_of(kind, row, sources)
+            words = onay.last_words(log, kind, key, digest)
+            card = {"tur": kind, "anahtar": key, "icerik": digest, "yazan": known.get((kind, key, onay.content(table, row))),
+                    "bakan": {p: [word, onay.times_decided(log, p, kind, key, digest)] for p, word in words.items()}}
             if kind == "yazim":
                 concept, text = row["kavram_id"], normalize(row["metin"])
                 hits = {**by_alias.get((fold(text), concept), {}), **by_alias.get((text, concept), {})}
@@ -133,7 +136,8 @@ def cards(texts, pool, data=onay.DATA):
                             yanlissa="Bu yazım tanınmaz; geçtiği ürün olumlu sonuç alamaz (Doğrulanamadı).")
             elif kind == "bag":
                 child, parent, relation = row["kavram_id"], row["ust_id"], row["iliski"]
-                hits, linked = by_concept.get(child, {}), relation in (LINK, LINK_SELF)
+                hits = (by_itself if relation == LINK_SELF else by_concept).get(child, {})       # self-only: not its children
+                linked = relation in (LINK, LINK_SELF)
                 a, b = dictionary.name(child), dictionary.name(parent)
                 card.update(baslik=f"{a} → {b}", iddia=f"{a} bir {b} ürünüdür" if linked else f"{a}, {b} SAYILMAZ",
                             ayrinti=[f"Gerekçe: {row['gerekce']}", f"{child} → {parent}"]
@@ -151,6 +155,8 @@ def cards(texts, pool, data=onay.DATA):
                             ayrinti=[f"Tür: {row['kural_turu']} · Sonuç: {row['sonuc'] or row['bantlar']}",
                                      f"Hedef: {', '.join(dictionary.name(c) for c in row['hedef'].split('|')) or '—'}",
                                      f"Muaf: {', '.join(dictionary.name(c) for c in row['muaf'].split('|') if c) or 'yok'}",
+                                     *(f"Yalnız {i} çalışmazsa geçerli: {rows_by_id[i]['aciklama_tr'] if i in rows_by_id else '?'}"
+                                       for i in filter(None, row["bagimlilik"].split("|"))),
                                      f"Kaynak: {source.get('baslik', row['kaynak_id'])}, {row['kaynak_bolum']}"],
                             adres=url, etki=[f"{names[row['durum']]}: {row['sonuc'] or 'miktara göre'}"],
                             dogruysa="İkinci kişi de onaylarsa kural ürün sonucunu belirler.",
@@ -163,7 +169,9 @@ def cards(texts, pool, data=onay.DATA):
 
 
 def curve(deck, texts, pool, data=onay.DATA):
-    """[(rows reviewed in this order, phrases read, labels read completely)] on the measurement part."""
+    """[(rows reviewed in this order, phrases read, labels read completely)] on the measurement part; [] without labels."""
+    if not texts:
+        return []
     table = onay.TABLES["yazim"]
     active = {onay.row_key(table, row) for row in onay.read(data / table.path) if onay.is_active(row, table)}
     order = [card for card in deck if card["tur"] != "kural"]
@@ -184,6 +192,7 @@ def build(products, page, data=onay.DATA):
     counts = {kind: sum(card["tur"] == kind for card in deck) for kind in onay.TABLES}
     lines = [f"{page}: {counts['yazim']} yazım, {counts['bag']} bağ, {counts['kural']} kural"]
     lines += [f"  ilk {n:>3} satır: okunan ifade %{100 * read:.1f}, tamamı okunan etiket %{100 * full:.1f}" for n, read, full in points]
+    lines += [] if points else ["  kapsam ölçülmedi: ölçüm bölümüne düşen etiket yok"]
     for person in onay.PEOPLE:
         lines.append(f"  {person}: bakabileceği {sum(c['yazan'] != person for c in deck)}, kendi eklediği {sum(c['yazan'] == person for c in deck)}")
     return "\n".join(lines)
