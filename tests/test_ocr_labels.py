@@ -234,6 +234,27 @@ class SpellingTest(unittest.TestCase):
     def test_ascorbic_acid_is_not_read_as_sorbic_acid(self):
         self.assertEqual(concepts("askorbik asit"), ["E300"])
 
+    def test_other_trace_warnings(self):
+        for prefix in ("iz miktarda", "eser miktarlarda", "Eser miktarda"):
+            with self.subTest(prefix):
+                self.assertEqual([m.norm for m in split_label(f"Su, tuz. {prefix} yumurta içerebilir.")[1]], ["yumurta"])
+
+    def test_a_qualifier_does_not_hide_the_ingredient(self):
+        for text, concept in (("değişen miktarlarda palm", "en:palm"), ("kurutulmuş öğütülmüş soğan", "en:onion"),
+                              ("degisen miktarlarda aycicek", "en:sunflower"), ("kurutulmuş glukoz şurubu", "en:glucose-syrup")):
+            with self.subTest(text):
+                self.assertEqual(concepts(text), [concept])
+        self.assertEqual(concepts("kurutulmuş zxqv"), ["unknown"])
+        self.assertEqual(concepts("Bitkisel yağ (palm) değişen miktarlarda")[-1], "unknown")
+
+    def test_lactic_acid(self):
+        self.assertEqual((concepts("laktik asit"), concepts("E270")), (["E270"], ["E270"]))
+
+    def test_product_notes_are_not_ingredients(self):
+        for note in ("Tavsiye edilen tüketim tarihi", "TETT ve parti numarası ambalajın üzerindedir", "Doğrudan güneş ışığına maruz bırakmayınız"):
+            with self.subTest(note):
+                self.assertEqual(concepts(f"Su, tuz. {note}."), ["en:water", "en:salt"])
+
     def test_nut_mix_names(self):
         for text, concept in (("İç Badem", "en:almond"), ("İç Fındık", "en:hazelnut-kernel"), ("Kabak Çekirdeği", "en:pumpkin-seed"),
                               ("Sarı Leblebi", "en:chickpea"), ("Beyaz Leblebi", "en:chickpea"), ("İç Yer Fıstığı", "en:peanut")):

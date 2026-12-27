@@ -28,6 +28,12 @@ class CoverageTest(unittest.TestCase):
                                                {"ingredients_text": "water, sugar, salt"}, {"ingredients_text_tr": ""}]))
         self.assertEqual(list(texts), ["su, şeker"])
 
+    def test_cosmetics_and_lists_marked_as_another_language_are_left_out(self):
+        texts = coverage.read_texts(self.file([{"ingredients_text": "aqua, tuz, su", "ingredients_lang": "tr"},
+                                               {"ingredients_text": "su, tuz", "ingredients_lang": "en"},
+                                               {"ingredients_text": "su, un", "ingredients_lang": "tr"}]))
+        self.assertEqual(list(texts), ["su, un"])
+
     def test_about_thirty_percent_is_set_aside_and_the_choice_is_stable(self):
         chosen = [n for n in range(3000) if coverage.in_measurement_part(f"su, tuz, {n}")]
         self.assertTrue(0.27 < len(chosen) / 3000 < 0.33)

@@ -128,6 +128,9 @@ class Dictionary:
             code = e_code(named["code"] or named["code2"])
             if code in self.concepts and code in self.folded.get(fold(named["name"] or named["name2"]), []):
                 return Match(code, "e_code", 1.0, norm)
+        bare = " ".join(patterns.qualifier.sub(" ", norm).split())     # "değişen miktarlarda palm" → "palm"
+        if bare and bare != norm:
+            return self.match(bare)
         # A reader without Turkish returns "Bugday Unu". Reported as fuzzy with score 1.0: never certain, so it opens no
         # exemption by inference (pipeline.CERTAIN_HEAD_METHODS); two concepts that share the folded form are ambiguous.
         folded = fold(norm)

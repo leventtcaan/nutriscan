@@ -28,16 +28,22 @@ _FIELDS = ("ingredients_text_tr", "icindekiler", "ingredients_text")
 _TURKISH = re.compile(r"\b(?:su|şeker|tuz|un|unu|yağı|yağ|süt|tozu|içerir|içerebilir|emülgatör|düzenleyici|aroma|nişastası|asit)\b")
 
 
+# Open Food Facts also lists cosmetics; their INCI names are not food.
+_COSMETIC = re.compile(r"\b(?:aqua|parfum|glycol|paraben|laureth|dimethicone|betaine|phenoxyethanol|tocopheryl)\b")
+
+
 def read_texts(path):
-    """The Turkish ingredient lists, one per distinct normalised text."""
+    """The Turkish ingredient lists of foods, one per distinct normalised text."""
     path = pathlib.Path(path)
     with path.open(encoding="utf-8", newline="") as file:
         rows = map(json.loads, filter(str.strip, file)) if path.suffix == ".jsonl" else csv.DictReader(file)
         texts = {}
         for row in rows:
+            if row.get("ingredients_lang", "tr") != "tr":
+                continue
             text = next((row[field] for field in _FIELDS if (row.get(field) or "").strip()), "")
             norm = normalize(text)
-            if len(set(_TURKISH.findall(norm))) >= 2:
+            if not _COSMETIC.search(norm) and len(set(_TURKISH.findall(norm))) >= 2:
                 texts.setdefault(norm, text)
     return texts
 

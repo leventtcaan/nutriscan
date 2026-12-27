@@ -67,9 +67,9 @@ def birlestir(kavramlar):
 
 
 def ekip_kavramlari(yol):
-    """OFF'ta karşılığı olmayan, elle eklenmiş kavramlar (kimliği "ekip:" ile başlar): yeni aktarımda silinmez."""
+    """OFF'ta karşılığı olmayan, elle eklenmiş kavramlar (kaynağı "ekip" ile başlar): yeni aktarımda silinmez."""
     with open(yol, encoding="utf-8", newline="") as f:
-        return [satir for satir in csv.reader(f) if satir and satir[0].startswith("ekip:")]
+        return [satir for satir in csv.reader(f) if satir and satir[-1].startswith("ekip")]
 
 
 def kayip_kavramlar(kavramlar, yol):
