@@ -26,7 +26,7 @@ interface FamilyScreenProps {
 }
 
 export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSection, onScan }: FamilyScreenProps) {
-  const { people, catalog } = useSession();
+  const { people, catalog, conditionNames: remembered } = useSession();
   const { products } = usePantry();
   useEvaluations();
   const { colors } = useTheme();
@@ -43,7 +43,7 @@ export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSect
     const outcomes = products.map((product) => worstFor(person, evaluator.outcomes(product, asked)));
     // A count over only some of the products would read as the whole, so it waits for all of them.
     const count = outcomes.every(Boolean) ? outcomes.filter((outcome) => outcome === 'NOT_SUITABLE').length : 0;
-    const detail = person.conditions.length > 0 ? conditionNames(person.conditions, catalog).join(', ') : t('family.noCondition');
+    const detail = person.conditions.length > 0 ? conditionNames(person.conditions, catalog, remembered).join(', ') : t('family.noCondition');
     const warning = count > 0 ? t('family.notSuitable', { count }) : null;
     return (
       <Pressable

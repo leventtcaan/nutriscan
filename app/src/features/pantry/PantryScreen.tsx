@@ -6,7 +6,7 @@ import { Avatar, displayName } from '../../components/Avatar';
 import { BottomBar, type Section } from '../../components/BottomBar';
 import { Button } from '../../components/Button';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
-import { Screen } from '../../components/Screen';
+import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { type Person, readyPeople, showPerson, useAskedConditions } from '../../state/people';
 import { getSession, updateSession, useSession } from '../../state/session';
@@ -23,6 +23,7 @@ interface PantryScreenProps {
   onType: () => void;
   onOpen: (id: string) => void;
   onSection: (section: Section) => void;
+  onSend: () => void;
 }
 
 interface ShelfRowProps {
@@ -124,7 +125,7 @@ function FilterChip({ label, person, active, onPress }: { label: string; person?
 }
 
 /** The app's home: what this home buys and what it does not. */
-export function PantryScreen({ client = api, onScan, onType, onOpen, onSection }: PantryScreenProps) {
+export function PantryScreen({ client = api, onScan, onType, onOpen, onSection, onSend }: PantryScreenProps) {
   const session = useSession();
   const { status, products } = usePantry();
   const { colors } = useTheme();
@@ -203,7 +204,10 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onSection }
         contentContainerStyle={styles.list}
         ListHeaderComponent={(
           <>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('pantry.title')}</Text>
+            <View style={styles.head}>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('pantry.title')}</Text>
+              {products.length > 0 && <RoundButton icon="share" label={t('list.screen')} onPress={onSend} />}
+            </View>
             {everyone.length > 1 && products.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('pantry.filter')} contentContainerStyle={styles.filter}>
                 <FilterChip label={t('pantry.everyone')} active={!chosen} onPress={() => setFiltered(false)} />
@@ -232,7 +236,8 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onSection }
 
 const styles = StyleSheet.create({
   list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: spacing.lg },
-  title: { fontSize: 38, lineHeight: 44, fontWeight: '800', letterSpacing: -0.6, paddingHorizontal: spacing.lg, paddingTop: 4 },
+  head: { flexDirection: 'row', alignItems: 'center', paddingRight: spacing.sm },
+  title: { flex: 1, fontSize: 38, lineHeight: 44, fontWeight: '800', letterSpacing: -0.6, paddingHorizontal: spacing.lg, paddingTop: 4 },
   filter: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingTop: 10 },
   chip: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 22, paddingHorizontal: 14 },
   personChip: { paddingLeft: 7 },

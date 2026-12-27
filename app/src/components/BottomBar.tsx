@@ -3,8 +3,8 @@ import { t } from '../i18n';
 import { spacing, touchTarget, useTheme } from '../theme';
 import { Icon } from './Icon';
 
-export type Section = 'pantry' | 'family';
-const sections = [['pantry', 'shelf'], ['family', 'family']] as const;
+export type Section = 'pantry' | 'notebook' | 'family';
+const sections = [['pantry', 'shelf'], ['notebook', 'notebook'], ['family', 'family']] as const;
 
 export function BottomBar({ active, onSection, onScan }: { active: Section; onSection: (section: Section) => void; onScan: () => void }) {
   const { colors } = useTheme();
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 10 },
   tabs: { flex: 1, flexDirection: 'row', borderRadius: 33, padding: 5 },
   tab: { ...touchTarget, minHeight: 56, flex: 1, borderRadius: 28, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
-  scan: { ...touchTarget, minWidth: 92, borderRadius: 33, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
+  scan: { ...touchTarget, minWidth: 78, borderRadius: 33, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
   text: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
   pressed: { transform: [{ scale: 0.97 }] },
 });

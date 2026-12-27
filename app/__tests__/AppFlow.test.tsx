@@ -8,6 +8,8 @@ import OnePerson from '../app/person/[id]';
 import StoredProduct from '../app/pantry/[id]';
 import Save from '../app/save';
 import About from '../app/about';
+import Word from '../app/notebook/[word]';
+import Notebook from '../app/notebook/index';
 import Onboarding from '../app/onboarding';
 import Privacy from '../app/privacy';
 import Profile from '../app/profile';
@@ -21,7 +23,7 @@ import { api } from '../src/api';
 import type { AnalysisResponse } from '../src/api/types';
 import { getPantry } from '../src/features/pantry/pantry';
 import { t } from '../src/i18n';
-import { INFORMATION_KEY, PEOPLE_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
+import { INFORMATION_KEY, NAMES_KEY, PEOPLE_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
 import { emptyDraft, getSession, resetSession, updateSession } from '../src/state/session';
 import serviceResponses from './reviewedServiceResponses.json';
 
@@ -43,7 +45,7 @@ jest.mock('../src/api', () => ({
 
 const routes = {
   _layout: RootLayout, index: Home, onboarding: Onboarding, who: Who, profile: Profile, review: Review, 'value/[field]': Value,
-  results: Results, 'results/[conditionId]': Why, 'pantry/[id]': StoredProduct, family: Family, 'person/[id]': OnePerson, save: Save, settings: Settings, privacy: Privacy, about: About,
+  results: Results, 'results/[conditionId]': Why, 'pantry/[id]': StoredProduct, family: Family, 'notebook/index': Notebook, 'notebook/[word]': Word, 'person/[id]': OnePerson, save: Save, settings: Settings, privacy: Privacy, about: About,
   scan: () => null,
 };
 const localValues = new Map<string, string>();
@@ -291,6 +293,17 @@ it('adds a second person from "Aile" and comes back to the family', async () => 
   expectCleanScreen();
 });
 
+it('moves between the sections and keeps "Dolap" underneath', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PROFILE_KEY, '["colyak"]');
+  const navigation = await renderRouter(routes);
+  for (const [name, path] of [['notebook', '/notebook'], ['family', '/family'], ['notebook', '/notebook'], ['pantry', '/']] as const) {
+    await fireEvent.press(await screen.findByRole('tab', { name: t(`section.${name}`) }));
+    expect(navigation.getPathname()).toBe(path);
+    expectCleanScreen();
+  }
+});
+
 it('adds a person with "Dolap" underneath without touching anyone else', async () => {
   localValues.set(INFORMATION_KEY, '1');
   localValues.set(PROFILE_KEY, '["colyak"]');
@@ -312,4 +325,26 @@ it('a family where nobody has a condition yet is not sent back to the first laun
   const navigation = await renderRouter(routes);
   await waitFor(() => expect(navigation.getPathname()).toBe('/family'));
   expect(getSession().people).toHaveLength(2);
+});
+
+it('remembers the names of chosen conditions for a start without a connection, and forgets them with the rest', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PEOPLE_KEY, JSON.stringify({ activeId: '1', people: [{ id: '1', name: 'Elif', conditions: ['kivi_alerjisi'] }] }));
+  const { conditions } = await api.listConditions();
+  const list = jest.spyOn(api, 'listConditions').mockResolvedValue({
+    versions: {}, conditions: [...conditions, { ...conditions[0], condition_id: 'kivi_alerjisi', name_tr: 'Kivi alerjisi' }],
+  } as never);
+  const first = await renderRouter(routes);
+  await waitFor(() => expect(localValues.get(NAMES_KEY)).toBe('{"kivi_alerjisi":"Kivi alerjisi"}'));
+  await first.unmount();
+
+  resetSession();
+  list.mockRejectedValue(new Error('offline'));
+  await renderRouter(routes, { initialUrl: '/family' });
+  expect(await screen.findByRole('button', { name: 'Elif. Kivi alerjisi' })).toBeTruthy();
+  await press(t('settings.title'));
+  await press(t('settings.delete'));
+  await answerAlert(alert, t('settings.deleteConfirm'));
+  await waitFor(() => expect(localValues.size).toBe(0));
 });

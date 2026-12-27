@@ -49,6 +49,11 @@ describe('the card says it in plain words', () => {
     expect(why(condition, outcome, [given]).reasons).toEqual([expected]);
   });
 
+  it('keeps the short sentence of an allergy rule', () => {
+    const given = reason('default', 'UNVERIFIED', 'Yumurta görünmüyor; bu, üründe bulunmadığını kanıtlamaz. (varsayılan)');
+    expect(card('yumurta_alerjisi', 'UNVERIFIED', [given]).line.text).toBe('Yumurta görünmüyor; bu, üründe bulunmadığını kanıtlamaz.');
+  });
+
   it('claims the label says so only when it was read exactly that way', () => {
     expect(card('colyak', 'NOT_SUITABLE', [reason('presence', 'NOT_SUITABLE', 'x', ['m3'])]).line.text).toBe('Etikette “yulaf kepeği” yazıyor.');
     const misread = mentions.map((mention) => ({ ...mention, kind: 'may_contain' as const }));

@@ -1,4 +1,5 @@
 import { Redirect, router } from 'expo-router';
+import { openSection } from '../src/components/sections';
 import { PantryScreen } from '../src/features/pantry/PantryScreen';
 import { useIsFocused } from '../src/navigation';
 import { startWithoutPhoto } from '../src/features/results/photo';
@@ -28,7 +29,8 @@ export default function Index() {
         router.push('/review');
       }}
       onOpen={open}
-      onSection={() => router.push('/family')}
+      onSend={() => router.push('/list')}
+      onSection={openSection}
     />
   );
 }

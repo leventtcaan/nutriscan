@@ -27,7 +27,9 @@ function Navigation() {
     >
       <Stack.Protected guard={accepted}>
         <Stack.Screen name="index" />
-        {/* The two sections swap in place, like tabs. */}
+        {/* The sections swap in place, like tabs. */}
+        <Stack.Screen name="notebook/index" options={{ animation: 'none' }} />
+        <Stack.Screen name="notebook/[word]" />
         <Stack.Screen name="family" options={{ animation: 'none' }} />
         <Stack.Screen name="person/[id]" />
         <Stack.Screen name="who" />
@@ -38,6 +40,8 @@ function Navigation() {
         <Stack.Screen name="results" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="results/[conditionId]" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="value/[field]" />
+        <Stack.Screen name="card/[id]" options={{ animation: reduceMotion ? 'none' : 'slide_from_bottom' }} />
+        <Stack.Screen name="list" />
         <Stack.Screen name="save" />
         <Stack.Screen name="pantry/[id]" />
         <Stack.Screen name="settings" />

@@ -25,6 +25,8 @@ export interface Session {
   people: Person[];
   personId: string | null;
   catalog: ConditionInfo[];
+  /** Last known names of the chosen conditions, for when the list could not be fetched. */
+  conditionNames: Record<string, string>;
   draft: Draft;
   /** The scan this draft started from; null when the text was typed by hand. */
   label: ScannedLabel | null;
@@ -53,7 +55,7 @@ const emptyProduct = {
   storedRevision: null,
 } satisfies Partial<Session>;
 
-let session: Session = { personName: null, selected: [], people: [], personId: null, catalog: [], revision: 0, stored: null, ...emptyProduct };
+let session: Session = { personName: null, selected: [], people: [], personId: null, catalog: [], conditionNames: {}, revision: 0, stored: null, ...emptyProduct };
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -125,7 +127,7 @@ export function storedUnchanged({ stored, storedRevision, revision }: Session): 
 }
 
 export function resetSession(): void {
-  changeRequest({ personName: null, selected: [], people: [], personId: null, catalog: [], stored: null, ...emptyProduct });
+  changeRequest({ personName: null, selected: [], people: [], personId: null, catalog: [], conditionNames: {}, stored: null, ...emptyProduct });
 }
 
 /** Starts a new product from a scan. The same scan again changes nothing, so corrections survive navigation and errors. */

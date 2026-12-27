@@ -14,13 +14,18 @@ const drawings: Record<string, ImageSourcePropType> = {
   fenilketonuri: require('../../assets/conditions/fenilketonuri.png'),
 };
 
-export const ConditionImage = memo(function ConditionImage({ conditionId, size }: { conditionId: string; size: number }) {
+export const ConditionImage = memo(function ConditionImage({ conditionId, size, plain = false }: {
+  conditionId: string;
+  size: number;
+  /** On a light surface in either theme: no white tile behind the drawing. */
+  plain?: boolean;
+}) {
   const { isDark } = useTheme();
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.box, isDark && { backgroundColor: fixed.white, borderRadius: size * 0.22 }]}
+      style={[styles.box, isDark && !plain && { backgroundColor: fixed.white, borderRadius: size * 0.22 }]}
     >
       <Image accessible={false} fadeDuration={0} source={drawings[conditionId] ?? label} style={{ width: size, height: size }} />
     </View>

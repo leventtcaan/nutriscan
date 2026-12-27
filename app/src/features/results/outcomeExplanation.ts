@@ -59,6 +59,8 @@ export function plainReason(result: ConditionResult, reason: Reason | undefined,
     case 'default': {
       const key = `reason.default.${result.condition_id}`;
       if (hasTranslation(key)) return t(key);
+      // The allergy rows already say it in one short sentence.
+      if (result.condition_id.endsWith('_alerjisi') && full) return full;
       const coverage = coverageText(result.coverage.note_tr);
       return coverage ? t('reason.default', { coverage }) : full;
     }

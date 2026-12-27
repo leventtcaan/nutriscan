@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-const pantryProps = () => ({ client: client(), onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onSection: jest.fn() });
+const pantryProps = () => ({ client: client(), onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onSection: jest.fn(), onSend: jest.fn() });
 
 describe('Dolap', () => {
   it('waits for its first product and offers both ways to add one', async () => {

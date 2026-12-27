@@ -3,6 +3,7 @@ import { deviceStorage } from './profileStorage';
 import { evaluator } from '../features/pantry/evaluations';
 import { getPantry } from '../features/pantry/pantry';
 import { forgetEverything } from '../features/results/photo';
+import { updateSession, useSession } from './session';
 import { loadPeople } from './people';
 
 type Status = 'loading' | 'error' | 'pending' | 'accepted';
@@ -24,9 +25,11 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
   useEffect(() => {
     let mounted = true;
     setStatus('loading');
-    void Promise.all([deviceStorage.hasAcceptedInformation(), loadPeople()]).then(
-      ([accepted]) => {
-        if (mounted) setStatus(accepted ? 'accepted' : 'pending');
+    void Promise.all([deviceStorage.hasAcceptedInformation(), loadPeople(), deviceStorage.loadNames()]).then(
+      ([accepted, , conditionNames]) => {
+        if (!mounted) return;
+        updateSession({ conditionNames });
+        setStatus(accepted ? 'accepted' : 'pending');
       },
       () => {
         if (mounted) setStatus('error');
@@ -34,6 +37,16 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
     );
     return () => { mounted = false; };
   }, [attempt]);
+
+  const { catalog, people, conditionNames } = useSession();
+  useEffect(() => {
+    if (status !== 'accepted' || catalog.length === 0) return;
+    const chosen = new Set(people.flatMap(({ conditions }) => conditions));
+    const names = Object.fromEntries(catalog.filter(({ condition_id }) => chosen.has(condition_id)).map(({ condition_id, name_tr }) => [condition_id, name_tr]));
+    if (JSON.stringify(names) === JSON.stringify(conditionNames)) return;
+    updateSession({ conditionNames: names });
+    deviceStorage.saveNames(names).catch(() => undefined);
+  }, [catalog, conditionNames, people, status]);
 
   async function accept() {
     await deviceStorage.acceptInformation();
