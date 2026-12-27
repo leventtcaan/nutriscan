@@ -1,12 +1,13 @@
 # Ürün verisi aday göstermeye yeter mi?
 
-Ölçüm: 27 Aralık 2026 · Kaynak: Open Food Facts (OFF) resmî Parquet dökümü, commit `729fe5c0` (ODbL, `data/kaynaklar.csv` › `off-turkiye`)
+Ölçüm: 27 Aralık 2026 · Kaynak: [Open Food Facts](https://world.openfoodfacts.org) (OFF) resmî Parquet dökümü, commit `729fe5c0` ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), `data/kaynaklar.csv` › `off-turkiye`)
 · Tekrarı: `python -m nutriscan.products report`
 
 ## Kısa cevap
 
-**Hayır, tek başına yetmiyor.** 10.124 üründen yalnız **247'sinin** etiketi baştan sona okunabiliyor. Bisküvide 328 üründen
+**Hayır, tek başına yetmiyor.** 10.124 üründen yalnız **209'unun** etiketi hem baştan sona okunabiliyor hem son 24 ayda görülmüş. Bisküvide 328 üründen
 çölyak için 1 aday çıkıyor. Uç bu yüzden kapalı kalmalı; veri bugün yalnız yolun çalıştığını gösterir.
+Veri gerektirmeyen seçenek: [alisveris-rehberi.md](alisveris-rehberi.md).
 
 Bugünkü servis **hiçbir durum için aday göstermez**: etkin kural satırı yok. Aşağıdaki aday sayıları taslak kurallar ölçüm için
 bellekte açılarak bulundu; ürün sonucu değildir.
@@ -15,11 +16,12 @@ bellekte açılarak bulundu; ürün sonucu değildir.
 
 ```mermaid
 flowchart LR
-  A["Yüklenen ürün<br/>10.124"] --> B["İçindekiler yazıyor<br/>2.489 (%25)"]
-  B --> C["Metin Türkçe<br/>2.093"]
-  C --> D["Her ifade sözlükte<br/>247 (%2,4)"]
-  D --> E["Çölyak adayı<br/>145"]
-  D --> F["Laktoz adayı<br/>138"]
+  A["Yüklenen ürün<br/>10.124"] --> B["İçindekiler yazıyor<br/>2.480 (%24)"]
+  B --> C["Metin Türkçe<br/>2.086"]
+  C --> D["Her ifade sözlükte<br/>243 (%2,4)"]
+  D --> G["Son 24 ayda görülmüş<br/>209"]
+  G --> E["Çölyak adayı<br/>102"]
+  G --> F["Laktoz adayı<br/>113"]
 ```
 
 Dökümde 13.622 Türkiye ürünü bulundu; indirme bütçesi nedeniyle 10.139'u (%74) okundu, 15'inin barkodu ya da tarihi kullanılamadı.
@@ -27,32 +29,35 @@ Dökümde 13.622 Türkiye ürünü bulundu; indirme bütçesi nedeniyle 10.139'u
 
 | Soru | Ölçülen |
 |---|---|
-| Türkçe etiketlerde tanınmayan ifade | %37,9 (13.169 / 34.731) |
-| Kozmetik kelimesi (aqua, parfum, glycerin, phenoxyethanol) geçenler çıkarılınca | %31,7 |
-| Tek bir tanınmayan ifade yüzünden elenen etiket | 384 |
+| Türkçe etiketlerde tanınmayan ifade | %37,9 (13.166 / 34.724) |
+| Kozmetik kelimesi (aqua, parfum, glycerin, phenoxyethanol) geçenler çıkarılınca (ilk yüklemede) | %31,7 |
+| Tek bir tanınmayan ifade yüzünden elenen etiket | 381 |
 | Kategorisi olmayan ürün | 4.608 (%46) |
 | Şeker değeri olan · tuz ya da sodyum değeri olan | 4.053 · 3.614 |
 | Türkçe etiketin yaşı (ortanca) | 138 gün |
-| Son bir yılda görülen · iki yıldan eski | 1.641 · 267 |
+| Son bir yılda görülen · iki yıldan eski | 1.639 · 266 |
 
 "Görüldüğü tarih" paketin kaynaktaki son fotoğrafının günüdür; fotoğraf içindekiler tarafını göstermiyor olabilir.
 
 ## Kategoriye göre aday (taslak kurallarla)
 
+Depodaki koşulu sağlayan ürün sayısıdır; uç bir kategoride en yeni 200 etikete bakar, en çok 20 aday döner.
+"Okunabilen" sütunu son 24 ayda görülenleri sayar.
+
 | Kategori | Ürün | Okunabilen | Çölyak | Laktoz | Diyabet | Hipertansiyon |
 |---|---|---|---|---|---|---|
-| Bisküvi | 328 | 8 | 1 | 1 | 0 | 4 |
-| Tuzlu atıştırmalık | 266 | 11 | 3 | 8 | 3 | 0 |
-| Çikolata | 259 | 15 | 11 | 2 | 0 | 10 |
-| Süt ürünleri | 616 | 34 | 26 | 1 | 7 | 17 |
+| Bisküvi | 328 | 7 | 1 | 1 | 0 | 3 |
+| Tuzlu atıştırmalık | 266 | 8 | 0 | 2 | 2 | 0 |
+| Çikolata | 259 | 13 | 5 | 1 | 0 | 8 |
+| Süt ürünleri | 616 | 26 | 12 | 0 | 3 | 7 |
 | Gazlı içecek | 280 | 18 | 4 | 4 | 1 | 2 |
-| Tahıl ürünleri | 271 | 30 | 6 | 29 | 15 | 23 |
-| Sürülebilir | 218 | 27 | 23 | 14 | 5 | 16 |
+| Tahıl ürünleri | 271 | 30 | 6 | 26 | 14 | 21 |
+| Sürülebilir | 218 | 23 | 20 | 13 | 5 | 15 |
 | Dondurulmuş | 332 | 1 | 1 | 1 | 0 | 1 |
 | Et ürünleri | 231 | 1 | 0 | 0 | 0 | 0 |
 
 **Eksik kategoriler:** en çok ihtiyaç duyulacak yerlerde (çölyak için bisküvi, kek ve kraker; laktoz için süt ürünleri; hazır yemek
-ve et) aday yok denecek kadar az. En az 5 ürünü olan 510 kategoriden yalnız 57'sinde çölyak için 5 ve üzeri aday var.
+ve et) aday yok denecek kadar az. En az 5 ürünü olan 510 kategoriden yalnız 47'sinde çölyak için 5 ve üzeri aday var.
 Diyabet sayıları düşük: OFF değerin 100 g mı 100 ml mi olduğunu söylemediği için iki sınır birden aranıyor.
 Fenilketonüri hiç aday vermez: kuralları uyarı üretemediği için her ürün temiz görünürdü.
 
@@ -66,10 +71,19 @@ Fenilketonüri hiç aday vermez: kuralları uyarı üretemediği için her ürü
 | Beyaz çikolata (laktoz) | "Beyaz çikolata" | Bileşik gıda, sütü yazmıyor | Alt içeriği yazılmayan bileşik gıda kabul edilmez |
 | Çikolatalı kremalı pasta (çölyak) | "Süt, …, kek, …" | Kek unu yazmıyor | Aynı |
 
-Bu kapılar çölyak adayını 190'dan 145'e indirdi. **Kalan 145'in doğruluğu ölçülmedi**; yalnız bir kısmına gözle bakıldı.
+Bu kapılar çölyak adayını 190'dan 145'e indirdi. Yüklerken marka ya da ürün adı içindekiler sayılmayınca 9 kayıt daha boş sayıldı
+(142 aday). Ardından iki kapı eklendi:
 
-**Bilinen açık:** okunabilen 247 etiketin yalnız 7'sinde "içerebilir" uyarısı var. OFF bu bilgiyi ayrı alanda da tutuyor ve
-biz o alanı almıyoruz. Bir çikolata "eser miktarda gluten" uyarısı kayda yazılmadığı için aday olabilir.
+| Kapı | Çölyak adayı | Laktoz adayı |
+|---|---|---|
+| Önce | 142 | 135 |
+| + OFF'un ayrı "içerir" ve "içerebilir" alanları | 120 | 124 |
+| + son 24 ayda görülmüş olma | 102 | 113 |
+
+Alerjen alanları metinden ayrı sütunda durur (`declared_allergens`, `declared_traces`) ve yalnız aday düşürür. 1.345 üründe "içerir",
+566'sında "içerebilir" kaydı var. Tanımadığımız bir değer ("tr:sütü") tahmin edilmez; ürün aday olmaz.
+
+**Kalan 102'nin doğruluğu ölçülmedi.** Boş alerjen alanı "uyarı yok" demek değildir; kaydı giren kişi yazmamış olabilir.
 
 ## Hangi index neyi hızlandırdı?
 
@@ -90,8 +104,8 @@ PostgreSQL 18.6, yerel, veri bellekte; `EXPLAIN ANALYZE`, 9 koşunun ortancası 
 
 ## Sonraki adım için öneri
 
-1. OFF'un `traces` ve `allergens` alanları alınsın; yalnız riski artırmak için kullanılsın.
-2. Sözlük, tek ifade yüzünden elenen 384 etiketten başlayarak büyütülsün. En sık geçen gıda ifadeleri: pamuk (yağı), baharat
+1. Ürün adayı yerine önce [alışveriş rehberi](alisveris-rehberi.md) gösterilsin.
+2. Sözlük, tek ifade yüzünden elenen 381 etiketten başlayarak büyütülsün. En sık geçen gıda ifadeleri: pamuk (yağı), baharat
    karışımı, beta karoten, gliserol, peynir mayası.
 3. Bisküvi ve süt ürünlerinde etiketler raftan toplansın; OFF bu boşluğu kendi başına kapatmıyor.
 4. Uç, adaylar bir insan tarafından örneklemle denetlenmeden açılmasın.

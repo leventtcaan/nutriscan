@@ -8,10 +8,9 @@ import time
 from collections import Counter, deque
 from dataclasses import asdict
 from http import HTTPStatus
-from typing import Annotated
 from uuid import uuid4
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
@@ -25,7 +24,7 @@ from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provi
 from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import alternatives_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .limits import TextTooComplex, bounded, check_text, client_key
-from .schemas import AnalysisRequest, ConditionId, Problem, ProductCategory
+from .schemas import AlternativesRequest, AnalysisRequest, Problem
 from .settings import SettingsError, load
 from .versions import build_versions
 
@@ -280,7 +279,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     versions = build_versions(active_rows, llm_provider, drafts=dictionary.include_drafts)
     catalog = _catalog_from_env() if catalog is None else catalog
     per_minute = settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute
-    limiters = {("POST", "/v1/analyses"): _RateLimiter(per_minute), ("GET", "/v1/alternatives"): _RateLimiter(per_minute)}
+    limiters = {("POST", "/v1/analyses"): _RateLimiter(per_minute), ("POST", "/v1/alternatives"): _RateLimiter(per_minute)}
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"],
                   **({"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_server else {}))
@@ -323,24 +322,21 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
             "disclaimer": disclaimer,
         }
 
-    @app.get("/v1/alternatives", operation_id="listAlternatives")
-    def list_alternatives(category: ProductCategory,
-                          selected: Annotated[list[ConditionId], Query(alias="conditions", min_length=1, max_length=10)]):
-        if len(set(selected)) != len(selected):
-            return _problem(422, f"query.conditions · {_VALIDATION_MESSAGES['duplicate_conditions']}")
-        for index, condition_id in enumerate(selected):
+    @app.post("/v1/alternatives", operation_id="findAlternatives")
+    def find_alternatives(payload: AlternativesRequest):
+        for index, condition_id in enumerate(payload.conditions):
             if condition_id not in conditions:
-                return _problem(422, f"query.conditions.{index} · Bilinmeyen durum kimliği.")
+                return _problem(422, f"body.conditions.{index} · Bilinmeyen durum kimliği.")
         if catalog is None:
             return _problem(503, _NO_PRODUCT_DATA)
         from ..products.alternatives import Unavailable, can_screen
         try:
-            found = catalog.find(category, selected, dictionary, active_rows)
+            found = catalog.find(payload.category, payload.conditions, dictionary, active_rows)
         except Unavailable:
             return _problem(503, _NO_PRODUCT_DATA)
-        unscreened = [condition_id for condition_id in selected if not can_screen(condition_id, active_rows)]
-        return {"versions": versions, "category": category, **alternatives_to_api(found), "unscreened_conditions": unscreened,
-                "disclaimer": disclaimer}
+        unscreened = [condition_id for condition_id in payload.conditions if not can_screen(condition_id, active_rows)]
+        return {"versions": versions, "category": payload.category, **alternatives_to_api(found, condition_names),
+                "unscreened_conditions": unscreened, "disclaimer": disclaimer}
 
     @app.get("/v1/conditions", operation_id="listConditions")
     def list_conditions():

@@ -23,6 +23,12 @@ class Nutrition(BaseModel):
     saturated_fat_g: Grams | None = None
 
 
+def _unique(conditions):
+    if len(set(conditions)) != len(conditions):
+        raise PydanticCustomError("duplicate_conditions", "Conditions must be unique")
+    return conditions
+
+
 class AnalysisRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -42,9 +48,19 @@ class AnalysisRequest(BaseModel):
     @field_validator("conditions")
     @classmethod
     def conditions_are_unique(cls, value):
-        if len(set(value)) != len(value):
-            raise PydanticCustomError("duplicate_conditions", "Conditions must be unique")
-        return value
+        return _unique(value)
+
+
+class AlternativesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    category: ProductCategory
+    conditions: Annotated[list[ConditionId], Field(min_length=1, max_length=10, json_schema_extra={"uniqueItems": True})]
+
+    @field_validator("conditions")
+    @classmethod
+    def conditions_are_unique(cls, value):
+        return _unique(value)
 
 
 class Problem(BaseModel):

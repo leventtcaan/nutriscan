@@ -17,7 +17,7 @@ from nutriscan.products import off_source
 COLUMNS = {
     "product_name": [], "brands": "Örnek", "creator": "a contributor's user name", "categories_tags": ["en:snacks"], "lang": "tr", "product_quantity_unit": "g",
     "ingredients_text": [{"lang": "tr", "text": "Şeker."}], "nutriments": [{"name": "sugars", "100g": 1.0}],
-    "created_t": 1, "last_image_t": 1, "last_modified_t": 1,
+    "allergens_tags": ["en:milk"], "traces_tags": [], "created_t": 1, "last_image_t": 1, "last_modified_t": 1,
 }
 
 
@@ -74,6 +74,13 @@ class FetchTest(unittest.TestCase):
                     first = column.dictionary_page_offset or column.data_page_offset
                     last = first + column.total_compressed_size
                     self.assertFalse([r for r in asked if r[0] < last and first < r[1]])
+
+    def test_a_download_without_a_newer_column_is_refused(self):
+        folder = self.fetch(FakeClient(self.data))
+        path = next((folder / "blocks").glob("*.jsonl"))
+        path.write_text("".join(json.dumps({k: v for k, v in json.loads(line).items() if k != "traces_tags"}) + "\n" for line in path.read_text().splitlines()))
+        with self.assertRaisesRegex(ValueError, "traces_tags"):
+            list(off_source.records(folder))
 
     def test_a_second_run_downloads_nothing(self):
         self.fetch(FakeClient(self.data))

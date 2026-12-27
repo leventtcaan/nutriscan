@@ -25,7 +25,7 @@ def row(code="8690000000017", text="Buğday unu, şeker, tuz.", modified=T0, **o
             "ingredients_text": [{"lang": "tr", "text": text}] if text else [],
             "nutriments": [{"name": "sugars", "100g": 20.0}, {"name": "salt", "100g": 0.30000001192092896}],
             "product_quantity_unit": "g", "created_t": T0 - 10 * DAY, "last_image_t": T0 - 5 * DAY,
-            "last_modified_t": modified, "countries_tags": ["en:turkey"], **over}
+            "last_modified_t": modified, "countries_tags": ["en:turkey"], "allergens_tags": [], "traces_tags": [], **over}
 
 
 class RecordTest(unittest.TestCase):
@@ -42,6 +42,13 @@ class RecordTest(unittest.TestCase):
         self.assertEqual(from_off(row(ingredients_text=both)).ingredients_text, "Buğday unu")
         record = from_off(row(ingredients_text=both[:1], lang="en"))
         self.assertEqual((record.ingredients_text, record.ingredients_lang), ("Wheat flour", "en"))
+
+    def test_a_brand_or_name_typed_as_ingredients_is_missing_text(self):
+        named = [{"lang": "main", "text": "Çilekli Probiyotik Yoğurt"}]
+        for text in ("Eker", "EKER.", "Çilekli probiyotik yoğurt", "Eker Çilekli Probiyotik Yoğurt"):
+            with self.subTest(text=text):
+                self.assertIsNone(from_off(row(text=text, brands="Süt AŞ, Eker", product_name=named)).ingredients_text)
+        self.assertIsNotNone(from_off(row(text="Yoğurt, çilek", brands="Eker", product_name=named)).ingredients_text)
 
     def test_line_ends_are_kept(self):
         self.assertEqual(from_off(row(text="Buğday unu\nşeker")).ingredients_text, "Buğday unu\nşeker")

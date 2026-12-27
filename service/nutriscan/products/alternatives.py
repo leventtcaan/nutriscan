@@ -7,6 +7,8 @@ candidate carries its label date and source for that reason. A label is left out
   - a phrase that was only read by similarity ("Eker", a brand, is close to "şeker"), or a food that is itself made of
     others and does not list them ("kek" does not say flour);
   - a product name that names what the label does not ("Çilekli Yoğurt" with no milk in the text);
+  - the source's separate allergen fields name something a rule targets, or something we cannot place;
+  - a package last seen more than 24 months ago;
   - a rule that found something or missed a nutrition value, even if its outcome is only "Doğrulanamadı".
 """
 import re
@@ -15,7 +17,9 @@ from dataclasses import dataclass
 from datetime import date
 
 from .. import pipeline
-from ..text import normalize
+from ..matching import Match
+from ..rules import evaluate
+from ..text import Mention, normalize
 from ..types import SEVERITY_BY_LABEL, Outcome
 from . import db
 
@@ -27,6 +31,14 @@ CERTAIN_METHODS = frozenset({"exact", "plural", "e_code", "noise", "function_lab
 COMPOUND_FOODS = frozenset({"en:cake", "en:biscuit", "en:neapolitan-wafer", "en:bread", "en:dough", "en:chocolate", "en:ice-cream",
                             "en:sauce", "en:condiment"})
 MAX_NAME_PHRASE_WORDS = 3
+MAX_AGE_MONTHS = 24
+# Allergen ids of the source → our concepts. An id that is not here is not guessed: the product is left out.
+SOURCE_ALLERGENS = {
+    "en:gluten": "en:gluten", "en:milk": "en:milk", "en:eggs": "en:egg", "en:nuts": "en:tree-nut", "en:peanuts": "en:peanut",
+    "en:soybeans": "en:soya-bean", "en:sesame-seeds": "en:sesame", "en:celery": "en:celery", "en:mustard": "en:mustard",
+    "en:lupin": "en:lupin-bean", "en:fish": "en:fish", "en:crustaceans": "en:crustacean", "en:molluscs": "en:mollusc",
+    "en:sulphur-dioxide-and-sulphites": "en:sulfite",
+}
 _WITH_SUFFIX = re.compile(r"(?<=\w{2})l[ıiuü]$")
 _FINDING_RULES = frozenset({"varlik", "icerebilir", "eksik_veri"})
 _CAUTION = Outcome.CAUTION.severity
@@ -36,7 +48,8 @@ _NUTRITION = {"sekerler_g_100": "sugars_g", "karbonhidrat_g_100": "carbohydrate_
 # Newest label per product; the stored reading only saves the engine from labels it would reject anyway.
 _LABELS = """
     SELECT p.barcode, p.name, p.brand, l.source, l.seen_on, l.ingredients_text,
-           l.sugars_g, l.carbohydrate_g, l.salt_g, l.sodium_g,
+           l.sugars_g, l.carbohydrate_g, l.salt_g, l.sodium_g, l.declared_allergens, l.declared_traces, r.phrase_count,
+           l.seen_on >= %(today)s::date - make_interval(months => %(months)s) AS recent,
            l.ingredients_lang IS NOT DISTINCT FROM 'tr' AND r.unread_count = 0 AND r.phrase_count > 0
              AS readable
     FROM products.product_category c
@@ -44,7 +57,7 @@ _LABELS = """
     CROSS JOIN LATERAL (SELECT * FROM products.product_label
                         WHERE product_id = p.id ORDER BY source_version DESC, id DESC LIMIT 1) l
     LEFT JOIN products.label_reading r ON r.label_id = l.id
-    WHERE c.category = %s
+    WHERE c.category = %(category)s
     ORDER BY l.seen_on DESC, p.barcode"""
 
 
@@ -60,6 +73,7 @@ class Candidate:
     source: str
     seen_on: date
     results: dict             # condition id → outcome label
+    phrase_count: int         # phrases read on the label
 
 
 @dataclass(frozen=True)
@@ -109,6 +123,16 @@ def _lacks_a_value(nutrition, conditions, rules):
     return any(row["kural_turu"] == "miktar" and row["durum"] in conditions and row["hedef"] not in known for row in rules)
 
 
+def _declared(label):
+    """(contains, may contain) of the source's allergen fields as matched mentions, or None if a field or id is unknown."""
+    groups = []
+    for kind, field in (("ingredient", "declared_allergens"), ("may_contain", "declared_traces")):
+        if label[field] is None or any(tag not in SOURCE_ALLERGENS for tag in label[field]):
+            return None
+        groups.append([(Mention(tag, tag, kind), Match(SOURCE_ALLERGENS[tag], "exact", 1.0, tag)) for tag in label[field]])
+    return groups
+
+
 def passes(label, conditions, dictionary, rules):
     """{condition: outcome label} when no selected condition has a finding, else None."""
     nutrition = {field: None if label[column] is None else float(label[column]) for field, column in _NUTRITION.items()}
@@ -128,6 +152,10 @@ def passes(label, conditions, dictionary, rules):
     # The source does not say whether values are per 100 g or 100 ml, so the label must pass the limits for both.
     if any(_has_finding(results, rules) for results in (analysis.results, analyze(label["ingredients_text"], liquid=False).results)):
         return None
+    if (declared := _declared(label)) is None:
+        return None
+    if any(declared) and _has_finding(evaluate(dictionary, *declared, "", nutrition, True, conditions, rules), rules):
+        return None
     if (foods := _foods_in(label["name"], dictionary)) and _has_finding(analyze(foods).results, rules):
         return None
     return {condition: result["sonuc"] for condition, result in analysis.results.items()}
@@ -136,8 +164,8 @@ def passes(label, conditions, dictionary, rules):
 class ProductCatalog:
     """Read-only access for the API. A new connection per request: a restarted database needs no repair here."""
 
-    def __init__(self, dsn):
-        self._dsn = dsn
+    def __init__(self, dsn, today=date.today):
+        self._dsn, self._today = dsn, today
         self._slots = threading.BoundedSemaphore(MAX_PARALLEL)
         self.status = "unavailable"                  # of the last use, for /healthz
         try:
@@ -168,14 +196,15 @@ class ProductCatalog:
             self._slots.release()
 
     def _find(self, category, conditions, dictionary, rules):
-        labels = self._query(_LABELS, (category,))
+        labels = self._query(_LABELS, {"category": category, "today": self._today(), "months": MAX_AGE_MONTHS})
         readable = [label for label in labels if label["readable"]]
+        recent = [label for label in readable if label["recent"]]
         candidates = []
         if all(can_screen(condition, rules) for condition in conditions):
-            for label in readable[:MAX_SCREENED]:
+            for label in recent[:MAX_SCREENED]:
                 if (results := passes(label, conditions, dictionary, rules)) is not None:
                     candidates.append(Candidate(label["barcode"], label["name"], label["brand"], label["source"],
-                                                label["seen_on"], results))
+                                                label["seen_on"], results, label["phrase_count"]))
                     if len(candidates) == MAX_CANDIDATES:
                         break
         return Alternatives(candidates, len(labels), len(readable))

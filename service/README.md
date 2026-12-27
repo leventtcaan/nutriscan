@@ -32,9 +32,12 @@ bir PostgreSQL ve `NUTRISCAN_PRODUCTS_DSN` (ör. `host=127.0.0.1 dbname=nutrisca
 
 Sayıları yeniden ölçmek için `python -m nutriscan.products report`; son ölçüm: [docs/arastirma/urun-verisi.md](../docs/arastirma/urun-verisi.md).
 
-Aday ucu `GET /v1/alternatives?category=en:biscuits&conditions=colyak` varsayılan olarak kapalıdır; servis
-`NUTRISCAN_PRODUCTS_DSN` ile başlatılınca açılır. Veritabanı yoksa ya da düşerse yalnız bu uç 503 döner. Durum listesi adres
-satırında gittiği için servis her zaman `--no-access-log` ile başlatılır.
+Aday ucu `POST /v1/alternatives` (gövde: `category`, `conditions`) varsayılan olarak kapalıdır; servis
+`NUTRISCAN_PRODUCTS_DSN` ile başlatılınca açılır. Veritabanı yoksa ya da düşerse yalnız bu uç 503 döner. Durum listesi
+gövdede gider, saklanmaz ve loglanmaz.
+
+Depo dökümden yeniden kurulabilir. Yeni bir alan eklenince eski satırlar değişmez; veritabanını boşaltıp `migrate`, `load` ve
+`read` adımlarını yeniden çalıştırın. Eski sürümle inmiş klasörü `load` reddeder.
 
 Şemayı değiştirmek için `products/migrations/` altına sıradaki numarayla yeni dosya eklenir; uygulanmış dosya değiştirilmez.
 Testler geçici bir PostgreSQL kümesi kurar (Homebrew `postgresql@18` ya da `NUTRISCAN_TEST_PG_BIN`); PostgreSQL yoksa atlanır.

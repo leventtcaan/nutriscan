@@ -110,7 +110,15 @@ _ATTRIBUTION = {
 }
 
 
-def alternatives_to_api(found):
+def _why_tr(candidate, condition_names):
+    """Why it is on the list: what was checked, never that it fits."""
+    names = ", ".join(condition_names[condition] for condition in candidate.results)
+    return [f"Kayıtlı içindekiler listesinin tamamı okundu ({candidate.phrase_count} ifade).",
+            f"Kayıtta şu durumlar için olumsuz kural çalışmadı: {names}.",
+            f"Paket kaynakta en son {candidate.seen_on:%d.%m.%Y} tarihinde görüldü."]
+
+
+def alternatives_to_api(found, condition_names):
     return {
         "candidates": [{
             "barcode": c.barcode,
@@ -120,6 +128,7 @@ def alternatives_to_api(found):
                       "url": f"{_ATTRIBUTION['url']}/product/{c.barcode}"},
             "results": [{"condition_id": condition, "outcome": codes.outcome_to_api(label), "outcome_label_tr": label}
                         for condition, label in c.results.items()],
+            "why_tr": _why_tr(c, condition_names),
             "warning_tr": _LABEL_WARNING,
         } for c in found.candidates],
         "checked": {"products": found.products, "readable_labels": found.readable},
