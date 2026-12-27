@@ -59,6 +59,14 @@ export function reasonLines({ reasons }: ListItem, named: boolean, names: (id: s
   }))];
 }
 
+export function itemDetails({ product, outcome }: ListItem): string {
+  const date = new Date(product.checkedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return [
+    outcome ? t(`outcome.${outcome}`) : t('list.noAnswer'),
+    t('list.lookedOn', { date }),
+  ].join(t('results.separator'));
+}
+
 /** The list as plain text, for a phone or build that cannot make the picture. */
 export function listText(list: ShoppingList, { title, notice, named = false, names, now = Date.now() }: {
   title: string; notice: string | null; named?: boolean; names?: (id: string) => string; now?: number;
@@ -66,7 +74,7 @@ export function listText(list: ShoppingList, { title, notice, named = false, nam
   const { buy, careful, check } = list;
   const lines = (items: ListItem[]) => items.map((item) => {
     const why = reasonLines(item, named, names).join('; ');
-    return `- ${item.product.name}${why && ` (${why})`}`;
+    return `- ${item.product.name}${t('results.separator')}${itemDetails(item)}${why && ` (${why})`}`;
   });
   return [
     title,
@@ -77,13 +85,10 @@ export function listText(list: ShoppingList, { title, notice, named = false, nam
     ...(hasAmount(list) ? [t('results.limitNote')] : []),
     t('list.reminder'),
     ...(notice ? [notice] : []),
-    `NutriScan · ${shortDate(now)}`,
+    `NutriScan${t('results.separator')}${shortDate(now)}`,
   ].join('\n');
 }
 
-const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-
 export function shortDate(time: number): string {
-  const date = new Date(time);
-  return `${date.getDate()} ${months[date.getMonth()]}`;
+  return new Date(time).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
 }

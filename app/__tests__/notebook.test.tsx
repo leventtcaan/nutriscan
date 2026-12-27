@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { ApiError } from '../src/api/errors';
 import type { ApiClient } from '../src/api/client';
 import conditions from '../src/api/mock/conditions.json';
 import type { AnalysisResponse } from '../src/api/types';
@@ -98,6 +99,26 @@ describe('Defter', () => {
     connectPantry(createPantry(memoryFiles().api));
     await render(<NotebookScreen {...props()} />);
     expect(await screen.findByText(t('notebook.empty'))).toBeTruthy();
+  });
+
+  it.each([
+    new ApiError('network', 'x'),
+    new ApiError('http', 'x', { status: 503 }),
+    new ApiError('http', 'x', { status: 422 }),
+  ])('shows a connection message for a filled pantry and retries after %s', async (error) => {
+    jest.useFakeTimers();
+    try {
+      const flaky = { ...client, createAnalysis: jest.fn(client.createAnalysis).mockRejectedValueOnce(error) };
+      const view = await render(<NotebookScreen {...props()} client={flaky} />);
+      expect(await screen.findByText('Etiketlere bakılamadı. Bağlantını kontrol et.')).toBeTruthy();
+      expect(screen.queryByText(t('notebook.empty'))).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Tekrar dene' }));
+      expect(await screen.findByRole('button', { name: 'buğday unu. 2 üründe' })).toBeTruthy();
+      await view.unmount();
+    } finally {
+      evaluator.forget();
+      jest.useRealTimers();
+    }
   });
 
   it('shows where a word was seen, how it was read and the source', async () => {

@@ -14,6 +14,7 @@ import { connectScan, createMemoryScan } from '../src/features/results/photo';
 import type { ScannedLabel } from '../src/features/scan/types';
 import { getSession, resetSession, updateSession } from '../src/state/session';
 import serviceResponses from './reviewedServiceResponses.json';
+import { clearTrip } from '../src/state/trip';
 
 const allIds = reviewedFixture.results.map((r) => r.condition_id);
 const names = Object.fromEntries(conditionsFixture.conditions.map((c) => [c.condition_id, c.name_tr]));
@@ -27,6 +28,7 @@ const reviewedCardLabel = (id: string, badge: string) => `${names[id]}, ${badge}
 
 beforeEach(() => {
   resetSession();
+  clearTrip();
   updateSession({
     selected: allIds,
     catalog: conditionsFixture.conditions,

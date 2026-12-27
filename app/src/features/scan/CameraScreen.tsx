@@ -8,17 +8,18 @@ import { camera as look } from './look';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
 import { nextSample } from './samples';
-import { scanLabel } from './scanLabel';
+import { scanLabel, scanTable, type TableValue } from './scanLabel';
 import { ScanLine } from './ScanLine';
 import { strings } from './strings';
-import type { ScanResult } from './types';
+import type { LabelNutrient, ScanResult } from './types';
 
-type Problem = 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
+type Problem = 'no_value' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
 type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null } | { is: 'problem'; problem: Problem; photo: string | null };
 
 const PROBLEMS = {
   unreadable: { icon: 'eye', title: strings.blurryTitle, body: strings.blurryBody },
   no_ingredients: { icon: 'turn', title: strings.otherSideTitle, body: strings.otherSideBody },
+  no_value: { icon: 'turn', title: strings.noValueTitle, body: strings.noValueBody },
   failed: { icon: 'eye', title: strings.failedTitle, body: strings.failedBody },
   unavailable: { icon: 'keyboard', title: strings.unavailableTitle, body: strings.unavailableBody },
 } as const;
@@ -28,9 +29,13 @@ interface CameraScreenProps {
   onScanned: (result: ScanResult) => void;
   onWrite: () => void;
   onClose: () => void;
+  /** Products looked at before this one; seeing the number is what tells people the last one is not lost. */
+  kept?: number;
+  /** Looks for this number in the nutrition table instead of reading the ingredients. */
+  table?: { field: LabelNutrient; onRead: (found: TableValue) => void };
 }
 
-export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps) {
+export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: CameraScreenProps) {
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const [phase, setPhase] = useState<Phase>(
     canReadLabels ? { is: 'aiming' } : { is: 'problem', problem: 'unavailable', photo: null },
@@ -77,6 +82,14 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
       held.current = photo;
       setLight(false);
       setPhase({ is: 'reading', photo });
+      if (table) {
+        const found = await scanTable(photo, table.field);
+        if (!current()) return;
+        if (!found) return setPhase({ is: 'problem', problem: 'no_value', photo });
+        // Only the number is needed, so the photo goes at once.
+        drop();
+        return table.onRead(found);
+      }
       const result = await scanLabel(photo);
       if (!current()) return;
       if (result.kind === 'label') {
@@ -117,14 +130,14 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
   }
 
   // A photo from the library needs no camera, so its progress and problems are shown without the permission too.
-  if (phase.is === 'aiming' && !permission) return <View style={styles.screen} />;
-  if (phase.is === 'aiming' && permission && !permission.granted) {
+  if (phase.is === 'aiming' && !permission?.granted) {
     return (
       <PermissionScreen
-        denied={!permission.canAskAgain}
+        denied={permission?.canAskAgain === false}
         onAllow={() => void requestPermission()}
         onSettings={() => void Linking.openSettings()}
         onWrite={onWrite}
+        onPick={pick}
         onClose={onClose}
       />
     );
@@ -148,6 +161,11 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
 
       <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
         <RoundButton icon="close" label={strings.close} onPress={onClose} />
+        {phase.is === 'aiming' && kept > 0 && (
+          <Pressable accessibilityRole="button" accessibilityLabel={strings.keptLabel(kept)} onPress={onClose} style={({ pressed }) => [styles.kept, pressed && { opacity: 0.6 }]}>
+            <Text maxFontSizeMultiplier={1.4} style={styles.keptText}>{strings.kept(kept)}</Text>
+          </Pressable>
+        )}
         {phase.is === 'aiming' && (
           <RoundButton icon="light" label={strings.light} selected={light} onPress={() => setLight(!light)} />
         )}
@@ -155,7 +173,7 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
 
       {phase.is !== 'problem' && (
         <View style={[styles.panel, { paddingBottom: insets.bottom + 16 }]}>
-          <Text accessibilityLiveRegion="polite" style={styles.hint}>{phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : strings.aim}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.hint}>{phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : table ? strings.aimTable : strings.aim}</Text>
           {phase.is === 'reading' ? (
             <View style={styles.controls}><QuietAction label={strings.cancel} onPress={aim} onPhoto /></View>
           ) : (
@@ -202,6 +220,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: look.night },
   finder: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', left: 14, right: 14, top: 0, flexDirection: 'row', justifyContent: 'space-between' },
+  kept: { minHeight: 44, minWidth: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: look.overPhoto },
+  keptText: { color: look.white, fontSize: 16, lineHeight: 21, fontWeight: '700' },
   panel: { backgroundColor: look.night, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -28, paddingTop: 16, gap: 14 },
   hint: { color: look.white, fontSize: 19, lineHeight: 25, fontWeight: '700', textAlign: 'center', paddingHorizontal: 20 },
   controls: { minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' },

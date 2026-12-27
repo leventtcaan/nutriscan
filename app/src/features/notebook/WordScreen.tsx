@@ -3,6 +3,7 @@ import { FlatList, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
+import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
 import { Screen } from '../../components/Screen';
@@ -28,7 +29,7 @@ interface WordScreenProps {
 
 export function WordScreen({ conditionId, word: concept, client = api, onBack, onProduct }: WordScreenProps) {
   const { catalog } = useSession();
-  const { pages, waiting } = useNotebook(client);
+  const { pages, waiting, error, retry } = useNotebook(client);
   const { colors } = useTheme();
   const [linkError, setLinkError] = useState(false);
   const word = pages.find((page) => page.conditionId === conditionId)?.words.find((item) => item.concept === concept);
@@ -36,7 +37,8 @@ export function WordScreen({ conditionId, word: concept, client = api, onBack, o
   if (!word) {
     return (
       <Screen onBack={onBack}>
-        <Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.text }]}>{t(waiting ? 'notebook.waiting' : 'notebook.missing')}</Text>
+        <Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.text }]}>{t(error ?? (waiting ? 'notebook.waiting' : 'notebook.missing'))}</Text>
+        {error && <Button label={t('common.retry')} variant="text" onPress={retry} />}
       </Screen>
     );
   }

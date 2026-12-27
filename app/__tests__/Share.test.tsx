@@ -13,6 +13,7 @@ import { findForbidden } from '../src/i18n/forbidden';
 import tr from '../src/i18n/tr.json';
 import { resetSession, updateSession } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
+import { clearTrip } from '../src/state/trip';
 
 const mockFiles = new Set<string>();
 const mockMove = { fails: false };
@@ -46,6 +47,7 @@ const client = () => ({ ...createMockClient({ delayMs: 0, mode: 'reviewed' }), t
 
 beforeEach(() => {
   resetSession();
+  clearTrip();
   evaluator.forget();
   connectPantry(createPantry(memoryFiles().api));
   updateSession({ people, personId: '1', personName: 'Elif', selected: ['colyak'], catalog: conditions.conditions });
@@ -175,17 +177,39 @@ describe('sending the list', () => {
     expect(screen.getByTestId('list-paper')).not.toHaveTextContent(/Diyabet/);
   });
 
-  it('waits for the answers before it can be sent', async () => {
+  it('sends waiting products to the label-check group with the same status and date as the picture', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    jest.mocked(captureRef).mockRejectedValue(new Error('not in this build'));
+    connectPantry(createPantry(memoryFiles().api, () => new Date(2026, 0, 3, 12).getTime()));
     await getPantry().add(product);
-    let answer!: () => void;
+    await getPantry().add({ ...product, name: 'Pirinç' });
+    const answers: (() => void)[] = [];
     const slow = client();
-    const real = slow.createAnalysis;
-    slow.createAnalysis = (body) => new Promise((resolve) => { answer = () => resolve(real(body)); });
+    const response = await slow.createAnalysis({ ingredients_text: 'Süt', conditions: people.flatMap(({ conditions }) => conditions) });
+    slow.createAnalysis = () => new Promise((resolve) => { answers.push(() => resolve(response)); });
     await render(<ListScreen personId="2" client={slow} onClose={jest.fn()} onPantry={jest.fn()} />);
-    const button = await screen.findByRole('button', { name: t('list.send') });
-    expect(button.props.accessibilityState.disabled).toBe(true);
-    await act(async () => { answer(); });
-    await waitFor(() => expect(screen.getByRole('button', { name: t('list.send') }).props.accessibilityState.disabled).toBe(false));
+    expect(screen.getByText('2 ürün cevap bekliyor.')).toBeTruthy();
+    const shown = 'Cevap alınamadı · Etikete 3 Ocak 2026 günü bakıldı';
+    expect(screen.getAllByText(shown)).toHaveLength(2);
+    await fireEvent.press(screen.getByRole('button', { name: t('list.send'), disabled: false }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ message: expect.stringContaining(
+      `${t('list.check')}
+- Pirinç · ${shown}
+- Yoğurt · ${shown}`,
+    ) }));
+    await act(async () => { answers[0](); });
+    expect(await screen.findByText('1 ürün cevap bekliyor.')).toBeTruthy();
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => { answers[1](); });
+    expect(screen.queryByText('1 ürün cevap bekliyor.')).toBeNull();
+  });
+
+  it('opens the only person’s list without asking whose list it is', async () => {
+    updateSession({ people: [people[0]] });
+    await open();
+    expect(screen.getByText('Elif için alışveriş')).toBeTruthy();
+    expect(screen.queryByText(t('list.whose'))).toBeNull();
+    expect(screen.queryByLabelText(t('list.whose'))).toBeNull();
   });
 
   it('says so when the shelf has nothing to buy', async () => {

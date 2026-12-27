@@ -5,18 +5,19 @@ import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { useSession } from '../../state/session';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
-import { getPantry, openProductFields } from './pantry';
+import { confirmReplacement, getPantry, openProductFields } from './pantry';
 import type { Shelf } from './pantryStore';
 import { Board, PackPicture, Tape } from './Shelf';
 
 interface SaveScreenProps {
   onSaved: () => void;
+  keepSeparateFrom?: string;
   /** While true, leaving would look like cancelling something that is still being kept. */
   onSaving?: (saving: boolean) => void;
   onCancel: () => void;
 }
 
-export function SaveScreen({ onSaved, onSaving, onCancel }: SaveScreenProps) {
+export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: SaveScreenProps) {
   const { label } = useSession();
   const { colors } = useTheme();
   const [name, setName] = useState('');
@@ -37,16 +38,38 @@ export function SaveScreen({ onSaved, onSaving, onCancel }: SaveScreenProps) {
     onSaving?.(next);
   }
 
-  async function save(shelf: Shelf) {
+  async function save(shelf: Shelf, decision?: { replace?: string }) {
     if (working.current) return;
-    if (!name.trim()) {
-      setError(t('save.empty'));
-      return;
-    }
     mark(true);
     setError(null);
     try {
-      await getPantry().add({ ...openProductFields(), name: name.trim(), shelf });
+      const pantry = getPantry();
+      await pantry.load();
+      if (!mounted.current) return;
+      const { products, status } = pantry.get();
+      if (status !== 'ready') throw new Error('The pantry could not be opened.');
+      const fields = openProductFields();
+      const foldName = (text: string) => text.normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('tr-TR');
+      const trimmed = name.trim();
+      const usedNames = new Set(products.map((product) => foldName(product.name)));
+      let title = trimmed || t('save.unnamed');
+      for (let count = 2; !trimmed && usedNames.has(foldName(title)); count += 1) {
+        title = t('save.unnamedNumbered', { count });
+      }
+      const duplicate = !decision && products.find((product) => product.id !== keepSeparateFrom && (
+        (trimmed && foldName(product.name) === foldName(trimmed))
+        || (fields.ingredientsText.trim() && product.ingredientsText.trim() === fields.ingredientsText.trim())
+      ));
+      if (duplicate) {
+        mark(false);
+        confirmReplacement(duplicate.name, () => void save(shelf, {}), () => void save(shelf, { replace: duplicate.id }));
+        return;
+      }
+      if (decision?.replace) {
+        await pantry.update(decision.replace, { ...fields, shelf, checkedAt: Date.now(), photoUri: fields.photoUri ?? null });
+      } else {
+        await pantry.add({ ...fields, name: title, shelf });
+      }
       mark(false);
       if (mounted.current) onSaved();
     } catch {
@@ -89,7 +112,6 @@ export function SaveScreen({ onSaved, onSaving, onCancel }: SaveScreenProps) {
       <TextInput
         accessibilityLabel={t('save.nameLabel')}
         autoCapitalize="sentences"
-        autoFocus
         maxLength={40}
         placeholder={t('save.placeholder')}
         placeholderTextColor={colors.muted}

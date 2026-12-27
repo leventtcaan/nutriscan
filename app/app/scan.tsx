@@ -1,21 +1,39 @@
-import { router, Stack } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CameraScreen } from '../src/features/scan/CameraScreen';
+import { TABLE_FIELDS } from '../src/features/scan/types';
+import { useTrip } from '../src/state/trip';
 import { setScan } from '../src/features/scan/scanStore';
+import { readyPeople, unfinishedPeople } from '../src/state/people';
+import { useSession } from '../src/state/session';
 
 export default function Scan() {
+  const kept = useTrip().length;
+  const { table: wanted } = useLocalSearchParams<{ table?: string }>();
+  const field = TABLE_FIELDS.find((item) => item === wanted);
+  const session = useSession();
+  if (readyPeople(session).length === 0) {
+    const unfinished = unfinishedPeople(session);
+    const person = unfinished.find(({ id }) => id === session.personId) ?? unfinished[0];
+    return <Redirect href={person ? { pathname: '/profile', params: { from: 'scan', person: person.id } } : '/who'} />;
+  }
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style="light" />
       {/* `replace`: the camera must not keep running behind the results. */}
       <CameraScreen
+        kept={field ? 0 : kept}
+        table={field && { field, onRead: ({ value, basis }) => router.dismissTo({
+          // `at` makes every reading a new one, also when it finds the same number again.
+          pathname: '/value/[field]', params: { field, read: value, basis, at: String(Date.now()) },
+        }) }}
         onScanned={(result) => {
           setScan(result);
           router.replace('/results');
         }}
-        onWrite={() => router.replace('/review?new=1')}
-        onClose={() => router.dismissTo('/')}
+        onWrite={() => (field ? router.back() : router.replace('/review?new=1'))}
+        onClose={() => (field ? router.back() : router.dismissTo('/'))}
       />
     </>
   );

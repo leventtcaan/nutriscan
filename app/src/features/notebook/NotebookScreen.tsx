@@ -4,6 +4,7 @@ import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { BottomBar, type Section } from '../../components/BottomBar';
+import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { useSession } from '../../state/session';
@@ -24,7 +25,7 @@ interface NotebookScreenProps {
 /** Under which names the things this home avoids were met on its own labels. */
 export function NotebookScreen({ client = api, onWord, onSection, onScan }: NotebookScreenProps) {
   const { catalog } = useSession();
-  const { pages: all, waiting } = useNotebook(client);
+  const { pages: all, waiting, error, retry } = useNotebook(client);
   // Rules about amounts cite no word, so their page would always be empty.
   const pages = all.filter(({ words }) => words.length > 0);
   const { colors } = useTheme();
@@ -85,8 +86,9 @@ export function NotebookScreen({ client = api, onWord, onSection, onScan }: Note
               </ScrollView>
             )}
             <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.7} style={[typography.handwriting, styles.note, { color: colors.accent }]}>
-              {page ? t('notebook.seen', { count: page.words.length }) : t(waiting ? 'notebook.waiting' : 'notebook.empty')}
+              {error ? t(error) : page ? t('notebook.seen', { count: page.words.length }) : t(waiting ? 'notebook.waiting' : 'notebook.empty')}
             </Text>
+            {error && <Button label={t('common.retry')} variant="text" onPress={retry} />}
           </>
         )}
       />

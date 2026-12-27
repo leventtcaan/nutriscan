@@ -53,6 +53,25 @@ describe('ValueScreen (Eksik sayı)', () => {
     expect(getSession().draft.nutrition).toEqual({ sodium_g: '0,4' });
   });
 
+  it('"not on the label" also takes away sodium that was given in place of salt', async () => {
+    setNutrient('sodium_g', '0,4', 'per_100g');
+    await render(<ValueScreen field="salt_g" onDone={jest.fn()} onBack={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: t('value.absent') }));
+    expect(getSession().draft.nutrition).toEqual({});
+    expect(getSession().absent.has('salt_g')).toBe(true);
+  });
+
+  it('fills in a number read from the table, and counts it only after "Tamam"', async () => {
+    const onPhoto = jest.fn();
+    await render(<ValueScreen field="salt_g" read={{ value: '1,2', basis: 'per_100ml' }} onPhoto={onPhoto} onDone={jest.fn()} onBack={jest.fn()} />);
+    expect(screen.getByText(t('value.read'))).toBeTruthy();
+    expect(getSession().draft.nutrition).toEqual({});
+    await fireEvent.press(screen.getByRole('button', { name: t('value.photo') }));
+    expect(onPhoto).toHaveBeenCalled();
+    await done();
+    expect(getSession().draft).toMatchObject({ basis: 'per_100ml', nutrition: { salt_g: '1,2' } });
+  });
+
   it('opens on the value given before, so a typo can be corrected', async () => {
     setNutrient('sugars_g', '48', 'per_100g');
     await render(<ValueScreen field="sugars_g" onDone={jest.fn()} onBack={jest.fn()} />);

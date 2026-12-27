@@ -1,3 +1,5 @@
+import { t } from '../../i18n';
+
 /** Texts of the scan screens. They follow the same rules as i18n/tr.json (no claims about health). */
 export const strings = {
   askTitle: 'İçindekiler listesini kameraya göster.',
@@ -11,21 +13,26 @@ export const strings = {
   deniedSettings: 'Ayarları aç',
 
   aim: 'İçindekiler listesini göster',
+  aimTable: 'Besin değerleri tablosunu göster',
   noCamera: 'Kamera açılamadı. Fotoğraflardan seçebilirsin.',
   reading: 'Okuyorum',
   cancel: 'Vazgeç',
   close: 'Kamerayı kapat',
   light: 'Işık',
   capture: 'Fotoğraf çek',
-  gallery: 'Fotoğraflardan seç',
+  gallery: t('scan.gallery'),
   write: 'Elle yaz',
   sample: 'Örnek etiket',
+  kept: (count: number) => `${count} ürüne baktın`,
+  keptLabel: (count: number) => `${count} ürüne baktın. Hepsini gör`,
 
   again: 'Tekrar çek',
   blurryTitle: 'Biraz bulanık çıktı',
   blurryBody: 'Paketi düzleştirip tekrar tut.',
   otherSideTitle: 'İçindekiler burada görünmüyor',
   otherSideBody: 'Paketin diğer yüzünü çevir.',
+  noValueTitle: 'Bu sayıyı tabloda bulamadım',
+  noValueBody: 'Tabloyu düz tutup tekrar çek ya da sayıyı kendin yaz.',
   failedTitle: 'Fotoğrafı okuyamadım',
   failedBody: 'Tekrar çekebilir ya da listeyi elle yazabilirsin.',
   unavailableTitle: 'Bu telefonda yazı okunamıyor',

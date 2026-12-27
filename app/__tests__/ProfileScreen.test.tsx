@@ -1,5 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { ApiClient } from '../src/api/client';
+import { ApiError } from '../src/api/errors';
 import { createMockClient } from '../src/api/mock';
 import fixture from '../src/api/mock/conditions.json';
 import { ProfileScreen } from '../src/features/profile/ProfileScreen';
@@ -27,18 +30,59 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     expect(onContinue).not.toHaveBeenCalled();
   });
 
-  it('selecting writes the ids to local storage at once and enables "continue"', async () => {
+  it('keeps taps in a draft and saves the final selection only on "continue"', async () => {
     const storage = createMemoryProfileStorage();
     const onContinue = jest.fn();
     await render(<ProfileScreen client={createMockClient({ delayMs: 0 })} storage={storage} onContinue={onContinue} />);
     await fireEvent.press(await screen.findByRole('checkbox', { name: second.name_tr }));
     await fireEvent.press(screen.getByRole('checkbox', { name: first.name_tr }));
     expect(screen.getByRole('checkbox', { name: first.name_tr }).props.accessibilityState).toMatchObject({ checked: true });
-    expect(storage.saved.at(-1)).toEqual([second.condition_id, first.condition_id]);
-    expect(getSession().selected).toEqual([second.condition_id, first.condition_id]);
+    expect(storage.saved).toEqual([]);
+    expect(getSession().selected).toEqual([]);
     expect(screen.queryByText(t('profile.selectFirst'))).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: t('common.continue') }));
+    expect(storage.saved).toEqual([[second.condition_id, first.condition_id]]);
+    expect(getSession().selected).toEqual([second.condition_id, first.condition_id]);
     expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the write before continuing and shows an error with the draft still selected if it fails', async () => {
+    const storage = createMemoryProfileStorage([first.condition_id]);
+    let rejectWrite!: (error: Error) => void;
+    const write = jest.spyOn(storage, 'save').mockReturnValueOnce(new Promise<void>((_, reject) => { rejectWrite = reject; }));
+    const onContinue = jest.fn();
+    updateSession({ selected: [first.condition_id] });
+    await render(<ProfileScreen client={createMockClient({ delayMs: 0 })} storage={storage} onContinue={onContinue} />);
+    await fireEvent.press(await screen.findByRole('checkbox', { name: second.name_tr }));
+    await fireEvent.press(screen.getByRole('button', { name: t('common.continue') }));
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(getSession().selected).toEqual([first.condition_id]);
+    expect(screen.getByRole('button', { name: t('common.continue') })).toBeDisabled();
+
+    await act(async () => { rejectWrite(new Error('cannot write')); });
+    expect(await screen.findByText(t('profile.storageWriteError'))).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: second.name_tr, checked: true })).toBeTruthy();
+    expect(onContinue).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: t('common.continue') }));
+    expect(getSession().selected).toEqual([first.condition_id, second.condition_id]);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards a draft on "back" and restores the last saved choices on reopening', async () => {
+    const storage = createMemoryProfileStorage([first.condition_id]);
+    const client = createMockClient({ delayMs: 0 });
+    const onBack = jest.fn();
+    updateSession({ selected: [first.condition_id] });
+    const editor = render(<ProfileScreen client={client} storage={storage} onContinue={jest.fn()} onBack={onBack} />);
+    await fireEvent.press(await screen.findByRole('checkbox', { name: second.name_tr }));
+    await fireEvent.press(screen.getByRole('button', { name: t('common.back') }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(storage.saved).toEqual([]);
+    expect(getSession().selected).toEqual([first.condition_id]);
+    editor.unmount();
+    render(<ProfileScreen client={client} storage={storage} onContinue={jest.fn()} />);
+    expect(await screen.findByRole('checkbox', { name: second.name_tr, checked: false })).toBeTruthy();
   });
 
   it('explains inactive rules once and keeps the short tag on each selectable row', async () => {
@@ -53,27 +97,58 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     expect(screen.getByRole('checkbox', { name: first.name_tr }).props.accessibilityState).toMatchObject({ checked: true });
   });
 
-  it('restores the saved selection and drops ids the API no longer lists, with a notice', async () => {
+  it('restores the saved selection and drops ids the API no longer lists when continuing, with a notice', async () => {
     const storage = createMemoryProfileStorage([first.condition_id, 'eski_durum']);
     await render(<ProfileScreen client={createMockClient({ delayMs: 0 })} storage={storage} onContinue={jest.fn()} />);
     const box = await screen.findByRole('checkbox', { name: first.name_tr });
     expect(box.props.accessibilityState).toMatchObject({ checked: true });
     expect(await screen.findByText(t('profile.removed', { count: 1 }))).toBeTruthy();
+    expect(storage.saved).toEqual([]);
+    await fireEvent.press(screen.getByRole('button', { name: t('common.continue') }));
     expect(storage.saved.at(-1)).toEqual([first.condition_id]);
     expect(getSession().selected).toEqual([first.condition_id]);
   });
 
-  it('shows loading, then the error state with retry when there is no earlier list', async () => {
+  it('uses the bundled list on the first offline launch, with the same names and ids as the CSV', async () => {
+    const storage = createMemoryProfileStorage();
+    const onContinue = jest.fn();
     await render(
       <ProfileScreen
         client={createMockClient({ delayMs: 100, mode: 'error' })}
-        storage={createMemoryProfileStorage()}
-        onContinue={jest.fn()}
+        storage={storage}
+        onContinue={onContinue}
       />,
     );
     expect(screen.getByLabelText(t('conditions.loading'))).toBeTruthy();
-    expect(await screen.findByText(t('errors.network'))).toBeTruthy();
-    expect(screen.getByRole('button', { name: t('common.retry') })).toBeTruthy();
+    await screen.findByText('Bağlantı yok. Telefondaki listeyi gösteriyoruz.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Alerjiler' }));
+    const records = readFileSync(resolve(__dirname, '../../data/kurallar/durumlar.csv'), 'utf8').trim().split(/\r?\n/).slice(1);
+    const conditions = records.map((row) => row.split(',', 2));
+    expect(screen.getAllByRole('checkbox').map(({ props }) => props.accessibilityLabel).sort())
+      .toEqual(conditions.map(([, name]) => name).sort());
+    for (const [, name] of conditions) await fireEvent.press(screen.getByRole('checkbox', { name }));
+    await fireEvent.press(screen.getByRole('button', { name: t('common.continue') }));
+    expect(storage.saved).toEqual([conditions.map(([id]) => id)]);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it('replaces the bundled list with the authoritative list on retry', async () => {
+    const storage = createMemoryProfileStorage(['colyak']);
+    const onContinue = jest.fn();
+    const client = createMockClient({ delayMs: 0 });
+    const real = await client.listConditions();
+    jest.spyOn(client, 'listConditions')
+      .mockRejectedValueOnce(new ApiError('network', 'offline'))
+      .mockResolvedValueOnce({ ...real, conditions: [second] });
+    await render(<ProfileScreen client={client} storage={storage} onContinue={onContinue} />);
+    expect(await screen.findByRole('checkbox', { name: 'Çölyak', checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
+    const diyabet = await screen.findByRole('checkbox', { name: second.name_tr });
+    expect(screen.queryByRole('checkbox', { name: 'Çölyak' })).toBeNull();
+    expect(screen.getByRole('button', { name: t('common.continue') })).toBeDisabled();
+    await fireEvent.press(diyabet);
+    await fireEvent.press(screen.getByRole('button', { name: t('common.continue') }));
+    expect(storage.saved).toEqual([[second.condition_id]]);
   });
 
   it('on a network error keeps showing the last successful list with a "could not update" note', async () => {
@@ -146,10 +221,10 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     await screen.findByRole('checkbox', { name: first.name_tr });
   });
 
-  it('simulator finding: without a usable list the "select first" hint is hidden and the saved selection is kept', async () => {
+  it('keeps saved selections while the bundled list is shown', async () => {
     const storage = createMemoryProfileStorage([first.condition_id]);
     await render(<ProfileScreen client={createMockClient({ delayMs: 0, mode: 'error' })} storage={storage} onContinue={jest.fn()} />);
-    await screen.findByText(t('errors.network'));
+    expect(await screen.findByRole('checkbox', { name: first.name_tr, checked: true })).toBeTruthy();
     expect(screen.queryByText(t('profile.selectFirst'))).toBeNull();
     expect(getSession().selected).toEqual([first.condition_id]);
     expect(storage.saved).toEqual([]);

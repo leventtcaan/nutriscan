@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { AppState, Linking } from 'react-native';
 import * as LabelOcr from '../modules/label-ocr';
 import { CameraScreen } from '../src/features/scan/CameraScreen';
-import { scanLabel } from '../src/features/scan/scanLabel';
+import { scanLabel, scanTable } from '../src/features/scan/scanLabel';
 import { clearScan, getScan, setScan } from '../src/features/scan/scanStore';
 import { strings } from '../src/features/scan/strings';
 import type { ScanResult } from '../src/features/scan/types';
@@ -29,7 +29,7 @@ jest.mock('expo-camera', () => {
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true, cancelReading: jest.fn(), forgetPhoto: jest.fn(), readLabel: jest.fn() }));
-jest.mock('../src/features/scan/scanLabel', () => ({ scanLabel: jest.fn() }));
+jest.mock('../src/features/scan/scanLabel', () => ({ scanLabel: jest.fn(), scanTable: jest.fn() }));
 
 const scan = jest.mocked(scanLabel);
 const pick = jest.mocked(ImagePicker.launchImageLibraryAsync);
@@ -68,6 +68,20 @@ describe('CameraScreen', () => {
     await press(strings.gallery);
     expect(scan).toHaveBeenCalledWith('file:///b.jpg');
     expect(handlers.onScanned).toHaveBeenCalledTimes(1);
+  });
+
+  it('looks for one number in the table, lets go of the photo, and asks again when it is not there', async () => {
+    const onRead = jest.fn();
+    render(<CameraScreen {...handlers} table={{ field: 'salt_g', onRead }} />);
+    jest.mocked(scanTable).mockResolvedValueOnce(null).mockResolvedValueOnce({ value: '1,2', basis: 'per_100g' });
+    await press(strings.capture);
+    expect(screen.getByText(strings.noValueTitle)).toBeTruthy();
+    await pressText(strings.again);
+    await press(strings.capture);
+    expect(scanTable).toHaveBeenLastCalledWith('file:///a.jpg', 'salt_g');
+    expect(onRead).toHaveBeenCalledWith({ value: '1,2', basis: 'per_100g' });
+    expect(LabelOcr.forgetPhoto).toHaveBeenCalledWith('file:///a.jpg');
+    expect(handlers.onScanned).not.toHaveBeenCalled();
   });
 
   it('stays on the camera when the library is closed without a choice', async () => {
@@ -151,6 +165,18 @@ describe('CameraScreen', () => {
 });
 
 describe('camera permission', () => {
+  it.each([true, false])('reads a library photo without camera permission (can ask again: %s)', async (canAskAgain) => {
+    Object.assign(mockPermission, { granted: false, canAskAgain });
+    pick.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///b.jpg', width: 1, height: 1 }] });
+    show();
+
+    await pressText('Fotoğraflardan seç');
+
+    expect(mockRequest).not.toHaveBeenCalled();
+    expect(scan).toHaveBeenCalledWith('file:///b.jpg');
+    expect(handlers.onScanned).toHaveBeenCalledWith(label);
+  });
+
   it('explains first, then asks', async () => {
     Object.assign(mockPermission, { granted: false });
     show();
@@ -181,5 +207,5 @@ it('keeps the last scan in memory until it is cleared', () => {
 });
 
 it('uses no forbidden words', () => {
-  expect(Object.values(strings).flatMap(findForbidden)).toEqual([]);
+  expect(Object.values(strings).flatMap((text) => findForbidden(typeof text === 'string' ? text : text(2)))).toEqual([]);
 });

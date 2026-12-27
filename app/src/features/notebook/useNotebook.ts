@@ -24,5 +24,16 @@ export function useNotebook(client: ApiClient) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [answers, conditions, products],
   );
-  return { pages, waiting: status === 'loading' || products.some(({ id }) => evaluator.isPending(id)) };
+  const error: 'pantry.loadError' | 'notebook.connectionError' | null = status === 'error' ? 'pantry.loadError'
+    : products.some((product) => evaluator.isUnavailable(product, conditions)) ? 'notebook.connectionError' : null;
+  return {
+    pages,
+    waiting: status === 'loading' || products.some(({ id }) => evaluator.isPending(id)),
+    error,
+    retry: () => {
+      void getPantry().load();
+      evaluator.want(products, conditions, client);
+      evaluator.retry();
+    },
+  };
 }

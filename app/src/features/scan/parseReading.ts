@@ -194,7 +194,9 @@ function collect(lines: RawLine[], heading: Position): Block {
         break;
       }
     }
-    parts.push(join(block));
+    const text = join(block);
+    if (unfinished(text)) complete = false;
+    parts.push(text);
     position = next < lines.length ? findHeading(lines, next, resume) : null;
     const until = position?.line ?? lines.length;
     for (let i = next; i < until; i++) {
@@ -205,10 +207,20 @@ function collect(lines: RawLine[], heading: Position): Block {
   let text = parts.reduce(sentence, '');
   for (const statement of statementsIn(loose)) {
     if (fold(text).includes(fold(statement.text))) continue;
+    if (unfinished(statement.text)) complete = false;
     text = sentence(text, statement.text);
     statement.lines.forEach((line) => used.add(line));
   }
   return { text, lines: used, complete };
+}
+
+function unfinished(text: string): boolean {
+  if (/(?:[,;:]|\p{L}\p{Pd})$/u.test(text) || /(?:^|[^\p{L}\p{M}\p{N}])(?:ve|veya|yahut)$/iu.test(text)) return true;
+  let open = 0;
+  for (const bracket of text.match(/[()]/g) ?? []) {
+    open = bracket === '(' ? open + 1 : Math.max(0, open - 1);
+  }
+  return open > 0;
 }
 
 /** No Turkish heading could be read, but another language shows this is the right side: keep everything but the table. */

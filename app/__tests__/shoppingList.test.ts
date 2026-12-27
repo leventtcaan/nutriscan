@@ -27,10 +27,12 @@ describe('the shopping list', () => {
     expect(list.leftOut).toBe(1);
   });
 
-  it('never calls an unanswered or old product fine', () => {
+  it('puts an unanswered or old product under the label-check heading with its last result and date', () => {
     const list = build([[product('a'), null], [product('b', { checkedAt: now - 61 * day }), 'NO_ISSUE_FOUND']]);
     expect(list.buy).toEqual([]);
-    expect(listText(list, { title: 'Alışveriş listesi', notice: null, now })).not.toMatch(/Engel bulunmadı/);
+    expect(listText(list, { title: 'Alışveriş listesi', notice: null, now })).toMatch(
+      /Etikete yine bakın\n- a · Cevap alınamadı · Etikete [^\n]+\n- b · Engel bulunmadı · Etikete [^\n]+/,
+    );
   });
 
   it('says next to an amount that the limit is a legal one, and only then', () => {
@@ -45,9 +47,9 @@ describe('the shopping list', () => {
     const text = listText(list, { title: 'Alışveriş listesi', notice: 'Demo: kurallar ekip onayında.', now });
     expect(text).toMatch(/^Alışveriş listesi\n/);
     expect(text).toMatch(/Makarna/);
-    expect(text).toMatch(/Etiketi yeniden kontrol et\n- Sos \(gluten görünmüyor, kesin değil\)/);
+    expect(text).toMatch(/Etikete yine bakın\n- Sos · Doğrulanamadı · Etikete [^\n]+ \(gluten görünmüyor, kesin değil\)/);
     expect(text).toMatch(/Demo: kurallar ekip onayında\./);
     expect(text).not.toMatch(/Elif|[Çç]ölyak/);
-    expect(listText(list, { title: 'Elif için alışveriş', notice: null, named: true, now })).toMatch(/- Sos \(Çölyak: gluten görünmüyor, kesin değil\)/);
+    expect(listText(list, { title: 'Elif için alışveriş', notice: null, named: true, now })).toMatch(/- Sos · Doğrulanamadı · Etikete [^\n]+ \(Çölyak: gluten görünmüyor, kesin değil\)/);
   });
 });

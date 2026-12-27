@@ -6,8 +6,8 @@ import { MainAction, QuietAction, RoundButton, styles as shared } from './parts'
 import { strings } from './strings';
 
 /** Before the system asks, say why; after a lasting "no", only the phone's settings can turn the camera on. */
-export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onClose }: {
-  denied: boolean; onAllow: () => void; onSettings: () => void; onWrite: () => void; onClose: () => void;
+export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onPick, onClose }: {
+  denied: boolean; onAllow: () => void; onSettings: () => void; onWrite: () => void; onPick: () => void; onClose: () => void;
 }) {
   const paper = usePaper();
   const dark = useColorScheme() === 'dark';
@@ -23,6 +23,7 @@ export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onClose
         </Text>
         <Text style={[shared.body, styles.text, { color: paper.muted }]}>{denied ? strings.deniedBody : strings.askBody}</Text>
         <MainAction label={denied ? strings.deniedSettings : strings.askAllow} onPress={denied ? onSettings : onAllow} />
+        <QuietAction label={strings.gallery} onPress={onPick} />
         <QuietAction label={strings.writeInstead} onPress={onWrite} />
       </View>
     </SafeAreaView>
@@ -31,9 +32,9 @@ export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onClose
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  photo: { height: '34%', width: 'auto', marginHorizontal: 20, marginTop: 64, borderRadius: 28 },
+  photo: { height: '34%', flexShrink: 1, width: 'auto', marginHorizontal: 20, marginTop: 64, borderRadius: 28 },
   close: { position: 'absolute', right: 20, top: 64 },
-  bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+  bottom: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
   title: { fontSize: 31, lineHeight: 35, fontWeight: '800', letterSpacing: -0.5 },
   text: { marginTop: 8, marginBottom: 18 },
 });

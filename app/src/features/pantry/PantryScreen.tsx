@@ -6,25 +6,28 @@ import type { ApiClient } from '../../api/client';
 import { Avatar, displayName } from '../../components/Avatar';
 import { BottomBar, type Section } from '../../components/BottomBar';
 import { Button } from '../../components/Button';
-import { OutcomeIcon } from '../../components/OutcomeIcon';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { type Person, readyPeople, showPerson, useAskedConditions } from '../../state/people';
+import { type TripItem, useTrip } from '../../state/trip';
 import { getSession, updateSession, useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
-import { evaluator, useEvaluations, worstFor } from './evaluations';
+import { Badges, badge, spokenBadge } from './badge';
+import { evaluator, useEvaluations } from './evaluations';
 import { getPantry, usePantry } from './pantry';
-import { isOld, monthsSince, type Product, type Shelf } from './pantryStore';
+import { daysSince, isOld, type Product, type Shelf } from './pantryStore';
 import { ShelfNotice } from './ShelfNotice';
 import { Board, Pack, Tape } from './Shelf';
+import { TripShelf } from './TripShelf';
 
 interface PantryScreenProps {
   client?: ApiClient;
   onScan: () => void;
   onType: () => void;
   onOpen: (id: string) => void;
+  onOpenTrip: (item: TripItem) => void;
   onSection: (section: Section) => void;
-  onSend: () => void;
+  onSend: (personId?: string) => void;
 }
 
 interface ShelfRowProps {
@@ -34,16 +37,6 @@ interface ShelfRowProps {
   people: readonly Person[];
   onOpen: (id: string) => void;
   client: ApiClient;
-}
-
-/** What the corner of a pack says. For everyone: who it does not suit. For one person: their result, unless nothing was found. */
-function badge(product: Product, people: readonly Person[], conditions: readonly string[]) {
-  const outcomes = evaluator.outcomes(product, conditions);
-  if (people.length === 1) {
-    const outcome = worstFor(people[0], outcomes);
-    return { outcome: outcome === 'NO_ISSUE_FOUND' ? null : outcome, notFor: [] };
-  }
-  return { outcome: null, notFor: people.filter((person) => worstFor(person, outcomes) === 'NOT_SUITABLE') };
 }
 
 const ShelfRow = memo(function ShelfRow({ products, columns, people, onOpen, client }: ShelfRowProps) {
@@ -59,15 +52,15 @@ const ShelfRow = memo(function ShelfRow({ products, columns, people, onOpen, cli
     <View style={styles.row}>
       <View style={styles.items}>
         {products.map((product) => {
-          const count = monthsSince(product.checkedAt);
-          const old = isOld(product);
+          const now = Date.now();
+          const count = daysSince(product.checkedAt, now);
+          const old = isOld(product, now);
           const shelf = t(`pantry.${product.shelf}`);
-          const { outcome, notFor } = badge(product, people, conditions);
+          const shown = badge(product, people, conditions);
           const label = [
             old ? t('pantry.itemOld', { name: product.name, shelf, count }) : t('pantry.itemLabel', { name: product.name, shelf }),
-            outcome && `${t('pantry.for', { name: displayName(people[0]), outcome: t(`outcome.${outcome}`) })}.`,
-            notFor.length > 0 && `${t('pantry.notFor', { names: notFor.map(displayName).join(', ') })}.`,
-          ].filter(Boolean).join(' ');
+            ...spokenBadge(shown),
+          ].join(' ');
           return (
             <Pressable
               key={product.id}
@@ -79,12 +72,7 @@ const ShelfRow = memo(function ShelfRow({ products, columns, people, onOpen, cli
             >
               <View>
                 <Pack product={product} height={132} />
-                {outcome && <View testID={`badge-${outcome}`} style={[styles.badge, { backgroundColor: colors.paper }]}><OutcomeIcon outcome={outcome} size={28} /></View>}
-                {notFor.length > 0 && (
-                  <View style={styles.badges}>
-                    {notFor.slice(0, 3).map((person) => <Avatar key={person.id} person={person} size={28} outcome="NOT_SUITABLE" />)}
-                  </View>
-                )}
+                <Badges badge={shown} />
               </View>
               {old && (
                 <View style={styles.age}>
@@ -126,9 +114,10 @@ function FilterChip({ label, person, active, onPress }: { label: string; person?
 }
 
 /** The app's home: what this home buys and what it does not. */
-export function PantryScreen({ client = api, onScan, onType, onOpen, onSection, onSend }: PantryScreenProps) {
+export function PantryScreen({ client = api, onScan, onType, onOpen, onOpenTrip, onSection, onSend }: PantryScreenProps) {
   const session = useSession();
   const { status, products } = usePantry();
+  const looked = useTrip().length > 0;
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const { width, fontScale } = useWindowDimensions();
@@ -170,7 +159,7 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onSection, 
       <Text accessibilityLiveRegion="polite" style={[typography.body, styles.center, { color: colors.text }]}>{t('pantry.loadError')}</Text>
       <Button label={t('common.retry')} variant="text" onPress={() => void getPantry().load()} />
     </View>
-  ) : (
+  ) : looked ? <Button label={t('home.type')} variant="text" onPress={onType} /> : (
     <View style={styles.empty}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyShelf}>
         <View style={styles.ghosts}>
@@ -207,9 +196,9 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onSection, 
           <>
             <View style={styles.head}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('pantry.title')}</Text>
-              {products.length > 0 && <RoundButton icon="share" label={t('list.screen')} onPress={onSend} />}
+              {products.length > 0 && <RoundButton icon="share" label={t('list.screen')} onPress={() => onSend(chosen?.id)} />}
             </View>
-            {everyone.length > 1 && products.length > 0 && (
+            {everyone.length > 1 && (products.length > 0 || looked) && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('pantry.filter')} contentContainerStyle={styles.filter}>
                 <FilterChip label={t('pantry.everyone')} active={!chosen} onPress={() => setFiltered(false)} />
                 {everyone.map((person) => (
@@ -226,9 +215,10 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onSection, 
                 ))}
               </ScrollView>
             )}
+            <TripShelf people={shown} client={client} onOpen={onOpenTrip} />
           </>
         )}
-        ListFooterComponent={products.length > 0 ? <ShelfNotice client={client} /> : null}
+        ListFooterComponent={products.length > 0 || looked ? <ShelfNotice client={client} /> : null}
         ListEmptyComponent={empty}
       />
     </Screen>
@@ -243,8 +233,6 @@ const styles = StyleSheet.create({
   chip: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 22, paddingHorizontal: 14 },
   personChip: { paddingLeft: 7 },
   chipText: { fontWeight: '700' },
-  badge: { position: 'absolute', right: -8, top: -10, borderRadius: 16, padding: 2 },
-  badges: { position: 'absolute', right: -8, top: -10, flexDirection: 'row', gap: 4 },
   tape: { paddingHorizontal: spacing.lg, marginTop: spacing.lg },
   row: { marginBottom: spacing.sm },
   items: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 156, paddingHorizontal: spacing.xs, paddingTop: 22 },

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { MAX_CONDITIONS } from '../../api/http';
-import type { ConditionResult, Outcome } from '../../api/types';
+import type { AnalysisResponse, ConditionResult, Outcome } from '../../api/types';
 import type { Person } from '../../state/people';
 import { type CitedWord, citedWords } from '../notebook/notebookModel';
 import { OUTCOME_SEVERITY, shortReason, withUnreadLines } from '../results/outcomeExplanation';
@@ -49,7 +49,8 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
   let queue = new Map<string, Job>();
   let running = false;
   let paused = false;
-  let current: string | null = null;
+  let current: Job | null = null;
+  const failed = new Map<string, string>();
   // Raised by `forget`, so an answer still on its way belongs to nothing any more.
   let generation = 0;
   let wake = () => {};
@@ -59,6 +60,18 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
   function publish(next: Evaluations = new Map(known)) {
     known = next;
     listeners.forEach((listener) => listener());
+  }
+
+  function learn(product: Product, conditions: readonly string[], answer: AnalysisResponse) {
+    const { results } = product.complete ? answer : withUnreadLines(answer);
+    failed.delete(product.id);
+    publish(new Map(known).set(product.id, {
+      key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }),
+      reasons: Object.fromEntries(results.map((result) => [
+        result.condition_id,
+        { reason: shortReason(result, answer.mentions, (field) => nutrientLabel(field, true)), amount: limitNote(result) !== null },
+      ])), disclaimer: answer.disclaimer ?? '',
+    }));
   }
 
   async function run() {
@@ -73,25 +86,18 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
       const { product, conditions, client } = job;
       const started = generation;
       queue.delete(id);
-      current = id;
+      current = job;
       sent.push(...Array.from({ length: Math.ceil(conditions.length / MAX_CONDITIONS) }, now));
       try {
         const answer = await client.createAnalysis(buildAnalysisRequest(product, conditions));
         current = null;
         if (started !== generation) continue;
-        const { results } = product.complete ? answer : withUnreadLines(answer);
-        publish(new Map(known).set(id, {
-          key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }),
-          reasons: Object.fromEntries(results.map((result) => [
-            result.condition_id,
-            { reason: shortReason(result, answer.mentions, (field) => nutrientLabel(field, true)), amount: limitNote(result) !== null },
-          ])), disclaimer: answer.disclaimer ?? '',
-        }));
+        learn(product, conditions, answer);
       } catch (error) {
         current = null;
         if (started !== generation) continue;
         if (!isTemporary(error)) {
-          // Only this product stays without a badge: none is better than a wrong one.
+          failed.set(id, keyOf(product, conditions));
           publish();
           continue;
         }
@@ -115,13 +121,19 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     /** Asks for products that have no answer for exactly this text and these conditions. */
     want(products: readonly Product[], conditions: readonly string[], client: ApiClient) {
       if (conditions.length === 0) return;
-      const missing = products.filter((product) => known.get(product.id)?.key !== keyOf(product, conditions));
+      const missing = products.filter((product) => {
+        const key = keyOf(product, conditions);
+        return known.get(product.id)?.key !== key
+          && (current?.product.id !== product.id || keyOf(current.product, current.conditions) !== key);
+      });
       if (missing.length === 0) return;
       for (const product of missing) queue.set(product.id, { product, conditions, client });
       // Tells the screens that these are being asked now, before the first answer is back.
       publish();
       if (!running) void run();
     },
+    /** Takes over an answer the result screen already has, so the shelf does not ask the same thing again. */
+    learn,
     /** Undefined unless the answer belongs to the product as it is now. */
     outcomes(product: Product, conditions: readonly string[]): Outcomes | undefined {
       const entry = known.get(product.id);
@@ -138,12 +150,20 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
       return entry?.key === keyOf(product, conditions) ? entry.words : [];
     },
     /** Being asked right now. While the connection is down nothing is, and the product stays without an answer. */
-    isPending: (id: string) => !paused && (current === id || queue.has(id)),
+    isPending: (id: string) => !paused && (current?.product.id === id || queue.has(id)),
+    isUnavailable: (product: Product, conditions: readonly string[]) => (
+      (paused && queue.has(product.id)) || (
+        current?.product.id !== product.id && !queue.has(product.id) && failed.get(product.id) === keyOf(product, conditions)
+      )
+    ),
+    retry: () => wake(),
     /** What the service last said about its own answers. */
     disclaimer: () => [...known.values()].at(-1)?.disclaimer ?? '',
     forget() {
       generation += 1;
       queue = new Map();
+      current = null;
+      failed.clear();
       publish(new Map());
       wake();
     },

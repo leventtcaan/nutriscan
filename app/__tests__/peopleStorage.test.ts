@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { choosePerson } from '../src/state/people';
-import { activePerson, deviceStorage, PEOPLE_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
+import { activePerson, deviceStorage, PEOPLE_KEY, personStorage, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
 
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only', getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn(),
@@ -37,6 +37,13 @@ describe('people on the phone', () => {
     expect(activePerson(await deviceStorage.loadPeople())).toMatchObject({ name: null, conditions: ['diyabet'] });
     await secureProfileStorage.save(['diyabet', 'colyak']);
     expect(await secureProfileStorage.load()).toEqual(['diyabet', 'colyak']);
+  });
+
+  it('treats an editor save as complete once the new record is written, even if legacy cleanup fails', async () => {
+    values.set(PROFILE_KEY, '["diyabet"]');
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('cannot delete legacy record'));
+    await expect(personStorage('0').save(['colyak'])).resolves.toBeUndefined();
+    expect(await secureProfileStorage.load()).toEqual(['colyak']);
   });
 
   it('a half-failed erase cannot bring an old profile back', async () => {

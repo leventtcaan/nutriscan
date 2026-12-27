@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { openSection } from '../src/components/sections';
 import { PantryScreen } from '../src/features/pantry/PantryScreen';
 import { useIsFocused } from '../src/navigation';
-import { startWithoutPhoto } from '../src/features/results/photo';
+import { openFromTrip, startWithoutPhoto } from '../src/features/results/photo';
 import { readyPeople, useReadyPerson } from '../src/state/people';
 import { replaceStored, useSession } from '../src/state/session';
 
@@ -29,7 +29,11 @@ export default function Index() {
         router.push('/review');
       }}
       onOpen={open}
-      onSend={() => router.push('/list')}
+      onOpenTrip={(item) => {
+        openFromTrip(item);
+        router.push('/results');
+      }}
+      onSend={(person) => router.push(person ? { pathname: '/list', params: { person } } : '/list')}
       onSection={openSection}
     />
   );

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { resetSession, startFromLabel, startFromProduct, startManual, useSession } from '../../state/session';
+import { resetSession, startFromLabel, startFromProduct, startFromTrip, startManual, useSession } from '../../state/session';
+import { clearTrip, type TripItem } from '../../state/trip';
 import type { Box, LocateText, ScannedLabel, ScanResult } from '../scan/types';
 
 /** What the screens need from the scan feature; the same signatures as `features/scan/scanStore.ts` plus `locateText`. */
@@ -58,9 +59,18 @@ export function openStored(product: Parameters<typeof startFromProduct>[0]): voi
   startFromProduct(product);
 }
 
+/** Opens a product looked at earlier today, with its photo. */
+export function openFromTrip(item: TripItem): void {
+  // The session first: the store then sees which photo is still needed.
+  startFromTrip(item);
+  if (item.label) source.setScan({ kind: 'label', label: item.label });
+  else source.clearScan();
+}
+
 export function forgetEverything(): void {
   source.clearScan();
   resetSession();
+  clearTrip();
 }
 
 /** The label whose photo can be shown; null once the text was changed by hand, because the marks would no longer fit. */
