@@ -22,6 +22,7 @@ UNVERIFIED, NO_ISSUE = "Doğrulanamadı", "Engel bulunmadı"
 SET_NOTES = {
     "gelistirme": "Bu fotoğraflar okuma kodu ve sözlük yazılırken kullanıldı. Sonuç genelleme iddiası taşımaz, kabul ölçütleri uygulanmaz.",
     "off": "Open Food Facts'e gönüllülerin yüklediği içindekiler fotoğrafları (CC BY-SA). Geliştirmede kullanılmadı; kategori kotalı, market geneline oranlanmaz.",
+    "off-gorulmus": "Aynı kaynaktan ama sözlük bu paketlerin metinlerine bakılarak büyütüldü (data/sozluk_kapsam.py). Sınav sorusu önceden görülmüş sayılır.",
     "saha": "Mağazada toplanan, geliştirmede kullanılmayan paketler.",
 }
 
@@ -139,7 +140,7 @@ def _table(head, rows):
 
 def markdown(result):
     result = {"kisi_karari": 0, **result}
-    lines = ["# Uçtan uca ölçüm", "", f"Kural modu: **{result['mod']}**. Elenen fotoğraf: {result['elenen'] or 'yok'}.", ""]
+    lines = ["# Uçtan uca ölçüm", "", f"Ölçülen sürüm: `{result['versions']['kb'].split('-')[0]}`. Kural modu: **{result['mod']}**. Elenen fotoğraf: {result['elenen'] or 'yok'}.", ""]
     lines += [f"- `{key}`: {text}" for key, text in result["okuyucular"].items()]
     lines += ["", "Hücreler pay/payda, oran ve %95 güven aralığıdır. Tek \"doğruluk\" sayısı bilerek yok (ön kayıt §1).", ""]
     lines += [f"**Referans yapay zekâ desteklidir:** iki yapay zekâ modeli ({' ve '.join(result['etiketleyenler'])}) fotoğrafları bağımsız etiketledi. "
@@ -167,6 +168,9 @@ def markdown(result):
                     lines += [f"- `{key}` {text}: {', '.join(source[field])}"]
         if any(source["okumasi_yok"] for source in sources.values()):
             lines += ["- Metinler aynı paketlerde ölçülmedi: satırları birbiriyle karşılaştırmak yanıltır, paydalara bakın."]
+        if name != "gelistirme":
+            lines += ["", "Hatalı paketlerin kendisi yalnız JSON'dadır: bu kümeye bakarak kod ya da sözlük düzeltilmez.", ""]
+            continue
         wrong = [[key, c["foto"], c["durum"], c["beklenen"], c["sistem"], _short(c["kaybolan_kavram"]), _short(c["atlanan_satir"])]
                  for key, s in sources.items() for c in s["vakalar"] if c["beklenen"] != c["sistem"]]
         lines += ["", "### Farklı çıkan sonuçlar", "", *(_table(

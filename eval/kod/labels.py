@@ -10,7 +10,7 @@ from .agreement import cohen_kappa
 from .reading import normalize
 
 ROOT = Path(__file__).resolve().parents[2]
-SETS = ("gelistirme", "off", "saha")
+SETS = ("gelistirme", "off", "off-gorulmus", "saha")
 ELIGIBILITY = ("girer", "gida_degil", "liste_yok", "okunmuyor")
 CONDITIONS = ("colyak", "laktoz_intoleransi")
 MOST_QUESTIONS = 15

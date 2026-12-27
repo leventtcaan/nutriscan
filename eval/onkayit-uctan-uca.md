@@ -56,6 +56,11 @@ kısa satır başka bir yere tesadüfen benzeyebilir; o yüzden atlanan satır s
 | `gelistirme` | `resim_1`–`resim_20` | Okuma kodu ve sözlük bunlara bakılarak yazıldı. Genelleme iddiası taşımaz. |
 | `off` | Open Food Facts, Türkiye, en çok 60 içindekiler fotoğrafı | Geliştirmede kullanılmamış fotoğraflar. Bu gecenin asıl tablosu. |
 | `saha` | mağazadan toplanacak paketler | Kabul ölçütleri yalnız burada uygulanır. |
+| `off-gorulmus` | `off`'un, sözlük büyütülürken metnine bakılmış paketleri | Ayrı raporlanır; başarı sayısı buradan verilmez. |
+
+**Ek, 27 Aralık 2026 04:10 (güncel main ölçülmeden önce):** #115 sözlüğü OFF Türkiye etiketlerinin %70'ine bakarak büyüttü. Metni o bölümde olan paketler
+`off-gorulmus` olur (`eval/kod/leakage.py`); asıl tablo kalan `off` paketleridir. Aynı gece 36 paketlik bir ara tablo #96 sürümüyle görülmüştür; ölçümün kuralları
+bu ekten başka değişmedi. Kaçan uyarının nedeni sınıf olarak yazılır (okuma · bölme · sözlük · kural), örnek verilmez.
 
 Kümeler toplanmaz. `off` için: resmî dökümün Türkiye satırları; kategori başına kota (bisküvi/kek 12, gofret 8, çikolata 10, süt ürünü 12,
 makarna 6, un 4, glutensiz 8); kategori içinde tohum **20261227** ile rastgele sıra; Türkçe içindekiler fotoğrafı seçilmiş ilk ürünler.
