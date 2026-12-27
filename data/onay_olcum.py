@@ -147,6 +147,16 @@ def cards(texts, pool, data=onay.DATA):
                             yanlissa=f"{a} geçen etikette {b} uyarısı çıkmaz." if linked
                             else f"Karar kalkar; {a} için {b} bağı eklenmesi gerekir (uyarı kaçıyor olabilir).")
                 assert relation in (LINK, LINK_SELF, NO_LINK)
+            elif kind == "ad":
+                concept, name = row["kavram_id"], row["ad_tr"]
+                hits, record = by_itself.get(concept, {}), dictionary.concepts.get(concept, {})
+                parents = [dictionary.name(p) for p in dictionary.ancestors(concept)]
+                team = record.get("kaynak", "").startswith("ekip")          # no OFF record: the name row approves the concept too
+                card.update(baslik=f"“{name}”", iddia=f"= {record.get('ad_en') or concept}",
+                            ayrinti=[f"Kavram: {concept}", f"Bugünkü ad: {record.get('ad_tr') or 'yok'}",
+                                     f"Üst kavramlar: {', '.join(parents) or 'yok'}"], etki=effects(concept) if team else [],
+                            dogruysa=f"Ekranda bu madde “{name}” diye yazılır." + (" Kavramın kendisi de onaylanmış olur." if team else ""),
+                            yanlissa="Kavram kullanılmaz; ona bağlı yazımlar da tanınmaz." if team else "Bu ad ekranda görünmez.")
             else:
                 hits = dict.fromkeys(by_rule.get(row["kural_id"], ()), "")
                 source = sources.get(row["kaynak_id"], {})

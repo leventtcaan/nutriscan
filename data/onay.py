@@ -57,6 +57,7 @@ class Table:
 TABLES = {
     "yazim": Table("sozluk/ekip_esanlamli.csv", ("kavram_id", "metin", "dil"), ("onaylayan_1", "onaylayan_2"), "durum"),
     "bag": Table("sozluk/ekip_ust_kavram.csv", ("kavram_id", "ust_id"), ("onaylayan_1", "onaylayan_2"), "durum"),
+    "ad": Table("sozluk/ekip_ad.csv", ("kavram_id",), ("onaylayan_1", "onaylayan_2"), "durum"),
     "kural": Table("kurallar/kurallar.csv", ("kural_id",), ("kontrol_eden_1", "kontrol_eden_2"), "durum_satir", ("kontrol_tarihi",)),
 }
 
