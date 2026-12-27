@@ -95,6 +95,20 @@ class LineBreakTest(unittest.TestCase):
         self.assertEqual(read("Şeker, yağsız\nsüt tozu"), [("şeker", "en:sugar"), ("yağsız süt tozu", "en:skimmed-milk-powder")])
 
 
+class WarningAfterALostPeriodTest(unittest.TestCase):
+    def test_the_line_before_a_warning_stays_an_ingredient(self):
+        for text in ("Buğday unu\nSüt içerebilir.", "Bugday unu\nSut icerebilir.", "Tuz, buğday unu\nSüt içerebilir."):
+            with self.subTest(text):
+                self.assertEqual(outcome(text, "colyak"), "Uygun değil")
+                self.assertEqual(outcome(text, "laktoz_intoleransi"), "Dikkat")
+
+    def test_a_wrapped_warning_is_still_only_a_warning(self):
+        for text in ("Su, tuz. Yer\nfıstığı içerebilir.", "Su, tuz. Susam ve yer\nfıstığı içerebilir.", "Su. Yer fıstığı,\nsusam içerebilir.",
+                     "Su. Eser miktarda yer fıstığı\nsusam içerebilir."):
+            with self.subTest(text):
+                self.assertEqual(outcome(text, "yer_fistigi_alerjisi"), "Dikkat")
+
+
 class BracketTest(unittest.TestCase):
     def test_a_lost_closing_bracket_does_not_hide_the_list(self):
         self.assertEqual(outcome("Mısır, çeşni [peynir altı suyu tozu (süt, buğday unu (gluten), tuz", "colyak"), "Uygun değil")

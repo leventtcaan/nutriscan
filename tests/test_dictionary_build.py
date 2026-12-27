@@ -26,6 +26,15 @@ class MergeTest(unittest.TestCase):
             ["en:y", "gida_kavrami", "", "y", "", "", "", "S2"]])
 
 
+    def test_team_concepts_survive_a_new_import(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "kavram.csv"
+            path.write_text("kavram_id,tur,ad_tr,ad_en,e_kodu,wikidata,ust_kavramlar,kaynak\nen:x,t,,x,,,,OFF a\nekip:y,t,y,,,,,ekip\n",
+                            encoding="utf-8")
+            self.assertEqual([row[0] for row in load_builder().ekip_kavramlari(path)], ["ekip:y"])
+
+
 class ConceptTableTest(unittest.TestCase):
     def test_every_concept_has_one_row(self):
         with (DATA / "sozluk" / "kavram.csv").open(encoding="utf-8", newline="") as file:

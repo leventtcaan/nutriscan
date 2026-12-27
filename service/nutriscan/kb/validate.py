@@ -22,6 +22,7 @@ _TEAM_ALIASES = "sozluk/ekip_esanlamli.csv"
 _TEAM_PARENTS = config.TEAM_PARENTS_FILE
 _RULE_COLUMNS = """kural_id durum kural_turu hedef muaf bantlar bagimlilik sonuc aciklama_tr kaynak_id
     kaynak_bolum kaynak_turu surum durum_satir yazan kontrol_eden_1 kontrol_eden_2 kontrol_tarihi not""".split()
+_TEAM_PARENT_COLUMNS = "kavram_id ust_id iliski gerekce durum onaylayan_1 onaylayan_2".split()
 _SOURCE_COLUMNS = "kaynak_id baslik url surum_tarihi lisans lisans_durumu alinan_alanlar tur kontrol_eden".split()
 
 
@@ -122,9 +123,13 @@ def _check_team_parents(data_dir, parents, rules, report):
     links, own_links = defaultdict(set), defaultdict(set)
     if not path.is_file():
         return links
-    targets = {concept for row in rules if row.get("kural_turu") == "varlik" for concept in _parts(row.get("hedef") or "")}
-    exempt = {concept for row in rules for concept in _parts(row.get("muaf") or "")} - targets
-    for row in _read_csv(path)[1]:
+    header, rows = _read_csv(path)
+    if not _check_columns(header, _TEAM_PARENT_COLUMNS, _TEAM_PARENTS, report):
+        return links
+    scopes = [(set(_parts(row.get("hedef") or "")), set(_parts(row.get("muaf") or ""))) for row in rules
+              if row.get("kural_turu") in ("varlik", "icerebilir")]
+    targets = set().union(*(hedef for hedef, _ in scopes))
+    for row in rows:
         concept_id, parent, relation = row["kavram_id"], row["ust_id"], row["iliski"]
         for unknown in sorted({concept_id, parent} - parents.keys()):
             report._add("team_parent_unknown_concept", _TEAM_PARENTS, concept_id, f"Kavram bulunamadı: {unknown}.")
@@ -138,16 +143,27 @@ def _check_team_parents(data_dir, parents, rules, report):
                 report._add("team_parent_unreviewed", _TEAM_PARENTS, concept_id, "Etkin bağ için iki farklı inceleyici gerekli.")
         if relation in (LINK, LINK_SELF):
             (links if relation == LINK else own_links)[concept_id].add(parent)
-    for concept_id in sorted(links.keys() | own_links.keys()):
-        seen, pending = set(), [*links.get(concept_id, ()), *own_links.get(concept_id, ())]
+
+    def reach(start):
+        seen, pending = set(), list(start)
         while pending:
             node = pending.pop()
             if node not in seen:
                 seen.add(node)
                 pending.extend(set(parents.get(node, ())) | links.get(node, set()))
-        if opened := sorted(seen & exempt):
-            report._add("team_parent_opens_exemption", _TEAM_PARENTS, concept_id,
-                        f"Bağ yalnız riski artırabilir; muaf kavrama ulaşıyor: {', '.join(opened)}.")
+        return seen
+
+    for concept_id in sorted(links.keys() | own_links.keys()):
+        added = links.get(concept_id, set()) | own_links.get(concept_id, set())
+        for parent in sorted(added):
+            opened = set()
+            without = {concept_id} | reach(set(parents.get(concept_id, ())) | (added - {parent}))
+            for hedef, muaf in scopes:          # per rule: a concept may be one rule's target and another's exemption
+                reached = reach([parent]) & muaf
+                opened |= reached if without & hedef else reached - targets
+            if opened:
+                report._add("team_parent_opens_exemption", _TEAM_PARENTS, concept_id,
+                            f"Bağ yalnız riski artırabilir; muaf kavrama ulaşıyor: {', '.join(sorted(opened))}.")
     return links
 
 

@@ -66,6 +66,12 @@ def birlestir(kavramlar):
     return list(tek.values())
 
 
+def ekip_kavramlari(yol):
+    """OFF'ta karşılığı olmayan, elle eklenmiş kavramlar (kimliği "ekip:" ile başlar): yeni aktarımda silinmez."""
+    with open(yol, encoding="utf-8", newline="") as f:
+        return [satir for satir in csv.reader(f) if satir and satir[0].startswith("ekip:")]
+
+
 def kayip_kavramlar(kavramlar, yol):
     """OFF sürümü değişince kimliği değişen kavramlar: ekip bağı sessizce boşa düşmesin."""
     var = {satir[0] for satir in kavramlar}
@@ -115,7 +121,7 @@ def main(klasor, commit):
             for metin in k["ad"].get(dil, []):
                 esler.append([k["id"], metin, dil, "SAME_AS", kaynak_ing])
 
-    kavramlar = birlestir(kavramlar)
+    kavramlar = birlestir(kavramlar + ekip_kavramlari(KOK / "sozluk" / "kavram.csv"))
     for kid in kayip_kavramlar(kavramlar, KOK / "sozluk" / "ekip_ust_kavram.csv"):
         print(f"UYARI: ekip_ust_kavram.csv yeni sürümde olmayan bir kavramı anıyor: {kid}")
     out = KOK / "sozluk"

@@ -51,6 +51,20 @@ class AllergenRulesTest(unittest.TestCase):
             with self.subTest(name=name, condition=condition):
                 self.assertEqual(outcomes(f"{name}, tuz.", [condition])[condition], "Doğrulanamadı")
 
+    def test_soy_oil_is_exempt_only_when_fully_refined(self):
+        for text, expected in (("Rafine soya yağı.", "Uygun değil"), ("Tam rafine soya yağı (soya).", "Doğrulanamadı"),
+                               ("Tam rafine soya yağı (soya), soya unu.", "Uygun değil")):
+            with self.subTest(text):
+                self.assertEqual(outcomes(text, ["soya_alerjisi"])["soya_alerjisi"], expected)
+
+    def test_fistik_ezmesi_does_not_say_which_nut(self):
+        self.assertEqual(outcomes("Fıstık ezmesi (Antep fıstığı).", ["yer_fistigi_alerjisi"])["yer_fistigi_alerjisi"], "Doğrulanamadı")
+        self.assertEqual(outcomes("Yer fıstığı ezmesi.", ["yer_fistigi_alerjisi"])["yer_fistigi_alerjisi"], "Uygun değil")
+
+    def test_lactose_free_milk_is_not_a_lactose_source(self):
+        for name in ("Laktozsuz süt", "Laktozsuz inek sütü", "Laktozsuz peynir"):
+            self.assertEqual(outcomes(name, ["laktoz_intoleransi"])["laktoz_intoleransi"], "Doğrulanamadı", name)
+
     def test_lactose_free_milk_is_still_milk(self):
         self.assertEqual(outcomes("Laktozsuz süt.", ["sut_alerjisi"])["sut_alerjisi"], "Uygun değil")
 

@@ -81,6 +81,11 @@ class Dictionary:
                 return next(iter(candidates))
         return concept_id
 
+    def names_source(self, concept_id: str, source_id: str) -> bool:
+        """Does the concept's own name say this source? "wheat glucose syrup" says wheat, not barley."""
+        source = self._english_names.get(source_id, "").split()
+        return bool(source) and set(source) <= set(self._english_names.get(concept_id, "").split())
+
     def ancestors(self, concept_id):
         seen = []
         stack = [*self.concepts.get(concept_id, {}).get("parents", []), *self._links.get(concept_id, []),

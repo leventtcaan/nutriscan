@@ -79,6 +79,25 @@ def separate_joined(dictionary: Dictionary, mentions: list[Mention]) -> list[Men
     return out
 
 
+def _lines_before_warning(dictionary: Dictionary, may: list[Mention]) -> list[Mention]:
+    """"Buğday unu⏎Süt içerebilir": the period was lost, and the warning took the line before it. A line the dictionary
+    reads goes back to the ingredients (red line 3); a name wrapped over two lines ("yer⏎fıstığı") is read whole first."""
+    found = []
+    for m in may:
+        *earlier, last = m.raw.split("\n")
+        if not m.unmarked or not earlier or m.children or dictionary.match(m.norm).method != "unknown":
+            continue
+        kept = []
+        for line in earlier:
+            if _read_whole(dictionary.match(normalize(line))):
+                found.append(Mention(raw=line, norm=normalize(line)))
+            else:
+                kept.append(line)
+        m.raw = "\n".join([*kept, last])
+        m.norm = normalize(m.raw)
+    return found
+
+
 def match_all(dictionary: Dictionary, mentions: list[Mention],
               semantic: SemanticMatcher | None = None) -> list[tuple[Mention, Match]]:
     out = []
@@ -110,6 +129,7 @@ def analyze(ingredients_text: str, nutrition: dict, liquid: bool, conditions: li
     rules = load_rules(include_drafts=True) if rules is None else rules
     rules = rules if include_drafts else active_rules(rules)       # D1 holds for supplied rows too
     mentions, may, full = split_label(ingredients_text)
+    mentions += _lines_before_warning(dictionary, may)
     matched = match_all(dictionary, mentions, semantic)
     may_matched = match_all(dictionary, may, semantic)
     results = evaluate(dictionary, matched, may_matched, full, nutrition, liquid, conditions, rules)
