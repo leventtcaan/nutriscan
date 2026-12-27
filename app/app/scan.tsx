@@ -11,7 +11,6 @@ export default function Scan() {
   const kept = useTrip().length;
   const { table: wanted } = useLocalSearchParams<{ table?: string }>();
   const field = TABLE_FIELDS.find((item) => item === wanted);
-  const backToValue = (params: Record<string, string> = {}) => router.dismissTo({ pathname: '/value/[field]', params: { field: field!, ...params } });
   const session = useSession();
   if (readyPeople(session).length === 0) {
     const unfinished = unfinishedPeople(session);
@@ -25,13 +24,16 @@ export default function Scan() {
       {/* `replace`: the camera must not keep running behind the results. */}
       <CameraScreen
         kept={field ? 0 : kept}
-        table={field && { field, onRead: ({ value, basis }) => backToValue({ read: value, basis }) }}
+        table={field && { field, onRead: ({ value, basis }) => router.dismissTo({
+          // `at` makes every reading a new one, also when it finds the same number again.
+          pathname: '/value/[field]', params: { field, read: value, basis, at: String(Date.now()) },
+        }) }}
         onScanned={(result) => {
           setScan(result);
           router.replace('/results');
         }}
-        onWrite={() => (field ? backToValue() : router.replace('/review?new=1'))}
-        onClose={() => (field ? backToValue() : router.dismissTo('/'))}
+        onWrite={() => (field ? router.back() : router.replace('/review?new=1'))}
+        onClose={() => (field ? router.back() : router.dismissTo('/'))}
       />
     </>
   );

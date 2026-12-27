@@ -24,5 +24,5 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 ## Prototipten sonra eklenenler
 - **Bugün baktıkların:** Dolap'ın en üstünde, Dolap'a konmamış taramalar. Kamerada "3 ürüne baktın" yazar.
 - **Besin tablosunu çek:** Eksik sayıyı paketin öteki yüzünden okur, "Tamam" denince sayılır.
-- **Üzerine yazmadan önce soru:** aynı ürün ikinci kez konurken ya da kayıt güncellenirken.
+- **Üzerine yazmadan önce soru:** aynı ürün ikinci kez konurken ya da dolaptaki ürüne yeniden bakınca. Kendi kaydını düzelten kişiye sorulmaz.
 - **Sıra:** seçim ekranında önce çölyak ve alerjiler. Sonuç "Uygun değil" ise okunamayan satır uyarısı sonucun altında durur.

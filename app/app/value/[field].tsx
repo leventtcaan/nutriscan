@@ -5,11 +5,11 @@ import { TABLE_FIELDS } from '../../src/features/scan/types';
 import { ValueScreen } from '../../src/features/review/ValueScreen';
 
 export default function Value() {
-  const { field, read, basis } = useLocalSearchParams<{ field: string; read?: string; basis?: string }>();
+  const { field, read, basis, at } = useLocalSearchParams<{ field: string; read?: string; basis?: string; at?: string }>();
   const known = NUTRITION_FIELDS.find(({ key }) => key === field && key !== 'energy_kcal');
   if (!known) return <Redirect href="/" />;
   return <ValueScreen
-    key={read}
+    key={at}
     field={known.key}
     read={read ? { value: read, basis: basis === 'per_100ml' ? 'per_100ml' : 'per_100g' } : undefined}
     onPhoto={canReadLabels && TABLE_FIELDS.some((item) => item === known.key) ? () => router.push({ pathname: '/scan', params: { table: known.key } }) : undefined}

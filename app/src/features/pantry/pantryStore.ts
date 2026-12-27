@@ -210,7 +210,8 @@ export function createPantry(files: PantryFiles, now: () => number = Date.now) {
       await ready();
       const before = state.products.find((product) => product.id === id);
       if (!before) throw new Error('No such product.');
-      const photo = photoUri === null ? null : (photoUri && await copyPhoto(id, photoUri)) || before.photo;
+      // When the new photo cannot be copied there is none: the old one would show another label than the text.
+      const photo = photoUri === undefined ? before.photo : photoUri && await copyPhoto(id, photoUri);
       save(state.products.map((product) => (product.id === id ? { ...product, ...patch, photo } : product)));
       if (photo !== before.photo) dropPhoto(before.photo);
     }),

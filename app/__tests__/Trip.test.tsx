@@ -14,7 +14,7 @@ import { setScan } from '../src/features/scan/scanStore';
 import { t } from '../src/i18n';
 import { INFORMATION_KEY, NAMES_KEY, PROFILE_KEY } from '../src/state/profileStorage';
 import { getSession, resetSession } from '../src/state/session';
-import { clearTrip, connectTrip, dropYesterday, getTrip, loadTrip, rememberOpen, tripStored } from '../src/state/trip';
+import { clearTrip, connectTrip, dropYesterday, eraseTrip, getTrip, loadTrip, rememberOpen, tripStored } from '../src/state/trip';
 import { startFromLabel } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
 
@@ -132,6 +132,19 @@ describe('several products in one shopping trip', () => {
     await waitFor(() => expect(texts()).toEqual([]));
   });
 
+  it('puts a new look back as a product of its own when its record was deleted meanwhile', async () => {
+    await start();
+    const product = await getPantry().add({ name: 'Kraker', shelf: 'buy', ingredientsText: 'mısır', basis: 'per_100g', nutrition: {}, complete: true });
+    const { router } = jest.requireActual('expo-router');
+    await act(async () => { router.push({ pathname: '/pantry/[id]', params: { id: product.id } }); });
+    await press(t('product.again'));
+    await scan('k', 'buğday unu');
+    await act(async () => { await getPantry().remove(product.id); });
+    await press(t('results.updateNamed', { name: 'Kraker' }));
+    await press(t('pantry.avoid'));
+    await waitFor(() => expect(getPantry().get().products.map(({ ingredientsText }) => ingredientsText)).toEqual(['buğday unu']));
+  });
+
   it('keeps a product whose answer never came', async () => {
     await start();
     jest.spyOn(api, 'createAnalysis').mockRejectedValueOnce(new Error('offline'));
@@ -196,6 +209,28 @@ describe('until midnight', () => {
     await tripStored();
     expect(texts()).toEqual([]);
     expect(memory.files.size).toBe(0);
+  });
+
+  it('"Her şeyi sil" also deletes a list it cannot read, and says when it could not delete', async () => {
+    memory.files.set('trip.json', '{').set('old.jpg', 'x');
+    await loadTrip();
+    await eraseTrip();
+    expect(memory.files.size).toBe(0);
+    look('a');
+    await tripStored();
+    memory.api.clear = () => { throw new Error('locked'); };
+    await expect(eraseTrip()).rejects.toThrow('locked');
+  });
+
+  it.each([1, 2, 3, 4])('keeps the earlier products when the app is stopped at step %i of a write', async (step) => {
+    look('a');
+    await tripStored();
+    memory.control.failAt = memory.control.changes + step;
+    look('b');
+    await tripStored();
+    memory.control.failAt = Infinity;
+    await restart();
+    expect(texts()).toContain('a');
   });
 
   it('starts empty on a damaged file and keeps working', async () => {

@@ -29,9 +29,18 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
     evaluator.want(products, conditions, client);
   }, [client, conditions, products]);
   useEffect(() => {
-    dropYesterday();
-    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') dropYesterday(); });
-    return () => subscription.remove();
+    let timer: ReturnType<typeof setTimeout>;
+    function check() {
+      clearTimeout(timer);
+      dropYesterday();
+      timer = setTimeout(check, new Date().setHours(24, 0, 0, 0) - Date.now());
+    }
+    check();
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') check(); });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
   }, []);
   if (items.length === 0) return null;
 

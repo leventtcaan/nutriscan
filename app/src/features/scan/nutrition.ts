@@ -9,6 +9,8 @@ const LABELS: [LabelNutrient, RegExp][] = [
   ['salt_g', /\btuz\b|\bsalt\b/],
 ];
 const PER_100 = /\b100\s*(g|gr|ml)\b/;
+/** The header names another amount next to 100 g, so a row holds a number for each and we cannot tell which is which. */
+const OTHER_AMOUNT = /porsiyon|serving|(?<!\d)(?!100\b)\d{1,3}\s*(?:g|gr|ml)\b/;
 const NUMBER = /(?<![\d.,%])(\d{1,3}(?:[.,]\d{1,2})?)(?![\d.,%])/;
 
 interface Cell {
@@ -28,6 +30,7 @@ export function readNutrition(lines: RawLine[]): Pick<ScannedLabel, 'nutrition' 
   // A short line is the title of a column; in a long one the numbers follow in the running text.
   const title = headers.find(({ line }) => line.text.length < 16);
   const basis = (title ?? headers[0]).unit === 'ml' ? 'per_100ml' : 'per_100g';
+  const mixed = !title && headers.some(({ line }) => OTHER_AMOUNT.test(fold(line.text)));
   const slope = tilt(lines);
   const cells = lines.flatMap(numberCell);
   const nutrition: ScannedLabel['nutrition'] = {};
@@ -35,7 +38,7 @@ export function readNutrition(lines: RawLine[]): Pick<ScannedLabel, 'nutrition' 
     for (const line of lines) {
       const at = name.exec(fold(line.text));
       if (!at) continue;
-      const value = inlineValue(line, at.index, title?.line.box) ?? (title ? cellValue(line, cells, title.line.box, slope) : null);
+      const value = inlineValue(line, at.index, title?.line.box, mixed) ?? (title ? cellValue(line, cells, title.line.box, slope) : null);
       if (value) {
         nutrition[nutrient] = value;
         break;
@@ -60,11 +63,12 @@ function accept(text: string): string | null {
  * "Şekerler (g) 6,0" or "Şekerler 36 g". The unit in parentheses is dropped first: "(g)" is often read as "(0)". When the
  * table has a 100 g column, the number must stand in it; "<0,5" is a limit and not a number.
  */
-function inlineValue(line: RawLine, from: number, column: Box | undefined): string | null {
+function inlineValue(line: RawLine, from: number, column: Box | undefined, mixed: boolean): string | null {
   const text = line.text.slice(from).replace(/\([^)]{0,3}\)/g, ' ');
   const lead = /^[^\d]{0,40}/.exec(text)?.[0] ?? '';
   const number = NUMBER.exec(text.slice(lead.length));
   if (number?.index !== 0 || /[<≤]\s*$/.test(lead)) return null;
+  if (mixed && NUMBER.test(text.slice(lead.length + number[0].length))) return null;
   if (!column) return accept(number[1]);
   const inColumn = line.words.filter((word) => word.box.x > line.box.x && inside(word.box, column))
     .flatMap((word) => NUMBER.exec(word.text)?.index === 0 ? [NUMBER.exec(word.text)![1]] : []);

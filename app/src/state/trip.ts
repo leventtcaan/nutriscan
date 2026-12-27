@@ -28,6 +28,7 @@ const listeners = new Set<() => void>();
 const LIMIT = 30;
 const VERSION = 1;
 const FILE = 'trip.json';
+const NEXT = 'trip.next.json';
 
 const isToday = ({ at }: Pick<TripItem, 'at'>) => new Date(at).toDateString() === new Date(now()).toDateString();
 
@@ -67,11 +68,14 @@ async function store() {
     version: VERSION,
     items: current.map(({ label, absent, ...item }) => ({ ...item, absent: [...absent], label, photo: label && (copies.get(label) ?? null) })),
   });
+  // The old list goes only once the new one stands; `loadTrip` takes NEXT when the app was stopped in between.
   const present = device.list();
+  if (present.includes(NEXT)) device.remove(NEXT);
+  device.write(NEXT, text);
   if (present.includes(FILE)) device.remove(FILE);
-  device.write(FILE, text);
+  device.move(NEXT, FILE);
   const used = new Set(current.map(({ label }) => label && copies.get(label)));
-  present.filter((name) => name !== FILE && !used.has(name)).forEach((name) => device.remove(name));
+  present.filter((name) => name !== FILE && name !== NEXT && !used.has(name)).forEach((name) => device.remove(name));
 }
 
 /** Brings back today's products after the app was closed. Anything from another day is deleted. Never rejects. */
@@ -79,7 +83,7 @@ export async function loadTrip(): Promise<void> {
   const device = files;
   if (!device) return;
   try {
-    const stored = JSON.parse(await device.read(FILE) ?? 'null') as { version: number; items: (TripItem & { photo: string | null; absent: string[] })[] } | null;
+    const stored = JSON.parse(await device.read(FILE) ?? await device.read(NEXT) ?? 'null') as { version: number; items: (TripItem & { photo: string | null; absent: string[] })[] } | null;
     const found = stored?.version === VERSION ? stored.items.filter(isToday).map(({ photo, absent, ...item }): TripItem => {
       const label = item.label && photo ? { ...item.label, photo: { ...item.label.photo, uri: device.uri(photo) } } : null;
       if (label && photo) copies.set(label, photo);
@@ -95,6 +99,13 @@ export async function loadTrip(): Promise<void> {
 /** For a day that ends while the app is open. */
 export function dropYesterday(): void {
   if (!items.every(isToday)) publish(items.filter(isToday));
+}
+
+/** For "Her şeyi sil": also when the list could not be read. Rejects when something stays on the phone. */
+export async function eraseTrip(): Promise<void> {
+  clearTrip();
+  await writing;
+  files?.clear();
 }
 
 export const tripStored = (): Promise<void> => writing;

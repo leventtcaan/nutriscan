@@ -160,6 +160,12 @@ describe('what could not be read', () => {
 });
 
 describe('nutrition table', () => {
+  it('leaves a number out when one header names both a portion and 100 g', () => {
+    const table = (...header: string[]) => label(rows('İçindekiler: Pirinç unu.', 'Besin değerleri', ...header, 'Tuz (g) 0,4 1,3')).nutrition;
+    expect(table('Porsiyon (30 g) / 100 g başına')).toEqual({});
+    expect(table('100 g ürün başına ortalama').salt_g).toBe('0,4');
+  });
+
   const table = (...cells: [string, number, number, number][]) =>
     reading([line('İçindekiler: Şeker, Tuz.', 0.1), ...cells.map(([text, y, x, width]) => line(text, y, x, width))]);
 

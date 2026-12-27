@@ -8,7 +8,7 @@ import { getPantry } from '../features/pantry/pantry';
 import { forgetEverything } from '../features/results/photo';
 import { updateSession, useSession } from './session';
 import { loadPeople } from './people';
-import { loadTrip, tripStored } from './trip';
+import { eraseTrip, loadTrip } from './trip';
 
 type Status = 'loading' | 'error' | 'previous' | 'pending' | 'accepted';
 interface LocalPreferences {
@@ -106,7 +106,7 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
       await getPantry().erase();
       evaluator.forget();
       forgetEverything();
-      await tripStored();
+      await eraseTrip();
       await deviceStorage.clearInformation();
       setStatus('pending');
     } finally {

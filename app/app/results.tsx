@@ -26,13 +26,19 @@ function open(to: Destination) {
     case 'save':
       return router.push('/save');
     case 'update': {
-      const { stored } = getSession();
+      const { stored, tripId, revision } = getSession();
       const product = stored && getPantry().get().products.find(({ id }) => id === stored.id);
-      if (!stored || !product) return Alert.alert(t('results.updateError'));
+      if (!stored) return Alert.alert(t('results.updateError'));
+      if (!product) {
+        // Taken out of "Dolap" meanwhile, so this is a product of its own now.
+        replaceStored(null);
+        return router.push('/save');
+      }
       const replace = () => {
         updateStored().then(() => {
-          removeFromTrip(getSession().tripId);
-          router.dismissTo('/');
+          removeFromTrip(tripId);
+          // Another product may have been opened while the photo was being copied.
+          if (getSession().revision === revision) router.dismissTo('/');
         }, () => Alert.alert(t('results.updateError')));
       };
       if (stored.opened) replace();
