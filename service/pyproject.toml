@@ -12,6 +12,8 @@ dependencies = ["fastapi>=0.165", "uvicorn>=0.54"]
 [project.optional-dependencies]
 test = ["httpx>=0.29", "jsonschema>=4.26", "pyyaml>=6.0", "setuptools>=84"]
 llm = ["anthropic>=2.14"]
+products = ["psycopg[binary]>=3.3"]                    # product store (Ö-16); the service runs without it
+products-fetch = ["pyarrow>=21"]                       # only to download the Open Food Facts export
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -19,4 +21,5 @@ include = ["nutriscan*"]
 
 [tool.setuptools.package-data]
 # Non-Python files the installed package needs (a non-editable install, e.g. the docker image, drops them otherwise).
-nutriscan = ["explain/templates/*.tr.txt", "explain/aciklama.default.toml", "explain/prompts/*.md"]
+nutriscan = ["explain/templates/*.tr.txt", "explain/aciklama.default.toml", "explain/prompts/*.md",
+             "products/migrations/*.sql"]

@@ -10,6 +10,7 @@ eval/
 plan/
 tests/
 toplanti/
+var/
 node_modules/
 **/.env
 **/.env.*
