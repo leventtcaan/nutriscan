@@ -24,6 +24,10 @@ jest.mock('../src/features/pantry/deviceFiles', () => {
   const { memoryFiles } = jest.requireActual('./memoryPantryFiles');
   return { deviceFiles: memoryFiles().api, tripFiles: memoryFiles().api };
 });
+jest.mock('expo-file-system', () => ({
+  File: jest.fn(() => ({ exists: true })),
+  Paths: { document: '/documents' },
+}));
 jest.mock('../modules/label-ocr', () => ({ canReadLabels: true, forgetPhoto: jest.fn(), cancelReading: jest.fn() }));
 jest.mock('../src/api', () => ({ api: jest.requireActual('../src/api/mock').createMockClient({ delayMs: 0, mode: 'reviewed' }) }));
 

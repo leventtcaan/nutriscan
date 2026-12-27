@@ -80,7 +80,8 @@ async function read(): Promise<People> {
 
 async function write(people: People): Promise<void> {
   await SecureStore.setItemAsync(PEOPLE_KEY, JSON.stringify(people), options);
-  await SecureStore.deleteItemAsync(PROFILE_KEY);
+  // The new record is already authoritative. If cleanup fails, the next write can try it again.
+  await SecureStore.deleteItemAsync(PROFILE_KEY).catch(() => undefined);
 }
 
 export function activePerson({ activeId, people }: People): Person {
@@ -116,6 +117,10 @@ export function personStorage(id: string): ProfileStorage {
 }
 
 export const deviceStorage = {
+  async hasSavedPreferences(): Promise<boolean> {
+    const values = await Promise.all([PEOPLE_KEY, PROFILE_KEY, NAMES_KEY, INFORMATION_KEY].map((key) => SecureStore.getItemAsync(key)));
+    return values.some((value) => value !== null);
+  },
   loadPeople: (): Promise<People> => inOrder(read),
   /** Reads, changes and writes in one step, so changes that come together do not lose each other. */
   changePeople: (change: (people: People) => People): Promise<People> => inOrder(async () => {

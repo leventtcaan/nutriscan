@@ -165,6 +165,18 @@ describe('CameraScreen', () => {
 });
 
 describe('camera permission', () => {
+  it.each([true, false])('reads a library photo without camera permission (can ask again: %s)', async (canAskAgain) => {
+    Object.assign(mockPermission, { granted: false, canAskAgain });
+    pick.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///b.jpg', width: 1, height: 1 }] });
+    show();
+
+    await pressText('Fotoğraflardan seç');
+
+    expect(mockRequest).not.toHaveBeenCalled();
+    expect(scan).toHaveBeenCalledWith('file:///b.jpg');
+    expect(handlers.onScanned).toHaveBeenCalledWith(label);
+  });
+
   it('explains first, then asks', async () => {
     Object.assign(mockPermission, { granted: false });
     show();

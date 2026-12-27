@@ -13,7 +13,10 @@ import { t } from '../../i18n';
 import { displayText } from '../../i18n/displayText';
 import { spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
 import { shortConditionName } from '../results/resultsModel';
+import { bundledConditions } from './bundledConditions';
 import { conditionRuleNote, requiredNutritionNote, type ConditionsView, viewFromError, viewFromResponse } from './conditionsView';
+
+type ConditionChoice = ConditionInfo | (typeof bundledConditions)[number];
 
 interface ConditionListProps {
   title: string;
@@ -21,19 +24,28 @@ interface ConditionListProps {
   selectedIds: readonly string[];
   onToggle: (id: string) => void;
   onBack?: () => void;
+  backDisabled?: boolean;
   left?: ReactNode;
   onLoaded?: (conditions: ConditionInfo[]) => void;
   onAvailabilityChange?: (usable: boolean) => void;
-  fallbackConditions?: readonly ConditionInfo[];
+  fallbackConditions?: readonly ConditionChoice[];
   footer?: ReactNode;
   selectionPending?: boolean;
 }
 
 /** Twelve of the nineteen conditions; the service names them all this way. An unknown one stays in the main group. */
 const isAllergy = (id: string) => id.endsWith('_alerjisi');
+const priorities: readonly string[] = [
+  'laktoz_intoleransi', 'sulfit_hassasiyeti', 'diyabet', 'hipertansiyon', 'kronik_bobrek', 'fenilketonuri',
+];
+
+function priority(id: string) {
+  const index = priorities.indexOf(id);
+  return index === -1 ? priorities.length : index;
+}
 
 interface ConditionTileProps {
-  condition: ConditionInfo;
+  condition: ConditionChoice;
   checked: boolean;
   disabled: boolean;
   width: number;
@@ -44,14 +56,15 @@ interface ConditionTileProps {
 
 const ConditionTile = memo(function ConditionTile({ condition, checked, disabled, width, compact = false, onToggle }: ConditionTileProps) {
   const { colors } = useTheme();
-  const note = conditionRuleNote(condition);
+  const knownRules = 'active_rules' in condition ? condition : null;
+  const note = knownRules && conditionRuleNote(knownRules);
   const name = displayText(condition.name_tr) ?? t('conditions.unknownName');
-  const coverage = displayText(condition.coverage_note_tr) ?? t('coverage.hidden');
+  const coverage = knownRules && (displayText(knownRules.coverage_note_tr) ?? t('coverage.hidden'));
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={name}
-      accessibilityHint={[coverage, requiredNutritionNote(condition), note].filter(Boolean).join(' ')}
+      accessibilityHint={[coverage, knownRules && requiredNutritionNote(knownRules), note].filter(Boolean).join(' ') || undefined}
       accessibilityState={{ checked, disabled }}
       disabled={disabled}
       onPress={() => onToggle(condition.condition_id)}
@@ -80,6 +93,7 @@ const ConditionTile = memo(function ConditionTile({ condition, checked, disabled
 export function ConditionListScreen({
   title,
   onBack,
+  backDisabled,
   left,
   client = api,
   selectedIds,
@@ -99,7 +113,8 @@ export function ConditionListScreen({
   const window = useWindowDimensions();
   const columns = window.fontScale > 1.4 ? 1 : 2;
   // Fixed, so an odd last tile keeps the size of the others.
-  const tileWidth = (Math.min(window.width, 640) - 2 * spacing.lg - (columns - 1) * 10) / columns;
+  const listWidth = Math.min(window.width, 640) - 2 * spacing.lg;
+  const tileWidth = (listWidth - (columns - 1) * 10) / columns;
 
   useEffect(() => {
     let active = true;
@@ -114,7 +129,8 @@ export function ConditionListScreen({
         }
       } catch (error) {
         if (active) {
-          const offline = error instanceof ApiError && (error.kind === 'network' || error.kind === 'timeout');
+          const offline = error instanceof ApiError
+            && (error.kind === 'network' || error.kind === 'timeout' || (error.status ?? 0) >= 500);
           setView({ ...viewFromError(error), offline });
         }
       }
@@ -127,11 +143,12 @@ export function ConditionListScreen({
   }, [client, attempt, onLoaded]);
 
   const stale = view.status === 'error' && view.offline && (fallbackConditions?.length ?? 0) > 0;
+  const staleMessage = t(fallbackConditions === bundledConditions ? 'profile.bundledList' : 'profile.staleList');
   const conditions = useMemo(
     () => (view.status === 'content' ? view.conditions : stale ? [...fallbackConditions ?? []] : []),
     [fallbackConditions, stale, view],
   );
-  const inactiveCount = conditions.filter(({ active_rules }) => active_rules === 0).length;
+  const inactiveCount = conditions.filter((condition) => 'active_rules' in condition && condition.active_rules === 0).length;
   const usable = view.status === 'content' || Boolean(stale);
 
   useEffect(() => {
@@ -141,19 +158,21 @@ export function ConditionListScreen({
   // accessibilityLiveRegion is Android-only; announce error/empty feedback explicitly so VoiceOver users hear it too.
   useEffect(() => {
     if (view.status === 'error') {
-      AccessibilityInfo.announceForAccessibility(stale ? t('profile.staleList') : view.message);
+      AccessibilityInfo.announceForAccessibility(stale ? staleMessage : view.message);
     } else if (view.status === 'empty') {
       AccessibilityInfo.announceForAccessibility(t('conditions.empty'));
     }
-  }, [view, stale]);
+  }, [view, stale, staleMessage]);
 
-  const [main, allergies] = useMemo(() => [
-    conditions.filter(({ condition_id }) => !isAllergy(condition_id)),
+  const [coeliac, main, allergies] = useMemo(() => [
+    conditions.find(({ condition_id }) => condition_id === 'colyak'),
+    conditions.filter(({ condition_id }) => condition_id !== 'colyak' && !isAllergy(condition_id))
+      .sort((a, b) => priority(a.condition_id) - priority(b.condition_id)),
     conditions.filter(({ condition_id }) => isAllergy(condition_id)),
   ], [conditions]);
   const chosenAllergies = selectedIds.filter(isAllergy).length;
   // Open once something in it is chosen: a selection must never be out of sight.
-  const allergiesOpen = opened || chosenAllergies > 0 || main.length === 0;
+  const allergiesOpen = opened || chosenAllergies > 0 || (!coeliac && main.length === 0);
 
   // The names, not only a number: someone looking for "peanut" has to see that this is where it is.
   const examples = allergies.slice(0, 3).map(({ condition_id, name_tr }) => shortConditionName(condition_id, displayText(name_tr) ?? ''));
@@ -161,7 +180,7 @@ export function ConditionListScreen({
     ? t('conditions.allergiesHint', { names: examples.join(', '), count: allergies.length - 3 })
     : examples.join(', ');
 
-  const renderCondition = useCallback(({ item }: { item: ConditionInfo }) => (
+  const renderCondition = useCallback(({ item }: { item: ConditionChoice }) => (
     <ConditionTile
       condition={item}
       checked={selectedIds.includes(item.condition_id)}
@@ -209,7 +228,7 @@ export function ConditionListScreen({
   }
 
   return (
-    <Screen title={undefined} left={left} onBack={onBack} footer={footer} scroll={false}>
+    <Screen title={undefined} left={left} onBack={onBack} backDisabled={backDisabled} footer={footer} scroll={false}>
       <FlatList
         key={columns}
         numColumns={columns}
@@ -223,46 +242,59 @@ export function ConditionListScreen({
         ListHeaderComponent={(
           <View style={styles.intro}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{title}</Text>
-            {stale && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>{t('profile.staleList')}</Text>}
+            {stale && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>{staleMessage}</Text>}
             {inactiveCount > 0 && (
               <Text style={[typography.note, { color: colors.muted }]}>{t('conditions.noRulesSummary', { count: inactiveCount })}</Text>
+            )}
+            {coeliac && (
+              <ConditionTile
+                condition={coeliac}
+                checked={selectedIds.includes(coeliac.condition_id)}
+                disabled={selectionPending}
+                width={listWidth}
+                onToggle={onToggle}
+              />
+            )}
+            {allergies.length > 0 ? (
+              <View style={styles.group}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('conditions.allergies')}
+                  accessibilityHint={allergiesHint}
+                  accessibilityState={{ expanded: allergiesOpen, disabled: chosenAllergies > 0 }}
+                  onPress={() => setOpened(!opened)}
+                  style={({ pressed }) => [styles.groupHead, pressed && styles.pressed]}
+                >
+                  <View style={styles.groupText}>
+                    <Text style={[styles.groupTitle, { color: colors.text }]}>{t('conditions.allergies')}</Text>
+                    <Text style={[typography.note, { color: colors.muted }]}>{allergiesHint}</Text>
+                  </View>
+                  <View style={allergiesOpen && styles.turned}><Icon name="forward" color={colors.text} /></View>
+                </Pressable>
+                {allergiesOpen && (
+                  <View style={styles.groupItems}>
+                    {allergies.map((item) => (
+                      <ConditionTile
+                        key={item.condition_id}
+                        compact
+                        condition={item}
+                        checked={selectedIds.includes(item.condition_id)}
+                        disabled={selectionPending}
+                        width={tileWidth}
+                        onToggle={onToggle}
+                      />
+                    ))}
+                  </View>
+                )}
+              </View>
+            ) : null}
+            {stale && (
+              <Button label={t('common.retry')} variant="text" align="start" disabled={selectionPending}
+                onPress={() => setAttempt((current) => current + 1)} />
             )}
           </View>
         )}
         ListEmptyComponent={conditions.length > 0 ? undefined : renderFeedback()}
-        ListFooterComponent={allergies.length > 0 ? (
-          <View style={styles.group}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('conditions.allergies')}
-              accessibilityHint={allergiesHint}
-              accessibilityState={{ expanded: allergiesOpen, disabled: chosenAllergies > 0 }}
-              onPress={() => setOpened(!opened)}
-              style={({ pressed }) => [styles.groupHead, pressed && styles.pressed]}
-            >
-              <View style={styles.groupText}>
-                <Text style={[styles.groupTitle, { color: colors.text }]}>{t('conditions.allergies')}</Text>
-                <Text style={[typography.note, { color: colors.muted }]}>{allergiesHint}</Text>
-              </View>
-              <View style={allergiesOpen && styles.turned}><Icon name="forward" color={colors.text} /></View>
-            </Pressable>
-            {allergiesOpen && (
-              <View style={styles.groupItems}>
-                {allergies.map((item) => (
-                  <ConditionTile
-                    key={item.condition_id}
-                    compact
-                    condition={item}
-                    checked={selectedIds.includes(item.condition_id)}
-                    disabled={selectionPending}
-                    width={tileWidth}
-                    onToggle={onToggle}
-                  />
-                ))}
-              </View>
-            )}
-          </View>
-        ) : null}
       />
     </Screen>
   );
