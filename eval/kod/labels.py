@@ -142,8 +142,8 @@ def reference(record, decisions=None):
                 line, disputed = [], False
             elif isinstance(part, str):
                 line.append(part)
-            elif decided := decisions.get(f"{id}|kelime|{i}"):
-                line.append(decided)
+            elif (decided := decisions.get(f"{id}|kelime|{i}")) is not None:
+                line += [decided] if decided else []             # "" means: nothing is printed here
             else:
                 disputed = True
         outcomes = {}

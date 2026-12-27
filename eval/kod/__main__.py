@@ -57,9 +57,10 @@ def _measure(args):
         print(f"henüz etiketlenmedi: {args.record} yok")
         return
     record, decisions = _read(args.record), _read(args.decisions) if args.decisions else {}
+    decisions = {key: value for key, value in decisions.items() if key.split("|")[0] in record["fotolar"]}      # one page may serve two sets
     result = end_to_end.measure(labels.reference(record, decisions), record["etiketleyenler"], readers.load(args.readings), _read(args.list),
                                 include_drafts=args.include_drafts)
-    print(end_to_end.write_report(args.out, {**result, "uyum": record["uyum"], "karma": record["karma"], "kisi_karari": len(decisions)}))
+    print(end_to_end.write_report(args.out, {**result, "uyum": record["uyum"], "karma": record["karma"], "kisi_karari": sum(value is not None for value in decisions.values())}))
 
 
 LABELLING = {"photos": _photos, "compare": _compare, "read-mac": _read_mac, "import-ios": _import_ios, "decision-page": _decision_page,

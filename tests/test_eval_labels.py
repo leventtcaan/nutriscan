@@ -82,6 +82,12 @@ class CompareTest(unittest.TestCase):
         self.assertEqual((question["tur"], question["a"], question["b"]), ("kelime", "süt", "sit"))
         self.assertEqual(labels.reference(record, {question["anahtar"]: "süt"})["f1"]["satirlar"], ["Buğday unu,", "süt tozu, tuz."])
 
+    def test_a_person_may_decide_that_nothing_is_printed_there(self):
+        record = compare(f1=answer("Buğday unu,\nsüt tozu, tuz. gluten"))
+        [question], _ = labels.questions(record)
+        self.assertEqual(question["a"], "")
+        self.assertEqual(labels.reference(record, {question["anahtar"]: ""})["f1"]["satirlar"], ["Buğday unu,", "süt tozu, tuz."])
+
     def test_punctuation_capitals_and_line_breaks_are_not_disputes(self):
         self.assertEqual(labels.reference(compare(f1=answer("BUĞDAY UNU süt tozu; tuz")))["f1"]["satirlar"], ["Buğday unu,", "süt tozu, tuz."])
 
