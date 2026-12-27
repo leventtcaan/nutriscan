@@ -127,6 +127,12 @@ def _cell(rate):
     return text + (" [%{:.1f}–%{:.1f}]".format(*(100 * x for x in rate["ci"])) if rate["ci"] else "")
 
 
+def _short(items, most=3):
+    """A few items for a table cell; the JSON report has them all."""
+    cells = [item.replace("|", "/")[:60] for item in items[:most]]
+    return "; ".join(cells) + (f" (+{len(items) - most})" if len(items) > most else "") if items else "—"
+
+
 def _table(head, rows):
     return ["| " + " | ".join(row) + " |" for row in [head, ["---"] * len(head), *rows]] + [""]
 
@@ -161,7 +167,7 @@ def markdown(result):
                     lines += [f"- `{key}` {text}: {', '.join(source[field])}"]
         if any(source["okumasi_yok"] for source in sources.values()):
             lines += ["- Metinler aynı paketlerde ölçülmedi: satırları birbiriyle karşılaştırmak yanıltır, paydalara bakın."]
-        wrong = [[key, c["foto"], c["durum"], c["beklenen"], c["sistem"], ", ".join(c["kaybolan_kavram"]) or "—", " / ".join(c["atlanan_satir"]) or "—"]
+        wrong = [[key, c["foto"], c["durum"], c["beklenen"], c["sistem"], _short(c["kaybolan_kavram"]), _short(c["atlanan_satir"])]
                  for key, s in sources.items() for c in s["vakalar"] if c["beklenen"] != c["sistem"]]
         lines += ["", "### Farklı çıkan sonuçlar", "", *(_table(
             ["Metin", "Fotoğraf", "Durum", "Referans", "Sistem", "Kaybolan kavram", "Atlanan satır"], wrong) if wrong else ["Yok.", ""])]
