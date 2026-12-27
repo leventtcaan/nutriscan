@@ -11,6 +11,7 @@ export const strings = {
   deniedSettings: 'Ayarları aç',
 
   aim: 'İçindekiler listesini göster',
+  aimTable: 'Besin değerleri tablosunu göster',
   noCamera: 'Kamera açılamadı. Fotoğraflardan seçebilirsin.',
   reading: 'Okuyorum',
   cancel: 'Vazgeç',
@@ -28,6 +29,8 @@ export const strings = {
   blurryBody: 'Paketi düzleştirip tekrar tut.',
   otherSideTitle: 'İçindekiler burada görünmüyor',
   otherSideBody: 'Paketin diğer yüzünü çevir.',
+  noValueTitle: 'Bu sayıyı tabloda bulamadım',
+  noValueBody: 'Tabloyu düz tutup tekrar çek ya da sayıyı kendin yaz.',
   failedTitle: 'Fotoğrafı okuyamadım',
   failedBody: 'Tekrar çekebilir ya da listeyi elle yazabilirsin.',
   unavailableTitle: 'Bu telefonda yazı okunamıyor',

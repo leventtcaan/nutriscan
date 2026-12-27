@@ -39,7 +39,7 @@ export interface Session {
   /** Nutrients the user said are not on the label. */
   absent: ReadonlySet<string>;
   /** The product in "Dolap" this one replaces when saved. `opened` while it is shown as stored, not looked at again. */
-  stored: { id: string; opened: boolean } | null;
+  stored: { id: string; opened: boolean; name?: string; checkedAt?: number } | null;
   /** The revision that matches what is stored; a later one means there is something to update. */
   storedRevision: number | null;
   /** This product's place among the ones looked at today (`state/trip.ts`); null until it has its first answer. */
@@ -113,16 +113,18 @@ export function startManual(): void {
 interface StoredProduct extends Draft {
   id: string;
   complete: boolean;
+  name?: string;
+  checkedAt?: number;
 }
 
-export function startFromProduct({ id, ingredientsText, basis, nutrition, complete }: StoredProduct): void {
-  changeRequest({ ...emptyProduct, draft: { ingredientsText, basis, nutrition }, unread: !complete, stored: { id, opened: true } });
+export function startFromProduct({ id, ingredientsText, basis, nutrition, complete, name, checkedAt }: StoredProduct): void {
+  changeRequest({ ...emptyProduct, draft: { ingredientsText, basis, nutrition }, unread: !complete, stored: { id, opened: true, name, checkedAt } });
   updateSession({ storedRevision: session.revision });
 }
 
 /** The next scan or text takes this product's place in "Dolap"; null makes it a product of its own. */
-export function replaceStored(id: string | null): void {
-  updateSession({ stored: id === null ? null : { id, opened: false }, storedRevision: null, retakeOf: null });
+export function replaceStored(id: string | null, name?: string): void {
+  updateSession({ stored: id === null ? null : { id, opened: false, name }, storedRevision: null, retakeOf: null });
 }
 
 /** The next photo or text is the same pack again. */
@@ -179,7 +181,9 @@ export function setNutrient(field: NutritionField, value: string, basis: Basis):
 }
 
 export function markAbsent(field: NutritionField): void {
-  const { [field]: _, ...nutrition } = session.draft.nutrition;
+  const nutrition = { ...session.draft.nutrition };
+  // Salt and sodium answer the same question, so "not on the label" takes away whichever was given.
+  for (const key of field === 'salt_g' || field === 'sodium_g' ? ['salt_g', 'sodium_g'] as const : [field]) delete nutrition[key];
   changeRequest({ draft: { ...session.draft, nutrition }, absent: new Set([...session.absent, field]) });
 }
 

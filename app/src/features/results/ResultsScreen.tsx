@@ -23,6 +23,7 @@ import { askedConditions, dropUnsupported, readyPeople } from '../../state/peopl
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
 import { evaluator } from '../pantry/evaluations';
+import { isOld, monthsSince } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
 import { ConfirmReading } from './ConfirmReading';
 import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
@@ -32,7 +33,7 @@ import { adoptScan, locate, usePhotoLabel } from './photo';
 import { answerFor, conditionNames, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
 export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
-  | { screen: 'retake' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
+  | { screen: 'retake' } | { screen: 'family' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
 
 interface ResultsScreenProps {
   client?: ApiClient;
@@ -48,27 +49,29 @@ function shortLine(card: ResultCard): string {
   return [first, second].filter(Boolean).join(', ') + (rest.length ? '…' : '');
 }
 
-function spoken(card: ResultCard, note?: string): string {
-  return [`${card.accessibilityLabel}.`, note ?? displaySentence(card.line.text), card.limitNote, card.missingNutrition?.text, card.scopeNote]
+function spoken(card: ResultCard, note?: string, who?: string | null): string {
+  return [who && `${who}.`, `${card.accessibilityLabel}.`, note ?? displaySentence(card.line.text), card.limitNote, card.missingNutrition?.text, card.scopeNote]
     .filter(Boolean).join(' ');
 }
 
 interface CardProps {
   card: ResultCard;
   personName: string | null;
+  /** Read out first when there are several people: the same condition can be on for more than one of them. */
+  who?: string | null;
   /** Replaces the sentence while a reading waits for its "yes", or when the value is not on the label. */
   note?: string;
   onOpen: (conditionId: string) => void;
 }
 
-const ResultBanner = memo(function ResultBanner({ card, personName, note, onOpen }: CardProps) {
+const ResultBanner = memo(function ResultBanner({ card, personName, who, note, onOpen }: CardProps) {
   const { colors } = useTheme();
   const { background, text } = colors.outcome[card.outcome];
   return (
     <Pressable
       testID="result-card"
       accessibilityRole="button"
-      accessibilityLabel={spoken(card, note)}
+      accessibilityLabel={spoken(card, note, who)}
       accessibilityHint={t('results.whyHint')}
       onPress={() => onOpen(card.conditionId)}
       style={({ pressed }) => [
@@ -154,6 +157,12 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     return analysis ? viewFromAnalysis(analysis, catalog, selected) : { status: 'loading' };
   }, [analysis, catalog, request, selected]);
   const people = readyPeople(session);
+  const activeName = personName ?? (people.length > 1 ? t('who.selfShort') : null);
+  const who = people.length > 1 ? activeName : null;
+  // Said out loud, or the result would look as if it held for everyone at home.
+  const unfinished = session.people.filter(({ conditions }) => conditions.length === 0);
+  const old = storedUnchanged(session) && session.stored?.checkedAt !== undefined && isOld({ checkedAt: session.stored.checkedAt })
+    ? monthsSince(session.stored.checkedAt) : null;
   const asked = askedConditions(session).join();
   const photoLabel = usePhotoLabel();
   const { colors, isDark } = useTheme();
@@ -253,9 +262,9 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
       AccessibilityInfo.announceForAccessibility(t('results.empty'));
     } else if (view.status === 'content') {
       const [first] = view.cards;
-      AccessibilityInfo.announceForAccessibility(`${first.accessibilityLabel}.`);
+      AccessibilityInfo.announceForAccessibility([who && `${who}.`, `${first.accessibilityLabel}.`].filter(Boolean).join(' '));
     }
-  }, [view]);
+  }, [view, who]);
 
   const words = useMemo(() => (analysis
     ? sortResults(analysis.results, selected).map((result) => (
@@ -404,6 +413,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     return (
       <>
         {removed.map((line) => <Text key={line} accessibilityLiveRegion="polite" style={[muted, styles.retired]}>{line}</Text>)}
+        {old !== null && <Text accessibilityLiveRegion="polite" style={[body, styles.old, { borderColor: colors.muted }]}>{t('product.old', { count: old })}</Text>}
         {unreadLines(session) && (
           <View testID="unread-lines" style={[styles.unread, { borderColor: colors.muted }]}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
@@ -416,7 +426,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         )}
         {view.sharedCause ? renderGroup(view.cards, view.sharedCause === 'no_rules') : (
           <>
-            <ResultBanner card={first} personName={personName ?? (people.length > 1 ? t('who.selfShort') : null)} note={noteFor(first)} onOpen={openWhy} />
+            <ResultBanner card={first} personName={activeName} who={who} note={noteFor(first)} onOpen={openWhy} />
             {strip}
             {renderReadings(view.cards)}
             <View style={styles.action}>{renderAction(first)}</View>
@@ -427,6 +437,13 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
               </View>
             ))}
           </>
+        )}
+        {unfinished.length > 0 && (
+          <Button
+            variant="text"
+            label={t('results.unfinished', { names: unfinished.map(displayName).join(', ') })}
+            onPress={() => onNavigate({ screen: 'family' })}
+          />
         )}
         {view.explanation !== null && (
           <View style={styles.explanation}>
@@ -467,7 +484,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           <View style={styles.footerActions}>
             <View style={styles.footerMain}>
               <Button
-                label={t(session.stored ? 'results.updateStored' : unsuitable ? 'results.saveUnsuitable' : 'results.save')}
+                label={session.stored?.name ? t('results.updateNamed', { name: session.stored.name })
+                  : t(session.stored ? 'results.updateStored' : unsuitable ? 'results.saveUnsuitable' : 'results.save')}
                 onPress={() => onNavigate({ screen: session.stored ? 'update' : 'save' })}
               />
             </View>
@@ -548,6 +566,7 @@ const styles = StyleSheet.create({
   rowAction: { paddingLeft: 60, marginBottom: spacing.xs },
   action: { marginTop: spacing.xs },
   explanation: { gap: 4, paddingVertical: spacing.sm },
+  old: { fontWeight: '700', borderWidth: 2, borderRadius: 18, padding: spacing.md, marginBottom: spacing.sm },
   unread: { borderWidth: 2, borderStyle: 'dashed', borderRadius: 18, padding: spacing.md, gap: 4, marginBottom: spacing.sm },
   unreadActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
   message: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, paddingTop: spacing.sm },

@@ -42,15 +42,24 @@ const Pad = memo(function Pad({ onKey }: { onKey: (key: typeof keys[number]) => 
   );
 });
 
-export function ValueScreen({ field: requested, onDone, onBack }: { field: NutritionField; onDone: () => void; onBack: () => void }) {
+interface ValueScreenProps {
+  field: NutritionField;
+  /** Read from a photo of the table. Filled in, but it counts only after the user says so. */
+  read?: { value: string; basis: Basis };
+  onPhoto?: () => void;
+  onDone: () => void;
+  onBack: () => void;
+}
+
+export function ValueScreen({ field: requested, read, onPhoto, onDone, onBack }: ValueScreenProps) {
   const { draft, label } = useSession();
   const { colors } = useTheme();
   const hasValues = Object.keys(draft.nutrition).length > 0;
   // Labels print salt or sodium. Typing one as the other would be wrong by a factor of 2.5, so the user can switch.
-  const [field, setField] = useState<NutritionField>(requested === 'salt_g' && draft.nutrition.sodium_g !== undefined ? 'sodium_g' : requested);
+  const [field, setField] = useState<NutritionField>(!read && requested === 'salt_g' && draft.nutrition.sodium_g !== undefined ? 'sodium_g' : requested);
   const other = field === 'salt_g' ? 'sodium_g' : field === 'sodium_g' ? 'salt_g' : null;
-  const [basis, setBasis] = useState<Basis>(!hasValues && label ? label.basis : draft.basis);
-  const [value, setValue] = useState(draft.nutrition[field] ?? '');
+  const [basis, setBasis] = useState<Basis>(read ? read.basis : !hasValues && label ? label.basis : draft.basis);
+  const [value, setValue] = useState(read?.value ?? draft.nutrition[field] ?? '');
   const [error, setError] = useState<string | null>(null);
   const drawing = field === 'salt_g' || field === 'sodium_g' ? 'hipertansiyon' : 'diyabet';
   const dropsOthers = basis !== draft.basis && Object.keys(draft.nutrition).some((key) => key !== field && key !== other);
@@ -106,12 +115,14 @@ export function ValueScreen({ field: requested, onDone, onBack }: { field: Nutri
         >
           {value || '0'}<Text style={[styles.unit, { color: colors.text }]}> g</Text>
         </Text>
+        {read && value === read.value && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>{t('value.read')}</Text>}
         {(error || dropsOthers) && (
           <Text accessibilityLiveRegion="polite" style={[typography.note, styles.strong, styles.error, { color: colors.danger }]}>
             {error ?? t('value.dropsOthers')}
           </Text>
         )}
       </View>
+      {onPhoto && <Button variant="pill" label={t('value.photo')} onPress={onPhoto} />}
       <Pad onKey={onKey} />
       {other && (
         <Button

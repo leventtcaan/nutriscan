@@ -193,7 +193,7 @@ describe('a stored product on the result screen', () => {
     openStored(await getPantry().add(product));
     setNutrient('salt_g', '0,3', 'per_100g');
     const first = await render(<ResultsScreen client={client()} onNavigate={onNavigate} />);
-    await fireEvent.press(await screen.findByRole('button', { name: t('results.updateStored') }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Kakaolu gofret kaydını güncelle' }));
     expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'update' });
     await first.unmount();
 
@@ -204,6 +204,13 @@ describe('a stored product on the result screen', () => {
     await render(<ResultsScreen client={client()} onNavigate={onNavigate} />);
     await fireEvent.press(await screen.findByRole('button', { name: t('results.save') }));
     expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'save' });
+  });
+
+  it('says on the result itself that the label is old', async () => {
+    clock = Date.now() - 95 * day;
+    openStored(await getPantry().add(product));
+    await render(<ResultsScreen client={client()} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t('product.old', { count: 3 }))).toBeTruthy();
   });
 
   it('a correction keeps the date; a new look at the label renews it and the photo', async () => {

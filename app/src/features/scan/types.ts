@@ -30,6 +30,9 @@ export interface Photo {
 
 export type LabelNutrient = 'sugars_g' | 'salt_g' | 'carbohydrate_g';
 
+/** The numbers the phone can find in a nutrition table. */
+export const TABLE_FIELDS: readonly LabelNutrient[] = ['sugars_g', 'salt_g', 'carbohydrate_g'];
+
 /** A photo that was read. It stays on the phone; only `ingredientsText` and confirmed nutrients go to the service. */
 export interface ScannedLabel {
   photo: Photo;

@@ -8,17 +8,18 @@ import { camera as look } from './look';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
 import { nextSample } from './samples';
-import { scanLabel } from './scanLabel';
+import { scanLabel, scanTable, type TableValue } from './scanLabel';
 import { ScanLine } from './ScanLine';
 import { strings } from './strings';
-import type { ScanResult } from './types';
+import type { LabelNutrient, ScanResult } from './types';
 
-type Problem = 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
+type Problem = 'no_value' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
 type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null } | { is: 'problem'; problem: Problem; photo: string | null };
 
 const PROBLEMS = {
   unreadable: { icon: 'eye', title: strings.blurryTitle, body: strings.blurryBody },
   no_ingredients: { icon: 'turn', title: strings.otherSideTitle, body: strings.otherSideBody },
+  no_value: { icon: 'turn', title: strings.noValueTitle, body: strings.noValueBody },
   failed: { icon: 'eye', title: strings.failedTitle, body: strings.failedBody },
   unavailable: { icon: 'keyboard', title: strings.unavailableTitle, body: strings.unavailableBody },
 } as const;
@@ -30,9 +31,11 @@ interface CameraScreenProps {
   onClose: () => void;
   /** Products looked at before this one; seeing the number is what tells people the last one is not lost. */
   kept?: number;
+  /** Looks for this number in the nutrition table instead of reading the ingredients. */
+  table?: { field: LabelNutrient; onRead: (found: TableValue) => void };
 }
 
-export function CameraScreen({ onScanned, onWrite, onClose, kept = 0 }: CameraScreenProps) {
+export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: CameraScreenProps) {
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const [phase, setPhase] = useState<Phase>(
     canReadLabels ? { is: 'aiming' } : { is: 'problem', problem: 'unavailable', photo: null },
@@ -79,6 +82,14 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0 }: CameraSc
       held.current = photo;
       setLight(false);
       setPhase({ is: 'reading', photo });
+      if (table) {
+        const found = await scanTable(photo, table.field);
+        if (!current()) return;
+        if (!found) return setPhase({ is: 'problem', problem: 'no_value', photo });
+        // Only the number is needed, so the photo goes at once.
+        drop();
+        return table.onRead(found);
+      }
       const result = await scanLabel(photo);
       if (!current()) return;
       if (result.kind === 'label') {
@@ -162,7 +173,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0 }: CameraSc
 
       {phase.is !== 'problem' && (
         <View style={[styles.panel, { paddingBottom: insets.bottom + 16 }]}>
-          <Text accessibilityLiveRegion="polite" style={styles.hint}>{phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : strings.aim}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.hint}>{phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : table ? strings.aimTable : strings.aim}</Text>
           {phase.is === 'reading' ? (
             <View style={styles.controls}><QuietAction label={strings.cancel} onPress={aim} onPhoto /></View>
           ) : (

@@ -18,6 +18,8 @@ function open(to: Destination) {
     case 'profile':
       // With several people it may be anyone's condition, so the family page shows them all.
       return getSession().people.length > 1 ? router.push('/family') : router.push({ pathname: '/profile', params: { from: 'results' } });
+    case 'family':
+      return router.push('/family');
     case 'home':
       return router.dismissTo('/');
     case 'save':

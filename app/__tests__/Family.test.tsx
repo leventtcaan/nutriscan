@@ -87,6 +87,9 @@ describe('the result for everyone', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Annem, Dikkat' }));
     expect(getSession().people.map(({ name }) => name)).toEqual(['Elif', 'Annem', 'Babam']);
     expect(screen.getAllByTestId('person-result')).toHaveLength(2);
+    // ...and never lets the result look as if it held for him too.
+    expect(screen.getByRole('button', { name: t('results.unfinished', { names: 'Babam' }) })).toBeTruthy();
+    expect(screen.getAllByTestId('result-card')[0].props.accessibilityLabel).toMatch(/^Annem\. /);
   });
 
   it('drops a retired condition for whoever has it, says so and answers for the rest', async () => {
