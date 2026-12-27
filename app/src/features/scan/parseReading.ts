@@ -215,7 +215,7 @@ function collect(lines: RawLine[], heading: Position): Block {
 }
 
 function unfinished(text: string): boolean {
-  if (/[,;:\p{Pd}]$/u.test(text) || /(?:^|[^\p{L}\p{M}\p{N}])(?:ve|veya|yahut)$/iu.test(text)) return true;
+  if (/(?:[,;:]|\p{L}\p{Pd})$/u.test(text) || /(?:^|[^\p{L}\p{M}\p{N}])(?:ve|veya|yahut)$/iu.test(text)) return true;
   let open = 0;
   for (const bracket of text.match(/[()]/g) ?? []) {
     open = bracket === '(' ? open + 1 : Math.max(0, open - 1);

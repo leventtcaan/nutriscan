@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.lg, gap: 10,
   },
   columns: { gap: 10 },
-  intro: { gap: spacing.xs, marginBottom: 10 },
+  intro: { gap: spacing.sm, marginBottom: 10 },
   tile: { ...touchTarget, minHeight: 126, borderRadius: 20, borderWidth: 2.5, padding: 12, justifyContent: 'space-between', gap: 6 },
   compact: { minHeight: 72, justifyContent: 'center' },
   compactText: { paddingRight: 32 },

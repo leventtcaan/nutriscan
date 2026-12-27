@@ -103,7 +103,7 @@ describe('text that must not get lost silently', () => {
 });
 
 describe('what could not be read', () => {
-  it.each(['Tuz,', 'Tuz;', 'Aroma:', 'Renklendirici (', 'Renklendirici (E102', 'Buğday –', 'Süt ve', 'Süt VE', 'İçerir:'])(
+  it.each(['Tuz,', 'Tuz;', 'Aroma:', 'Renklendirici (', 'Renklendirici (E102', 'Buğ-', 'Süt ve', 'Süt VE', 'İçerir:'])(
     'marks a visibly unfinished list ending in %p as incomplete', (ending) => {
       expect(label(rows(`İçindekiler: Şeker, ${ending}`, 'Enerji ve Besin Öğeleri')).complete).toBe(false);
     },
@@ -118,6 +118,10 @@ describe('what could not be read', () => {
       expect(label(rows(`İçindekiler: Şeker, ${ending}`, 'Enerji ve Besin Öğeleri')).complete).toBe(true);
     },
   );
+
+  it('does not take the dash after a heading in another language for an unfinished word', () => {
+    expect(label(rows('İçindekiler: Pirinç unu, tuz.', '3 KARAMELIZE (33,8%) KREMLI VAFLI -')).complete).toBe(true);
+  });
 
   it('accepts a hyphen inside a word continued on the next line', () => {
     expect(label(rows('İçindekiler: Hindistan Cevi-', 'zi yağı.', 'Enerji ve Besin Öğeleri')).complete).toBe(true);
