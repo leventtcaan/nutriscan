@@ -148,16 +148,18 @@ Görünüm ve akış [docs/prototip](../docs/prototip/README.md)'ten gelir. Aç�
 | Rota | Ekran |
 |---|---|
 | `/onboarding` · `/who` · `/profile` | Karşılama, kişi (ad yalnız telefonda), durum seçimi |
+| `/family` · `/person/[id]` · `/who?add=1` | Aile, kişi sayfası, kişi ekleme |
 | `/` · `/pantry/[id]` · `/save` | Dolap (ana ekran), dolaptaki ürün, "Hangi rafa?" |
 | `/scan` · `/review` | Kamera, okunan metin ya da elle yazma (`/review?new=1` boş başlar) |
 | `/results` · `/results/[conditionId]` · `/value/[field]` | Sonuç, Neden?, eksik sayı |
 | `/settings` · `/privacy` · `/about` | Ayarlar, verilerim, hakkında |
 
-Beş kural kodda tek yerde durur:
+Altı kural kodda tek yerde durur:
 
 - **Okunan sayı kendiliğinden gönderilmez.** Taslakta yalnız yazılan ya da onaylanan değer vardır (`src/state/session.ts`).
 - **Okunamayan satır varsa "Engel bulunmadı" görünmez.** Yanıt saklanmadan önce çevrilir (`withUnreadLines`), bütün ekranlar aynı şeyi okur.
 - **Fotoğraf ve işaret aynı dikdörtgenden çizilir** (`src/features/results/photoFrame.ts`).
+- **Aile için tek istek** (`src/state/people.ts`): herkesin durumları birleşip bir kez sorulur, yanıt telefonda kişiye bölünür. Ad gitmez.
 - **Dolap sonuç saklamaz** (`src/features/pantry/pantryStore.ts`): metin, onaylı sayılar ve küçük fotoğraf durur, açınca yeniden sorulur.
   Kayıt sürüm numarası taşır; yeni liste önce ayrı dosyaya yazılır, sonra yer değiştirir.
 - **Tarama özelliği `connectScan` ile bağlanır** (`src/features/results/photo.ts`); bağlanana kadar bellekteki eşi çalışır.

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { components } from '../api/schema';
 import type { AnalysisResponse, ConditionInfo } from '../api/types';
 import { nutrientInRange } from '../features/review/reviewModel';
+import type { Person } from './profileStorage';
 import type { LabelNutrient, ScannedLabel } from '../features/scan/types';
 
 type Nutrition = components['schemas']['Nutrition'];
@@ -18,7 +19,11 @@ export interface Draft {
 export interface Session {
   /** Null means the user themselves. Kept on the phone, never sent. */
   personName: string | null;
+  /** The active person's conditions. */
   selected: string[];
+  /** Everyone at home, the active person included. */
+  people: Person[];
+  personId: string | null;
   catalog: ConditionInfo[];
   draft: Draft;
   /** The scan this draft started from; null when the text was typed by hand. */
@@ -48,7 +53,7 @@ const emptyProduct = {
   storedRevision: null,
 } satisfies Partial<Session>;
 
-let session: Session = { personName: null, selected: [], catalog: [], revision: 0, stored: null, ...emptyProduct };
+let session: Session = { personName: null, selected: [], people: [], personId: null, catalog: [], revision: 0, stored: null, ...emptyProduct };
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -64,7 +69,19 @@ export function getSession(): Session {
 
 export function updateSession(patch: Partial<Session>): void {
   session = { ...session, ...patch };
+  if (patch.selected && !patch.people) {
+    const { selected, personId, people } = session;
+    session.people = people.map((person) => (person.id === personId ? { ...person, conditions: selected } : person));
+  }
   listeners.forEach((listener) => listener());
+}
+
+/** Changes one person's conditions, whoever is active at that moment. */
+export function setConditions(personId: string, conditions: string[]): void {
+  updateSession({
+    people: session.people.map((person) => (person.id === personId ? { ...person, conditions } : person)),
+    ...(personId === session.personId && { selected: conditions }),
+  });
 }
 
 function changeRequest(patch: Partial<Session>): void {
@@ -108,7 +125,7 @@ export function storedUnchanged({ stored, storedRevision, revision }: Session): 
 }
 
 export function resetSession(): void {
-  changeRequest({ personName: null, selected: [], catalog: [], stored: null, ...emptyProduct });
+  changeRequest({ personName: null, selected: [], people: [], personId: null, catalog: [], stored: null, ...emptyProduct });
 }
 
 /** Starts a new product from a scan. The same scan again changes nothing, so corrections survive navigation and errors. */

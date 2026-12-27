@@ -1,0 +1,139 @@
+import { useSyncExternalStore } from 'react';
+import type { ApiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
+import { MAX_CONDITIONS } from '../../api/http';
+import type { ConditionResult, Outcome } from '../../api/types';
+import type { Person } from '../../state/people';
+import { OUTCOME_SEVERITY, withUnreadLines } from '../results/outcomeExplanation';
+import { buildAnalysisRequest } from '../review/reviewModel';
+import type { Product } from './pantryStore';
+
+type Outcomes = Readonly<Record<string, Outcome>>;
+export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; disclaimer: string }>;
+
+/** The service takes 60 requests a minute; half stays free for what the user actually asks. */
+const PER_MINUTE = 30;
+const PAUSE_AFTER_ERROR = 30_000;
+
+export function outcomesOf(results: readonly ConditionResult[]): Outcomes {
+  return Object.fromEntries(results.map(({ condition_id, outcome }) => [condition_id, outcome]));
+}
+
+/** The most serious outcome among a person's conditions; null while one of them has no answer. */
+export function worstFor({ conditions }: Pick<Person, 'conditions'>, outcomes?: Outcomes): Outcome | null {
+  if (!outcomes || conditions.length === 0 || conditions.some((id) => !outcomes[id])) return null;
+  return conditions.map((id) => outcomes[id]).reduce((worst, next) => (OUTCOME_SEVERITY[next] < OUTCOME_SEVERITY[worst] ? next : worst));
+}
+
+const keyOf = ({ ingredientsText, basis, nutrition, complete }: Product, conditions: readonly string[]) => (
+  JSON.stringify([ingredientsText, basis, nutrition, complete, conditions])
+);
+
+interface Job {
+  product: Product;
+  conditions: readonly string[];
+  client: ApiClient;
+}
+
+/** The service or the way to it is down, as opposed to this one product being refused. */
+function isTemporary(error: unknown): boolean {
+  return error instanceof ApiError && (error.kind === 'network' || error.kind === 'timeout'
+    || error.status === 429 || (error.status !== undefined && error.status >= 500));
+}
+
+/** Answers for the badges on the shelf. Memory only: a stored answer would outlive the rules and conditions it came from. */
+export function createEvaluator({ now = Date.now, wait = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); }) } = {}) {
+  let known: Evaluations = new Map();
+  let queue = new Map<string, Job>();
+  let running = false;
+  let paused = false;
+  let current: string | null = null;
+  // Raised by `forget`, so an answer still on its way belongs to nothing any more.
+  let generation = 0;
+  let wake = () => {};
+  let sent: number[] = [];
+  const listeners = new Set<() => void>();
+
+  function publish(next: Evaluations = new Map(known)) {
+    known = next;
+    listeners.forEach((listener) => listener());
+  }
+
+  async function run() {
+    running = true;
+    while (queue.size > 0) {
+      sent = sent.filter((time) => time > now() - 60_000);
+      if (sent.length >= PER_MINUTE) {
+        await wait(sent[0] + 60_000 - now() + 1);
+        continue;
+      }
+      const [id, job] = queue.entries().next().value!;
+      const { product, conditions, client } = job;
+      const started = generation;
+      queue.delete(id);
+      current = id;
+      sent.push(...Array.from({ length: Math.ceil(conditions.length / MAX_CONDITIONS) }, now));
+      try {
+        const answer = await client.createAnalysis(buildAnalysisRequest(product, conditions));
+        current = null;
+        if (started !== generation) continue;
+        const { results } = product.complete ? answer : withUnreadLines(answer);
+        publish(new Map(known).set(id, { key: keyOf(product, conditions), outcomes: outcomesOf(results), disclaimer: answer.disclaimer ?? '' }));
+      } catch (error) {
+        current = null;
+        if (started !== generation) continue;
+        if (!isTemporary(error)) {
+          // Only this product stays without a badge: none is better than a wrong one.
+          publish();
+          continue;
+        }
+        if (!queue.has(id)) queue = new Map([[id, job], ...queue]);
+        paused = true;
+        publish();
+        await Promise.race([wait(PAUSE_AFTER_ERROR), new Promise<void>((done) => { wake = done; })]);
+        paused = false;
+        publish();
+      }
+    }
+    running = false;
+  }
+
+  return {
+    get: () => known,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    /** Asks for products that have no answer for exactly this text and these conditions. */
+    want(products: readonly Product[], conditions: readonly string[], client: ApiClient) {
+      if (conditions.length === 0) return;
+      const missing = products.filter((product) => known.get(product.id)?.key !== keyOf(product, conditions));
+      if (missing.length === 0) return;
+      for (const product of missing) queue.set(product.id, { product, conditions, client });
+      // Tells the screens that these are being asked now, before the first answer is back.
+      publish();
+      if (!running) void run();
+    },
+    /** Undefined unless the answer belongs to the product as it is now. */
+    outcomes(product: Product, conditions: readonly string[]): Outcomes | undefined {
+      const entry = known.get(product.id);
+      return entry?.key === keyOf(product, conditions) ? entry.outcomes : undefined;
+    },
+    /** Being asked right now. While the connection is down nothing is, and the product stays without an answer. */
+    isPending: (id: string) => !paused && (current === id || queue.has(id)),
+    /** What the service last said about its own answers. */
+    disclaimer: () => [...known.values()].at(-1)?.disclaimer ?? '',
+    forget() {
+      generation += 1;
+      queue = new Map();
+      publish(new Map());
+      wake();
+    },
+  };
+}
+
+export const evaluator = createEvaluator();
+
+export function useEvaluations(): Evaluations {
+  return useSyncExternalStore(evaluator.subscribe, evaluator.get, evaluator.get);
+}

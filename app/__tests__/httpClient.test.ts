@@ -165,3 +165,41 @@ describe('HTTP API client', () => {
     expect(createHttpClient({ baseUrl: 'http://x', fetchImpl, testRules: true }).testRules).toBe(true);
   });
 });
+
+describe('more conditions than one request may carry', () => {
+  const ids = Array.from({ length: 13 }, (_, index) => `durum_${index}`);
+  const reply = (requested: string[], patch: object = {}) => ({
+    request_id: 'r', versions: { rules: 'a' }, disclaimer: 'Demo.', explanation: { generator: 'llm', text_tr: 'x' },
+    mentions: [{ id: 'm1', raw: 'süt', normalized: 'süt', kind: 'ingredient', match: { method: 'exact' } }],
+    results: requested.map((condition_id) => ({
+      condition_id, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', reasons: [], coverage: { active_rules: 1, note_tr: '' },
+    })),
+    ...patch,
+  });
+  function service(patch: (call: number) => object = () => ({})) {
+    const sent: string[][] = [];
+    const fetchImpl = jest.fn(async (_: string, init: RequestInit) => {
+      const { conditions } = JSON.parse(init.body as string);
+      const answer = reply(conditions, patch(sent.push(conditions)));
+      return { ok: true, status: 200, json: async () => answer, headers: new Headers() } as Response;
+    });
+    return { sent, client: createHttpClient({ baseUrl: 'http://localhost:8000', fetchImpl }) };
+  }
+
+  it('asks in parts of ten and answers as one, in the order asked', async () => {
+    const { sent, client } = service();
+    const answer = await client.createAnalysis({ ingredients_text: 'süt', conditions: ids });
+    expect(sent).toEqual([ids.slice(0, 10), ids.slice(10)]);
+    expect(answer.results.map(({ condition_id }) => condition_id)).toEqual(ids);
+    expect(answer.mentions).toHaveLength(1);
+    // Each explanation covers only its own part.
+    expect(answer.explanation).toBeUndefined();
+  });
+
+  it('is an error, never half an answer, when one part fails or the parts do not belong together', async () => {
+    const changed = service((call) => (call === 2 ? { versions: { rules: 'b' } } : {}));
+    await expect(changed.client.createAnalysis({ ingredients_text: 'süt', conditions: ids })).rejects.toMatchObject({ kind: 'invalid_response' });
+    const short = service((call) => (call === 2 ? { results: [] } : {}));
+    await expect(short.client.createAnalysis({ ingredients_text: 'süt', conditions: ids })).rejects.toMatchObject({ kind: 'invalid_response' });
+  });
+});

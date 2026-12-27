@@ -1,13 +1,20 @@
 import { Redirect, router } from 'expo-router';
 import { PantryScreen } from '../src/features/pantry/PantryScreen';
+import { useIsFocused } from '../src/navigation';
 import { startWithoutPhoto } from '../src/features/results/photo';
+import { readyPeople, useReadyPerson } from '../src/state/people';
 import { replaceStored, useSession } from '../src/state/session';
 
 const open = (id: string) => router.push({ pathname: '/pantry/[id]', params: { id } });
 
 export default function Index() {
-  const { selected } = useSession();
-  if (selected.length === 0) return <Redirect href="/who" />;
+  const session = useSession();
+  useReadyPerson(useIsFocused());
+  if (session.selected.length === 0) {
+    if (readyPeople(session).length > 0) return null;
+    // A family without conditions goes on in "Aile"; the first-launch page would replace it.
+    return <Redirect href={session.people.length > 1 ? '/family' : '/who'} />;
+  }
   return (
     <PantryScreen
       onScan={() => {
@@ -21,8 +28,7 @@ export default function Index() {
         router.push('/review');
       }}
       onOpen={open}
-      onPerson={() => router.push('/who?change=1')}
-      onSettings={() => router.push('/settings')}
+      onSection={() => router.push('/family')}
     />
   );
 }

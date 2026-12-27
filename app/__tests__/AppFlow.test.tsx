@@ -2,7 +2,9 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import * as SecureStore from 'expo-secure-store';
 import { Alert, StyleSheet } from 'react-native';
 import RootLayout from '../app/_layout';
+import Family from '../app/family';
 import Home from '../app/index';
+import OnePerson from '../app/person/[id]';
 import StoredProduct from '../app/pantry/[id]';
 import Save from '../app/save';
 import About from '../app/about';
@@ -41,7 +43,7 @@ jest.mock('../src/api', () => ({
 
 const routes = {
   _layout: RootLayout, index: Home, onboarding: Onboarding, who: Who, profile: Profile, review: Review, 'value/[field]': Value,
-  results: Results, 'results/[conditionId]': Why, 'pantry/[id]': StoredProduct, save: Save, settings: Settings, privacy: Privacy, about: About,
+  results: Results, 'results/[conditionId]': Why, 'pantry/[id]': StoredProduct, family: Family, 'person/[id]': OnePerson, save: Save, settings: Settings, privacy: Privacy, about: About,
   scan: () => null,
 };
 const localValues = new Map<string, string>();
@@ -247,19 +249,67 @@ it('keeps a product, opens it later with a fresh answer, and deletes it with eve
   expectCleanScreen();
   await fireEvent.changeText(await screen.findByLabelText(t('save.nameLabel')), 'Bisküvi');
   await press('Almıyoruz');
-  await press('Bisküvi. Almıyoruz.');
+  await fireEvent.press(await screen.findByTestId('pantry-item'));
   expect(navigation.getPathname()).toMatch(/^\/pantry\//);
   expectCleanScreen();
   await press(t('product.result'));
   await screen.findAllByTestId('result-card');
-  expect(createAnalysis).toHaveBeenCalledTimes(2);
-  expect(createAnalysis.mock.calls[1][0]).toEqual(createAnalysis.mock.calls[0][0]);
+  // The shelf's badge, then the result itself: both ask with the very same content.
+  expect(createAnalysis.mock.calls.length).toBeGreaterThanOrEqual(2);
+  for (const [body] of createAnalysis.mock.calls) expect(body).toEqual(createAnalysis.mock.calls[0][0]);
   expect(stored.get('pantry.json')).not.toMatch(/outcome|Uygun/);
 
   await press(t('results.close'));
+  await fireEvent.press(await screen.findByRole('tab', { name: t('section.family') }));
+  expectCleanScreen();
   await press(t('settings.title'));
   await press(t('settings.delete'));
   await answerAlert(alert, t('settings.deleteConfirm'));
   await waitFor(() => expect(navigation.getPathname()).toBe('/onboarding'));
   expect(stored.size).toBe(0);
+});
+
+it('adds a second person from "Aile" and comes back to the family', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PROFILE_KEY, '["colyak"]');
+  const navigation = await renderRouter(routes, { initialUrl: '/family' });
+  await press(t('family.add'));
+  await press('Annem');
+  await press(t('common.continue'));
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Diyabet' }));
+  await press(t('common.continue'));
+  expect(navigation.getPathname()).toBe('/family');
+  expect(JSON.parse(localValues.get(PEOPLE_KEY)!).people).toMatchObject([
+    { name: null, conditions: ['colyak'] }, { name: 'Annem', conditions: ['diyabet'] },
+  ]);
+  await press('Annem. Diyabet');
+  await press(t('person.conditions'));
+  await waitFor(() => expect(navigation.getPathname()).toBe('/profile'));
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Çölyak' }));
+  await press(t('common.continue'));
+  expect(navigation.getPathname()).toMatch(/^\/person\//);
+  expectCleanScreen();
+});
+
+it('adds a person with "Dolap" underneath without touching anyone else', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PROFILE_KEY, '["colyak"]');
+  await renderRouter(routes);
+  await fireEvent.press(await screen.findByRole('tab', { name: t('section.family') }));
+  await press(t('family.add'));
+  await press('Annem');
+  await press(t('common.continue'));
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Diyabet' }));
+  await waitFor(() => expect(JSON.parse(localValues.get(PEOPLE_KEY)!).people).toMatchObject([
+    { name: null, conditions: ['colyak'] }, { name: 'Annem', conditions: ['diyabet'] },
+  ]));
+  expect(getSession().people.map(({ conditions }) => conditions)).toEqual([['colyak'], ['diyabet']]);
+});
+
+it('a family where nobody has a condition yet is not sent back to the first launch', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PEOPLE_KEY, JSON.stringify({ activeId: '1', people: [{ id: '1', name: 'Elif', conditions: [] }, { id: '2', name: 'Annem', conditions: [] }] }));
+  const navigation = await renderRouter(routes);
+  await waitFor(() => expect(navigation.getPathname()).toBe('/family'));
+  expect(getSession().people).toHaveLength(2);
 });

@@ -1,6 +1,6 @@
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
-import type { AnalysisResponse, ConditionsResponse, Problem } from './types';
+import type { AnalysisRequest, AnalysisResponse, ConditionsResponse, Problem } from './types';
 
 interface HttpClientOptions {
   baseUrl: string;
@@ -61,6 +61,20 @@ function isAnalysisResponse(value: unknown, requested: readonly string[]): value
   }
   return ids.length === requested.length && new Set(ids).size === ids.length &&
     requested.every((id) => ids.includes(id));
+}
+
+/** The contract's limit for one request; a family can have more between them. */
+export const MAX_CONDITIONS = 10;
+
+/** The parts carry the same text, so their mentions match and only the results differ. */
+function joinAnswers(answers: AnalysisResponse[]): AnalysisResponse {
+  const [{ explanation: _, ...first }] = answers;
+  const identity = ({ versions, mentions }: AnalysisResponse) => JSON.stringify([versions, mentions.map(({ id, raw }) => [id, raw])]);
+  const results = answers.flatMap((answer) => answer.results);
+  if (answers.some((answer) => answer.results.length === 0 || identity(answer) !== identity(answers[0]))) {
+    throw new ApiError('invalid_response', 'The parts of the analysis do not belong together.');
+  }
+  return { ...first, results };
 }
 
 function parseRetryAfter(value: string | null): number | undefined {
@@ -155,15 +169,25 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
       return body;
     },
     createAnalysis: async (body) => {
-      const answer = await request<unknown>('/v1/analyses', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!isAnalysisResponse(answer, body.conditions)) {
-        throw new ApiError('invalid_response', 'The analysis does not match the contract or the request.');
+      const parts: string[][] = [];
+      for (let start = 0; start < body.conditions.length; start += MAX_CONDITIONS) {
+        parts.push(body.conditions.slice(start, start + MAX_CONDITIONS));
       }
-      return answer;
+      // All or nothing: half an answer would look like a complete one.
+      const answers = await Promise.all((parts.length > 0 ? parts : [[]]).map((conditions) => analyze({ ...body, conditions })));
+      return answers.length === 1 ? answers[0] : joinAnswers(answers);
     },
   };
+
+  async function analyze(body: AnalysisRequest): Promise<AnalysisResponse> {
+    const answer = await request<unknown>('/v1/analyses', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!isAnalysisResponse(answer, body.conditions)) {
+      throw new ApiError('invalid_response', 'The analysis does not match the contract or the request.');
+    }
+    return answer;
+  }
 }

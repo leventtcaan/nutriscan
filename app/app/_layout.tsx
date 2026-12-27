@@ -27,6 +27,9 @@ function Navigation() {
     >
       <Stack.Protected guard={accepted}>
         <Stack.Screen name="index" />
+        {/* The two sections swap in place, like tabs. */}
+        <Stack.Screen name="family" options={{ animation: 'none' }} />
+        <Stack.Screen name="person/[id]" />
         <Stack.Screen name="who" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="scan" />

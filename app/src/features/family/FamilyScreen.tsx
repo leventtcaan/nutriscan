@@ -1,0 +1,108 @@
+import { useEffect } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '../../api';
+import type { ApiClient } from '../../api/client';
+import { Avatar, displayName } from '../../components/Avatar';
+import { BottomBar, type Section } from '../../components/BottomBar';
+import { Icon } from '../../components/Icon';
+import { OutcomeIcon } from '../../components/OutcomeIcon';
+import { RoundButton, Screen } from '../../components/Screen';
+import { t } from '../../i18n';
+import { type Person, useAskedConditions } from '../../state/people';
+import { useSession } from '../../state/session';
+import { spacing, touchTarget, typography, useTheme } from '../../theme';
+import { evaluator, useEvaluations, worstFor } from '../pantry/evaluations';
+import { ShelfNotice } from '../pantry/ShelfNotice';
+import { getPantry, usePantry } from '../pantry/pantry';
+import { conditionNames } from '../results/resultsModel';
+
+interface FamilyScreenProps {
+  client?: ApiClient;
+  onPerson: (id: string) => void;
+  onAdd: () => void;
+  onSettings: () => void;
+  onSection: (section: Section) => void;
+  onScan: () => void;
+}
+
+export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSection, onScan }: FamilyScreenProps) {
+  const { people, catalog } = useSession();
+  const { products } = usePantry();
+  useEvaluations();
+  const { colors } = useTheme();
+  const asked = useAskedConditions();
+
+  useEffect(() => {
+    void getPantry().load();
+  }, []);
+  useEffect(() => {
+    evaluator.want(products, asked, client);
+  }, [asked, client, products]);
+
+  function renderPerson({ item: person }: { item: Person }) {
+    const outcomes = products.map((product) => worstFor(person, evaluator.outcomes(product, asked)));
+    // A count over only some of the products would read as the whole, so it waits for all of them.
+    const count = outcomes.every(Boolean) ? outcomes.filter((outcome) => outcome === 'NOT_SUITABLE').length : 0;
+    const detail = person.conditions.length > 0 ? conditionNames(person.conditions, catalog).join(', ') : t('family.noCondition');
+    const warning = count > 0 ? t('family.notSuitable', { count }) : null;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[displayName(person), detail, warning].filter(Boolean).join('. ')}
+        onPress={() => onPerson(person.id)}
+        style={({ pressed }) => [styles.person, { borderColor: colors.line }, pressed && styles.dimmed]}
+      >
+        <Avatar person={person} size={64} />
+        <View style={styles.fill}>
+          <Text style={[styles.name, { color: colors.text }]}>{displayName(person)}</Text>
+          <Text style={[typography.note, { color: colors.muted }]}>{detail}</Text>
+          {warning && (
+            <View style={styles.warning}>
+              <OutcomeIcon outcome="NOT_SUITABLE" size={18} />
+              <Text style={[typography.note, styles.strong, { color: colors.text }]}>{warning}</Text>
+            </View>
+          )}
+        </View>
+        <Icon name="forward" size={18} color={colors.text} />
+      </Pressable>
+    );
+  }
+
+  return (
+    <Screen
+      scroll={false}
+      right={<RoundButton icon="settings" label={t('settings.title')} onPress={onSettings} />}
+      footer={<BottomBar active="family" onSection={onSection} onScan={onScan} />}
+    >
+      <FlatList
+        data={people}
+        keyExtractor={({ id }) => id}
+        renderItem={renderPerson}
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={<Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('section.family')}</Text>}
+        ListFooterComponent={(
+          <>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('family.add')} onPress={onAdd} style={({ pressed }) => [styles.add, pressed && styles.dimmed]}>
+            <View style={styles.plus}><Icon name="plus" size={30} color={colors.text} /></View>
+            <Text style={[typography.button, { color: colors.text }]}>{t('family.add')}</Text>
+          </Pressable>
+          {products.length > 0 && <ShelfNotice client={client} />}
+          </>
+        )}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  strong: { fontWeight: '700' },
+  list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  title: { fontSize: 38, lineHeight: 44, fontWeight: '800', letterSpacing: -0.6 },
+  person: { ...touchTarget, minHeight: 104, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderBottomWidth: 1, paddingVertical: spacing.sm },
+  name: { fontSize: 23, lineHeight: 29, fontWeight: '700' },
+  warning: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  add: { ...touchTarget, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  plus: { width: 64, alignItems: 'center' },
+  dimmed: { opacity: 0.6 },
+});

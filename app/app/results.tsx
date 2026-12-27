@@ -3,7 +3,9 @@ import { Alert } from 'react-native';
 import { updateStored } from '../src/features/pantry/pantry';
 import { type Destination, ResultsScreen } from '../src/features/results/ResultsScreen';
 import { t } from '../src/i18n';
-import { replaceStored } from '../src/state/session';
+import { useIsFocused } from '../src/navigation';
+import { useReadyPerson } from '../src/state/people';
+import { getSession, replaceStored } from '../src/state/session';
 
 function open(to: Destination) {
   switch (to.screen) {
@@ -14,7 +16,8 @@ function open(to: Destination) {
     case 'why':
       return router.push({ pathname: '/results/[conditionId]', params: { conditionId: to.conditionId } });
     case 'profile':
-      return router.push({ pathname: '/profile', params: { from: 'results' } });
+      // With several people it may be anyone's condition, so the family page shows them all.
+      return getSession().people.length > 1 ? router.push('/family') : router.push({ pathname: '/profile', params: { from: 'results' } });
     case 'home':
       return router.dismissTo('/');
     case 'save':
@@ -34,5 +37,6 @@ function open(to: Destination) {
 }
 
 export default function Results() {
+  useReadyPerson(useIsFocused());
   return <ResultsScreen onNavigate={open} />;
 }

@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
-import { deviceStorage, PEOPLE_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
+import { choosePerson } from '../src/state/people';
+import { activePerson, deviceStorage, PEOPLE_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
 
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only', getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn(),
@@ -15,25 +16,25 @@ beforeEach(() => {
 
 describe('people on the phone', () => {
   it('keeps the name and the conditions of the active person together', async () => {
-    await deviceStorage.choosePerson('Elif');
+    await choosePerson('Elif');
     await secureProfileStorage.save(['colyak']);
-    expect(await deviceStorage.loadPerson()).toMatchObject({ name: 'Elif', conditions: ['colyak'] });
+    expect(activePerson(await deviceStorage.loadPeople())).toMatchObject({ name: 'Elif', conditions: ['colyak'] });
     expect(await secureProfileStorage.load()).toEqual(['colyak']);
     expect(JSON.parse(values.get(PEOPLE_KEY)!).people).toHaveLength(1);
   });
 
   it('another person starts with no condition; choosing the same one keeps them', async () => {
-    await deviceStorage.choosePerson(null);
+    await choosePerson(null);
     await secureProfileStorage.save(['colyak']);
-    await deviceStorage.choosePerson(null);
+    await choosePerson(null);
     expect(await secureProfileStorage.load()).toEqual(['colyak']);
-    await deviceStorage.choosePerson('Annem');
+    await choosePerson('Annem');
     expect(await secureProfileStorage.load()).toEqual([]);
   });
 
   it('reads the profile saved by the previous version as the user themselves', async () => {
     values.set(PROFILE_KEY, '["diyabet"]');
-    expect(await deviceStorage.loadPerson()).toMatchObject({ name: null, conditions: ['diyabet'] });
+    expect(activePerson(await deviceStorage.loadPeople())).toMatchObject({ name: null, conditions: ['diyabet'] });
     await secureProfileStorage.save(['diyabet', 'colyak']);
     expect(await secureProfileStorage.load()).toEqual(['diyabet', 'colyak']);
   });
@@ -45,15 +46,15 @@ describe('people on the phone', () => {
     values.set(PROFILE_KEY, '["diyabet"]');
     jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('storage failure'));
     await expect(deviceStorage.clearProfile()).rejects.toThrow();
-    expect((await deviceStorage.loadPerson()).conditions).toEqual(['colyak']);
+    expect((activePerson(await deviceStorage.loadPeople())).conditions).toEqual(['colyak']);
   });
 
   it('forgets everything, the old profile included, and survives a damaged record', async () => {
     values.set(PROFILE_KEY, '["diyabet"]');
-    await deviceStorage.choosePerson('Elif');
+    await choosePerson('Elif');
     await deviceStorage.clearProfile();
     expect(values.size).toBe(0);
     values.set(PEOPLE_KEY, '{broken');
-    expect(await deviceStorage.loadPerson()).toMatchObject({ name: null, conditions: [] });
+    expect(activePerson(await deviceStorage.loadPeople())).toMatchObject({ name: null, conditions: [] });
   });
 });

@@ -55,10 +55,11 @@ interface ScreenProps {
   /** The content handles its own scrolling. */
   scroll?: boolean;
   background?: ColorValue;
+  bar?: boolean;
 }
 
 /** The plain page: back button, scrolling content, one main action at the bottom. */
-export function Screen({ children, title, onBack, backDisabled, left, right, footer, scroll = true, background }: ScreenProps) {
+export function Screen({ children, title, onBack, backDisabled, left, right, footer, scroll = true, background, bar = true }: ScreenProps) {
   const { colors, isDark } = useTheme();
   const insets = useInsets();
   return (
@@ -67,11 +68,11 @@ export function Screen({ children, title, onBack, backDisabled, left, right, foo
       style={[styles.screen, { backgroundColor: background ?? colors.paper, paddingTop: insets.top }]}
     >
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <TopBar
+      {bar && <TopBar
         title={title}
         left={left ?? (onBack && <RoundButton icon="back" label={t('common.back')} onPress={onBack} disabled={backDisabled} />)}
         right={right}
-      />
+      />}
       {scroll
         ? <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         : <View style={styles.fill}>{children}</View>}

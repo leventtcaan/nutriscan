@@ -9,9 +9,7 @@ export default function Settings() {
 
   return (
     <SettingsScreen
-      onBack={() => router.dismissTo('/')}
-      onPerson={() => router.push('/who?change=1')}
-      onConditions={() => router.push('/profile')}
+      onBack={() => router.back()}
       onPrivacy={() => router.push('/privacy')}
       onAbout={() => router.push('/about')}
     />
