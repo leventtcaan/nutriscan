@@ -6,6 +6,7 @@ import conditions from '../src/api/mock/conditions.json';
 import { evaluator } from '../src/features/pantry/evaluations';
 import { connectPantry, getPantry } from '../src/features/pantry/pantry';
 import { createPantry, type NewProduct } from '../src/features/pantry/pantryStore';
+import { CARD_LANGUAGES, FOODS, isFood } from '../src/features/share/cardLanguages';
 import { CardScreen } from '../src/features/share/CardScreen';
 import { ListScreen } from '../src/features/share/ListScreen';
 import { t } from '../src/i18n';
@@ -58,14 +59,50 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('the card', () => {
-  it('speaks for the person in Turkish and English without any connection', async () => {
+  const speak = async (languageTr: string) => {
+    await fireEvent.press(screen.getByRole('button', { name: /^Kartın dili/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: languageTr }));
+  };
+
+  it('speaks Turkish first, and another language without any connection', async () => {
     await render(<CardScreen id="1" onClose={jest.fn()} />);
     expect(screen.getByText('Merhaba, ben Elif.')).toBeTruthy();
     expect(screen.getByRole('header', { name: t('card.colyak.tr') })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'English' }));
-    expect(screen.getByRole('header', { name: t('card.colyak.en') })).toBeTruthy();
-    expect(screen.getByText(t('card.colyak.moreEn'))).toBeTruthy();
+    await speak('Yunanca');
+    expect(screen.getByText('Κοιλιοκάκη')).toBeTruthy();
+    expect(screen.getByText(/σιτάρι/)).toBeTruthy();
     expect(screen.queryByText(t('card.colyak.tr'))).toBeNull();
+    // Not her name: a stranger needs the food, not who she is.
+    expect(screen.queryByText(/Elif/)).toBeNull();
+  });
+
+  it('brings the kitchen\'s answer back in Turkish and never turns it into a result', async () => {
+    await render(<CardScreen id="1" onClose={jest.fn()} />);
+    await speak('Yunanca');
+    expect(screen.queryByText(t('kitchen.reply'))).toBeNull();
+    // "Ναι" sounds like a no to a Turkish ear; it means yes.
+    await fireEvent.press(screen.getByTestId('inside-yes'));
+    expect(screen.getByTestId('inside-yes').props.accessibilityState.checked).toBe(true);
+    expect(screen.getByText(t('kitchen.inside.yes'))).toBeTruthy();
+    expect(screen.getByText(t('kitchen.notChecked'))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('touch-unsure'));
+    expect(screen.getByText(t('kitchen.touch.unsure'))).toBeTruthy();
+    expect(screen.queryByText(/Engel bulunmadı|Uygun/)).toBeNull();
+    // The next dish must not start with the last one's answers.
+    await fireEvent.press(screen.getByRole('button', { name: t('kitchen.again') }));
+    expect(screen.queryByText(t('kitchen.reply'))).toBeNull();
+    await fireEvent.press(screen.getByTestId('inside-no'));
+    await speak('Almanca');
+    expect(screen.queryByText(t('kitchen.reply'))).toBeNull();
+  });
+
+  it('says in Turkish what a card in another language leaves out', async () => {
+    await render(<CardScreen id="2" onClose={jest.fn()} />);
+    await speak('Almanca');
+    expect(screen.getByText('Laktoseintoleranz')).toBeTruthy();
+    expect(screen.getByText(t('card.notThere', { names: 'Diyabet' }))).toBeTruthy();
+    await speak('İngilizce');
+    expect(screen.getByRole('header', { name: 'I watch my sugar.' })).toBeTruthy();
   });
 
   it('does not introduce a relative by the word the family uses', async () => {
@@ -82,15 +119,22 @@ describe('the card', () => {
     });
     await render(<CardScreen id="1" onClose={jest.fn()} />);
     expect(screen.getByRole('header', { name: 'Kivi alerjisi' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'English' }));
-    expect(screen.getByRole('header', { name: 'Kivi alerjisi' })).toBeTruthy();
-    expect(screen.getByText(t('card.untranslated'))).toBeTruthy();
+    await speak('İngilizce');
+    expect(screen.getByText(t('card.notThere', { names: 'Kivi alerjisi' }))).toBeTruthy();
   });
 
-  it('has all four sentences for every condition it knows', () => {
+  it('has something to say for every condition it knows, in every language', () => {
     const known = [...new Set(Object.keys(tr).flatMap((key) => /^card\.(\w+)\.tr$/.exec(key)?.[1] ?? []))];
     expect(known).toHaveLength(19);
-    for (const id of known) for (const part of ['en', 'moreTr', 'moreEn']) expect(tr).toHaveProperty([`card.${id}.${part}`]);
+    for (const id of known) expect(tr).toHaveProperty([`card.${id}.moreTr`]);
+    const [english, ...rest] = CARD_LANGUAGES;
+    expect(known.filter((id) => !isFood(id) && !english.sentences?.[id])).toEqual([]);
+    for (const language of [english, ...rest]) {
+      expect(Object.keys(language.foods).sort()).toEqual([...FOODS].sort());
+      const texts = [...Object.values(language.foods), ...Object.values(language.answers), language.inside, language.touch, language.mustNot];
+      expect(texts.filter((text) => !text.trim())).toEqual([]);
+      expect(new Set(Object.values(language.foods)).size).toBe(FOODS.length);
+    }
   });
 
   it('still names a condition it does not know after an offline start', async () => {
