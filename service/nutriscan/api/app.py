@@ -264,7 +264,10 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
                                   all_rows, active_rows)
     text.reload_patterns()          # this app's language patterns are the ones on disk now, matching versions.kb
     text.load_patterns()
-    dictionary = Dictionary() if dictionary is None else dictionary
+    if dictionary is None:
+        dictionary = Dictionary(include_drafts=not settings.is_server)
+    elif settings.is_server and dictionary.include_drafts:
+        raise SettingsError(f"'{settings.environment}' does not accept a dictionary with unreviewed rows")
     condition_names = {condition_id: condition["name_tr"] for condition_id, condition in conditions.items()}
     terms = vocabulary(dictionary)
     template_explainer = TemplateExplainer(condition_names, vocabulary=terms)
@@ -274,7 +277,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     if llm_provider is not None:
         explainer = LlmExplainer(llm_provider, template_explainer, condition_names,
                                  settings=template_explainer.settings, vocabulary=terms)
-    versions = build_versions(active_rows, llm_provider)
+    versions = build_versions(active_rows, llm_provider, drafts=dictionary.include_drafts)
     catalog = _catalog_from_env() if catalog is None else catalog
     per_minute = settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute
     limiters = {("POST", "/v1/analyses"): _RateLimiter(per_minute), ("GET", "/v1/alternatives"): _RateLimiter(per_minute)}

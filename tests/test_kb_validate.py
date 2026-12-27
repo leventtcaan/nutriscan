@@ -340,6 +340,16 @@ class ValidatorTest(unittest.TestCase):
                 self.copy.append("sozluk/ekip_ust_kavram.csv", {**good, **change})
                 self.assertError(code)
 
+    def test_team_name_rows_are_checked(self):
+        good = {"kavram_id": "en:tea", "ad_tr": "çay", "durum": "taslak"}
+        original = self.copy.rows("sozluk/ekip_ad.csv")
+        for code, change in {"team_name_unknown_concept": {"kavram_id": "en:unicorn"}, "team_name_invalid": {"ad_tr": " "},
+                             "team_name_unreviewed": {"durum": "etkin"}}.items():
+            with self.subTest(code):
+                self.copy.write("sozluk/ekip_ad.csv", *original)
+                self.copy.append("sozluk/ekip_ad.csv", {**good, **change})
+                self.assertError(code)
+
     def test_team_parent_exemption_is_checked_per_rule(self):
         """en:gluten-free-oats is a target of CEL-06 and an exemption of CEL-05: a link to it would clear plain oats."""
         shutil.copyfile(DATA / "kurallar" / "kurallar.csv", self.copy.data / "kurallar" / "kurallar.csv")

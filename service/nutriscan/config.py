@@ -10,6 +10,7 @@ _DEFAULT_RULES_FILE = "kurallar.csv"
 CONCEPTS_FILE = "sozluk/kavram.csv"
 ALIASES_FILE = "sozluk/esanlamli.csv"
 TEAM_ALIASES_FILE = "sozluk/ekip_esanlamli.csv"
+TEAM_NAMES_FILE = "sozluk/ekip_ad.csv"
 TEAM_PARENTS_FILE = "sozluk/ekip_ust_kavram.csv"
 PATTERNS_FILE = "sozluk/dil_kaliplari.toml"
 THRESHOLDS_FILE = "config/esikler.toml"
@@ -17,6 +18,7 @@ WARNING_VERB_MAX_EDITS = 2        # "ierebili" still reads as "içerebilir": a m
 FUZZY_MIN_LETTERS = 6              # aliases shorter than this are never guessed: "eker" is not "şeker". Six keeps "fındık", "buğday"
 MATCH_SCORE_DECIMALS = 3          # digits kept in a score shown in the response
 MAX_REPORTED_CANDIDATES = 5
+TEAM_SOURCE_PREFIX = "ekip"        # kavram.csv kaynak of a row the team added; that table has no review columns yet
 ACTIVE_ALIAS_STATUS = "etkin"
 SINGLE_SUBSTANCE_CONCEPT_TYPE = "katki_maddesi"   # kavram.csv tur of one named substance (E-number)
 QDRANT_UPSERT_BATCH = 256
@@ -73,6 +75,10 @@ def aliases_path(data_dir=None) -> pathlib.Path:
 
 def team_aliases_path(data_dir=None) -> pathlib.Path:
     return _data_path(TEAM_ALIASES_FILE, data_dir)
+
+
+def team_names_path(data_dir=None) -> pathlib.Path:
+    return _data_path(TEAM_NAMES_FILE, data_dir)
 
 
 def team_parents_path(data_dir=None) -> pathlib.Path:
