@@ -67,7 +67,7 @@ def fetch(url):
 
 
 def product_images(code, cache, get=fetch, sleep=time.sleep):
-    """The product's photo table. A refused request (429) is repeated once after a long wait and then ends the run: going on
+    """The product's photo table. A refused request (429, or a gateway error) is repeated once after a long wait and then ends the run: going on
     to the next product would load the site and make the sample depend on the rate limit instead of the seed."""
     if code not in cache:
         for attempt in (1, 2):
@@ -80,7 +80,7 @@ def product_images(code, cache, get=fetch, sleep=time.sleep):
                 if error.code == 404:
                     cache[code] = {}
                     break
-                if error.code != 429 or attempt == 2:
+                if error.code not in (429, 502, 503, 504) or attempt == 2:
                     raise
                 sleep(COOL_DOWN)
     return cache[code]
