@@ -40,7 +40,7 @@ def mentions_to_api(analysis, dictionary):
             "parent_id": parent_id,
             "match": {
                 "concept_id": concept_id,
-                "concept_name_tr": dictionary.name(concept_id) if concept_id else None,
+                "concept_name_tr": dictionary.name_tr(concept_id) if concept_id else None,
                 "method": match.method,
                 "score": match.score if concept_id else None,
                 "matched_alias": match.alias or None,

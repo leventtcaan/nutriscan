@@ -11,6 +11,7 @@ from ..types import Outcome, SEVERITY_BY_LABEL as SEVERITY
 
 SALT_TO_SODIUM = 2.5  # Reg. (EU) 1169/2011 Annex I: salt = sodium × 2.5
 UNKNOWN_REASON = "tanınmayan içerik"  # D3 reason prefix; the API reads it to fill unknown_mentions
+PENDING_REASON = "sözlük bağı onay bekleyen içerik"  # read, but where it belongs is not reviewed yet
 NOTHING_RECOGNISED_REASON = "tanınan içerik yok"  # D2 reason; also fills unknown_mentions
 SCOPE_REASON = "bu durum için etkin kural yok (kapsam dışı)"
 MAY_CONTAIN_FALLBACK_REASON = "bu durum için 'içerebilir' kuralı yok"
@@ -202,6 +203,8 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
     semantic = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method == SEMANTIC_METHOD]
     guessed = [(position, mention) for position, (mention, match) in enumerate(matched) if match.is_guess]      # D11
     guessed += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched)) if match.is_guess]
+    pending = [(position, mention) for position, (mention, match) in enumerate([*matched, *may_matched])
+               if match.concept_id and not match.is_guess and dictionary.link_pending(match.concept_id)]
     has_recognised_ingredient = any(x.concept_id and x.method != SEMANTIC_METHOD for _, x in matched)
     results = {}
     for cond in conditions:
@@ -251,6 +254,10 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
             found = ", ".join(mention.raw for _, mention in uncertain)
             fired.append(_fallback_reason(outcome, f"{UNKNOWN_REASON}: {found}",
                                           positions=(position for position, _ in uncertain)))
+        if outcome == Outcome.NO_ISSUE_FOUND.value and pending and presence_rules:
+            outcome = Outcome.UNVERIFIED.value
+            found = ", ".join(mention.raw for _, mention in pending)
+            fired.append(_fallback_reason(outcome, f"{PENDING_REASON}: {found}", positions=(position for position, _ in pending)))
         if outcome == Outcome.NO_ISSUE_FOUND.value and not has_recognised_ingredient:
             outcome = Outcome.UNVERIFIED.value
             fired.append(_fallback_reason(outcome, NOTHING_RECOGNISED_REASON))

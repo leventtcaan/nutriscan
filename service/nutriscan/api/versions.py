@@ -34,11 +34,11 @@ def _data_hash(root):
     return digest.hexdigest()[:12]
 
 
-def build_versions(active_rows, llm_provider=None):
+def build_versions(active_rows, llm_provider=None, drafts=False):
     rule_json = json.dumps(sorted(active_rows, key=lambda row: row["kural_id"]), sort_keys=True)
     return {
         "service": metadata.version("nutriscan"),
-        "kb": f"{_git_revision()}-{_data_hash(config.data_dir())}",
+        "kb": f"{_git_revision()}-{_data_hash(config.data_dir())}{'+taslak' if drafts else ''}",   # drafts change the answer
         "rules": hashlib.sha256(rule_json.encode("utf-8")).hexdigest()[:12],
         "thresholds": hashlib.sha256(config.thresholds_path().read_bytes()).hexdigest()[:12],
         "explanation_prompt": PROMPT_VERSION if llm_provider is not None else None,

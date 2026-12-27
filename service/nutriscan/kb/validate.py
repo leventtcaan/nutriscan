@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .. import codes, config
 from .. import rules as rule_table
-from ..matching.lexical import LINK, LINK_SELF, NO_LINK
+from ..matching.lexical import LINK, LINK_SELF, NO_LINK, is_reviewed
 from ..text import PATTERN_KEYS, PATTERNS_FILE, compile_patterns, normalize
 from ..types import SEVERITY_BY_LABEL, Outcome
 
@@ -19,6 +19,7 @@ _SOURCES = "kaynaklar.csv"
 _CONCEPTS = "sozluk/kavram.csv"
 _ALIASES = "sozluk/esanlamli.csv"
 _TEAM_ALIASES = "sozluk/ekip_esanlamli.csv"
+_TEAM_NAMES = config.TEAM_NAMES_FILE
 _TEAM_PARENTS = config.TEAM_PARENTS_FILE
 _RULE_COLUMNS = """kural_id durum kural_turu hedef muaf bantlar bagimlilik sonuc aciklama_tr kaynak_id
     kaynak_bolum kaynak_turu surum durum_satir yazan kontrol_eden_1 kontrol_eden_2 kontrol_tarihi not""".split()
@@ -115,6 +116,25 @@ def _as_e_number(concept_id):
     """OFF ingredient taxonomy spells additives 'en:e450' or 'en:e322(i)'; the concept table uses 'E450', 'E322'."""
     m = _OFF_E_NUMBER.fullmatch(concept_id)
     return f"E{m.group(1)}{m.group(2).upper()}" if m else None
+
+
+def _check_team_names(data_dir, concepts, report):
+    path = data_dir / _TEAM_NAMES
+    if not path.is_file():
+        return
+    header, rows = _read_csv(path)
+    if not _check_columns(header, "kavram_id ad_tr kaynak durum onaylayan_1 onaylayan_2".split(), _TEAM_NAMES, report):
+        return
+    seen = set()
+    for row in rows:
+        concept_id = row["kavram_id"]
+        if concept_id not in concepts:
+            report._add("team_name_unknown_concept", _TEAM_NAMES, concept_id, "Kavram bulunamadı.")
+        if concept_id in seen or not row["ad_tr"].strip():
+            report._add("team_name_invalid", _TEAM_NAMES, concept_id, "Ad boş olamaz ve bir kavramın tek adı olur.")
+        seen.add(concept_id)
+        if row["durum"].startswith("etkin") and not is_reviewed(row):
+            report._add("team_name_unreviewed", _TEAM_NAMES, concept_id, "Etkin ad için iki farklı inceleyici gerekli.")
 
 
 def _check_team_parents(data_dir, parents, rules, report):
@@ -360,6 +380,7 @@ def validate(data_dir: Path) -> Report:
     _, rows = _read_csv(data_dir / _CONCEPTS)
     concepts = _check_concepts(data_dir, rows, rules, rule_concepts, report)
     _check_aliases(data_dir, concepts, report)
+    _check_team_names(data_dir, concepts, report)
     _check_patterns(data_dir, report)
     _, rows = _read_csv(data_dir / _DERIVED_FIELDS)
     _check_derived_fields(rows, report)

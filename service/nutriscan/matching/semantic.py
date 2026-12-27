@@ -8,7 +8,7 @@ from hashlib import sha1
 from typing import Protocol
 
 from .. import config, text
-from .lexical import SEMANTIC_METHOD, Dictionary, Match, _read_csv
+from .lexical import SEMANTIC_METHOD, Dictionary, Match, _read_csv, is_reviewed
 
 
 @dataclass(frozen=True)
@@ -105,17 +105,11 @@ def point_id(concept_id: str, text: str) -> str:
     return str(uuid.UUID(hex=digest[:config.UUID_HEX_LENGTH]))
 
 
-def _reviewed(row) -> bool:
-    """K8 step 3: a team alias is active only after two different people reviewed it."""
-    first, second = (row.get(key, "").strip().casefold() for key in ("onaylayan_1", "onaylayan_2"))   # as kb validate
-    return row["durum"].strip() == config.ACTIVE_ALIAS_STATUS and bool(first) and bool(second) and first != second
-
-
 def active_alias_rows(data_dir=None) -> list[dict]:
     rows = _read_csv(config.aliases_path(data_dir))
     team_path = config.team_aliases_path(data_dir)
     if team_path.exists():
-        rows.extend(row for row in _read_csv(team_path) if _reviewed(row))
+        rows.extend(row for row in _read_csv(team_path) if is_reviewed(row))
     return rows
 
 

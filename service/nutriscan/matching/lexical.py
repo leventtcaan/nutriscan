@@ -25,6 +25,12 @@ def _read_csv(path):
         return list(csv.DictReader(f))
 
 
+def is_reviewed(row) -> bool:
+    """K8 step 3: a team row is active only after two different people reviewed it (as in kb validate)."""
+    first, second = ((row.get(key) or "").strip().casefold() for key in ("onaylayan_1", "onaylayan_2"))
+    return row["durum"].strip() == config.ACTIVE_ALIAS_STATUS and bool(first) and bool(second) and first != second
+
+
 @dataclass
 class Match:
     concept_id: str = ""
@@ -41,21 +47,31 @@ class Match:
 
 
 class Dictionary:
-    def __init__(self, data_dir=None, fuzzy_cutoff=None):
+    def __init__(self, data_dir=None, fuzzy_cutoff=None, include_drafts=True):
+        """include_drafts=False leaves out every team row that two people have not reviewed; a server runs that way."""
+        self.include_drafts = include_drafts
         settings = config.thresholds(data_dir)
         if settings.semantic.enabled:     # The service needs the embedding model from #27 to run method B.
             raise ValueError("semantic.enabled = true requires service setup for semantic matching and an embedding model (#27)")
         self.fuzzy_cutoff = settings.fuzzy_cutoff if fuzzy_cutoff is None else fuzzy_cutoff
+        self._team_names = {r["kavram_id"]: r["ad_tr"] for r in self._team_rows(config.team_names_path(data_dir))}
         self.concepts = {}
+        left_out = set()
         for r in _read_csv(config.concepts_path(data_dir)):
+            if not include_drafts and r["kaynak"].startswith(config.TEAM_SOURCE_PREFIX) and r["kavram_id"] not in self._team_names:
+                left_out.add(r["kavram_id"])      # a concept the team added is reviewed together with its name
+                continue
             r["parents"] = [p for p in r["ust_kavramlar"].split("|") if p]
             self.concepts[r["kavram_id"]] = r
         # Team parents (drafts): links the OFF import lacks. They can only add rule targets, so they only raise risk;
         # kb validate rejects one that would open an exemption. LINK_SELF is not inherited by the concept's children.
+        # A link left out because it waits for review still says "nobody has settled this yet": see link_pending.
         self._links, self._own_links = {}, {}
-        team_parents = config.team_parents_path(data_dir)
-        for r in _read_csv(team_parents) if team_parents.exists() else ():
-            if r["iliski"] in (LINK, LINK_SELF):
+        self._pending, self._own_pending = set(), set()
+        for r in self._team_rows(config.team_parents_path(data_dir), keep_all=True):
+            if r["iliski"] in (LINK, LINK_SELF) and not (include_drafts or is_reviewed(r)):
+                (self._pending if r["iliski"] == LINK else self._own_pending).add(r["kavram_id"])
+            elif r["iliski"] in (LINK, LINK_SELF):
                 links = self._links if r["iliski"] == LINK else self._own_links
                 links.setdefault(r["kavram_id"], []).append(r["ust_id"])
         self._english_names = {
@@ -69,9 +85,8 @@ class Dictionary:
                     self._specialisations.setdefault((name, parent), set()).add(concept_id)
         self.index = {}       # normalised alias → concept ids (Turkish aliases first)
         rows = _read_csv(config.aliases_path(data_dir))
-        team = config.team_aliases_path(data_dir)     # team Turkish aliases (K8 step 3); all still drafts, see audit B3
-        if team.exists():
-            rows += _read_csv(team)
+        rows += self._team_rows(config.team_aliases_path(data_dir))     # team Turkish aliases (K8 step 3)
+        rows = [r for r in rows if r["kavram_id"] not in left_out]
         for r in sorted(rows, key=lambda r: r["dil"] != "tr"):
             self.index.setdefault(normalize(r["metin"]), []).append(r["kavram_id"])
         self.keys_tr = [normalize(r["metin"]) for r in rows if r["dil"] == "tr"]
@@ -85,6 +100,15 @@ class Dictionary:
         self.closest_tr, self.closest_all, self.closest_folded = (
             ClosestAlias([key for key in keys if len(key) >= config.FUZZY_MIN_LETTERS], self.fuzzy_cutoff)
             for keys in (self.keys_tr, self.keys_all, map(_plain, self.keys_tr)))
+
+    def _team_rows(self, path, keep_all=False):
+        rows = _read_csv(path) if path.exists() else []
+        return [r for r in rows if keep_all or self.include_drafts or is_reviewed(r)]
+
+    def link_pending(self, concept_id: str) -> bool:
+        """A parent link of this concept waits for review. The rules cannot see where it leads, so the concept never
+        supports a positive result (red line 3): rye flour without its link to rye would look harmless."""
+        return concept_id in self._own_pending or not self._pending.isdisjoint({concept_id, *self.ancestors(concept_id)})
 
     def specialise(self, concept_id: str, child_concept_ids: list[str]) -> str:
         if len(child_concept_ids) != 1:
@@ -113,9 +137,14 @@ class Dictionary:
                 stack.extend([*self.concepts[p]["parents"], *self._links.get(p, [])])
         return seen
 
+    def name_tr(self, concept_id) -> str | None:
+        """The Turkish name, or None: an English name is never passed off as Turkish."""
+        return self._team_names.get(concept_id) or self.concepts.get(concept_id, {}).get("ad_tr") or None
+
     def name(self, concept_id):
+        """For reports: any name there is."""
         c = self.concepts.get(concept_id, {})
-        return c.get("ad_tr") or c.get("ad_en") or concept_id
+        return self.name_tr(concept_id) or c.get("ad_en") or concept_id
 
     def _match_alias(self, alias: str, method: str, score: float, index=None) -> Match:
         candidates = sorted(set((index or self.index)[alias]))
