@@ -11,7 +11,7 @@ const person = { conditions: ['colyak'] };
 const build = (items: [Product, Outcome | null][]) => buildList(items.map(([item]) => item), person, (item) => {
   const outcome = items.find(([other]) => other === item)![1];
   return outcome ? { colyak: outcome } : undefined;
-}, () => [{ conditionId: 'colyak', reason: 'gluten görünmüyor, kesin değil' }], now);
+}, () => [{ conditionId: 'colyak', reason: 'gluten görünmüyor, kesin değil', amount: false }], now);
 const names = (items: { product: Product }[]) => items.map(({ product: { name } }) => name);
 
 describe('the shopping list', () => {
@@ -31,6 +31,13 @@ describe('the shopping list', () => {
     const list = build([[product('a'), null], [product('b', { checkedAt: now - 61 * day }), 'NO_ISSUE_FOUND']]);
     expect(list.buy).toEqual([]);
     expect(listText(list, { title: 'Alışveriş listesi', notice: null, now })).not.toMatch(/Engel bulunmadı/);
+  });
+
+  it('says next to an amount that the limit is a legal one, and only then', () => {
+    const item = (amount: boolean) => buildList([product('Gofret')], person, () => ({ colyak: 'CAUTION' }), () => [{ conditionId: 'diyabet', reason: 'şekerler 48 g / 100 g', amount }], now);
+    const note = /Yasal beyan sınırıdır; kişisel ya da klinik bir sınır değildir/;
+    expect(listText(item(true), { title: 'x', notice: null, now })).toMatch(note);
+    expect(listText(item(false), { title: 'x', notice: null, now })).not.toMatch(note);
   });
 
   it('as text: groups, the demo notice and a reminder, and a name only when it is in the title', () => {

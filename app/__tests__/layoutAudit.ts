@@ -64,6 +64,9 @@ export function findOverflow(tree: Json, { width, fontScale }: { width: number; 
       return;
     }
 
+    // Jest's scroll view keeps the style of its content to itself instead of giving it to the view inside.
+    const content = (StyleSheet.flatten(node.props.contentContainerStyle) ?? {}) as Style;
+    inside -= side(content, 'padding', 'Left') + side(content, 'padding', 'Right');
     const children = kids(node);
     const row = style.flexDirection === 'row';
     const wraps = style.flexWrap === 'wrap';

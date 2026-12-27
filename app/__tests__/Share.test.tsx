@@ -15,15 +15,22 @@ import { resetSession, updateSession } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
 
 const mockFiles = new Set<string>();
+const mockMove = { fails: false };
 jest.mock('expo-file-system', () => {
   class File {
     uri: string;
     constructor(...parts: (string | { uri: string })[]) { this.uri = parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/'); }
     get exists() { return mockFiles.has(this.uri); }
-    move(to: File) { if (to.exists) throw new Error('exists'); mockFiles.delete(this.uri); mockFiles.add(to.uri); }
+    move(to: File) { if (mockMove.fails) throw new Error('disk'); if (to.exists) throw new Error('exists'); mockFiles.delete(this.uri); mockFiles.add(to.uri); }
     delete() { mockFiles.delete(this.uri); }
   }
-  return { File, Paths: { cache: { uri: 'file:///cache' } } };
+  class Directory {
+    uri: string;
+    constructor(...parts: { uri: string }[] | string[]) { this.uri = new File(...parts).uri; }
+    create() {}
+    delete() { for (const uri of [...mockFiles]) if (uri.startsWith(`${this.uri}/`)) mockFiles.delete(uri); }
+  }
+  return { File, Directory, Paths: { cache: { uri: 'file:///cache' } } };
 });
 
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
@@ -44,6 +51,7 @@ beforeEach(() => {
   updateSession({ people, personId: '1', personName: 'Elif', selected: ['colyak'], catalog: conditions.conditions });
   jest.mocked(captureRef).mockReset().mockImplementation(async () => { mockFiles.add('file:///tmp/D5B3.png'); return 'file:///tmp/D5B3.png'; });
   mockFiles.clear();
+  mockMove.fails = false;
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -115,7 +123,7 @@ describe('sending the list', () => {
     await open('2');
     await fireEvent.press(await screen.findByRole('button', { name: t('list.send'), disabled: false }));
     // The receiver sees the file's name, so it says what it is and never whose.
-    await waitFor(() => expect(share).toHaveBeenCalledWith({ url: 'file:///cache/alisveris-listesi.png' }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ url: expect.stringMatching(/^file:\/\/\/cache\/[\w-]+\/alisveris-listesi\.png$/) }));
     await waitFor(() => expect([...mockFiles]).toEqual([]));
     // The picture leaves the app, so it has to carry the notice itself.
     expect(screen.getByTestId('list-paper')).toHaveTextContent(/Kurallar ekip onayında/);
@@ -137,12 +145,25 @@ describe('sending the list', () => {
     expect(message).not.toMatch(/Annem|Diyabet|Laktoz/);
   });
 
-  it('sends again even when an earlier file was left behind', async () => {
+  it('two quick taps make one picture', async () => {
+    let close!: () => void;
+    const share = jest.spyOn(Share, 'share').mockImplementation(() => new Promise((done) => { close = () => done({ action: 'sharedAction' }); }));
+    await open('2');
+    const send = await screen.findByRole('button', { name: t('list.send'), disabled: false });
+    await Promise.all([fireEvent.press(send), fireEvent.press(send)]);
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(captureRef).toHaveBeenCalledTimes(1);
+    await act(async () => { close(); });
+    await waitFor(() => expect(mockFiles.size).toBe(0));
+  });
+
+  it('leaves no picture behind when it cannot be named', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
-    mockFiles.add('file:///cache/alisveris-listesi.png');
+    mockMove.fails = true;
     await open('2');
     await fireEvent.press(await screen.findByRole('button', { name: t('list.send'), disabled: false }));
-    await waitFor(() => expect(share).toHaveBeenCalledWith({ url: 'file:///cache/alisveris-listesi.png' }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ message: expect.any(String) }));
+    expect(mockFiles.size).toBe(0);
   });
 
   it('says for which condition a product needs another look, unless the name is hidden', async () => {

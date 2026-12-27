@@ -258,7 +258,7 @@ describe('Aile', () => {
     await render(<FamilyScreen onPerson={onPerson} onAdd={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Elif. Çölyak' }));
     expect(onPerson).toHaveBeenCalledWith(getSession().people[0].id);
-    expect(screen.getByRole('button', { name: `Annem. Kivi alerjisi, Fındık-ceviz, ${t('conditions.unknownName')}` })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `Annem. Kivi alerjisi, Fındık-ceviz vb., ${t('conditions.unknownName')}` })).toBeTruthy();
   });
 
   it('counts what does not suit without the shelf having been opened first', async () => {

@@ -47,7 +47,7 @@ export function WordScreen({ conditionId, word: concept, client = api, onBack, o
     <>
       <Icon name="document" color={colors.text} />
       <View style={styles.fill}>
-        <Text maxFontSizeMultiplier={1.6} style={[typography.heading, { color: colors.text }]}>{title}</Text>
+        <Text maxFontSizeMultiplier={1.45} style={[typography.heading, { color: colors.text }]}>{title}</Text>
         {section && <Text style={[typography.note, { color: colors.muted }]}>{section}</Text>}
       </View>
     </>
@@ -67,7 +67,7 @@ export function WordScreen({ conditionId, word: concept, client = api, onBack, o
             style={({ pressed }) => [styles.product, { borderColor: colors.line }, pressed && styles.dimmed]}
           >
             <Pack product={item} height={72} />
-            <Text style={[typography.heading, styles.fill, { color: colors.text }]}>{item.name}</Text>
+            <Text maxFontSizeMultiplier={1.8} style={[typography.heading, styles.fill, { color: colors.text }]}>{item.name}</Text>
             <Icon name="forward" size={18} color={colors.text} />
           </Pressable>
         )}

@@ -223,11 +223,12 @@ export function shortReason(result: ConditionResult, mentions: readonly Mention[
     if (cause.kind !== 'other') return t(`short.${cause.kind}`);
   }
   const reason = decidingReason(result);
-  const names = mentions.filter(({ id }) => reason?.mention_ids?.includes(id)).flatMap((mention) => mentionName(mention) ?? []);
-  if (names.length > 0) {
-    const word = [...new Set(names)].join(', ');
-    return reason?.rule_type === 'may_contain' ? t('results.mayContain', { word }) : word;
-  }
+  // By the mention, not the rule: a trace warning also reaches conditions that have no rule for traces.
+  const names = mentions.filter(({ id }) => reason?.mention_ids?.includes(id)).flatMap((mention) => {
+    const word = mentionName(mention);
+    return word ? [mention.kind === 'may_contain' ? t('results.mayContain', { word }) : word] : [];
+  });
+  if (names.length > 0) return [...new Set(names)].join(', ');
   if (reason?.rule_type === 'amount') return fullReason(reason)?.replace(/\s*\([^()]*\)$/u, '') ?? t('short.unsure');
   const key = `short.default.${result.condition_id}`;
   if (reason?.rule_type === 'default') {

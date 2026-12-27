@@ -1,27 +1,38 @@
 import type { RefObject } from 'react';
 import { Platform, Share, type View } from 'react-native';
 
-/** The picture is drawn on the phone and its file is removed once the share sheet closes. False when it cannot be made. */
+let count = 0;
+
+/** The picture is drawn on the phone and removed once the share sheet closes. False when it cannot be made. */
 async function sharePicture(view: RefObject<View | null>): Promise<boolean> {
   // React Native's own share sheet takes a file only on iOS.
   if (Platform.OS !== 'ios') return false;
-  let picture: import('expo-file-system').File;
+  let folder: import('expo-file-system').Directory;
+  let uri: string;
   try {
     // Loaded here because the import itself throws in a build without the native part.
     const { captureRef } = require('react-native-view-shot') as typeof import('react-native-view-shot');
-    const { File, Paths } = require('expo-file-system') as typeof import('expo-file-system');
+    const { Directory, File, Paths } = require('expo-file-system') as typeof import('expo-file-system');
     const drawn = new File(await captureRef(view, { format: 'png', result: 'tmpfile', useRenderInContext: true }));
-    // iOS ignores the capture's own `fileName`. The receiver sees this name: it says what the file is, and never whose.
-    picture = new File(Paths.cache, 'alisveris-listesi.png');
-    if (picture.exists) picture.delete();
-    drawn.move(new File(picture.uri));
+    try {
+      // A folder of its own, so another share can never replace or delete this file.
+      folder = new Directory(Paths.cache, `share-${Date.now()}-${count++}`);
+      folder.create();
+      // iOS ignores the capture's own `fileName`. The receiver sees this name: it says what the file is, never whose.
+      const picture = new File(folder, 'alisveris-listesi.png');
+      drawn.move(picture);
+      uri = picture.uri;
+    } catch (error) {
+      if (drawn.exists) drawn.delete();
+      throw error;
+    }
   } catch {
     return false;
   }
   try {
-    await Share.share({ url: picture.uri });
+    await Share.share({ url: uri });
   } finally {
-    picture.delete();
+    folder.delete();
   }
   return true;
 }

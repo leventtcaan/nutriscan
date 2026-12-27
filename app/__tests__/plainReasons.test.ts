@@ -87,6 +87,10 @@ describe('a few words for the shopping list', () => {
   ])('default, %s', (condition, expected) => {
     expect(short(condition, 'UNVERIFIED', [reason('default', 'UNVERIFIED', 'x (varsayılan)')])).toBe(expected);
   });
+  it('keeps "içerebilir" when no rule for traces exists', () => {
+    const fallback = { ...reason('uncertainty', 'CAUTION', 'içerebilir: süt', ['m2']), rule_id: '-' } as Reason;
+    expect(short('hipertansiyon', 'CAUTION', [fallback])).toBe('süt içerebilir');
+  });
   it('names the word, the trace, the missing number and the amount', () => {
     expect(short('laktoz_intoleransi', 'CAUTION', [reason('presence', 'CAUTION', 'x', ['m1', 'm3'])])).toBe('buğday unu, yulaf kepeği');
     expect(short('laktoz_intoleransi', 'CAUTION', [reason('may_contain', 'CAUTION', 'x', ['m2'])])).toBe('süt içerebilir');

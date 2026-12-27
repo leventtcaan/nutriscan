@@ -15,7 +15,7 @@ import { getPantry, usePantry } from '../pantry/pantry';
 import { monthsSince } from '../pantry/pantryStore';
 import { Pack } from '../pantry/Shelf';
 import { conditionNames, resultNotice } from '../results/resultsModel';
-import { buildList, isEmpty, type ListItem, listText, reasonLines, shortDate } from './shoppingList';
+import { buildList, hasAmount, isEmpty, type ListItem, listText, reasonLines, shortDate } from './shoppingList';
 import { shareList } from './sharePicture';
 
 // The paper is sent to someone else, so it looks the same whatever this phone's theme is.
@@ -67,6 +67,7 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
   const [hidden, setHidden] = useState(false);
   const [failed, setFailed] = useState(false);
   const view = useRef<View>(null);
+  const sending = useRef(false);
   const shelf = useMemo(() => products.filter((product) => product.shelf === 'buy'), [products]);
 
   useEffect(() => {
@@ -86,9 +87,11 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
   const sendable = list && !isEmpty(list);
 
   async function send() {
-    if (!list) return;
+    if (!list || sending.current) return;
+    sending.current = true;
     setFailed(false);
     await shareList(view, listText(list, { title, notice: pinned, named, names })).catch(() => setFailed(true));
+    sending.current = false;
   }
 
   return (
@@ -146,6 +149,7 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
               <Lines items={list.careful} named={named} names={names} />
               {list.check.length > 0 && <Text style={[styles.group, styles.check]}>{t('list.check')}</Text>}
               <Lines items={list.check} named={named} names={names} />
+              {hasAmount(list) && <Text style={[typography.note, styles.reminder, { color: paper.muted }]}>{t('results.limitNote')}</Text>}
               <Text style={[typography.note, styles.reminder, { color: paper.text }]}>{t('list.reminder')}</Text>
               {pinned && <Text style={[typography.note, { color: paper.muted }]}>{pinned}</Text>}
               <Text style={[typography.note, { color: paper.muted }]}>{`NutriScan${t('results.separator')}${shortDate(Date.now())}`}</Text>

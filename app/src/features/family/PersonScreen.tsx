@@ -98,7 +98,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList }: Perso
         {person.conditions.map((condition, index) => (
           <View key={condition} style={styles.row}>
             <ConditionImage conditionId={condition} size={40} />
-            <Text style={[typography.body, styles.fill, { color: colors.text }]}>{names[index]}</Text>
+            <Text maxFontSizeMultiplier={2} style={[typography.body, styles.fill, { color: colors.text }]}>{names[index]}</Text>
           </View>
         ))}
       </Pressable>

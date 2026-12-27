@@ -11,7 +11,7 @@ export interface ListItem {
   outcome: Outcome | null;
   old: boolean;
   /** The conditions behind the outcome. */
-  reasons: { conditionId: string; reason: string }[];
+  reasons: { conditionId: string; reason: string; amount: boolean }[];
 }
 
 export interface ShoppingList {
@@ -44,6 +44,11 @@ export function buildList(
   return list;
 }
 
+/** A number stands next to a condition somewhere, so the paper has to say what kind of limit it was compared with. */
+export const hasAmount = ({ buy, careful, check }: ShoppingList) => (
+  [...buy, ...careful, ...check].some(({ reasons }) => reasons.some(({ amount }) => amount))
+);
+
 export const isEmpty = ({ buy, careful, check }: ShoppingList) => buy.length + careful.length + check.length === 0;
 
 /** "Laktoz: süt görünmüyor, kesin değil". With the name hidden the condition goes too: it is about that person. */
@@ -55,9 +60,10 @@ export function reasonLines({ reasons }: ListItem, named: boolean, names: (id: s
 }
 
 /** The list as plain text, for a phone or build that cannot make the picture. */
-export function listText({ buy, careful, check }: ShoppingList, { title, notice, named = false, names, now = Date.now() }: {
+export function listText(list: ShoppingList, { title, notice, named = false, names, now = Date.now() }: {
   title: string; notice: string | null; named?: boolean; names?: (id: string) => string; now?: number;
 }): string {
+  const { buy, careful, check } = list;
   const lines = (items: ListItem[]) => items.map((item) => {
     const why = reasonLines(item, named, names).join('; ');
     return `- ${item.product.name}${why && ` (${why})`}`;
@@ -68,6 +74,7 @@ export function listText({ buy, careful, check }: ShoppingList, { title, notice,
     ...(careful.length > 0 ? ['', t('list.careful'), ...lines(careful)] : []),
     ...(check.length > 0 ? ['', t('list.check'), ...lines(check)] : []),
     '',
+    ...(hasAmount(list) ? [t('results.limitNote')] : []),
     t('list.reminder'),
     ...(notice ? [notice] : []),
     `NutriScan · ${shortDate(now)}`,

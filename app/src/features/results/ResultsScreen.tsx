@@ -106,7 +106,7 @@ const ResultRow = memo(function ResultRow({ card, note, onOpen }: CardProps) {
           <Text style={[typography.heading, styles.rowName, { color: colors.text }]}>{card.shortName}</Text>
           <View style={styles.rowOutcome}>
             <OutcomeIcon outcome={card.outcome} />
-            <Text style={[styles.outcomeText, { color: card.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{card.label}</Text>
+            <Text style={[styles.outcomeText, styles.rowName, { color: card.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{card.label}</Text>
           </View>
         </View>
         <Text style={muted}>{note ?? shortLine(card)}</Text>

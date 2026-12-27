@@ -56,11 +56,11 @@ export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSect
         <Avatar person={person} size={64} />
         <View style={styles.fill}>
           <Text style={[styles.name, { color: colors.text }]}>{displayName(person)}</Text>
-          <Text maxFontSizeMultiplier={2} style={[typography.note, { color: colors.muted }]}>{detail}</Text>
+          <Text maxFontSizeMultiplier={1.85} style={[typography.note, { color: colors.muted }]}>{detail}</Text>
           {warning && (
             <View style={styles.warning}>
               <OutcomeIcon outcome="NOT_SUITABLE" size={18} />
-              <Text maxFontSizeMultiplier={2} style={[typography.note, styles.strong, styles.shrink, { color: colors.text }]}>{warning}</Text>
+              <Text maxFontSizeMultiplier={1.85} style={[typography.note, styles.strong, styles.shrink, { color: colors.text }]}>{warning}</Text>
             </View>
           )}
         </View>

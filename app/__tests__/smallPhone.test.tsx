@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import type { ApiClient } from '../src/api/client';
 import { ApiError } from '../src/api/errors';
 import { createMockClient } from '../src/api/mock';
 import fixture from '../src/api/mock/conditions.json';
+import { Text as ScaledText } from '../src/components/Text';
 import { FamilyScreen } from '../src/features/family/FamilyScreen';
 import { PersonScreen } from '../src/features/family/PersonScreen';
 import { NotebookScreen } from '../src/features/notebook/NotebookScreen';
@@ -33,6 +34,8 @@ import { memoryFiles } from './memoryPantryFiles';
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true, default: () => ({ width: 375, height: 667, scale: 2, fontScale: 3.1 }),
 }));
+// The audit is about sizes; without motion it does not depend on an animation driver that only a phone has.
+jest.mock('../src/theme', () => ({ ...jest.requireActual('../src/theme'), useReducedMotion: () => true }));
 jest.mock('../src/state/localPreferences', () => ({ useLocalPreferences: () => ({ status: 'accepted', accept: jest.fn(), erase: jest.fn(), retry: jest.fn() }) }));
 
 const allergies = ['yumurta:Yumurta', 'yer_fistigi:Yer fıstığı', 'soya:Soya', 'sut:Süt', 'sert_kabuklu:Sert kabuklu meyve', 'balik:Balık',
@@ -81,10 +84,24 @@ describe('the auditor itself', () => {
     expect(findOverflow(screen.toJSON() as never, SMALL_PHONE)).toHaveLength(4);
   });
 
+  it('counts the padding inside a scroll view', async () => {
+    await render(<ScrollView contentContainerStyle={{ paddingHorizontal: 100 }}><Text style={{ fontSize: 30, maxWidth: 400 }} maxFontSizeMultiplier={1}>Doğrulanamadı</Text></ScrollView>);
+    expect(findOverflow(screen.toJSON() as never, SMALL_PHONE)).toHaveLength(1);
+  });
+
   it('is content with text that wraps', async () => {
     await render(<View style={{ flexDirection: 'row' }}><Text style={{ fontSize: 17, flex: 1 }}>Bir iki üç dört beş altı</Text></View>);
     expect(findOverflow(screen.toJSON() as never, SMALL_PHONE)).toEqual([]);
   });
+});
+
+it('short headings still grow with the phone\'s setting', async () => {
+  await render(<ScaledText style={{ fontSize: 38 }} maxFontSizeMultiplier={1.7}>Dolap</ScaledText>);
+  expect(screen.getByText('Dolap').props.maxFontSizeMultiplier).toBeCloseTo(1.7);
+  await render(<ScaledText style={{ fontSize: 38 }} maxFontSizeMultiplier={1.7}>Fenilketonüri</ScaledText>);
+  const grown = screen.getByText('Fenilketonüri').props.maxFontSizeMultiplier;
+  expect(grown).toBeGreaterThan(1.1);
+  expect(grown).toBeLessThan(1.4);
 });
 
 describe('every screen on an iPhone SE at the largest text size', () => {

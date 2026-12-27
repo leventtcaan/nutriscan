@@ -84,7 +84,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
       <View style={[styles.item, { borderColor: colors.line }]}>
         <Icon name={icon} color={colors.text} />
         <View style={styles.fill}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[typography.heading, { color: colors.text }]}>{title}</Text>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.45} style={[typography.heading, { color: colors.text }]}>{title}</Text>
           {children}
         </View>
       </View>
@@ -146,7 +146,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
           <Text style={[typography.body, styles.strong, { color: colors.muted }]}>{view.name}</Text>
           <View style={styles.verdict}>
             <OutcomeIcon outcome={view.outcome} size={32} />
-            <Text maxFontSizeMultiplier={1.7} style={[typography.title, styles.shrink, { color: view.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
+            <Text maxFontSizeMultiplier={1.25} style={[typography.title, styles.shrink, { color: view.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
               {t(`outcome.${view.outcome}`)}
             </Text>
           </View>
@@ -196,7 +196,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
             >
               <Icon name="document" color={colors.text} />
               <View style={styles.fill}>
-                <Text maxFontSizeMultiplier={1.6} style={[typography.heading, { color: colors.text }]}>{title}</Text>
+                <Text maxFontSizeMultiplier={1.45} style={[typography.heading, { color: colors.text }]}>{title}</Text>
                 {section && <Text style={muted}>{section}</Text>}
               </View>
               <Icon name="forward" size={18} color={colors.text} />

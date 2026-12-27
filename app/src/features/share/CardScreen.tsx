@@ -48,7 +48,7 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
           return (
             <View key={condition} style={styles.condition}>
               <ConditionImage conditionId={condition} size={large ? 170 : 92} plain />
-              <Text accessibilityRole="header" accessibilityLanguage={english && sentence ? 'en' : 'tr'} maxFontSizeMultiplier={1.7}
+              <Text accessibilityRole="header" accessibilityLanguage={english && sentence ? 'en' : 'tr'} maxFontSizeMultiplier={large ? 1.05 : 1.4}
                 style={[styles.sentence, large && styles.sentenceLarge]}
               >
                 {sentence ?? resultConditionName(names.get(condition) ?? conditionNames[condition])}
