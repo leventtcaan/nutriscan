@@ -1,0 +1,23 @@
+name: imaj
+# Builds the image ONCE and stores it. staging tries it, production runs the very same bytes (same digest).
+# Started by hand only: nothing is published just because something was merged.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, tag with the commit, push
+        env:
+          IMAJ: ghcr.io/${{ github.repository_owner }}/nutriscan-api
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          commit=$(git rev-parse --short=12 HEAD)
+          docker build -f service/Dockerfile --build-arg "GIT_REVISION=$commit" -t "$IMAJ:$commit" .
+          echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAJ:$commit"
+          echo "staging'de çalıştır: \`./kur.sh $commit\`" >> "$GITHUB_STEP_SUMMARY"
