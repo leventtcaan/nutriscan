@@ -25,6 +25,7 @@ from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .limits import TextTooComplex, bounded, check_text, client_key
 from .schemas import AnalysisRequest, Problem
+from .settings import SettingsError, load
 from .versions import build_versions
 
 _MAX_BODY_BYTES = 65_536
@@ -190,10 +191,6 @@ class _RateLimiter:
             del self._hits[key]
 
 
-def _rate_limit_from_env():
-    return int(os.environ.get("NUTRISCAN_RATE_LIMIT_PER_MINUTE", "60"))
-
-
 def _llm_provider_from_env():
     if os.environ.get("NUTRISCAN_LLM_PROVIDER") == "anthropic":
         if not (os.environ.get("NUTRISCAN_LLM_DATA_AGREEMENT") or "").strip():
@@ -233,6 +230,10 @@ def _load_conditions(path, all_rows, active_rows):
 
 def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
                llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER) -> FastAPI:
+    settings = load()
+    if settings.is_server and (rules is not None or conditions_path is not None):
+        # The demo passes draft rows as if they were reviewed. On a server only the validated product table counts.
+        raise SettingsError(f"'{settings.environment}' does not accept rules or conditions from the caller")
     if rules is None:
         report = kb.validate(config.data_dir())
         if report.errors:
@@ -258,9 +259,10 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
         explainer = LlmExplainer(llm_provider, template_explainer, condition_names,
                                  settings=template_explainer.settings, vocabulary=terms)
     versions = build_versions(active_rows, llm_provider)
-    limiter = _RateLimiter(_rate_limit_from_env() if rate_limit_per_minute is None else rate_limit_per_minute)
+    limiter = _RateLimiter(settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute)
 
-    app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"])
+    app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"],
+                  **({"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_server else {}))
     app.add_middleware(_RequestBoundary)
     app.add_middleware(_AnalysisQuota, limiter=limiter)            # added last = runs first
     app.add_exception_handler(RequestValidationError, _validation_problem)
@@ -309,7 +311,21 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
 
     @app.get("/healthz", operation_id="health")
     def health():
+        """Alive: if this fails, restart the process."""
         llm_status = explainer.status if llm_provider is not None else "disabled"
-        return {"status": "ok", "dependencies": {"postgresql": "disabled", "qdrant": "disabled", "llm": llm_status}}
+        return {"status": "ok", "environment": settings.environment, "dependencies": {"postgresql": "disabled", "qdrant": "disabled", "llm": llm_status}}
+
+    @app.get("/readyz", include_in_schema=False)
+    def ready():
+        """Ready: can it answer a real question now? If not, send people elsewhere but do not restart it. For the
+        deployment script, not for the app, so it is not in openapi.yaml."""
+        try:
+            first = next(iter(conditions))
+            ok = first in pipeline.analyze("şeker", {}, False, [first], dictionary=dictionary, rules=active_rows).results
+        except Exception as exc:
+            _log.error("not ready: %s", type(exc).__name__)
+            ok = False
+        return JSONResponse({"status": "ready" if ok else "not_ready", "environment": settings.environment},
+                            status_code=200 if ok else 503)
 
     return app
