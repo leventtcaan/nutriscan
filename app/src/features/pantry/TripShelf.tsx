@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ApiClient } from '../../api/client';
-import { displayName } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Text } from '../../components/Text';
 import { t } from '../../i18n';
@@ -55,7 +54,7 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
               key={item.id}
               testID="trip-item"
               accessibilityRole="button"
-              accessibilityLabel={[t('trip.itemLabel', { name }), ...spokenBadge(shown, displayName(people[0] ?? { name: null }))].join(' ')}
+              accessibilityLabel={[t('trip.itemLabel', { name }), ...spokenBadge(shown)].join(' ')}
               onPress={() => onOpen(item)}
               style={({ pressed }) => [styles.item, pressed && styles.lifted]}
             >

@@ -15,7 +15,7 @@ import { fixed, spacing, touchTarget, typography, useReducedMotion, useTheme } f
 import { Badges, badge, spokenBadge } from './badge';
 import { evaluator, useEvaluations } from './evaluations';
 import { getPantry, usePantry } from './pantry';
-import { isOld, monthsSince, type Product, type Shelf } from './pantryStore';
+import { daysSince, isOld, type Product, type Shelf } from './pantryStore';
 import { ShelfNotice } from './ShelfNotice';
 import { Board, Pack, Tape } from './Shelf';
 import { TripShelf } from './TripShelf';
@@ -27,7 +27,7 @@ interface PantryScreenProps {
   onOpen: (id: string) => void;
   onOpenTrip: (item: TripItem) => void;
   onSection: (section: Section) => void;
-  onSend: () => void;
+  onSend: (personId?: string) => void;
 }
 
 interface ShelfRowProps {
@@ -52,13 +52,14 @@ const ShelfRow = memo(function ShelfRow({ products, columns, people, onOpen, cli
     <View style={styles.row}>
       <View style={styles.items}>
         {products.map((product) => {
-          const count = monthsSince(product.checkedAt);
-          const old = isOld(product);
+          const now = Date.now();
+          const count = daysSince(product.checkedAt, now);
+          const old = isOld(product, now);
           const shelf = t(`pantry.${product.shelf}`);
           const shown = badge(product, people, conditions);
           const label = [
             old ? t('pantry.itemOld', { name: product.name, shelf, count }) : t('pantry.itemLabel', { name: product.name, shelf }),
-            ...spokenBadge(shown, people[0] ? displayName(people[0]) : ''),
+            ...spokenBadge(shown),
           ].join(' ');
           return (
             <Pressable
@@ -195,7 +196,7 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onOpenTrip,
           <>
             <View style={styles.head}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('pantry.title')}</Text>
-              {products.length > 0 && <RoundButton icon="share" label={t('list.screen')} onPress={onSend} />}
+              {products.length > 0 && <RoundButton icon="share" label={t('list.screen')} onPress={() => onSend(chosen?.id)} />}
             </View>
             {everyone.length > 1 && (products.length > 0 || looked) && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('pantry.filter')} contentContainerStyle={styles.filter}>

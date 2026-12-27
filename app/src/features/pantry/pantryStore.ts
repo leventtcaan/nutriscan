@@ -47,13 +47,14 @@ const CURRENT = 'pantry.json';
 const NEXT = 'pantry.next.json';
 const PREVIOUS = 'pantry.previous.json';
 const DAY = 86_400_000;
+const OLD_AFTER_DAYS = 60;
 
-export function monthsSince(time: number, now = Date.now()): number {
-  return Math.max(0, Math.floor((now - time) / (30 * DAY)));
+export function daysSince(time: number, now = Date.now()): number {
+  return Math.max(0, Math.floor((now - time) / DAY));
 }
 
 export function isOld({ checkedAt }: Pick<Product, 'checkedAt'>, now = Date.now()): boolean {
-  return monthsSince(checkedAt, now) >= 2;
+  return daysSince(checkedAt, now) >= OLD_AFTER_DAYS;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -38,7 +38,7 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
           <Text maxFontSizeMultiplier={1.6} style={[typography.body, styles.languageText]}>{english ? 'Türkçe' : 'English'}</Text>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         {person?.name && !relative && (
           <Text style={styles.more}>{t(english ? 'card.helloEn' : 'card.hello', { name: person.name })}</Text>
         )}
@@ -48,7 +48,7 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
           return (
             <View key={condition} style={styles.condition}>
               <ConditionImage conditionId={condition} size={large ? 170 : 92} plain />
-              <Text accessibilityRole="header" accessibilityLanguage={english && sentence ? 'en' : 'tr'} maxFontSizeMultiplier={large ? 1.05 : 1.4}
+              <Text accessibilityRole="header" accessibilityLanguage={english && sentence ? 'en' : 'tr'}
                 style={[styles.sentence, large && styles.sentenceLarge]}
               >
                 {sentence ?? resultConditionName(names.get(condition) ?? conditionNames[condition])}
@@ -70,10 +70,11 @@ const styles = StyleSheet.create({
   language: { ...touchTarget, justifyContent: 'center', borderRadius: 22, backgroundColor: fixed.ink, paddingHorizontal: spacing.md },
   languageText: { color: fixed.white, fontWeight: '700' },
   dimmed: { opacity: 0.6 },
-  content: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.xl, gap: 24 },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, gap: 24 },
   condition: { alignItems: 'flex-start', gap: 6 },
   sentence: { fontSize: 33, lineHeight: 38, fontWeight: '800', letterSpacing: -0.5, color: fixed.ink },
-  sentenceLarge: { fontSize: 46, lineHeight: 51 },
+  sentenceLarge: { fontSize: 40, lineHeight: 46 },
   more: { fontSize: 22, lineHeight: 29, color: fixed.ink },
   source: { ...typography.note, color: fixed.ink },
 });

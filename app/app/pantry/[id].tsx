@@ -8,7 +8,7 @@ export default function StoredProduct() {
   return (
     <ProductScreen
       id={id}
-      onBack={() => router.dismissTo('/')}
+      onBack={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))}
       onResult={(product) => {
         openStored(product);
         router.push('/results');
