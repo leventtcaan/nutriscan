@@ -5,6 +5,7 @@ import { ApiError } from '../src/api/errors';
 import { createMockClient } from '../src/api/mock';
 import fixture from '../src/api/mock/conditions.json';
 import { Text as ScaledText } from '../src/components/Text';
+import { VisitScreen } from '../src/features/guest/VisitScreen';
 import { FamilyScreen } from '../src/features/family/FamilyScreen';
 import { PersonScreen } from '../src/features/family/PersonScreen';
 import { NotebookScreen } from '../src/features/notebook/NotebookScreen';
@@ -45,7 +46,7 @@ const allergies = ['yumurta:Yumurta', 'yer_fistigi:Yer fıstığı', 'soya:Soya'
 });
 const catalog = [...fixture.conditions, ...allergies];
 const people = [
-  { id: '1', name: 'Anneannem', color: '#FFD84A', conditions: fixture.conditions.map(({ condition_id }) => condition_id) },
+  { id: '1', name: 'Anneannem', shareKey: 'abcd1234', color: '#FFD84A', conditions: fixture.conditions.map(({ condition_id }) => condition_id) },
   { id: '2', name: 'Çocuğum', color: '#F2A58E', conditions: allergies.map(({ condition_id }) => condition_id) },
 ];
 const client = (): ApiClient => ({ ...createMockClient({ delayMs: 0, mode: 'reviewed' }), testRules: true, listConditions: async () => ({ versions: {}, conditions: catalog }) as never });
@@ -118,8 +119,14 @@ describe('every screen on an iPhone SE at the largest text size', () => {
   });
   it('Ürün', () => audit(<ProductScreen id={id} onBack={no} onResult={no} onLookAgain={no} />));
   it('Hangi rafa', () => audit(<SaveScreen onSaved={no} onCancel={no} />));
-  it('Aile', () => audit(<FamilyScreen client={client()} onPerson={no} onAdd={no} onSettings={no} onSection={no} onScan={no} />));
-  it('Kişi', () => audit(<PersonScreen id="2" onBack={no} onConditions={no} onCard={no} onList={no} />));
+  it('Aile', () => audit(<FamilyScreen client={client()} onPerson={no} onAdd={no} onGuest={no} onSettings={no} onSection={no} onScan={no} />));
+  it('Kişi', () => audit(<PersonScreen id="2" onBack={no} onConditions={no} onVisit={no} onCard={no} onList={no} />));
+  it('Misafirliğe gidiyorum', () => audit(<VisitScreen id="1" onBack={no} />));
+  it('Misafir kodu', () => audit(<VisitScreen id="1" onBack={no} />, async () => {
+    await fireEvent.press(screen.getByRole('button', { name: 'Var' }));
+    await screen.findByRole('image');
+  }));
+  it('Hazır mesaj', () => audit(<VisitScreen id="1" onBack={no} />, async () => { await fireEvent.press(screen.getByRole('button', { name: 'Yok' })); }));
   it.each([true, false])('Sonuç, fotoğraf %p', async (photo) => {
     if (photo) {
       const source = createMemoryScan();

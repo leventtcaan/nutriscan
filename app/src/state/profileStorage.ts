@@ -12,6 +12,10 @@ export interface Person {
   name: string | null;
   color: string;
   conditions: string[];
+  /** Stands for this person in every code they show, so a new code replaces the old one on the host's phone. */
+  shareKey?: string;
+  /** Only for a guest: added from a code, gone at `until`. Times in milliseconds. */
+  guest?: { sharedAt: number; until: number };
 }
 
 export interface People {
@@ -60,6 +64,9 @@ function parsePeople(value: unknown): People | null {
     person && typeof person.id === 'string' && isIds(person.conditions) && (person.name === null || typeof person.name === 'string')
       ? [{
         id: person.id, name: person.name, conditions: person.conditions,
+        ...(typeof person.shareKey === 'string' && { shareKey: person.shareKey }),
+        // A guest without a readable end would stay for ever, so it ends at once.
+        ...(person.guest && { guest: { sharedAt: Number(person.guest.sharedAt) || 0, until: Number(person.guest.until) || 0 } }),
         color: typeof person.color === 'string' && /^#[0-9A-F]{6}$/i.test(person.color) ? person.color : PERSON_COLORS[index % PERSON_COLORS.length],
       }] : []));
   if (usable.length === 0) return null;

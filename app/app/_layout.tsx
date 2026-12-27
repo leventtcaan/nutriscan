@@ -45,6 +45,9 @@ function Navigation() {
         <Stack.Screen name="value/[field]" />
         <Stack.Screen name="card/[id]" options={{ animation: reduceMotion ? 'none' : 'slide_from_bottom' }} />
         <Stack.Screen name="list" />
+        <Stack.Screen name="visit/[id]" />
+        <Stack.Screen name="guest" />
+        <Stack.Screen name="reply" />
         <Stack.Screen name="save" />
         <Stack.Screen name="pantry/[id]" />
         <Stack.Screen name="settings" />

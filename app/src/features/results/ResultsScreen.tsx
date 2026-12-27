@@ -33,7 +33,7 @@ import { adoptScan, locate, usePhotoLabel } from './photo';
 import { answerFor, conditionNames, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
 export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
-  | { screen: 'retake' } | { screen: 'family' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
+  | { screen: 'retake' } | { screen: 'family' } | { screen: 'reply' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
 
 interface ResultsScreenProps {
   client?: ApiClient;
@@ -463,6 +463,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             onPress={() => onNavigate({ screen: 'value', field: key })}
           />
         ))}
+        {!session.stored && <Button label={t('reply.open')} variant="text" onPress={() => onNavigate({ screen: 'reply' })} />}
         <Button label={t(session.label ? 'results.misread' : 'results.editText')} variant="text" onPress={() => onNavigate({ screen: 'text' })} />
         {disclaimer && <Text style={[muted, styles.center]}>{disclaimer}</Text>}
       </>

@@ -28,3 +28,6 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 - **Sıra:** seçim ekranında önce çölyak ve alerjiler. Sonuç "Uygun değil" ise okunamayan satır uyarısı sonucun altında durur.
 - **Seçim ekranı iki soruya ayrıldı:** "İçinde var mı?" (çölyak, gıda alerjisi, laktoz, sülfit) ve "Ne kadar var?" (diyabet, tansiyon, böbrek, fenilketonüri). Bütün kutular eşit; alerjiler kendi çerçevesinde açılır.
 - **Kart başka dilde:** yedi dil. Karşıdaki kişi kendi dilinde Evet / Hayır / Bilmiyorum der, cevap Türkçe görünür. Uygulama bu cevabı sonuca çevirmez. Bir dil ancak AB 1169/2011 Ek II'nin o dildeki listesi varsa eklenir; `reviewed`, ana dili konuşan biri okuyunca açılır.
+- **Misafirliğe gidiyorum:** kişi sayfasında. Ev sahibinde uygulama varsa süreli bir kod (yan yana okutulur ya da resim olarak gider), yoksa hazır mesaj. Kod kendi içinde taşır, sunucu yoktur.
+- **Misafir ekle:** Aile'de. Kamera ya da resimden okur, eklemeden önce sorar, süre dolunca siler. Eski kod yenisinin yerine geçmez; tanınmayan hassasiyet varsa eklemez.
+- **Fotoğrafı atana cevap yaz:** sonuç ekranında. En ağır sonuca göre yazar, "Alıyoruz" rafından öneri koyar, kullanıcı değiştirip yollar.

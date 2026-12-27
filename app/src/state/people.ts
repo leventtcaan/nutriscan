@@ -1,12 +1,14 @@
 import { useEffect, useMemo } from 'react';
+import { t } from '../i18n';
 import { activePerson, deviceStorage, onePerson, type People, PERSON_COLORS, type Person } from './profileStorage';
-import { type Session, updateSession, useSession } from './session';
+import { type GuestCode, guestId, isGuest, newShareKey } from '../features/guest/guestCode';
+import { getSession, type Session, updateSession, useSession } from './session';
 
 export { PERSON_COLORS } from './profileStorage';
 export type { Person } from './profileStorage';
 
 export class PersonError extends Error {
-  constructor(readonly reason: 'duplicate' | 'last') {
+  constructor(readonly reason: 'duplicate' | 'last' | 'older') {
     super(reason);
   }
 }
@@ -23,7 +25,46 @@ function refuseTaken({ people }: People, name: string | null, except?: string) {
   if (people.some((person) => person.id !== except && same(person.name, name))) throw new PersonError('duplicate');
 }
 
-export const loadPeople = async () => apply(await deviceStorage.loadPeople());
+const nextColor = (people: readonly Person[]) => (
+  PERSON_COLORS.find((item) => people.every(({ color }) => color !== item)) ?? PERSON_COLORS[people.length % PERSON_COLORS.length]
+);
+
+/** Without the guests whose visit is over. The host is never a guest, so someone is always left. */
+function withoutExpired(stored: People, now: number): People {
+  const people = stored.people.filter(({ guest }) => !guest || guest.until > now);
+  if (people.length === stored.people.length || people.length === 0) return stored;
+  return { activeId: people.some(({ id }) => id === stored.activeId) ? stored.activeId : people[0].id, people };
+}
+
+/** Takes out guests whose time is over, here and on the phone. */
+export const dropExpiredGuests = async (now = Date.now()) => apply(await deviceStorage.changePeople((stored) => withoutExpired(stored, now)));
+
+export const loadPeople = () => dropExpiredGuests();
+
+/** Adds the person a code speaks for, or brings them up to date. Whoever is active stays active. */
+export const addGuest = async ({ key, name, conditions, sharedAt, until }: GuestCode) => {
+  const id = guestId(key);
+  apply(await deviceStorage.changePeople((stored) => {
+    const before = stored.people.find((person) => person.id === id);
+    // An old picture found again must not bring old needs back.
+    if (before?.guest && before.guest.sharedAt > sharedAt) throw new PersonError('older');
+    const others = stored.people.filter((person) => person.id !== id);
+    const shown = others.some((person) => same(person.name, name)) ? t('guest.sameName', { name }) : name;
+    const guest: Person = { id, name: shown, conditions, color: before?.color ?? nextColor(others), guest: { sharedAt, until } };
+    return { ...stored, people: before ? stored.people.map((person) => (person.id === id ? guest : person)) : [...stored.people, guest] };
+  }));
+};
+
+/** The key for this person's codes; made the first time they share. */
+export async function shareKeyOf(id: string): Promise<string> {
+  const known = getSession().people.find((person) => person.id === id)?.shareKey;
+  if (known) return known;
+  const { people } = await deviceStorage.changePeople((stored) => (stored.people.find((person) => person.id === id)?.shareKey ? stored : {
+    ...stored, people: stored.people.map((person) => (person.id === id ? { ...person, shareKey: newShareKey() } : person)),
+  }));
+  updateSession({ people });
+  return people.find((person) => person.id === id)!.shareKey!;
+}
 
 /** First launch: whoever was started before is replaced, with nothing carried over to another name. */
 export const choosePerson = async (name: string | null) => apply(await deviceStorage.changePeople((stored) => (
@@ -32,10 +73,8 @@ export const choosePerson = async (name: string | null) => apply(await deviceSto
 
 export const addPerson = async (name: string | null) => apply(await deviceStorage.changePeople((stored) => {
   refuseTaken(stored, name);
-  const used = stored.people.map(({ color }) => color);
-  const color = PERSON_COLORS.find((item) => !used.includes(item)) ?? PERSON_COLORS[stored.people.length % PERSON_COLORS.length];
   const id = `${Date.now()}-${stored.people.length}`;
-  return { activeId: id, people: [...stored.people, { id, name, color, conditions: [] }] };
+  return { activeId: id, people: [...stored.people, { id, name, color: nextColor(stored.people), conditions: [] }] };
 }));
 
 export const editPerson = async (id: string, patch: Partial<Pick<Person, 'name' | 'color'>>) => (
@@ -47,7 +86,8 @@ export const editPerson = async (id: string, patch: Partial<Pick<Person, 'name' 
 
 export const removePerson = async (id: string) => apply(await deviceStorage.changePeople((stored) => {
   const people = stored.people.filter((person) => person.id !== id);
-  if (people.length === 0) throw new PersonError('last');
+  // A guest leaves by itself, so it cannot be the only one left.
+  if (people.every(isGuest)) throw new PersonError('last');
   return { activeId: stored.activeId === id ? people[0].id : stored.activeId, people };
 }));
 

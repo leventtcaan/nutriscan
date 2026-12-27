@@ -1,13 +1,13 @@
 import { File, Paths } from 'expo-file-system';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { deviceStorage } from './profileStorage';
 import { deviceFiles } from '../features/pantry/deviceFiles';
 import { evaluator } from '../features/pantry/evaluations';
 import { getPantry } from '../features/pantry/pantry';
 import { forgetEverything } from '../features/results/photo';
 import { updateSession, useSession } from './session';
-import { loadPeople } from './people';
+import { dropExpiredGuests, loadPeople } from './people';
 import { eraseTrip, loadTrip } from './trip';
 
 type Status = 'loading' | 'error' | 'previous' | 'pending' | 'accepted';
@@ -93,6 +93,22 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
     updateSession({ conditionNames: names });
     deviceStorage.saveNames(names).catch(() => undefined);
   }, [catalog, conditionNames, people, status]);
+
+  // Guests leave on time while the app is open, and when it comes back to the front.
+  const nextEnd = Math.min(...people.flatMap(({ guest }) => guest?.until ?? []));
+  useEffect(() => {
+    if (!Number.isFinite(nextEnd)) return undefined;
+    // Not caught up by a failed write: the next start or return to the app tries again.
+    const check = () => { if (Date.now() >= nextEnd) dropExpiredGuests().catch(() => undefined); };
+    check();
+    // A timer cannot run longer than about 24 days; a visit is shorter.
+    const timer = setTimeout(check, Math.max(0, nextEnd - Date.now()) + 50);
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') check(); });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [nextEnd]);
 
   async function accept() {
     await deviceStorage.acceptInformation();

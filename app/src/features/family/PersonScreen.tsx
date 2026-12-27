@@ -10,6 +10,7 @@ import { t, type TrKey } from '../../i18n';
 import { editPerson, PERSON_COLORS, PersonError, removePerson } from '../../state/people';
 import { useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
+import { untilText } from '../guest/guestCode';
 import { conditionNames } from '../results/resultsModel';
 
 interface PersonScreenProps {
@@ -18,9 +19,10 @@ interface PersonScreenProps {
   onConditions: (id: string) => void;
   onCard: () => void;
   onList: () => void;
+  onVisit: () => void;
 }
 
-export function PersonScreen({ id, onBack, onConditions, onCard, onList }: PersonScreenProps) {
+export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit }: PersonScreenProps) {
   const { people, catalog, conditionNames: remembered } = useSession();
   const { colors } = useTheme();
   const person = people.find((item) => item.id === id);
@@ -83,8 +85,22 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList }: Perso
           ))}
         </View>
       )}
+      {person.conditions.length > 0 && !person.guest && (
+        <Pressable accessibilityRole="button" accessibilityLabel={t('visit.open')} accessibilityHint={t('visit.openNote')} onPress={onVisit}
+          style={({ pressed }) => [styles.conditions, styles.visit, { backgroundColor: colors.soft }, pressed && styles.dimmed]}
+        >
+          <View style={styles.row}>
+            <View style={styles.fill}>
+              <Text style={[typography.heading, { color: colors.text }]}>{t('visit.open')}</Text>
+              <Text style={[typography.note, { color: colors.muted }]}>{t('visit.openNote')}</Text>
+            </View>
+            <Icon name="forward" size={18} color={colors.text} />
+          </View>
+        </Pressable>
+      )}
       <Pressable
         accessibilityRole="button"
+        disabled={Boolean(person.guest)}
         accessibilityLabel={t('person.conditions')}
         accessibilityHint={names.join(', ') || t('family.noCondition')}
         onPress={() => onConditions(id)}
@@ -92,7 +108,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList }: Perso
       >
         <View style={styles.row}>
           <Text style={[typography.heading, styles.fill, { color: colors.text }]}>{t('person.conditions')}</Text>
-          <Icon name="pencil" color={colors.text} />
+          {!person.guest && <Icon name="pencil" color={colors.text} />}
         </View>
         {names.length === 0 && <Text style={[typography.body, { color: colors.muted }]}>{t('family.noCondition')}</Text>}
         {person.conditions.map((condition, index) => (
@@ -102,6 +118,12 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList }: Perso
           </View>
         ))}
       </Pressable>
+      {person.guest ? (
+        <Text style={[typography.body, styles.label, { color: colors.text }]}>
+          {t('guest.about', { until: untilText(person.guest.until), date: new Date(person.guest.sharedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) })}
+        </Text>
+      ) : (
+      <>
       <Text style={[typography.body, styles.label, { color: colors.text }]}>{t('person.name')}</Text>
       <TextInput
         accessibilityLabel={t('person.name')}
@@ -117,6 +139,8 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList }: Perso
       />
       {typed !== '' && typed !== person.name && (
         <Button variant="pill" align="start" label={t('person.saveName')} onPress={() => void change(() => editPerson(id, { name: typed }))} />
+      )}
+      </>
       )}
       {error && <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={[typography.note, styles.strong, { color: colors.danger }]}>{t(error)}</Text>}
       <Text style={[typography.body, styles.label, { color: colors.text }]}>{t('person.color')}</Text>
@@ -145,6 +169,7 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.6 },
   head: { alignItems: 'center', gap: spacing.xs, marginBottom: spacing.lg },
   conditions: { ...touchTarget, borderRadius: 20, padding: spacing.md, gap: spacing.sm },
+  visit: { marginBottom: spacing.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: spacing.sm },
   tile: { ...touchTarget, flexGrow: 1, flexBasis: 150, minHeight: 112, borderRadius: 20, padding: spacing.md, gap: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

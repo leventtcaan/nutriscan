@@ -303,7 +303,7 @@ describe('Aile', () => {
       catalog: [...conditions.conditions, { ...conditions.conditions[0], condition_id: 'kivi_alerjisi', name_tr: 'Kivi alerjisi' }],
     });
     const onPerson = jest.fn();
-    await render(<FamilyScreen onPerson={onPerson} onAdd={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
+    await render(<FamilyScreen onPerson={onPerson} onAdd={jest.fn()} onGuest={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Elif. Çölyak' }));
     expect(onPerson).toHaveBeenCalledWith(getSession().people[0].id);
     expect(screen.getByRole('button', { name: `Annem. Kivi alerjisi, Fındık-ceviz vb., ${t('conditions.unknownName')}` })).toBeTruthy();
@@ -312,7 +312,7 @@ describe('Aile', () => {
   it('counts what does not suit without the shelf having been opened first', async () => {
     await family();
     await getPantry().add(product);
-    await render(<FamilyScreen client={client()} onPerson={jest.fn()} onAdd={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
+    await render(<FamilyScreen client={client()} onPerson={jest.fn()} onAdd={jest.fn()} onGuest={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
     expect(await screen.findByRole('button', { name: 'Elif. Çölyak. 1 ürün uygun değil' })).toBeTruthy();
   });
 
@@ -335,7 +335,7 @@ describe('Aile', () => {
     await family();
     const { id } = getSession().people[1];
     const onBack = jest.fn();
-    await render(<PersonScreen id={id} onBack={onBack} onConditions={jest.fn()} onCard={jest.fn()} onList={jest.fn()} />);
+    await render(<PersonScreen id={id} onBack={onBack} onConditions={jest.fn()} onVisit={jest.fn()} onCard={jest.fn()} onList={jest.fn()} />);
     await fireEvent.changeText(screen.getByLabelText(t('person.name')), 'Teyzem');
     await fireEvent.press(screen.getByRole('button', { name: t('person.saveName') }));
     expect(await screen.findByRole('header', { name: 'Teyzem' })).toBeTruthy();
