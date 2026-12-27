@@ -93,12 +93,12 @@ def _hits(dictionary, matched, targets, exempt, *, offset=0):
             if all(targets & lineage for lineage in lineages):
                 candidates.append((position, mention))
                 similarity_hits.add(id(mention))       # an exempt parent covers its named source, not C5's guess
-        elif all(exempt & lineage for lineage in lineages):
+        elif all(exempt & lineage for lineage in lineages) and not match.is_guess:
             # D9: only the source the exempt name itself says. "(arpa)" or a declaration "(buğday içerir)" is not that.
             exempt_ids = set().union(*lineages) & exempt
             exempt_descendants.update(id(child) for child in flatten(mention.children) if not child.declared
                                       and any(dictionary.names_source(e, concept_of.get(id(child), "")) for e in exempt_ids))
-        elif all(targets & lineage and not exempt & lineage for lineage in lineages):
+        elif all(targets & lineage and (match.is_guess or not exempt & lineage) for lineage in lineages):
             candidates.append((position, mention))
     return [(position, mention) for position, mention in candidates
             if id(mention) not in exempt_descendants or id(mention) in similarity_hits]
@@ -200,6 +200,8 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
     unknown += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched))
                 if match.method in UNRECOGNISED_METHODS]   # D3: OCR can garble the very word the warning is about
     semantic = [(position, mention) for position, (mention, match) in enumerate(matched) if match.method == SEMANTIC_METHOD]
+    guessed = [(position, mention) for position, (mention, match) in enumerate(matched) if match.is_guess]      # D11
+    guessed += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched)) if match.is_guess]
     has_recognised_ingredient = any(x.concept_id and x.method != SEMANTIC_METHOD for _, x in matched)
     results = {}
     for cond in conditions:
@@ -243,7 +245,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
                                               positions=positions))
         # A similarity match (C5) may add a hit but never clears the label: the mention the dictionary could not
         # read stays uncertain, whatever C5 says it is (red lines 1 and 3; decision on #26).
-        uncertain = unknown + semantic
+        uncertain = sorted(unknown + semantic + guessed, key=lambda item: item[0])
         if outcome == Outcome.NO_ISSUE_FOUND.value and uncertain and presence_rules:
             outcome = Outcome.UNVERIFIED.value
             found = ", ".join(mention.raw for _, mention in uncertain)

@@ -14,6 +14,7 @@ TEAM_PARENTS_FILE = "sozluk/ekip_ust_kavram.csv"
 PATTERNS_FILE = "sozluk/dil_kaliplari.toml"
 THRESHOLDS_FILE = "config/esikler.toml"
 WARNING_VERB_MAX_EDITS = 2        # "ierebili" still reads as "içerebilir": a missed warning is worse than an extra one
+FUZZY_MIN_LETTERS = 6              # aliases shorter than this are never guessed: "eker" is not "şeker". Six keeps "fındık", "buğday"
 MATCH_SCORE_DECIMALS = 3          # digits kept in a score shown in the response
 MAX_REPORTED_CANDIDATES = 5
 ACTIVE_ALIAS_STATUS = "etkin"

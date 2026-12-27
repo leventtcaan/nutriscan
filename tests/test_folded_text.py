@@ -55,6 +55,13 @@ class FoldedMatchTest(unittest.TestCase):
         self.assertEqual((match.method, match.score), ("fuzzy", 1.0))
         self.assertEqual(DICTIONARY.match("buğday unu").method, "exact")
 
+    def test_the_matched_alias_keeps_its_turkish_spelling(self):
+        """The app shows it: "buğday unu", not "bugday unu"."""
+        for text, alias in (("bugday unu", "buğday unu"), ("findik", "fındık"), ("kabarticilar", "kabartıcı"), ("sut", "süt"),
+                            ("hindistan cevizi yagj", "hindistan cevizi yağı")):
+            with self.subTest(text):
+                self.assertEqual(DICTIONARY.match(text).alias, alias)
+
     def test_folding_does_not_bring_different_turkish_words_closer(self):
         self.assertNotEqual(DICTIONARY.match("hindistan cevizi sütü").concept_id, "en:coconut-water")
         self.assertEqual(DICTIONARY.match("arpa ürünü").method, "unknown")
