@@ -21,11 +21,16 @@
 		X-Content-Type-Options nosniff
 		-Server
 	}
+	request_body {
+		max_size 128KB
+	}
 
+	# /readyz is not here: it is for kur.sh, inside the server.
 	@api path /v1/* /healthz
 	handle @api {
 		# X-Forwarded-For: Caddy drops what the client sent and writes the address it sees (default behaviour).
-		reverse_proxy api:8000
+		# kur.sh writes this file: "reverse_proxy mavi:8000" or "reverse_proxy yesil:8000".
+		import hedef.caddy
 	}
 	handle {
 		respond 404

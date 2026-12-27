@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Counters only: how many requests, how long, which status, which error type. No text, condition or address is stored
-# anywhere, so none can be shown. srv0 is the HTTPS site; the other server only redirects HTTP. Counters start again when the proxy restarts.
-set -euo pipefail
-cd "$(dirname "$0")"
-SURUM=$(cat .surum); export SURUM
-
-docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+# anywhere, so none can be shown. srv0 is the HTTPS site; the other server only redirects HTTP.
+# Counters start again when the proxy restarts.
+# shellcheck source=ortak.sh
+. "$(dirname "$0")/ortak.sh"
+renk=$(oku .renk)
+echo "$ORTAM · sürüm $(oku .surum | cut -d@ -f1) · $renk"
+docker compose --profile '*' ps --format 'table {{.Service}}\t{{.Status}}'
 echo
 docker compose exec -T caddy wget -qO- http://127.0.0.1:2019/metrics | awk '
   /^caddy_http_request_duration_seconds_(count|sum)\{/ && /server="srv0"/ {
@@ -18,4 +19,5 @@ docker compose exec -T caddy wget -qO- http://127.0.0.1:2019/metrics | awk '
   }'
 echo
 echo "Beklenmeyen hata türleri (son 24 saat):"
-docker compose logs --no-log-prefix --since 24h api 2>/dev/null | grep -oE 'unhandled error: [A-Za-z_.]+' | sort | uniq -c || echo "yok"
+docker compose --profile "$renk" logs --no-log-prefix --since 24h "$renk" 2>/dev/null |
+  grep -oE '(unhandled error|not ready): [A-Za-z_.]+' | sort | uniq -c || echo "yok"

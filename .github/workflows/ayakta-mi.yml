@@ -1,0 +1,24 @@
+name: ayakta-mi
+# Asks the published service every 15 minutes whether it is alive. Does nothing until the repository variable
+# YAYIN_ADRESI (for example https://api.example.com) is set. When it fails, GitHub notifies whoever last changed the cron line.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  sor:
+    if: vars.YAYIN_ADRESI != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ADRES: ${{ vars.YAYIN_ADRESI }}
+    steps:
+      - name: Alive, and really production
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors --max-time 10 "$ADRES/healthz" | tee yanit.json
+          python3 -c "import json; assert json.load(open('yanit.json'))['environment'] == 'production'"
+      - name: The certificate is valid for at least 14 more days
+        run: |
+          host=${ADRES#https://}
+          openssl s_client -connect "$host:443" -servername "$host" </dev/null 2>/dev/null | openssl x509 -noout -checkend 1209600

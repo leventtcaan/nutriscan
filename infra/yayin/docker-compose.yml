@@ -1,6 +1,6 @@
-# Production: the analysis service behind an HTTPS proxy, on one small server. Started by ./kur.sh, not by hand.
-# PostgreSQL and Qdrant are not here: the service does not use them yet (/healthz says "disabled").
-name: nutriscan-yayin
+# One server, one environment (ORTAM=staging or production). Started by ./kur.sh, not by hand.
+# Two slots, mavi and yesil: the new version starts next to the old one and Caddy switches only when it is ready.
+name: nutriscan-${ORTAM:?set it in .env}
 
 x-hardening: &hardening
   restart: unless-stopped
@@ -11,23 +11,41 @@ x-hardening: &hardening
     driver: json-file
     options: { max-size: "5m", max-file: "2" }
 
+x-api: &api
+  <<: *hardening
+  # No "ports": only the proxy can reach the service.
+  command: ["uvicorn", "nutriscan.api.main:app", "--host", "0.0.0.0", "--port", "8000",
+            "--no-access-log", "--no-server-header", "--limit-concurrency", "40", "--timeout-graceful-shutdown", "20"]
+  environment:
+    NUTRISCAN_ENV: ${ORTAM}
+    # Whose X-Forwarded-For is believed. Without it everybody shares the proxy's quota; with "*" anybody could invent
+    # an address and get a new quota. The service refuses to start on a server without it.
+    FORWARDED_ALLOW_IPS: 10.77.0.0/24
+    NUTRISCAN_RATE_LIMIT_PER_MINUTE: "${DAKIKADA_ISTEK:-20}"
+    # Empty: product suggestions are off. The account can only read (veritabani/roller.sh).
+    NUTRISCAN_PRODUCTS_DSN: "${VT_OKUMA_PAROLASI:+host=veritabani dbname=nutriscan_${ORTAM} user=nutriscan_okur password=${VT_OKUMA_PAROLASI}}"
+  tmpfs: [/tmp]
+  mem_limit: 300m                            # measured use: about 75 MB
+  pids_limit: 100
+  networks: [ic]
+  stop_grace_period: 25s
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+    start_period: 40s
+    start_interval: 1s
+    interval: 15s
+    timeout: 3s
+    retries: 3
+
 services:
-  api:
-    <<: *hardening
-    image: nutriscan-api:${SURUM:?started by kur.sh}
-    pull_policy: never                       # built on this server by kur.sh
-    # No "ports": only the proxy can reach the service.
-    command: ["uvicorn", "nutriscan.api.main:app", "--host", "0.0.0.0", "--port", "8000",
-              "--no-access-log", "--no-server-header", "--limit-concurrency", "40"]
-    environment:
-      # Whose X-Forwarded-For is believed. Without it everybody shares the proxy's quota; with "*" anybody could invent
-      # an address and get a new quota.
-      FORWARDED_ALLOW_IPS: 10.77.0.0/24
-      NUTRISCAN_RATE_LIMIT_PER_MINUTE: "${DAKIKADA_ISTEK:-20}"
-    tmpfs: [/tmp]
-    mem_limit: 300m                          # measured use: about 75 MB
-    pids_limit: 100
-    networks: [ic]
+  mavi:
+    <<: *api
+    image: ${MAVI_IMAJ:-yok}
+    profiles: [mavi]
+  yesil:
+    <<: *api
+    image: ${YESIL_IMAJ:-yok}
+    profiles: [yesil]
 
   caddy:
     <<: *hardening
@@ -42,8 +60,27 @@ services:
       - caddy_data:/data                     # certificates
       - caddy_config:/config
     mem_limit: 150m
-    depends_on:
-      api: { condition: service_healthy }
+    networks: [ic]
+
+  # Product data only (never people's texts or conditions). Off unless the database passwords are set in .env.
+  veritabani:
+    image: postgres:17.12-alpine
+    profiles: [veritabani]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nutriscan_${ORTAM}
+      POSTGRES_PASSWORD: ${VT_YONETICI_PAROLASI:-}
+      VT_SAHIP_PAROLASI: ${VT_SAHIP_PAROLASI:-}
+      VT_OKUMA_PAROLASI: ${VT_OKUMA_PAROLASI:-}
+    volumes:
+      - vt_data:/var/lib/postgresql/data
+      - ./veritabani/roller.sh:/docker-entrypoint-initdb.d/01-roller.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 400m
     networks: [ic]
 
 networks:
@@ -54,3 +91,4 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  vt_data:

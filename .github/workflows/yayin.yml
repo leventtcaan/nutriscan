@@ -1,41 +1,81 @@
 name: yayin
-# Installs the service the way a server does, then breaks a version on purpose to see the old one come back.
+# Rehearses a release on a clean machine: build once, staging, the same image to production, a broken version, going back.
 on:
   pull_request:
     paths: ["infra/yayin/**", "service/**", "data/**", ".github/workflows/yayin.yml"]
   workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
-  kur:
+  prova:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       API: https://localhost
+      IMAJ: localhost:5000/nutriscan-api
+    services:
+      registry:
+        image: registry:3.1.5
+        ports: ["5000:5000"]
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
       - name: Scripts and proxy settings are valid
         run: |
-          shellcheck infra/yayin/*.sh
+          shellcheck -x -P infra/yayin infra/yayin/*.sh infra/yayin/veritabani/*.sh
+          echo 'reverse_proxy mavi:8000' > infra/yayin/caddy/hedef.caddy
           docker run --rm -e ALAN_ADI=localhost -v "$PWD/infra/yayin/caddy:/etc/caddy:ro" caddy:2.11.9-alpine \
             caddy validate --config /etc/caddy/Caddyfile
-      - name: One command installs it
+          rm infra/yayin/caddy/hedef.caddy
+      - name: Build three versions once - good, better, broken
         run: |
-          # Some GitHub machines use 127.0.0.2:443 themselves, so listen on one address only.
-          printf 'ALAN_ADI=localhost\nDAKIKADA_ISTEK=5\nDINLE=127.0.0.1\n' > infra/yayin/.env
-          infra/yayin/kur.sh
-          curl -kfsS --retry 10 --retry-delay 1 --retry-all-errors "$API/healthz"
-      - name: HTTPS only, closed paths, not root
+          git config user.email ci@example.com; git config user.name ci
+          build() {
+            v=$(git rev-parse --short=12 HEAD)
+            docker build -q -f service/Dockerfile --build-arg "GIT_REVISION=$v" -t "$IMAJ:$v" . >/dev/null
+            docker push -q "$IMAJ:$v"; docker image rm "$IMAJ:$v" >/dev/null
+            echo "$1=$v" >> "$GITHUB_ENV"
+          }
+          build V1
+          git commit -q --allow-empty -m better; build V2
+          echo 'raise RuntimeError("broken on purpose")' >> service/nutriscan/api/main.py
+          git commit -qam broken; build KOTU
+          git checkout -q "$GITHUB_SHA"
+      - name: Wrong settings stop the installation
+        working-directory: infra/yayin
+        run: |
+          red() { if "$@"; then echo "should have been refused"; exit 1; fi; }
+          red ./kur.sh "$V1"                                                       # no .env
+          printf 'ORTAM=staging\nALAN_ADI=localhost\nDINLE=127.0.0.1\nDAKIKADA_ISTEK=5\nIMAJ=%s\n' "$IMAJ" > .env
+          chmod 644 .env; red ./kur.sh "$V1"                                       # readable by others
+          chmod 600 .env; echo 'VT_OKUMA_PAROLASI=abc' >> .env; red ./kur.sh "$V1" # a weak password, and only one of three
+          sed -i '/^VT_/d' .env
+          sed -i 's/staging/prod/' .env; red ./kur.sh "$V1"
+          sed -i 's/=prod$/=staging/' .env
+          docker pull -q "$IMAJ:$V1"
+          red docker run --rm -e NUTRISCAN_ENV=production "$IMAJ:$V1"              # the service itself refuses, too
+      - name: staging
+        working-directory: infra/yayin
+        run: |
+          ./kur.sh "$V1" | tee cikti.txt
+          curl -kfsS --retry 10 --retry-delay 1 --retry-all-errors "$API/healthz" | tee /dev/stderr | grep -q '"environment":"staging"'
+          echo "V1_TAM=$(grep -oE '[0-9a-f]+@sha256:[0-9a-f]{64}' cikti.txt | tail -1)" >> "$GITHUB_ENV"
+      - name: The outside sees only what it should
         run: |
           set -x
-          test "$(curl -so /dev/null -w '%{http_code}' http://localhost/healthz)" = 308
-          test "$(curl -kso /dev/null -w '%{http_code}' $API/docs)" = 404
+          kod() { curl -kso /dev/null -w '%{http_code}' "$@"; }
+          test "$(kod http://localhost/healthz)" = 308
+          for path in /docs /openapi.json /readyz /metrics; do test "$(kod "$API$path")" = 404; done
+          curl -ksSI "$API/healthz" | grep -i '^strict-transport-security: max-age='
+          if curl -ksSI -H 'origin: https://example.com' "$API/healthz" | grep -i access-control; then exit 1; fi
+          head -c 200000 /dev/zero | tr '\0' a > buyuk; test "$(kod -X POST --data-binary @buyuk "$API/v1/analyses")" = 413
           if curl -s --max-time 3 http://localhost:8000/healthz; then exit 1; fi
-          test "$(docker exec nutriscan-yayin-api-1 id -u)" != 0
+          test "$(docker exec nutriscan-staging-mavi-1 id -u)" != 0
       - name: A made-up address does not reset the quota
         run: |
+          sleep 61                       # the oversized request above was counted as well
           codes=""
           for i in 1 2 3 4 5 6; do
             codes="$codes $(curl -kso /dev/null -w '%{http_code}' -X POST $API/v1/analyses -H "x-forwarded-for: 198.51.100.$i" \
@@ -45,28 +85,51 @@ jobs:
       - name: Counters show the requests, nothing shows the text
         run: |
           infra/yayin/izle.sh | tee sayac.txt
-          grep -E '^200 +[0-9]+ ' sayac.txt
-          grep -E '^429 +1 ' sayac.txt
-          docker stop nutriscan-yayin-api-1
-          curl -kso /dev/null -w '%{http_code}\n' "$API/v1/version?q=gizlimetin"
-          docker start nutriscan-yayin-api-1
-          for c in api caddy; do docker logs nutriscan-yayin-$c-1 2>&1; done > gunluk.txt; cat gunluk.txt
+          grep -E '^200 +[0-9]+ ' sayac.txt; grep -E '^429 +1 ' sayac.txt
+          docker pause nutriscan-staging-mavi-1; curl -ks --max-time 3 "$API/v1/version?q=gizlimetin" || true; docker unpause nutriscan-staging-mavi-1
+          for c in mavi caddy; do docker logs nutriscan-staging-$c-1 2>&1; done > gunluk.txt; cat gunluk.txt
           if grep -E 'gizlimetin|colyak|remote_ip' gunluk.txt; then exit 1; fi
-      - name: A version that does not start is undone, and going back works
+      - name: production takes only the image that staging tried
+        working-directory: infra/yayin
         run: |
-          first=$(cat infra/yayin/.surum)
-          git config user.email ci@example.com; git config user.name ci
-          echo 'raise RuntimeError("broken on purpose")' >> service/nutriscan/api/main.py
-          git commit -qam broken
-          if infra/yayin/kur.sh; then exit 1; fi
-          curl -kfsS $API/v1/version | tee /dev/stderr | grep -q "$first"
-          git revert --no-edit HEAD >/dev/null
-          infra/yayin/kur.sh
-          curl -kfsS $API/v1/version | grep -q "$(git rev-parse --short=12 HEAD)"
-          infra/yayin/kur.sh --geri
-          curl -kfsS $API/v1/version | tee /dev/stderr | grep -q "$first"
+          docker compose --env-file .env --profile '*' down; rm .surum .renk caddy/hedef.caddy
+          sed -i 's/=staging$/=production/' .env
+          if ./kur.sh "$V1"; then exit 1; fi
+          ./kur.sh "$V1_TAM"
+          curl -kfsS --retry 10 --retry-delay 1 --retry-all-errors "$API/healthz" | grep -q '"environment":"production"'
+      - name: Nobody notices a new version, a broken one, or going back
+        working-directory: infra/yayin
+        run: |
+          surumde() { curl -kfsS $API/v1/version | tee /dev/stderr | grep -q "\"kb\":\"$1"; }
+          tam() { docker pull -q "$IMAJ:$1" >/dev/null; docker image inspect "$IMAJ:$1" --format '{{index .RepoDigests 0}}' | sed "s/.*@/$1@/"; }
+          ( while [ ! -f bitti ]; do curl -kso /dev/null --max-time 5 -w '%{http_code}\n' $API/v1/conditions; sleep 0.05; done > kodlar.txt ) &
+          ./kur.sh "$(tam "$V2")"; surumde "$V2"
+          if ./kur.sh "$(tam "$KOTU")"; then exit 1; fi; surumde "$V2"
+          ./kur.sh --geri; surumde "$V1"
+          touch bitti; wait
+          sort kodlar.txt | uniq -c
+          test "$(sort -u kodlar.txt)" = 200; test "$(wc -l < kodlar.txt)" -gt 100
+      - name: Database - the service can only read, passwords can be renewed, the backup really restores
+        working-directory: infra/yayin
+        run: |
+          for ad in YONETICI SAHIP OKUMA; do echo "VT_${ad}_PAROLASI=$(openssl rand -hex 24)"; done >> .env
+          vt() { set -a; . ./.env; set +a; docker compose --profile veritabani "$@"; }
+          sor() { vt exec -T -e PGPASSWORD="$2" veritabani psql -h 127.0.0.1 -XAt -v ON_ERROR_STOP=1 -U "$1" -d nutriscan_production -c "$3"; }
+          red() { if "$@"; then echo "should have been refused"; exit 1; fi; }
+          vt up -d --wait veritabani; . ./.env; eski=$VT_OKUMA_PAROLASI
+          sor nutriscan_sahip "$VT_SAHIP_PAROLASI" "CREATE TABLE products.deneme AS SELECT generate_series(1, 500) AS n"
+          test "$(sor nutriscan_okur "$eski" "SELECT count(*) FROM products.deneme")" = 500
+          red sor nutriscan_okur "$eski" "SET default_transaction_read_only = off; INSERT INTO products.deneme VALUES (1)"
+          red sor nutriscan_okur "$eski" "SET default_transaction_read_only = off; DROP TABLE products.deneme"
+          red sor nutriscan_okur "$eski" "SET default_transaction_read_only = off; CREATE TABLE products.x (n int)"
+          ./yedek.sh; ./yedek.sh --dene
+          sor nutriscan_sahip "$VT_SAHIP_PAROLASI" "DELETE FROM products.deneme WHERE n > 100" >/dev/null
+          red ./yedek.sh --dene                                                    # it really compares
+          sed -i "s/^VT_OKUMA_PAROLASI=.*/VT_OKUMA_PAROLASI=$(openssl rand -hex 24)/" .env
+          vt up -d --wait veritabani; vt exec -T veritabani /docker-entrypoint-initdb.d/01-roller.sh; . ./.env
+          red sor nutriscan_okur "$eski" "SELECT 1"
+          test "$(sor nutriscan_okur "$VT_OKUMA_PAROLASI" "SELECT count(*) FROM products.deneme")" = 100
+          if vt logs veritabani | grep -E "$eski|$VT_OKUMA_PAROLASI|$VT_SAHIP_PAROLASI"; then echo "password in the log"; exit 1; fi
       - name: Logs if something failed
         if: failure()
-        run: |
-          docker ps -a; docker logs nutriscan-yayin-api-1; docker logs nutriscan-yayin-caddy-1
-          docker exec nutriscan-yayin-caddy-1 wget -qO- http://127.0.0.1:2019/metrics | grep -E '^caddy_http_.*(count|sum|total)'
+        run: docker ps -a; for c in $(docker ps -aq); do echo "== $c"; docker logs --tail 40 "$c" 2>&1; done
