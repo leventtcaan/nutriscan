@@ -305,7 +305,8 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
             return _problem(422, _TOO_COMPLEX)
         mentions, mention_ids_by_position = mentions_to_api(analysis, dictionary)
         unknown_mentions = [mention["id"] for mention in mentions
-                            if mention["match"]["method"] in UNRECOGNISED_METHODS]    # same set as the engine's D3 check
+                            if mention["match"]["method"] in UNRECOGNISED_METHODS     # same set as the engine's D3 and D11
+                            or (mention["match"]["method"] == "fuzzy" and mention["match"]["score"] < 1)]
         results = [condition_result_to_api(conditions[condition_id], analysis.results[condition_id],
                                            rows_by_id, unknown_mentions, mention_ids_by_position)
                    for condition_id in payload.conditions]

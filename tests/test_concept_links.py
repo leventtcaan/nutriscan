@@ -79,7 +79,7 @@ class EveryNameIsLinkedTest(unittest.TestCase):
         "en:dairy": (("SUT-01",), DAIRY),
         "en:egg": (("YUM-01",), r"\begg(?!plant)|yumurta|\bmayonn|\bmayonez|meringue|lysozyme|lizozim"),
         "en:peanut": (("YFI-01",), r"peanut|yer ?fıstığı"),
-        "en:soya-bean": (("SOY-01",), r"\bsoy(?!lent)|\bsoja|tofu|tempeh|edamame|\bmiso\b|\bokara\b|\btamari\b"),
+        "en:soya-bean": (("SOY-01", "SOY-04"), r"\bsoy(?!lent)|\bsoja|tofu|tempeh|edamame|\bmiso\b|\bokara\b|\btamari\b"),
         "en:fish": (("BAL-01",), r"(?<!shell)(?<!cray)(?<!cuttle)(?<!jelly)(?<!star)fish(?!-)|\bbalık|(?<!mürekkep )balığı|anchov|ançüez|hamsi"
                     r"|salmon|somon|\btuna\b|\bcod\b|sardin|mackerel|uskumru|herring|haddock|trout|alabalık|surimi|caviar|havyar|pollock"),
         "en:crustacean": (("KAB-01",), r"crustace|shrimp|karides|prawn|\bcrabs?\b|yengeç|lobster|ıstakoz|crayfish|kerevit|\bkrill|langoustine|shellfish"),

@@ -529,8 +529,8 @@
     "fruktoz-glukoz şurubu",
     "ingredient",
     "en:glucose-fructose-syrup",
-    "fuzzy",
-    0.952
+    "exact",
+    1.0
    ],
    [
     "F",
@@ -661,7 +661,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -670,6 +670,16 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınmayan içerik: karbondiokst",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": "",
+      "ifadeler": [
+       5
+      ]
      }
     ]
    },
@@ -687,7 +697,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -696,6 +706,16 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınmayan içerik: karbondiokst",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": "",
+      "ifadeler": [
+       5
+      ]
      }
     ]
    }
@@ -770,9 +790,9 @@
     "sodyum sitrat",
     "sodyum sitrat",
     "ingredient",
-    "E251",
-    "fuzzy",
-    0.923
+    "E331",
+    "exact",
+    1.0
    ],
    [
     "kıvam arttırıcılar",
@@ -835,8 +855,8 @@
     "beta-karoten",
     "ingredient",
     "E160A",
-    "fuzzy",
-    0.957
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -2883,9 +2903,9 @@
     "yağlı süt tozu",
     "yağlı süt tozu",
     "ingredient",
-    "en:skimmed-milk-powder",
-    "fuzzy",
-    0.897
+    "en:milk-powder",
+    "exact",
+    1.0
    ],
    [
     "dekstroz",
@@ -3187,7 +3207,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -3196,6 +3216,16 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınmayan içerik: Natural rich mineral water",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": "",
+      "ifadeler": [
+       1
+      ]
      }
     ]
    },
@@ -3213,7 +3243,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -3222,6 +3252,16 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınmayan içerik: Natural rich mineral water",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": "",
+      "ifadeler": [
+       1
+      ]
      }
     ]
    }
@@ -4210,8 +4250,8 @@
     "maltodekstrin",
     "ingredient",
     "en:maltodextrin",
-    "fuzzy",
-    0.88
+    "exact",
+    1.0
    ],
    [
     "emülgatörler",
@@ -4436,8 +4476,8 @@
     "fruktoz-glukoz şurubu",
     "ingredient",
     "en:glucose-fructose-syrup",
-    "fuzzy",
-    0.952
+    "exact",
+    1.0
    ],
    [
     "F",
@@ -4475,9 +4515,9 @@
     "sodyum sitrat",
     "sodyum sitrat",
     "ingredient",
-    "E251",
-    "fuzzy",
-    0.923
+    "E331",
+    "exact",
+    1.0
    ],
    [
     "tatlandırıcılar",
@@ -5237,8 +5277,8 @@
     "maltodekstrin",
     "ingredient",
     "en:maltodextrin",
-    "fuzzy",
-    0.88
+    "exact",
+    1.0
    ],
    [
     "modifiye nişasta",
@@ -8227,12 +8267,13 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Portakal Jölesi, portakal pulpu, %47 kakao kuru maddesi içermektedir",
+      "neden": "tanınmayan içerik: Portakal Jölesi, portakal pulpu, Bitter çikolata min, %47 kakao kuru maddesi içermektedir",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        26,
        29,
+       49,
        50
       ]
      }
@@ -10395,10 +10436,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur",
+      "neden": "tanınmayan içerik: yumurta sansı, Ürünlerimizin hiçbir çeşidinde domuz yağı ve katkıları yoktur",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
+       6,
        30
       ]
      }
@@ -10563,9 +10605,9 @@
     "kepek",
     "kepek",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:bran",
+    "exact",
+    1.0
    ],
    [
     "tuz",
@@ -10751,13 +10793,14 @@
      {
       "kural_id": "CEL-01",
       "sonuc": "Uygun değil",
-      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *buğday unu*, tam buğday unu %24, malt ekstraktı)",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *buğday unu*, tam buğday unu %24, malt ekstraktı, kepek)",
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
        1,
        2,
-       16
+       16,
+       18
       ]
      }
     ]
@@ -10857,12 +10900,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: arpa ürünü, kepek",
+      "neden": "tanınmayan içerik: arpa ürünü",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       17,
-       18
+       17
       ]
      }
     ]
@@ -11024,11 +11066,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: kola aroma verici",
+      "neden": "tanınmayan içerik: kola aroma verici, bal mumu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       8
+       8,
+       12
       ]
      }
     ]
@@ -11060,11 +11103,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: kola aroma verici",
+      "neden": "tanınmayan içerik: kola aroma verici, bal mumu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       8
+       8,
+       12
       ]
      }
     ]
@@ -11096,11 +11140,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: kola aroma verici",
+      "neden": "tanınmayan içerik: kola aroma verici, bal mumu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       8
+       8,
+       12
       ]
      }
     ]
@@ -12257,8 +12302,8 @@
     "maltodekstrin",
     "ingredient",
     "en:maltodextrin",
-    "fuzzy",
-    0.88
+    "exact",
+    1.0
    ],
    [
     "Mısır Kaynaklı",
@@ -13594,13 +13639,15 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, mürver ekstraktı",
+      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, bal mumu, mürver ekstraktı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
+       6,
        9,
        14,
        15,
+       21,
        22
       ]
      }
@@ -13633,13 +13680,15 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, mürver ekstraktı",
+      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, bal mumu, mürver ekstraktı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
+       6,
        9,
        14,
        15,
+       21,
        22
       ]
      }
@@ -13672,13 +13721,15 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, mürver ekstraktı",
+      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, bal mumu, mürver ekstraktı",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
+       6,
        9,
        14,
        15,
+       21,
        22
       ]
      }
@@ -14072,7 +14123,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Engel bulunmadı",
+    "sonuc": "Doğrulanamadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -14081,6 +14132,16 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
+     },
+     {
+      "kural_id": "-",
+      "sonuc": "Doğrulanamadı",
+      "neden": "tanınmayan içerik: doğal aroma vericisi",
+      "kaynak": "AGENTS.md kırmızı çizgi 3",
+      "dogrulama": "",
+      "ifadeler": [
+       17
+      ]
      }
     ]
    }

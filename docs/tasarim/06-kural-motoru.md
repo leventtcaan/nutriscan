@@ -24,6 +24,7 @@ Motor saf bir fonksiyondur: ağ, saat, rastgelelik yok. Aynı girdi + aynı `kb`
 | D7 | Miktar karşılaştırmaları ham değerle yapılır (yuvarlama yok); türetilen alan `derived_field` tablosundan | — | A7 |
 | D8 | Olumsuz beyan (`negated = true`) beyan kuralını tetiklemez | — | A6 |
 | D9 | Muafiyet alt bileşenlere de uygulanır: "glikoz şurubu (buğday)" muaf kavramın altındaki "buğday" ayrıca tetiklemez. Yalnız muaf adın söylediği kaynak için geçerlidir: "(arpa)" ya da "(buğday içerir)" beyanı tetikler | Kuralın amacı (1169/2011 Ek II) | A11 |
+| D11 | Bulanık okuma (benzerlik < 1) uyarı üretebilir ama olumlu sonuca ve muafiyete katkı veremez: listede varsa "Engel bulunmadı" → "Doğrulanamadı" | "Sodyum sitrat", "sodyum nitrat"a %92 benzer; benzerlik kimlik değildir (kırmızı çizgi 3) | — |
 | D10 | LLM, kanıt (CTD/JECFA) ve anlamsal puan sonucu değiştirmez; motorun girdisi değildir | K5, K13 | — |
 
 **Özellik testi (property test):** rastgele bir etikete rastgele tanınmayan ifade eklendiğinde hiçbir durumun sonucu

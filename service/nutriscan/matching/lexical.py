@@ -6,12 +6,18 @@ import re
 from dataclasses import dataclass, field
 
 from .. import config
+from .closest import ClosestAlias
 from ..text import e_code, fold, load_patterns, normalize
 
 UNRECOGNISED_METHODS = frozenset({"unknown", "ambiguous", "abstain"})
 _NAMED_E_NUMBER = re.compile(r"(?P<name>.+?)[\s,:-]+(?P<code>e\s*-?\s*\d{3,4}[a-z]?)|(?P<code2>e\s*-?\s*\d{3,4}[a-z]?)[\s,:-]+(?P<name2>.+)")
 LINK, LINK_SELF, NO_LINK = "IS_A", "IS_A_KENDISI", "YOK"      # ekip_ust_kavram.csv iliski; YOK: looked at, no link
 SEMANTIC_METHOD = "semantic"     # accepted C5 match: may raise risk, never grants an exemption (rules/engine.py)
+
+
+def _plain(norm: str) -> str:
+    """Without Turkish letters and hyphens: "yer-fıstığı" and "yer fistigi" are the same spelling, not a guess."""
+    return " ".join(fold(norm).replace("-", " ").split())
 
 
 def _read_csv(path):
@@ -27,6 +33,11 @@ class Match:
     alias: str = ""
     candidates: list = field(default_factory=list)
     scored_candidates: list = field(default_factory=list)
+
+    @property
+    def is_guess(self) -> bool:
+        """Similar to a known spelling, not equal to it. A guess may raise a result, never support a positive one (D11)."""
+        return self.method == "fuzzy" and self.score < 1.0
 
 
 class Dictionary:
@@ -67,8 +78,13 @@ class Dictionary:
         self.keys_all = list(self.index)
         self.folded = {}      # the same spellings without Turkish letters → every concept that shares the folded form
         for alias, concept_ids in self.index.items():
-            self.folded.setdefault(fold(alias), []).extend(concept_ids)
-        self.folded_tr = list(dict.fromkeys(map(fold, self.keys_tr)))
+            self.folded.setdefault(_plain(alias), []).extend(concept_ids)
+        self.spelling = {}    # folded form → the spelling to show: a Turkish one with its letters, else the first
+        for alias in [key for key in self.keys_tr if _plain(key) != key] + self.keys_all:
+            self.spelling.setdefault(_plain(alias), alias)
+        self.closest_tr, self.closest_all, self.closest_folded = (
+            ClosestAlias([key for key in keys if len(key) >= config.FUZZY_MIN_LETTERS], self.fuzzy_cutoff)
+            for keys in (self.keys_tr, self.keys_all, map(_plain, self.keys_tr)))
 
     def specialise(self, concept_id: str, child_concept_ids: list[str]) -> str:
         if len(child_concept_ids) != 1:
@@ -103,6 +119,8 @@ class Dictionary:
 
     def _match_alias(self, alias: str, method: str, score: float, index=None) -> Match:
         candidates = sorted(set((index or self.index)[alias]))
+        if index is self.folded:
+            alias = self.spelling[alias]
         if len(candidates) > 1:
             return Match(method="ambiguous", alias=alias, candidates=candidates)
         return Match(candidates[0], method, score, alias)
@@ -126,23 +144,22 @@ class Dictionary:
             return Match()
         if named := _NAMED_E_NUMBER.fullmatch(norm):       # "aspartam e951": the name and the code say the same thing
             code = e_code(named["code"] or named["code2"])
-            if code in self.concepts and code in self.folded.get(fold(named["name"] or named["name2"]), []):
+            if code in self.concepts and code in self.folded.get(_plain(named["name"] or named["name2"]), []):
                 return Match(code, "e_code", 1.0, norm)
         bare = " ".join(patterns.qualifier.sub(" ", norm).split())     # "değişen miktarlarda palm" → "palm"
-        if bare and bare != norm:
-            return self.match(bare)
+        if bare and bare != norm and (found := self.match(bare)).concept_id:
+            return found
         # A reader without Turkish returns "Bugday Unu". Reported as fuzzy with score 1.0: never certain, so it opens no
         # exemption by inference (pipeline.CERTAIN_HEAD_METHODS); two concepts that share the folded form are ambiguous.
-        folded = fold(norm)
+        folded = _plain(norm)
         for form in (folded, patterns.plural_suffix.sub("", folded)):
             if form in self.folded:
                 return self._match_alias(form, "fuzzy", 1.0, self.folded)
-        searches = [(norm, self.keys_tr, self.index), (norm, self.keys_all, self.index)]
-        if folded == norm:        # only a text without Turkish letters: folding "sütü" would bring it closer to "suyu"
-            searches.append((folded, self.folded_tr, self.folded))
-        for query, keys, index in searches:
-            close = difflib.get_close_matches(query, keys, n=1, cutoff=self.fuzzy_cutoff)
-            if close:
-                ratio = difflib.SequenceMatcher(None, query, close[0]).ratio()
-                return self._match_alias(close[0], "fuzzy", round(ratio, config.MATCH_SCORE_DECIMALS), index)
+        searches = [(norm, self.closest_tr, self.index), (norm, self.closest_all, self.index)]
+        if fold(norm) == norm:    # only a text without Turkish letters: folding "sütü" would bring it closer to "suyu"
+            searches.append((folded, self.closest_folded, self.folded))
+        for query, closest, index in searches:
+            if close := closest.find(query):
+                ratio = difflib.SequenceMatcher(None, query, close).ratio()
+                return self._match_alias(close, "fuzzy", round(ratio, config.MATCH_SCORE_DECIMALS), index)
         return Match()

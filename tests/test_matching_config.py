@@ -302,8 +302,8 @@ class ThresholdsFileTest(unittest.TestCase):
 
     def test_fuzzy_score_precision_comes_from_config(self):
         with mock.patch.object(config, "MATCH_SCORE_DECIMALS", 1):
-            self.assertEqual(Dictionary().match("şekerr").score, 0.9)     # ratio 0.909…
-        self.assertEqual(Dictionary().match("şekerr").score, 0.909)
+            self.assertEqual(Dictionary().match("buğdayy").score, 0.9)     # ratio 0.923…
+        self.assertEqual(Dictionary().match("buğdayy").score, 0.923)
 
     def test_dictionary_takes_its_cutoff_from_the_file(self):
         with mock.patch.object(config, "thresholds", return_value=self.load(VALID.replace("0.88", "0.5"))):
