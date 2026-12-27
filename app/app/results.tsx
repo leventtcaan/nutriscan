@@ -5,6 +5,7 @@ import { type Destination, ResultsScreen } from '../src/features/results/Results
 import { t } from '../src/i18n';
 import { useIsFocused } from '../src/navigation';
 import { useReadyPerson } from '../src/state/people';
+import { removeFromTrip } from '../src/state/trip';
 import { getSession, replaceStored, retake } from '../src/state/session';
 
 function open(to: Destination) {
@@ -29,7 +30,10 @@ function open(to: Destination) {
       const product = stored && getPantry().get().products.find(({ id }) => id === stored.id);
       if (!stored || !product) return Alert.alert(t('results.updateError'));
       const replace = () => {
-        updateStored().then(() => router.dismissTo('/'), () => Alert.alert(t('results.updateError')));
+        updateStored().then(() => {
+          removeFromTrip(getSession().tripId);
+          router.dismissTo('/');
+        }, () => Alert.alert(t('results.updateError')));
       };
       if (stored.opened) replace();
       else confirmReplacement(product.name, () => {

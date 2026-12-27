@@ -1,5 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
+import { Alert } from 'react-native';
 import RootLayout from '../app/_layout';
 import Home from '../app/index';
 import StoredProduct from '../app/pantry/[id]';
@@ -50,10 +51,11 @@ async function press(name: string) {
 const texts = () => getTrip().map(({ draft }) => draft.ingredientsText);
 const forgotten = () => jest.mocked(forgetPhoto).mock.calls.map(([uri]) => uri);
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   resetSession();
   clearTrip();
+  await getPantry().erase();
   const values = new Map([[INFORMATION_KEY, '1'], [PROFILE_KEY, JSON.stringify(['colyak'])], [NAMES_KEY, '{}']]);
   jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key) => values.get(key) ?? null);
   jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => { values.set(key, value); });
@@ -111,6 +113,23 @@ describe('several products in one shopping trip', () => {
     await press(t('results.newLabel'));
     await scan('b');
     expect(texts()).toEqual(['b unu, şeker', 'a unu, süt']);
+  });
+
+  it('keeps a new look at a stored product until the user replaces it', async () => {
+    await start();
+    const product = await getPantry().add({ name: 'Kraker', shelf: 'buy', ingredientsText: 'mısır', basis: 'per_100g', nutrition: {}, complete: true });
+    const { router } = jest.requireActual('expo-router');
+    await act(async () => { router.push({ pathname: '/pantry/[id]', params: { id: product.id } }); });
+    await press(t('product.again'));
+    await scan('k', 'buğday unu');
+    await press(t('results.close'));
+    expect(getPantry().get().products[0].ingredientsText).toBe('mısır');
+    await fireEvent.press(await screen.findByTestId('trip-item'));
+    const alert = jest.spyOn(Alert, 'alert');
+    await press(t('results.updateNamed', { name: 'Kraker' }));
+    await act(async () => { alert.mock.lastCall![2]!.find(({ text }) => text === t('save.replace'))!.onPress!(); });
+    await waitFor(() => expect(getPantry().get().products.map(({ ingredientsText }) => ingredientsText)).toEqual(['buğday unu']));
+    await waitFor(() => expect(texts()).toEqual([]));
   });
 
   it('keeps a product whose answer never came', async () => {

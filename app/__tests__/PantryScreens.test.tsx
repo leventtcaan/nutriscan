@@ -284,7 +284,7 @@ describe('a stored product on the result screen', () => {
     clock = Date.now() - 95 * day;
     openStored(await getPantry().add(product));
     await render(<ResultsScreen client={client()} onNavigate={jest.fn()} />);
-    expect(await screen.findByText(t('product.old', { count: 3 }))).toBeTruthy();
+    expect(await screen.findByText(t('product.old', { count: 95 }))).toBeTruthy();
   });
 
   it('a correction keeps the date; a new look at the label renews it and the photo', async () => {

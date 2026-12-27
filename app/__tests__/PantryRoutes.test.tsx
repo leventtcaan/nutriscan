@@ -58,7 +58,7 @@ it.each(['Vazgeç', 'Yeni ürün olarak koy', 'Değiştir'])('protects a rescann
   startManual();
   submitText('Pirinç unu');
   const results = await render(<Results />);
-  await fireEvent.press(await screen.findByRole('button', { name: t('results.updateStored') }));
+  await fireEvent.press(await screen.findByRole('button', { name: t('results.updateNamed', { name: original.name }) }));
   expect(alert).toHaveBeenCalledWith('Bisküvi kaydı bu etiketle değişsin mi?', undefined,
     expect.arrayContaining(['Vazgeç', 'Yeni ürün olarak koy', 'Değiştir'].map((text) => expect.objectContaining({ text }))));
   expect(getPantry().get().products).toEqual([original]);

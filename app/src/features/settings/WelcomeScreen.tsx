@@ -28,6 +28,7 @@ export function PreferencesStartup() {
           <Text accessibilityRole="header" style={[typography.title, styles.center, { color: colors.text }]}>
             {t('startup.previousTitle')}
           </Text>
+          <Text style={[typography.body, styles.center, { color: colors.muted }]}>{t('startup.previousBody')}</Text>
         </View>
       </Screen>
     );

@@ -19,11 +19,11 @@ import {
   confirmReading, getSession, type NutritionField, pendingReading, storedUnchanged, unreadLines, updateSession, useSession,
 } from '../../state/session';
 import { rememberOpen } from '../../state/trip';
-import { askedConditions, dropUnsupported, readyPeople } from '../../state/people';
+import { askedConditions, dropUnsupported, readyPeople, unfinishedPeople } from '../../state/people';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
 import { evaluator } from '../pantry/evaluations';
-import { isOld, monthsSince } from '../pantry/pantryStore';
+import { daysSince, isOld } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
 import { ConfirmReading } from './ConfirmReading';
 import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
@@ -160,9 +160,9 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const activeName = personName ?? (people.length > 1 ? t('who.selfShort') : null);
   const who = people.length > 1 ? activeName : null;
   // Said out loud, or the result would look as if it held for everyone at home.
-  const unfinished = session.people.filter(({ conditions }) => conditions.length === 0);
+  const unfinished = unfinishedPeople(session);
   const old = storedUnchanged(session) && session.stored?.checkedAt !== undefined && isOld({ checkedAt: session.stored.checkedAt })
-    ? monthsSince(session.stored.checkedAt) : null;
+    ? daysSince(session.stored.checkedAt) : null;
   const asked = askedConditions(session).join();
   const photoLabel = usePhotoLabel();
   const { colors, isDark } = useTheme();

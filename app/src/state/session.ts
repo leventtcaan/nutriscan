@@ -133,8 +133,8 @@ export function retake(): void {
 }
 
 /** Opens a product looked at earlier today, exactly as it was left. */
-export function startFromTrip({ id, ...open }: Pick<Session, 'draft' | 'label' | 'unread' | 'textEdited' | 'absent'> & { id: string }): void {
-  changeRequest({ ...emptyProduct, ...open, stored: null, tripId: id });
+export function startFromTrip({ id, ...open }: Pick<Session, 'draft' | 'label' | 'unread' | 'textEdited' | 'absent' | 'stored'> & { id: string }): void {
+  changeRequest({ ...emptyProduct, ...open, tripId: id });
 }
 
 /** True while a product from "Dolap" is shown exactly as stored. */

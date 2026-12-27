@@ -179,7 +179,7 @@ describe('First launch and local data', () => {
     expect(await screen.findByRole('header', { name: 'Önceki seçimler duruyor' })).toBeTruthy();
     expect(getSession().selected).toEqual([]);
     expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
-    await press('Kullan');
+    await press(t('startup.keepPrevious'));
     expect(await screen.findByRole('button', { name: t('pantry.scan') })).toBeTruthy();
     expect(getSession().selected).toEqual(['colyak']);
     expect(localValues.get(PROFILE_KEY)).toBe('["colyak"]');
@@ -189,7 +189,7 @@ describe('First launch and local data', () => {
     resetSession();
     await renderRouter(routes);
     expect(await screen.findByRole('button', { name: t('pantry.scan') })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Kullan' })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('startup.keepPrevious') })).toBeNull();
   });
 
   it('clears all old SecureStore records before starting setup when the user chooses Sil', async () => {
@@ -199,7 +199,7 @@ describe('First launch and local data', () => {
     localValues.set(PEOPLE_KEY, JSON.stringify({ activeId: '1', people: [{ id: '1', name: 'Elif', conditions: ['diyabet'] }] }));
     localValues.set(NAMES_KEY, '{"diyabet":"Diyabet"}');
     const navigation = await renderRouter(routes);
-    await press('Sil');
+    await press(t('startup.deletePrevious'));
     expect(await screen.findByText(t('information.disclaimer'))).toBeTruthy();
     expect(navigation.getPathname()).toBe('/onboarding');
     expect(localValues.size).toBe(0);
