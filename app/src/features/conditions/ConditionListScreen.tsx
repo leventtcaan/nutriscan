@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, ScrollView, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
@@ -35,14 +35,14 @@ interface ConditionListProps {
 
 /** Twelve of the nineteen conditions; the service names them all this way. An unknown one stays in the main group. */
 const isAllergy = (id: string) => id.endsWith('_alerjisi');
-const priorities: readonly string[] = [
-  'laktoz_intoleransi', 'sulfit_hassasiyeti', 'diyabet', 'hipertansiyon', 'kronik_bobrek', 'fenilketonuri',
-];
+/** The two questions a label is asked. Most people come for the first; the second is about an amount, not a word. */
+const PRESENCE: readonly string[] = ['colyak', 'laktoz_intoleransi', 'sulfit_hassasiyeti'];
+const AMOUNT: readonly string[] = ['diyabet', 'hipertansiyon', 'kronik_bobrek', 'fenilketonuri'];
 
-function priority(id: string) {
-  const index = priorities.indexOf(id);
-  return index === -1 ? priorities.length : index;
-}
+const inOrder = (order: readonly string[]) => (a: ConditionChoice, b: ConditionChoice) => {
+  const place = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+  return place(a.condition_id) - place(b.condition_id);
+};
 
 interface ConditionTileProps {
   condition: ConditionChoice;
@@ -90,6 +90,16 @@ const ConditionTile = memo(function ConditionTile({ condition, checked, disabled
   );
 });
 
+function SectionTitle({ title, note }: { title: string; note: string }) {
+  const { colors } = useTheme();
+  return (
+    <View>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
+      <Text style={[typography.note, { color: colors.muted }]}>{note}</Text>
+    </View>
+  );
+}
+
 export function ConditionListScreen({
   title,
   onBack,
@@ -115,6 +125,7 @@ export function ConditionListScreen({
   // Fixed, so an odd last tile keeps the size of the others.
   const listWidth = Math.min(window.width, 640) - 2 * spacing.lg;
   const tileWidth = (listWidth - (columns - 1) * 10) / columns;
+  const panelTileWidth = (listWidth - 2 * PANEL_EDGE - (columns - 1) * 10) / columns;
 
   useEffect(() => {
     let active = true;
@@ -164,15 +175,17 @@ export function ConditionListScreen({
     }
   }, [view, stale, staleMessage]);
 
-  const [coeliac, main, allergies] = useMemo(() => [
-    conditions.find(({ condition_id }) => condition_id === 'colyak'),
-    conditions.filter(({ condition_id }) => condition_id !== 'colyak' && !isAllergy(condition_id))
-      .sort((a, b) => priority(a.condition_id) - priority(b.condition_id)),
-    conditions.filter(({ condition_id }) => isAllergy(condition_id)),
-  ], [conditions]);
+  const [presence, amount, allergies] = useMemo(() => {
+    const others = conditions.filter(({ condition_id }) => !isAllergy(condition_id));
+    return [
+      others.filter(({ condition_id }) => !AMOUNT.includes(condition_id)).sort(inOrder(PRESENCE)),
+      others.filter(({ condition_id }) => AMOUNT.includes(condition_id)).sort(inOrder(AMOUNT)),
+      conditions.filter(({ condition_id }) => isAllergy(condition_id)),
+    ];
+  }, [conditions]);
   const chosenAllergies = selectedIds.filter(isAllergy).length;
   // Open once something in it is chosen: a selection must never be out of sight.
-  const allergiesOpen = opened || chosenAllergies > 0 || (!coeliac && main.length === 0);
+  const allergiesOpen = opened || chosenAllergies > 0 || (presence.length + amount.length === 0 && allergies.length > 0);
 
   // The names, not only a number: someone looking for "peanut" has to see that this is where it is.
   const examples = allergies.slice(0, 3).map(({ condition_id, name_tr }) => shortConditionName(condition_id, displayText(name_tr) ?? ''));
@@ -180,15 +193,17 @@ export function ConditionListScreen({
     ? t('conditions.allergiesHint', { names: examples.join(', '), count: allergies.length - 3 })
     : examples.join(', ');
 
-  const renderCondition = useCallback(({ item }: { item: ConditionChoice }) => (
+  const renderCondition = (item: ConditionChoice, compact = false, width = tileWidth) => (
     <ConditionTile
+      key={item.condition_id}
+      compact={compact}
       condition={item}
       checked={selectedIds.includes(item.condition_id)}
       disabled={selectionPending}
-      width={tileWidth}
+      width={width}
       onToggle={onToggle}
     />
-  ), [tileWidth, onToggle, selectedIds, selectionPending]);
+  );
 
   function renderFeedback() {
     if (view.status === 'content') {
@@ -229,92 +244,81 @@ export function ConditionListScreen({
 
   return (
     <Screen title={undefined} left={left} onBack={onBack} backDisabled={backDisabled} footer={footer} scroll={false}>
-      <FlatList
-        key={columns}
-        numColumns={columns}
-        columnWrapperStyle={columns > 1 ? styles.columns : undefined}
-        style={styles.list}
-        contentContainerStyle={styles.listContent}
-        data={main}
-        extraData={selectedIds}
-        keyExtractor={(item) => item.condition_id}
-        renderItem={renderCondition}
-        ListHeaderComponent={(
-          <View style={styles.intro}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{title}</Text>
-            {stale && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>{staleMessage}</Text>}
-            {inactiveCount > 0 && (
-              <Text style={[typography.note, { color: colors.muted }]}>{t('conditions.noRulesSummary', { count: inactiveCount })}</Text>
-            )}
-            {coeliac && (
-              <ConditionTile
-                condition={coeliac}
-                checked={selectedIds.includes(coeliac.condition_id)}
-                disabled={selectionPending}
-                width={listWidth}
-                onToggle={onToggle}
-              />
-            )}
-            {allergies.length > 0 ? (
-              <View style={styles.group}>
+      <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{title}</Text>
+        {stale && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>{staleMessage}</Text>}
+        {inactiveCount > 0 && (
+          <Text style={[typography.note, { color: colors.muted }]}>{t('conditions.noRulesSummary', { count: inactiveCount })}</Text>
+        )}
+        {conditions.length === 0 && renderFeedback()}
+        {presence.length + allergies.length > 0 && (
+          <View style={styles.section}>
+            <SectionTitle title={t('conditions.presence')} note={t('conditions.presenceNote')} />
+            <View style={styles.tiles}>
+              {presence.slice(0, 1).map((item) => renderCondition(item))}
+              {allergies.length > 0 && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('conditions.allergies')}
                   accessibilityHint={allergiesHint}
                   accessibilityState={{ expanded: allergiesOpen, disabled: chosenAllergies > 0 }}
                   onPress={() => setOpened(!opened)}
-                  style={({ pressed }) => [styles.groupHead, pressed && styles.pressed]}
+                  style={({ pressed }) => [
+                    styles.tile, { width: tileWidth, backgroundColor: allergiesOpen ? colors.paper : colors.soft,
+                      borderColor: allergiesOpen ? colors.accent : colors.soft }, pressed && styles.pressed,
+                  ]}
                 >
-                  <View style={styles.groupText}>
-                    <Text style={[styles.groupTitle, { color: colors.text }]}>{t('conditions.allergies')}</Text>
-                    <Text style={[typography.note, { color: colors.muted }]}>{allergiesHint}</Text>
+                  <View style={styles.drawing}><ConditionImage conditionId="gida_alerjisi" size={64} /></View>
+                  <View>
+                    <Text style={[typography.heading, { color: colors.text }]}>{t('conditions.allergies')}</Text>
+                    <Text style={[typography.note, { color: colors.muted }]}>
+                      {chosenAllergies > 0 ? t('conditions.allergiesChosen', { count: chosenAllergies }) : allergiesHint}
+                    </Text>
                   </View>
-                  <View style={allergiesOpen && styles.turned}><Icon name="forward" color={colors.text} /></View>
+                  <View style={[styles.open, allergiesOpen && styles.turned]}><Icon name="forward" color={colors.text} /></View>
                 </Pressable>
-                {allergiesOpen && (
-                  <View style={styles.groupItems}>
-                    {allergies.map((item) => (
-                      <ConditionTile
-                        key={item.condition_id}
-                        compact
-                        condition={item}
-                        checked={selectedIds.includes(item.condition_id)}
-                        disabled={selectionPending}
-                        width={tileWidth}
-                        onToggle={onToggle}
-                      />
-                    ))}
-                  </View>
-                )}
-              </View>
-            ) : null}
-            {stale && (
-              <Button label={t('common.retry')} variant="text" align="start" disabled={selectionPending}
-                onPress={() => setAttempt((current) => current + 1)} />
-            )}
+              )}
+              {allergiesOpen && (
+                <View testID="allergies" style={[styles.panel, { borderColor: colors.accent }]}>
+                  <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('conditions.whichAllergy')}</Text>
+                  <View style={styles.tiles}>{allergies.map((item) => renderCondition(item, true, panelTileWidth))}</View>
+                </View>
+              )}
+              {presence.slice(1).map((item) => renderCondition(item))}
+            </View>
           </View>
         )}
-        ListEmptyComponent={conditions.length > 0 ? undefined : renderFeedback()}
-      />
+        {amount.length > 0 && (
+          <View style={styles.section}>
+            <SectionTitle title={t('conditions.amount')} note={t('conditions.amountNote')} />
+            <View style={styles.tiles}>{amount.map((item) => renderCondition(item))}</View>
+          </View>
+        )}
+        {stale && (
+          <Button label={t('common.retry')} variant="text" align="start" disabled={selectionPending}
+            onPress={() => setAttempt((current) => current + 1)} />
+        )}
+      </ScrollView>
     </Screen>
   );
 }
 
+/** Border and padding of the box around the allergies. */
+const PANEL_EDGE = 12;
+
 const styles = StyleSheet.create({
   list: { flex: 1 },
   listContent: {
-    width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.lg, gap: 10,
+    width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.lg, gap: spacing.xs,
   },
-  columns: { gap: 10 },
-  intro: { gap: spacing.sm, marginBottom: 10 },
+  section: { gap: 10, marginTop: spacing.md },
+  sectionTitle: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  panel: { width: '100%', borderWidth: 2, borderRadius: 20, padding: PANEL_EDGE - 2, gap: 10 },
   tile: { ...touchTarget, minHeight: 126, borderRadius: 20, borderWidth: 2.5, padding: 12, justifyContent: 'space-between', gap: 6 },
   compact: { minHeight: 72, justifyContent: 'center' },
   compactText: { paddingRight: 32 },
-  group: { marginTop: spacing.sm, gap: 10 },
-  groupHead: { ...touchTarget, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  groupText: { flex: 1 },
-  groupTitle: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
-  groupItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  open: { position: 'absolute', right: 8, top: 10 },
   turned: { transform: [{ rotate: '90deg' }] },
   drawing: { alignItems: 'center' },
   check: { position: 'absolute', right: 10, top: 10, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
