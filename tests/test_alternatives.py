@@ -53,7 +53,7 @@ def app_client(test_case, dsn=None, limit=0):
                                      dictionary=DICTIONARY, rate_limit_per_minute=limit, catalog=catalog))
 
 
-class CandidateTest(unittest.TestCase):
+class ProductCase(unittest.TestCase):
     def setUp(self):
         self.dsn = fresh_database(self)
         with db.connect(self.dsn, autocommit=True) as connection:
@@ -64,6 +64,8 @@ class CandidateTest(unittest.TestCase):
             store.load(connection, [from_off(r) for r in rows])
             store.read_labels(connection, DICTIONARY, "test")
 
+
+class CandidateTest(ProductCase):
     def get(self, *conditions, category="en:biscuits"):
         response = app_client(self, self.dsn).get(URL, params={"category": category, "conditions": conditions})
         self.assertEqual(response.status_code, 200, response.text)
@@ -161,6 +163,18 @@ class CandidateTest(unittest.TestCase):
             logging.getLogger("nutriscan").debug("marker")
             self.get("colyak")
         self.assertFalse([line for line in logs.output if "colyak" in line])
+
+
+class ReportTest(ProductCase):
+    """The measured counts use the same gate as the endpoint."""
+
+    def test_counts(self):
+        from nutriscan.products import report
+        self.store(row("8690000000017", CLEAN), row("8690000000024", "Pirinç unu, qxzvjwq."), row("8690000000031", None))
+        with db.connect(self.dsn) as connection, mock.patch.object(report, "load_rules", lambda **_: RULES):
+            out = report.measure(connection)
+        self.assertEqual([out["coverage"][k] for k in ("products", "with_ingredients", "readable")], [3, 2, 1])
+        self.assertEqual((out["active"]["total"]["colyak"], out["active"]["total"]["fenilketonuri"]), (1, None))
 
 
 class ScreeningTest(unittest.TestCase):

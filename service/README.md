@@ -30,6 +30,8 @@ bir PostgreSQL ve `NUTRISCAN_PRODUCTS_DSN` (ör. `host=127.0.0.1 dbname=nutrisca
 3. `python -m nutriscan.products load`: etiketleri ekler. Etiket satırı güncellenmez, değişen etiket yeni satırdır; eski tarihli döküm bir şey değiştirmez.
 4. `python -m nutriscan.products read`: Türkçe etiketleri analizle aynı eşleme hattından geçirir. Sözlük değişince yeniden çalıştırılır.
 
+Sayıları yeniden ölçmek için `python -m nutriscan.products report`; son ölçüm: [docs/arastirma/urun-verisi.md](../docs/arastirma/urun-verisi.md).
+
 Aday ucu `GET /v1/alternatives?category=en:biscuits&conditions=colyak` varsayılan olarak kapalıdır; servis
 `NUTRISCAN_PRODUCTS_DSN` ile başlatılınca açılır. Veritabanı yoksa ya da düşerse yalnız bu uç 503 döner. Durum listesi adres
 satırında gittiği için servis her zaman `--no-access-log` ile başlatılır.
