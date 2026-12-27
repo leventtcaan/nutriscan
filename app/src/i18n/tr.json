@@ -265,6 +265,7 @@
   "save.unnamed": "Adsız ürün",
   "save.unnamedNumbered": "Adsız ürün {count}",
   "save.replaceTitle": "{name} kaydı bu etiketle değişsin mi?",
+  "save.replaceBody": "Aynı ürünse değiştir. Farklıysa yeni ürün olarak koy.",
   "save.keepNew": "Yeni ürün olarak koy",
   "save.replace": "Değiştir",
   "save.error": "Dolaba konamadı. Tekrar dene.",

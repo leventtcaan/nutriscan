@@ -38,7 +38,7 @@ export function updateStored(): Promise<void> {
 }
 
 export function confirmReplacement(name: string, keepNew: () => void, replace: () => void): void {
-  Alert.alert(t('save.replaceTitle', { name }), undefined, [
+  Alert.alert(t('save.replaceTitle', { name }), t('save.replaceBody'), [
     { text: t('common.cancel'), style: 'cancel' },
     { text: t('save.keepNew'), onPress: keepNew },
     { text: t('save.replace'), style: 'destructive', onPress: replace },

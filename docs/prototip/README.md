@@ -20,3 +20,9 @@ Sonra `http://localhost:8792`. Üç sayfa var: **Prototip** (tıklanır telefon)
 
 Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler, dinamik yazı boyutu ve ekran okuyucu önceliklidir.
 Ürün ön yüzleri, raf fotoğrafı ve çizimler yapay zekâyla üretildi; kuruyemiş, gofret ve yoğurdun arka yüzleri ekibin fotoğraflarıdır.
+
+## Prototipten sonra eklenenler
+- **Bugün baktıkların:** Dolap'ın en üstünde, Dolap'a konmamış taramalar. Kamerada "3 ürüne baktın" yazar.
+- **Besin tablosunu çek:** Eksik sayıyı paketin öteki yüzünden okur, "Tamam" denince sayılır.
+- **Üzerine yazmadan önce soru:** aynı ürün ikinci kez konurken ya da kayıt güncellenirken.
+- **Sıra:** seçim ekranında önce çölyak ve alerjiler. Sonuç "Uygun değil" ise okunamayan satır uyarısı sonucun altında durur.

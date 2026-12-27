@@ -410,24 +410,28 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     }
 
     const [first, ...others] = view.cards;
+    // The answer comes first. Only when it is not settled yet do the lines that were missed explain it.
+    const refused = first.outcome === 'NOT_SUITABLE';
+    const unreadNotice = unreadLines(session) && (
+      <View testID="unread-lines" style={[styles.unread, { borderColor: colors.muted }]}>
+        <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
+        <Text style={body}>{t('unread.body')}</Text>
+        <View style={styles.unreadActions}>
+          <Button variant="pill" label={t('unread.retake')} onPress={() => onNavigate({ screen: 'retake' })} />
+          <Button variant="text" label={t('results.fixText')} onPress={() => onNavigate({ screen: 'text' })} />
+        </View>
+      </View>
+    );
     return (
       <>
         {removed.map((line) => <Text key={line} accessibilityLiveRegion="polite" style={[muted, styles.retired]}>{line}</Text>)}
         {old !== null && <Text accessibilityLiveRegion="polite" style={[body, styles.old, { borderColor: colors.muted }]}>{t('product.old', { count: old })}</Text>}
-        {unreadLines(session) && (
-          <View testID="unread-lines" style={[styles.unread, { borderColor: colors.muted }]}>
-            <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
-            <Text style={body}>{t('unread.body')}</Text>
-            <View style={styles.unreadActions}>
-              <Button variant="pill" label={t('unread.retake')} onPress={() => onNavigate({ screen: 'retake' })} />
-              <Button variant="text" label={t('results.fixText')} onPress={() => onNavigate({ screen: 'text' })} />
-            </View>
-          </View>
-        )}
+        {!refused && unreadNotice}
         {view.sharedCause ? renderGroup(view.cards, view.sharedCause === 'no_rules') : (
           <>
             <ResultBanner card={first} personName={activeName} who={who} note={noteFor(first)} onOpen={openWhy} />
             {strip}
+            {refused && unreadNotice}
             {renderReadings(view.cards)}
             <View style={styles.action}>{renderAction(first)}</View>
             {others.map((card, index) => (
@@ -567,7 +571,7 @@ const styles = StyleSheet.create({
   action: { marginTop: spacing.xs },
   explanation: { gap: 4, paddingVertical: spacing.sm },
   old: { fontWeight: '700', borderWidth: 2, borderRadius: 18, padding: spacing.md, marginBottom: spacing.sm },
-  unread: { borderWidth: 2, borderStyle: 'dashed', borderRadius: 18, padding: spacing.md, gap: 4, marginBottom: spacing.sm },
+  unread: { borderWidth: 2, borderStyle: 'dashed', borderRadius: 18, padding: spacing.md, gap: 4, marginVertical: spacing.sm },
   unreadActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
   message: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, paddingTop: spacing.sm },
   messageTitle: { fontSize: 26, lineHeight: 31 },
