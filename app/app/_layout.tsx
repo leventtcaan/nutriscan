@@ -1,6 +1,9 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
+import { deviceFiles } from '../src/features/pantry/deviceFiles';
+import { connectPantry } from '../src/features/pantry/pantry';
+import { createPantry } from '../src/features/pantry/pantryStore';
 import { connectScan } from '../src/features/results/photo';
 import { locateText } from '../src/features/scan/locateText';
 import { clearScan, getScan, setScan, useScan } from '../src/features/scan/scanStore';
@@ -8,6 +11,7 @@ import { PreferencesStartup } from '../src/features/settings/WelcomeScreen';
 import { LocalPreferencesProvider, useLocalPreferences } from '../src/state/localPreferences';
 import { useReducedMotion, useTheme } from '../src/theme';
 
+connectPantry(createPantry(deviceFiles));
 connectScan({ useScan, getScan, setScan, clearScan, locateText });
 
 function Navigation() {
@@ -31,6 +35,8 @@ function Navigation() {
         <Stack.Screen name="results" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="results/[conditionId]" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="value/[field]" />
+        <Stack.Screen name="save" />
+        <Stack.Screen name="pantry/[id]" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="privacy" />
         <Stack.Screen name="about" />

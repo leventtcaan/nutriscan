@@ -1,6 +1,6 @@
 import { highlight, placeWords } from '../src/features/results/marks';
 
-const word = (raw: string) => ({ raw, outcome: 'NOT_SUITABLE' as const, tag: null });
+const word = (raw: string) => ({ raw, name: raw, outcome: 'NOT_SUITABLE' as const, tag: null });
 const marked = (text: string, raw: string) => highlight(text, [word(raw)]).filter(({ outcome }) => outcome).map((part) => part.text);
 
 describe('marking words', () => {

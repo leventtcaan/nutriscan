@@ -13,10 +13,11 @@ paketin üstünde işaretler, nedenini ve kaynağını gösterir. Emin olmadığ
 | 1 | Etiket metni: satır sonu, "aspartam E951" gibi yazımlar, glutensiz yulaf | `service/`, `data/sozluk/` | [x] |
 | 2 | Telefonda metin okuma ve kamera (#36) | `app/modules/`, `app/src/features/scan/` | [ ] |
 | 3 | Ekranlar prototipteki hâline geçer | `app/` (2 numaranın dosyaları hariç) | [x] |
-| 4 | Dolap'ın sade hâli: kaydet, iki raf, sil. Yalnız telefonda | `app/src/features/pantry/` | [ ] |
+| 4 | Dolap'ın sade hâli: kaydet, iki raf, sil. Yalnız telefonda | `app/src/features/pantry/` | [x] |
 | 5 | Demo kiti: tek komutla açılış, denenmiş paketler, yedek yol | `demo/` | [x] |
 
-**Demoda olmayacaklar:** ürün verisi ve benzer ürün önerisi, Defter, kart, liste gönderme, anlamsal arama, LLM açıklaması.
+**Demoya eklenenler (27 Aralık, Levent):** Aile, kart, liste gönderme, Defter, alerjenler (taslak kurallarla).
+**Demoda olmayacaklar:** ürün verisi ve benzer ürün önerisi, anlamsal arama, LLM açıklaması.
 
 **Demo bitti sayılır:** üç gerçek paket telefonda baştan sona çalıştı · internet ya da okuma başarısız olursa elle yazma yolu
 denendi · ekranda kuralların ekip onayında olduğu yazıyor.

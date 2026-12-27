@@ -6,7 +6,7 @@ import { displayText } from '../../i18n/displayText';
 import { nutrientLabel } from '../review/reviewModel';
 import { resultWords } from './marks';
 import {
-  additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, OUTCOME_SEVERITY, summaryStrip,
+  additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, coverageText, OUTCOME_SEVERITY, summaryStrip,
 } from './outcomeExplanation';
 
 export { OUTCOME_SEVERITY } from './outcomeExplanation';
@@ -74,7 +74,7 @@ export function limitNote({ outcome, reasons }: ConditionResult): string | null 
 }
 
 export function coverageNoteText(note: string): string {
-  return displayText(note) ?? t('coverage.hidden');
+  return coverageText(note) ?? t('coverage.hidden');
 }
 
 export function resultConditionName(name?: string): string {
@@ -104,10 +104,8 @@ export function viewFromAnalysis(
       shortName: shortConditionName(conditionId, name),
       outcome,
       label,
-      words: result.outcome === 'UNVERIFIED' ? [] : resultWords(result, mentions).flatMap(({ raw, mayContain }) => {
-        const word = displayText(raw);
-        return word ? [mayContain ? t('results.mayContain', { word }) : word] : [];
-      }),
+      words: result.outcome === 'UNVERIFIED' ? [] : [...new Set(resultWords(result, mentions)
+        .map(({ name: word, mayContain }) => (mayContain ? t('results.mayContain', { word }) : word)))],
       line: cardLine(result, mentions, nutrient),
       missingNutrition: additionalMissingNutrition(result, nutrient),
       scopeNote: outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null,

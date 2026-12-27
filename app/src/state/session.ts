@@ -23,14 +23,18 @@ export interface Session {
   draft: Draft;
   /** The scan this draft started from; null when the text was typed by hand. */
   label: ScannedLabel | null;
-  /** The user went through the text on the text screen, so lines the camera could not read no longer matter. */
-  textChecked: boolean;
+  /** Part of the label could not be read and the user has not checked the text against the pack yet. */
+  unread: boolean;
   /** The text no longer matches the photo. */
   textEdited: boolean;
   /** Typed on the text screen but not submitted yet. */
   unsentText: string | null;
   /** Nutrients the user said are not on the label. */
   absent: ReadonlySet<string>;
+  /** The product in "Dolap" this one replaces when saved. `opened` while it is shown as stored, not looked at again. */
+  stored: { id: string; opened: boolean } | null;
+  /** The revision that matches what is stored; a later one means there is something to update. */
+  storedRevision: number | null;
   /** Grows whenever the request changes; the result screen asks again then. */
   revision: number;
   /** Last answer, kept in memory only so the "Neden?" screen can read it; never written to disk. */
@@ -40,10 +44,11 @@ export interface Session {
 export const emptyDraft: Draft = { ingredientsText: '', basis: 'per_100g', nutrition: {} };
 
 const emptyProduct = {
-  draft: emptyDraft, label: null, textChecked: false, textEdited: false, unsentText: null, absent: new Set<string>(), analysis: null,
+  draft: emptyDraft, label: null, unread: false, textEdited: false, unsentText: null, absent: new Set<string>(), analysis: null,
+  storedRevision: null,
 } satisfies Partial<Session>;
 
-let session: Session = { personName: null, selected: [], catalog: [], revision: 0, ...emptyProduct };
+let session: Session = { personName: null, selected: [], catalog: [], revision: 0, stored: null, ...emptyProduct };
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -68,15 +73,42 @@ function changeRequest(patch: Partial<Session>): void {
 
 /** Ask again with the same product, for example after the person or their conditions changed. */
 export function requestAgain(): void {
+  const unchanged = storedUnchanged(session);
   changeRequest({});
+  if (unchanged) updateSession({ storedRevision: session.revision });
+}
+
+/** A new text or photo for the same place in "Dolap", if one was chosen. */
+function lookedAgain(): Pick<Session, 'stored'> {
+  return { stored: session.stored && { ...session.stored, opened: false } };
 }
 
 export function startManual(): void {
-  changeRequest(emptyProduct);
+  changeRequest({ ...emptyProduct, ...lookedAgain() });
+}
+
+interface StoredProduct extends Draft {
+  id: string;
+  complete: boolean;
+}
+
+export function startFromProduct({ id, ingredientsText, basis, nutrition, complete }: StoredProduct): void {
+  changeRequest({ ...emptyProduct, draft: { ingredientsText, basis, nutrition }, unread: !complete, stored: { id, opened: true } });
+  updateSession({ storedRevision: session.revision });
+}
+
+/** The next scan or text takes this product's place in "Dolap"; null makes it a product of its own. */
+export function replaceStored(id: string | null): void {
+  updateSession({ stored: id === null ? null : { id, opened: false }, storedRevision: null });
+}
+
+/** True while a product from "Dolap" is shown exactly as stored. */
+export function storedUnchanged({ stored, storedRevision, revision }: Session): boolean {
+  return Boolean(stored?.opened) && storedRevision === revision;
 }
 
 export function resetSession(): void {
-  changeRequest({ personName: null, selected: [], catalog: [], ...emptyProduct });
+  changeRequest({ personName: null, selected: [], catalog: [], stored: null, ...emptyProduct });
 }
 
 /** Starts a new product from a scan. The same scan again changes nothing, so corrections survive navigation and errors. */
@@ -84,7 +116,9 @@ export function startFromLabel(label: ScannedLabel): void {
   if (label === session.label) return;
   changeRequest({
     ...emptyProduct,
+    ...lookedAgain(),
     label,
+    unread: !label.complete,
     draft: { ingredientsText: label.ingredientsText, basis: label.basis, nutrition: {} },
   });
 }
@@ -93,7 +127,7 @@ export function submitText(ingredientsText: string): void {
   const { draft, label, textEdited } = session;
   changeRequest({
     draft: { ...draft, ingredientsText },
-    textChecked: true,
+    unread: false,
     textEdited: label !== null && (textEdited || ingredientsText !== draft.ingredientsText),
     unsentText: null,
   });
@@ -132,8 +166,8 @@ export function confirmReading(field: NutritionField): boolean {
   return true;
 }
 
-export function unreadLines({ label, textChecked }: Session): boolean {
-  return label !== null && !label.complete && !textChecked;
+export function unreadLines({ unread }: Session): boolean {
+  return unread;
 }
 
 export function useSession(): Session {

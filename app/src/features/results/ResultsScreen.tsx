@@ -15,7 +15,7 @@ import { Sheet } from '../../components/Sheet';
 import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
 import {
-  confirmReading, getSession, type NutritionField, pendingReading, unreadLines, updateSession, useSession,
+  confirmReading, getSession, type NutritionField, pendingReading, storedUnchanged, unreadLines, updateSession, useSession,
 } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
@@ -26,7 +26,7 @@ import { adoptScan, locate, usePhotoLabel } from './photo';
 import { type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
 export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
-  | { screen: 'home' } | { screen: 'why'; conditionId: string };
+  | { screen: 'retake' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
 
 interface ResultsScreenProps {
   client?: ApiClient;
@@ -114,6 +114,22 @@ const ResultRow = memo(function ResultRow({ card, note, onOpen }: CardProps) {
     </Pressable>
   );
 });
+
+/** Small, because keeping the product is the main action. */
+function NextButton({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('results.newLabel')}
+      onPress={onPress}
+      style={({ pressed }) => [styles.next, { backgroundColor: colors.soft }, pressed && { opacity: 0.6 }]}
+    >
+      <Icon name="camera" size={26} color={colors.text} />
+      <Text maxFontSizeMultiplier={1.4} style={[styles.nextText, { color: colors.text }]}>{t('results.next')}</Text>
+    </Pressable>
+  );
+}
 
 export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) {
   const [view, setView] = useState<ResultsView>({ status: 'loading' });
@@ -352,7 +368,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
             <Text style={body}>{t('unread.body')}</Text>
             <View style={styles.unreadActions}>
-              <Button variant="pill" label={t('unread.retake')} onPress={() => onNavigate({ screen: 'new' })} />
+              <Button variant="pill" label={t('unread.retake')} onPress={() => onNavigate({ screen: 'retake' })} />
               <Button variant="text" label={t('results.fixText')} onPress={() => onNavigate({ screen: 'text' })} />
             </View>
           </View>
@@ -401,8 +417,19 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         {view.status === 'content' && pinned && (
           <Text maxFontSizeMultiplier={1.4} style={[typography.note, styles.center, { color: colors.muted }]}>{pinned}</Text>
         )}
-        {/* "Dolaba koy" will be the main action here; this one then moves beside it as the smaller button. */}
-        {view.status === 'content' && <Button icon="camera" label={t('results.newLabel')} onPress={() => onNavigate({ screen: 'new' })} />}
+        {view.status === 'content' && (storedUnchanged(session) ? (
+          <Button icon="camera" label={t('results.newLabel')} onPress={() => onNavigate({ screen: 'new' })} />
+        ) : (
+          <View style={styles.footerActions}>
+            <View style={styles.footerMain}>
+              <Button
+                label={t(session.stored ? 'results.updateStored' : 'results.save')}
+                onPress={() => onNavigate({ screen: session.stored ? 'update' : 'save' })}
+              />
+            </View>
+            <NextButton onPress={() => onNavigate({ screen: 'new' })} />
+          </View>
+        ))}
       </View>
     </>
   );
@@ -422,7 +449,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           marks={marks}
           dimmed={view.status === 'error'}
           accessibilityLabel={marks.length > 0
-            ? t('results.photoMarked', { words: [...new Set(words.flat().map(({ raw }) => raw))].join(', ') })
+            ? t('results.photoMarked', { words: [...new Set(words.flat().map((word) => word.name))].join(', ') })
             : t('results.photo')}
         />
         <View style={[styles.overPhoto, { top: insets.top + 4 }]}>{close}</View>
@@ -459,6 +486,10 @@ const styles = StyleSheet.create({
   gap: { marginTop: 4 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: spacing.md },
   footer: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs },
+  footerActions: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
+  footerMain: { flex: 1, justifyContent: 'center' },
+  next: { ...touchTarget, minWidth: 86, borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 4 },
+  nextText: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
   overPhoto: { position: 'absolute', left: 14 },
   banner: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: spacing.md },
   dashed: { borderWidth: 2, borderStyle: 'dashed' },

@@ -1,5 +1,9 @@
 import { router } from 'expo-router';
+import { Alert } from 'react-native';
+import { updateStored } from '../src/features/pantry/pantry';
 import { type Destination, ResultsScreen } from '../src/features/results/ResultsScreen';
+import { t } from '../src/i18n';
+import { replaceStored } from '../src/state/session';
 
 function open(to: Destination) {
   switch (to.screen) {
@@ -13,7 +17,16 @@ function open(to: Destination) {
       return router.push({ pathname: '/profile', params: { from: 'results' } });
     case 'home':
       return router.dismissTo('/');
+    case 'save':
+      return router.push('/save');
+    case 'update':
+      updateStored().then(() => router.dismissTo('/'), () => Alert.alert(t('results.updateError')));
+      return undefined;
     case 'new':
+      replaceStored(null);
+      router.dismissTo('/');
+      return router.push('/scan');
+    case 'retake':
       // Home stays underneath, so closing the camera never lands on the result of the previous product.
       router.dismissTo('/');
       return router.push('/scan');

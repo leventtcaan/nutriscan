@@ -57,9 +57,10 @@ describe('"Neden?" view model (07 §3 Neden?, §4 rule 8)', () => {
     expect(view.status === 'content' && view.name).toBe(t('conditions.unknownName'));
   });
 
-  it('uses the rule detail and puts rule identity and version next to a readable source title', () => {
+  it('says the reason plainly, keeps the rule sentence apart and puts rule identity and version next to a readable source title', () => {
     const view = content(copy(), 'colyak');
-    expect(view.reasons).toEqual(['Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: buğday unu)']);
+    expect(view.reasons).toEqual(['Etikette “buğday unu” yazıyor.']);
+    expect(view.fullReasons).toEqual(['Gluten ya da gluten içeren tahıldan yapılmış içerik var']);
     expect(view.sources).toEqual([{
       title: t('source.eu-1169-2011'), section: 'Ek II md. 1', url: null, teamDecision: false,
       rules: [{ id: 'CEL-01', version: '1' }],
@@ -91,9 +92,11 @@ describe('"Neden?" view model (07 §3 Neden?, §4 rule 8)', () => {
 
   it('a forbidden detail is replaced by an outcome-appropriate summary, with the source trace preserved', () => {
     const response = copy();
-    response.results.find((r) => r.condition_id === 'colyak')!.reasons[0].detail = 'Bu ürün güvenlidir';
+    // A claim has no plain sentence here, so the rule's own one would be shown.
+    Object.assign(response.results.find((r) => r.condition_id === 'colyak')!.reasons[0], { rule_type: 'claim', detail: 'Bu ürün güvenlidir' });
     const view = content(response, 'colyak');
     expect(view.reasons).toEqual([]);
+    expect(view.fullReasons).toEqual([]);
     expect(view.summary).toBe(t('outcomeLine.fallback.NOT_SUITABLE'));
     expect(view.sources[0].rules).toEqual([{ id: 'CEL-01', version: '1' }]);
   });

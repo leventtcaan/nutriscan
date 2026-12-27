@@ -38,6 +38,8 @@ export function requiredNutritionNote(condition: ConditionInfo): string | null {
   if (fields.length === 0) {
     return null;
   }
-  const labels = [...new Set(fields.map(nutritionInputField))].map((id) => nutrientLabel(id, true));
+  // Carbohydrate is never asked next to sugar, so it is not announced either.
+  const asked = fields.filter((field) => field !== 'carbohydrate_g' || !fields.includes('sugars_g'));
+  const labels = [...new Set(asked.map(nutritionInputField))].map((id) => nutrientLabel(id, true));
   return t('profile.requiredNutrition', { fields: labels.join(', ') });
 }

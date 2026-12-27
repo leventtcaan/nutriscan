@@ -3,6 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import { Alert, StyleSheet } from 'react-native';
 import RootLayout from '../app/_layout';
 import Home from '../app/index';
+import StoredProduct from '../app/pantry/[id]';
+import Save from '../app/save';
 import About from '../app/about';
 import Onboarding from '../app/onboarding';
 import Privacy from '../app/privacy';
@@ -15,6 +17,7 @@ import Value from '../app/value/[field]';
 import Who from '../app/who';
 import { api } from '../src/api';
 import type { AnalysisResponse } from '../src/api/types';
+import { getPantry } from '../src/features/pantry/pantry';
 import { t } from '../src/i18n';
 import { INFORMATION_KEY, PEOPLE_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
 import { emptyDraft, getSession, resetSession, updateSession } from '../src/state/session';
@@ -27,19 +30,26 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(),
 }));
 
+jest.mock('../src/features/pantry/deviceFiles', () => {
+  const memory = jest.requireActual('./memoryPantryFiles').memoryFiles();
+  return { deviceFiles: memory.api, stored: memory.files };
+});
+
 jest.mock('../src/api', () => ({
   api: jest.requireActual('../src/api/mock').createMockClient({ delayMs: 0, mode: 'reviewed' }),
 }));
 
 const routes = {
   _layout: RootLayout, index: Home, onboarding: Onboarding, who: Who, profile: Profile, review: Review, 'value/[field]': Value,
-  results: Results, 'results/[conditionId]': Why, settings: Settings, privacy: Privacy, about: About,
+  results: Results, 'results/[conditionId]': Why, 'pantry/[id]': StoredProduct, save: Save, settings: Settings, privacy: Privacy, about: About,
   scan: () => null,
 };
 const localValues = new Map<string, string>();
+const { stored } = jest.requireMock('../src/features/pantry/deviceFiles') as { stored: Map<string, string> };
 
 beforeEach(() => {
   resetSession();
+  stored.clear();
   localValues.clear();
   jest.mocked(SecureStore.getItemAsync).mockReset();
   jest.mocked(SecureStore.setItemAsync).mockReset();
@@ -106,11 +116,11 @@ describe('First launch and local data', () => {
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'Çölyak' }));
     expectCleanScreen();
     await press(t('common.continue'));
-    expect(await screen.findByRole('button', { name: t('home.scan') })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: t('pantry.scan') })).toBeTruthy();
     expect(navigation.getPathname()).toBe('/');
     expect(JSON.parse(localValues.get(PEOPLE_KEY)!).people[0]).toMatchObject({ name: 'Elif', conditions: ['colyak'] });
     expectCleanScreen();
-    await press(t('home.scan'));
+    await press(t('pantry.scan'));
     expect(navigation.getPathname()).toBe('/scan');
   });
 
@@ -118,7 +128,7 @@ describe('First launch and local data', () => {
     localValues.set(INFORMATION_KEY, '1');
     localValues.set(PROFILE_KEY, '["colyak"]');
     const navigation = await renderRouter(routes);
-    expect(await screen.findByRole('button', { name: t('home.scan') })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: t('pantry.scan') })).toBeTruthy();
     expect(navigation.getPathname()).toBe('/');
     expect(getSession()).toMatchObject({ selected: ['colyak'], personName: null });
   });
@@ -219,4 +229,37 @@ it('opens the salt entry from the phosphate caution details', async () => {
   expect(await screen.findByRole('header', { name: '100 gramda kaç gram tuz?' })).toBeTruthy();
   expect(navigation.getPathname()).toBe('/value/salt_g');
   expect(getSession().draft.ingredientsText).toBe('Tuz, E450.');
+});
+
+it('keeps a product, opens it later with a fresh answer, and deletes it with everything else', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PROFILE_KEY, JSON.stringify(['colyak', 'diyabet']));
+  const navigation = await renderRouter(routes);
+  await act(() => getPantry().erase());
+  const createAnalysis = jest.spyOn(api, 'createAnalysis').mockClear();
+
+  await press(t('home.type'));
+  await fireEvent.changeText(await screen.findByLabelText(t('text.label')), 'Buğday unu, şeker.');
+  await press(t('text.submit'));
+  await press(t('results.save'));
+  expect(navigation.getPathname()).toBe('/save');
+  expectCleanScreen();
+  await fireEvent.changeText(await screen.findByLabelText(t('save.nameLabel')), 'Bisküvi');
+  await press('Almıyoruz');
+  await press('Bisküvi. Almıyoruz.');
+  expect(navigation.getPathname()).toMatch(/^\/pantry\//);
+  expectCleanScreen();
+  await press(t('product.result'));
+  await screen.findAllByTestId('result-card');
+  expect(createAnalysis).toHaveBeenCalledTimes(2);
+  expect(createAnalysis.mock.calls[1][0]).toEqual(createAnalysis.mock.calls[0][0]);
+  expect(stored.get('pantry.json')).not.toMatch(/outcome|Uygun/);
+
+  await press(t('results.close'));
+  await press(t('settings.title'));
+  await press(t('settings.delete'));
+  await answerAlert(alert, t('settings.deleteConfirm'));
+  await waitFor(() => expect(navigation.getPathname()).toBe('/onboarding'));
+  expect(stored.size).toBe(0);
 });

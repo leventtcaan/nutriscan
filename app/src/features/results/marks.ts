@@ -2,9 +2,13 @@ import type { Mark } from '../../components/PhotoStage';
 import type { AnalysisResponse, ConditionResult, Outcome } from '../../api/types';
 import { hasTranslation, t } from '../../i18n';
 import type { Box, ScannedLabel } from '../scan/types';
+import { mentionName } from './outcomeExplanation';
 
 export interface MarkedWord {
+  /** As read; the place on the photo is found by it. */
   raw: string;
+  /** As shown. */
+  name: string;
   outcome: Outcome;
   tag: string | null;
   /** From an "içerebilir" warning, so the product may hold it, not does. */
@@ -23,7 +27,8 @@ export function resultWords(result: ConditionResult, mentions: AnalysisResponse[
   return [...new Set(ids)].flatMap((id) => {
     const mention = byId.get(id);
     const raw = mention?.raw.trim();
-    return raw ? [{ raw, outcome: result.outcome, tag, mayContain: mention?.kind === 'may_contain' }] : [];
+    const name = mention && mentionName(mention);
+    return raw && name ? [{ raw, name, outcome: result.outcome, tag, mayContain: mention?.kind === 'may_contain' }] : [];
   });
 }
 

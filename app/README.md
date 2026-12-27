@@ -143,20 +143,23 @@ __tests__/          Jest + React Native Testing Library
 
 ## Ekranlar
 
-Görünüm ve akış [docs/prototip](../docs/prototip/README.md)'ten gelir. Açılış: karşılama → kimin için → neye dikkat ediyor → Tara.
+Görünüm ve akış [docs/prototip](../docs/prototip/README.md)'ten gelir. Açılış: karşılama → kimin için → neye dikkat ediyor → Dolap.
 
 | Rota | Ekran |
 |---|---|
 | `/onboarding` · `/who` · `/profile` | Karşılama, kişi (ad yalnız telefonda), durum seçimi |
-| `/` · `/scan` · `/review` | Tara, kamera, okunan metin ya da elle yazma (`/review?new=1` boş başlar) |
+| `/` · `/pantry/[id]` · `/save` | Dolap (ana ekran), dolaptaki ürün, "Hangi rafa?" |
+| `/scan` · `/review` | Kamera, okunan metin ya da elle yazma (`/review?new=1` boş başlar) |
 | `/results` · `/results/[conditionId]` · `/value/[field]` | Sonuç, Neden?, eksik sayı |
 | `/settings` · `/privacy` · `/about` | Ayarlar, verilerim, hakkında |
 
-Dört kural kodda tek yerde durur:
+Beş kural kodda tek yerde durur:
 
 - **Okunan sayı kendiliğinden gönderilmez.** Taslakta yalnız yazılan ya da onaylanan değer vardır (`src/state/session.ts`).
 - **Okunamayan satır varsa "Engel bulunmadı" görünmez.** Yanıt saklanmadan önce çevrilir (`withUnreadLines`), bütün ekranlar aynı şeyi okur.
 - **Fotoğraf ve işaret aynı dikdörtgenden çizilir** (`src/features/results/photoFrame.ts`).
+- **Dolap sonuç saklamaz** (`src/features/pantry/pantryStore.ts`): metin, onaylı sayılar ve küçük fotoğraf durur, açınca yeniden sorulur.
+  Kayıt sürüm numarası taşır; yeni liste önce ayrı dosyaya yazılır, sonra yer değiştirir.
 - **Tarama özelliği `connectScan` ile bağlanır** (`src/features/results/photo.ts`); bağlanana kadar bellekteki eşi çalışır.
 
 Simgeler prototipin SVG yollarından üretilmiş, tek renkli PNG'lerdir ve `tintColor` ile boyanır; ek yerel paket gerekmez.

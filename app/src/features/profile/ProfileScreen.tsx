@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import type { ApiClient } from '../../api/client';
 import type { ConditionInfo } from '../../api/types';
 import { Button } from '../../components/Button';
-import { t } from '../../i18n';
+import { hasTranslation, t } from '../../i18n';
 import { secureProfileStorage, type ProfileStorage } from '../../state/profileStorage';
 import { getSession, updateSession, useSession } from '../../state/session';
 import { typography, useTheme } from '../../theme';
@@ -130,6 +130,9 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
       selectionPending={!ready}
       footer={(
         <>
+          {selected.map((id) => `condition.note.${id}`).filter(hasTranslation).map((key) => (
+            <Text key={key} style={[typography.note, { color: colors.text }]}>{t(key)}</Text>
+          ))}
           {removedCount > 0 && (
             <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>
               {t('profile.removed', { count: removedCount })}

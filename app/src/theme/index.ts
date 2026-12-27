@@ -23,6 +23,7 @@ export const colors = {
     accent: '#2438B8',
     onAccent: '#FFFFFF',
     danger: '#C4301C',
+    shelf: { room: '#F1EADC', board: '#D9C6A3', edge: '#B99F74', text: '#2B2418' },
     outcome: {
       NOT_SUITABLE: { background: '#C4301C', text: '#FFFFFF' },
       CAUTION: { background: yellow, text: ink },
@@ -40,6 +41,7 @@ export const colors = {
     accent: '#8E9DFF',
     onAccent: ink,
     danger: '#FF8A73',
+    shelf: { room: '#2A251E', board: '#5C4B33', edge: '#3B2F20', text: '#F6EEDD' },
     outcome: {
       NOT_SUITABLE: { background: '#C4301C', text: '#FFFFFF' },
       CAUTION: { background: yellow, text: ink },

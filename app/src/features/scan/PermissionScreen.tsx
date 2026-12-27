@@ -1,4 +1,5 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Image, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePaper } from './look';
 import { MainAction, QuietAction, RoundButton, styles as shared } from './parts';
@@ -9,8 +10,11 @@ export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onClose
   denied: boolean; onAllow: () => void; onSettings: () => void; onWrite: () => void; onClose: () => void;
 }) {
   const paper = usePaper();
+  const dark = useColorScheme() === 'dark';
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: paper.paper }]}>
+      {/* The camera behind this route wants light text; this page is paper. */}
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <Image source={require('./assets/shelf.jpg')} accessibilityLabel={strings.shelfPhoto} resizeMode="cover" style={styles.photo} />
       <View style={styles.close}><RoundButton icon="close" label={strings.close} onPress={onClose} /></View>
       <View style={styles.bottom}>
@@ -27,9 +31,9 @@ export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onClose
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  photo: { flex: 1, width: 'auto', marginHorizontal: 20, marginTop: 8, borderRadius: 28 },
-  close: { position: 'absolute', right: 32, top: 72 },
-  bottom: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+  photo: { height: '34%', width: 'auto', marginHorizontal: 20, marginTop: 64, borderRadius: 28 },
+  close: { position: 'absolute', right: 20, top: 64 },
+  bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
   title: { fontSize: 31, lineHeight: 35, fontWeight: '800', letterSpacing: -0.5 },
   text: { marginTop: 8, marginBottom: 18 },
 });

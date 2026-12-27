@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { resetSession, startFromLabel, startManual, useSession } from '../../state/session';
+import { resetSession, startFromLabel, startFromProduct, startManual, useSession } from '../../state/session';
 import type { Box, LocateText, ScannedLabel, ScanResult } from '../scan/types';
 
 /** What the screens need from the scan feature; the same signatures as `features/scan/scanStore.ts` plus `locateText`. */
@@ -50,6 +50,12 @@ export function adoptScan(): void {
 export function startWithoutPhoto(): void {
   source.clearScan();
   startManual();
+}
+
+/** Shows a product kept in "Dolap". The last scan is let go, or it would take the product's place. */
+export function openStored(product: Parameters<typeof startFromProduct>[0]): void {
+  source.clearScan();
+  startFromProduct(product);
 }
 
 export function forgetEverything(): void {

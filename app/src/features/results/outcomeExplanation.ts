@@ -1,10 +1,73 @@
 import type { AnalysisResponse, ConditionResult, Outcome } from '../../api/types';
-import { t } from '../../i18n';
-import { displayText } from '../../i18n/displayText';
+import { hasTranslation, t } from '../../i18n';
+import { displaySentence, displayText } from '../../i18n/displayText';
 
 type Label = (field: string) => string;
 type Mention = Pick<AnalysisResponse['mentions'][number], 'id' | 'raw' | 'kind' | 'match'>;
 type Reason = ConditionResult['reasons'][number];
+
+/**
+ * The word to show for a mention. A misread one ("Bugday Unu") shows the dictionary spelling it was recognised by. That
+ * alias is in the label's language; `concept_name_tr` is not reliable here, most concepts only have an English name.
+ */
+const isRepaired = ({ match }: Pick<Mention, 'match'>) => match.method === 'fuzzy' || match.method === 'semantic';
+
+export function mentionName({ raw, match }: Pick<Mention, 'raw' | 'match'>): string | null {
+  return displayText((isRepaired({ match }) && (match.matched_alias || match.concept_name_tr)) || raw);
+}
+
+/** The nutrients worth asking for. Diabetes rows also read carbohydrate, but only sugar can change the result. */
+function askedInputs({ missing_inputs = [], reasons, outcome }: ConditionResult): string[] {
+  const sugarDecides = missing_inputs.includes('sugars_g')
+    || reasons.some((reason) => reason.rule_type === 'amount' && reason.outcome === outcome);
+  return missing_inputs.filter((field) => field !== 'carbohydrate_g' || !sugarDecides);
+}
+
+// What the engine appends to the rule's own sentence, for its log.
+const engineSuffix = /\s*\((?:varsayılan|(?:bulunan|içerebilir|beyan): .*|besin tablosu gerekli.*)\)$/u;
+
+/** The rule table's own sentence. Precise but formal, so it lives in "Kural özeti". */
+export function fullReason(reason?: Reason): string | null {
+  return !reason || reason.rule_id === '-' ? null : displayText(reason.detail.trim().replace(engineSuffix, ''));
+}
+
+export function coverageText(note: string): string | null {
+  return displayText(note.replace(/^DEMO:[^.]*\.\s*/u, ''));
+}
+
+const quoted = (words: readonly string[]) => words.map((word) => `“${word}”`).join(', ');
+
+/** Why, in one short everyday sentence. Anything it has no words for falls back to the rule's own sentence. */
+export function plainReason(result: ConditionResult, reason: Reason | undefined, mentions: readonly Mention[]): string | null {
+  if (!reason || reason.rule_id === '-') return null;
+  const cited = mentions.filter(({ id }) => reason.mention_ids?.includes(id));
+  const names = [...new Set(cited.flatMap((mention) => mentionName(mention) ?? []))];
+  const full = fullReason(reason);
+  // "Yazıyor" is a claim about the pack; a repaired word is only what the app made of it.
+  const repaired = cited.some(isRepaired);
+  switch (reason.rule_type) {
+    case 'presence':
+      if (names.length === 0) return full;
+      return [
+        t(repaired ? 'reason.presenceRead' : 'reason.presence', { words: quoted(names) }),
+        reason.outcome === 'UNVERIFIED' && t('reason.unclear'),
+      ].filter(Boolean).join(' ');
+    case 'may_contain':
+      return names.length > 0 ? t(repaired ? 'reason.mayContainRead' : 'reason.mayContain', { words: names.join(', ') }) : full;
+    case 'claim':
+      return result.condition_id === 'colyak' && reason.outcome === 'NO_ISSUE_FOUND' ? t('reason.glutenFree') : full;
+    case 'default': {
+      const key = `reason.default.${result.condition_id}`;
+      if (hasTranslation(key)) return t(key);
+      const coverage = coverageText(result.coverage.note_tr);
+      return coverage ? t('reason.default', { coverage }) : full;
+    }
+    case 'amount':
+      return full && reason.outcome === 'UNVERIFIED' ? `${displaySentence(full)} ${t('reason.amountUnclear')}` : full;
+    default:
+      return full;
+  }
+}
 
 export const OUTCOME_SEVERITY: Record<Outcome, number> = {
   NOT_SUITABLE: 1,
@@ -59,10 +122,12 @@ type Cause =
   | { kind: 'no_rules' }
   | { kind: 'missing_inputs' | 'unknown_mentions'; items: readonly string[] }
   | { kind: 'may_contain'; phrases: readonly string[] }
-  | { kind: 'other'; reason?: Reason };
+  | { kind: 'other'; reason?: Reason; text: string | null };
 
 function decidingReason(result: ConditionResult): Reason | undefined {
-  return result.reasons.find((reason) => reason.outcome === result.outcome);
+  const own = result.reasons.filter((reason) => reason.outcome === result.outcome);
+  // A missing number is asked for in its own words; another reason explains more.
+  return own.find(({ rule_type }) => rule_type !== 'missing_data') ?? own[0];
 }
 
 const UNRECOGNIZED_METHODS: readonly string[] = ['ambiguous', 'unknown', 'abstain', 'noise'];
@@ -78,7 +143,7 @@ function mayContainPhrases(reasons: readonly Reason[], mentions: readonly Mentio
       return mention?.kind === 'may_contain' && mention.match && !UNRECOGNIZED_METHODS.includes(mention.match.method);
     }))
     .flatMap(({ mention_ids }) => mention_ids ?? [])
-    .map((id) => displayText(byId.get(id)!.raw));
+    .map((id) => mentionName(byId.get(id)!));
   return [...new Set(phrases.flatMap((phrase) => (phrase ? [phrase] : [])))];
 }
 
@@ -86,11 +151,14 @@ function unverifiedCauses(result: ShownResult, mentions: readonly Mention[]): Ca
   if (result.unreadLines) return [{ kind: 'unread_lines' }];
   const causes: Cause[] = [];
   if (result.coverage.active_rules === 0) causes.push({ kind: 'no_rules' });
-  if (result.missing_inputs?.length) causes.push({ kind: 'missing_inputs', items: result.missing_inputs });
+  const asked = askedInputs(result);
+  if (asked.length) causes.push({ kind: 'missing_inputs', items: asked });
   if (result.unknown_mentions?.length) causes.push({ kind: 'unknown_mentions', items: result.unknown_mentions });
   const phrases = mayContainPhrases(result.reasons, mentions);
   if (phrases.length) causes.push({ kind: 'may_contain', phrases });
-  return causes.length > 0 ? causes : [{ kind: 'other', reason: decidingReason(result) }];
+  if (causes.length > 0) return causes;
+  const reason = decidingReason(result);
+  return [{ kind: 'other', reason, text: plainReason(result, reason, mentions) }];
 }
 
 function describeMissingNutrition(items: readonly string[], label: Label, partial = false): MissingNutritionLine {
@@ -104,8 +172,9 @@ function describeMissingNutrition(items: readonly string[], label: Label, partia
 }
 
 export function additionalMissingNutrition(result: ConditionResult, label: Label): MissingNutritionLine | null {
-  return OUTCOME_SEVERITY[result.outcome] < OUTCOME_SEVERITY.UNVERIFIED && result.missing_inputs?.length
-    ? describeMissingNutrition(result.missing_inputs, label, true)
+  const asked = askedInputs(result);
+  return OUTCOME_SEVERITY[result.outcome] < OUTCOME_SEVERITY.UNVERIFIED && asked.length
+    ? describeMissingNutrition(asked, label, true)
     : null;
 }
 
@@ -125,12 +194,8 @@ function describeCause(cause: Cause, label: Label): CardLine {
     case 'may_contain':
       return { text: t('outcomeLine.mayContain', { phrase: cause.phrases.join(', ') }), action: null };
     case 'other':
-      return { text: ruleDetail(cause.reason) ?? t('outcomeLine.uncertain'), action: null };
+      return { text: cause.text ?? t('outcomeLine.uncertain'), action: null };
   }
-}
-
-export function ruleDetail(reason?: Reason): string | null {
-  return !reason || reason.rule_id === '-' ? null : displayText(reason.detail);
 }
 
 export function cardLine(result: ConditionResult, mentions: readonly Mention[], label: Label): CardLine {
@@ -140,7 +205,7 @@ export function cardLine(result: ConditionResult, mentions: readonly Mention[], 
   const reason = decidingReason(result);
   const phrases = reason ? mayContainPhrases([reason], mentions) : [];
   return {
-    text: ruleDetail(reason) ?? (phrases.length
+    text: plainReason(result, reason, mentions) ?? (phrases.length
       ? describeCause({ kind: 'may_contain', phrases }, label).text
       : t(`outcomeLine.fallback.${result.outcome}`)),
     action: null,
@@ -167,8 +232,8 @@ function causeKey(cause: Cause): string | null {
     case 'may_contain':
       return JSON.stringify([cause.kind, [...cause.phrases].sort()]);
     case 'other':
-      return cause.reason && ruleDetail(cause.reason)
-        ? JSON.stringify([cause.kind, cause.reason.rule_id, cause.reason.rule_version, cause.reason.detail])
+      return cause.reason && cause.text
+        ? JSON.stringify([cause.kind, cause.reason.rule_id, cause.reason.rule_version, cause.text])
         : null;
   }
 }
