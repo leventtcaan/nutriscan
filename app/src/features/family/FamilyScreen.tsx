@@ -15,18 +15,20 @@ import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { evaluator, useEvaluations, worstFor } from '../pantry/evaluations';
 import { ShelfNotice } from '../pantry/ShelfNotice';
 import { getPantry, usePantry } from '../pantry/pantry';
+import { untilText } from '../guest/guestCode';
 import { conditionNames } from '../results/resultsModel';
 
 interface FamilyScreenProps {
   client?: ApiClient;
   onPerson: (id: string) => void;
   onAdd: () => void;
+  onGuest: () => void;
   onSettings: () => void;
   onSection: (section: Section) => void;
   onScan: () => void;
 }
 
-export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSection, onScan }: FamilyScreenProps) {
+export function FamilyScreen({ client = api, onPerson, onAdd, onGuest, onSettings, onSection, onScan }: FamilyScreenProps) {
   const { people, catalog, conditionNames: remembered } = useSession();
   const { products } = usePantry();
   useEvaluations();
@@ -45,17 +47,19 @@ export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSect
     // A count over only some of the products would read as the whole, so it waits for all of them.
     const count = outcomes.every(Boolean) ? outcomes.filter((outcome) => outcome === 'NOT_SUITABLE').length : 0;
     const detail = person.conditions.length > 0 ? conditionNames(person.conditions, catalog, remembered).join(', ') : t('family.noCondition');
+    const visit = person.guest ? t('guest.until', { until: untilText(person.guest.until) }) : null;
     const warning = count > 0 ? t('family.notSuitable', { count }) : null;
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[displayName(person), detail, warning].filter(Boolean).join('. ')}
+        accessibilityLabel={[displayName(person), visit, detail, warning].filter(Boolean).join('. ')}
         onPress={() => onPerson(person.id)}
         style={({ pressed }) => [styles.person, { borderColor: colors.line }, pressed && styles.dimmed]}
       >
         <Avatar person={person} size={64} />
         <View style={styles.fill}>
           <Text style={[styles.name, { color: colors.text }]}>{displayName(person)}</Text>
+          {visit && <Text maxFontSizeMultiplier={1.85} style={[typography.note, styles.strong, { color: colors.accent }]}>{visit}</Text>}
           <Text maxFontSizeMultiplier={1.85} style={[typography.note, { color: colors.muted }]}>{detail}</Text>
           {warning && (
             <View style={styles.warning}>
@@ -86,6 +90,13 @@ export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSect
           <Pressable accessibilityRole="button" accessibilityLabel={t('family.add')} onPress={onAdd} style={({ pressed }) => [styles.add, pressed && styles.dimmed]}>
             <View style={styles.plus}><Icon name="plus" size={30} color={colors.text} /></View>
             <Text style={[typography.button, { color: colors.text }]}>{t('family.add')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('guest.add')} accessibilityHint={t('guest.addNote')} onPress={onGuest} style={({ pressed }) => [styles.add, pressed && styles.dimmed]}>
+            <View style={styles.plus}><Icon name="scan" size={28} color={colors.text} /></View>
+            <View style={styles.fill}>
+              <Text style={[typography.button, { color: colors.text }]}>{t('guest.add')}</Text>
+              <Text style={[typography.note, { color: colors.muted }]}>{t('guest.addNote')}</Text>
+            </View>
           </Pressable>
           {products.length > 0 && <ShelfNotice client={client} />}
           </>

@@ -4,7 +4,7 @@ import { Platform, Share, type View } from 'react-native';
 let count = 0;
 
 /** The picture is drawn on the phone and removed once the share sheet closes. False when it cannot be made. */
-async function sharePicture(view: RefObject<View | null>): Promise<boolean> {
+export async function sharePicture(view: RefObject<View | null>, fileName: string): Promise<boolean> {
   // React Native's own share sheet takes a file only on iOS.
   if (Platform.OS !== 'ios') return false;
   let folder: import('expo-file-system').Directory;
@@ -19,7 +19,7 @@ async function sharePicture(view: RefObject<View | null>): Promise<boolean> {
       folder = new Directory(Paths.cache, `share-${Date.now()}-${count++}`);
       folder.create();
       // iOS ignores the capture's own `fileName`. The receiver sees this name: it says what the file is, never whose.
-      const picture = new File(folder, 'alisveris-listesi.png');
+      const picture = new File(folder, fileName);
       drawn.move(picture);
       uri = picture.uri;
     } catch (error) {
@@ -38,5 +38,5 @@ async function sharePicture(view: RefObject<View | null>): Promise<boolean> {
 }
 
 export async function shareList(view: RefObject<View | null>, text: string): Promise<void> {
-  if (!await sharePicture(view)) await Share.share({ message: text });
+  if (!await sharePicture(view, 'alisveris-listesi.png')) await Share.share({ message: text });
 }

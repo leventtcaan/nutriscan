@@ -10,6 +10,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.nutriscan.app",
       "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "Misafir kodunu ya da alışveriş listeni fotoğraflarına kaydetmek için kullanılır.",
         "NSLocalNetworkUsageDescription": "Okunan metni aynı ağdaki sonuç servisine göndermek için kullanılır."
       }
     },

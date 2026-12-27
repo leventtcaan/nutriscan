@@ -8,6 +8,7 @@ export default function OnePerson() {
     <PersonScreen
       id={id}
       onBack={() => router.dismissTo('/family')}
+      onVisit={() => router.push({ pathname: '/visit/[id]', params: { id } })}
       onCard={() => router.push({ pathname: '/card/[id]', params: { id } })}
       onList={() => router.push({ pathname: '/list', params: { person: id } })}
       onConditions={() => {

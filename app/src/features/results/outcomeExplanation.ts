@@ -10,7 +10,8 @@ type Reason = ConditionResult['reasons'][number];
  * The word to show for a mention. A misread one ("Bugday Unu") shows the dictionary spelling it was recognised by. That
  * alias is in the label's language; `concept_name_tr` is not reliable here, most concepts only have an English name.
  */
-const isRepaired = ({ match }: Pick<Mention, 'match'>) => match.method === 'fuzzy' || match.method === 'semantic';
+/** Read by likeness, so the word shown may not be the one printed. */
+export const isRepaired = ({ match }: Pick<Mention, 'match'>) => match.method === 'fuzzy' || match.method === 'semantic';
 
 export function mentionName({ raw, match }: Pick<Mention, 'raw' | 'match'>): string | null {
   return displayText((isRepaired({ match }) && (match.matched_alias || match.concept_name_tr)) || raw);
