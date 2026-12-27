@@ -57,7 +57,7 @@ function unique<T>(items: readonly T[]): T[] {
   return [...new Set(items)];
 }
 
-function webUrl(url?: string | null): string | null {
+export function webUrl(url?: string | null): string | null {
   if (!url) return null;
   try {
     const parsed = new URL(url);
@@ -67,7 +67,7 @@ function webUrl(url?: string | null): string | null {
   }
 }
 
-function sourceTitle(document: string): string {
+export function sourceTitle(document: string): string {
   const key = `source.${document}`;
   if (hasTranslation(key)) return t(key);
   // Unmapped registry identifiers have no user-facing title in the API.

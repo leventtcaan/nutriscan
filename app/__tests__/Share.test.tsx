@@ -1,0 +1,143 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Share } from 'react-native';
+import { captureRef, releaseCapture } from 'react-native-view-shot';
+import { createMockClient } from '../src/api/mock';
+import conditions from '../src/api/mock/conditions.json';
+import { evaluator } from '../src/features/pantry/evaluations';
+import { connectPantry, getPantry } from '../src/features/pantry/pantry';
+import { createPantry, type NewProduct } from '../src/features/pantry/pantryStore';
+import { CardScreen } from '../src/features/share/CardScreen';
+import { ListScreen } from '../src/features/share/ListScreen';
+import { t } from '../src/i18n';
+import { findForbidden } from '../src/i18n/forbidden';
+import tr from '../src/i18n/tr.json';
+import { resetSession, updateSession } from '../src/state/session';
+import { memoryFiles } from './memoryPantryFiles';
+
+jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(), releaseCapture: jest.fn() }));
+
+const people = [
+  { id: '1', name: 'Elif', color: '#FFD84A', conditions: ['colyak'] },
+  { id: '2', name: 'Annem', color: '#F2A58E', conditions: ['diyabet', 'laktoz_intoleransi'] },
+];
+const product: NewProduct = {
+  name: 'Yoğurt', shelf: 'buy', ingredientsText: 'Süt', basis: 'per_100g', nutrition: {}, complete: true,
+};
+const client = () => ({ ...createMockClient({ delayMs: 0, mode: 'reviewed' }), testRules: true });
+
+beforeEach(() => {
+  resetSession();
+  evaluator.forget();
+  connectPantry(createPantry(memoryFiles().api));
+  updateSession({ people, personId: '1', personName: 'Elif', selected: ['colyak'], catalog: conditions.conditions });
+  jest.mocked(captureRef).mockReset().mockResolvedValue('file:///tmp/list.png');
+});
+afterEach(() => jest.restoreAllMocks());
+
+describe('the card', () => {
+  it('speaks for the person in Turkish and English without any connection', async () => {
+    await render(<CardScreen id="1" onClose={jest.fn()} />);
+    expect(screen.getByText('Merhaba, ben Elif.')).toBeTruthy();
+    expect(screen.getByRole('header', { name: t('card.colyak.tr') })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByRole('header', { name: t('card.colyak.en') })).toBeTruthy();
+    expect(screen.getByText(t('card.colyak.moreEn'))).toBeTruthy();
+    expect(screen.queryByText(t('card.colyak.tr'))).toBeNull();
+  });
+
+  it('does not introduce a relative by the word the family uses', async () => {
+    await render(<CardScreen id="2" onClose={jest.fn()} />);
+    expect(screen.queryByText(/ben Annem/)).toBeNull();
+    expect(screen.getByRole('header', { name: t('card.diyabet.tr') })).toBeTruthy();
+    expect(screen.getByRole('header', { name: t('card.laktoz_intoleransi.tr') })).toBeTruthy();
+  });
+
+  it('works for a condition this version does not know, and does not pretend to translate it', async () => {
+    updateSession({
+      people: [{ ...people[0], conditions: ['kivi_alerjisi'] }],
+      catalog: [{ ...conditions.conditions[0], condition_id: 'kivi_alerjisi', name_tr: 'Kivi alerjisi' }],
+    });
+    await render(<CardScreen id="1" onClose={jest.fn()} />);
+    expect(screen.getByRole('header', { name: 'Kivi alerjisi' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByRole('header', { name: 'Kivi alerjisi' })).toBeTruthy();
+    expect(screen.getByText(t('card.untranslated'))).toBeTruthy();
+  });
+
+  it('has all four sentences for every condition it knows', () => {
+    const known = [...new Set(Object.keys(tr).flatMap((key) => /^card\.(\w+)\.tr$/.exec(key)?.[1] ?? []))];
+    expect(known).toHaveLength(19);
+    for (const id of known) for (const part of ['en', 'moreTr', 'moreEn']) expect(tr).toHaveProperty([`card.${id}.${part}`]);
+  });
+
+  it('still names a condition it does not know after an offline start', async () => {
+    updateSession({ people: [{ ...people[0], conditions: ['kivi_alerjisi'] }], catalog: [], conditionNames: { kivi_alerjisi: 'Kivi alerjisi' } });
+    await render(<CardScreen id="1" onClose={jest.fn()} />);
+    expect(screen.getByRole('header', { name: 'Kivi alerjisi' })).toBeTruthy();
+  });
+
+  it('keeps to the allowed words', () => {
+    const lines = Object.entries(tr).filter(([key]) => key.startsWith('card.')).map(([, text]) => text);
+    expect(lines.length).toBeGreaterThan(20);
+    expect(lines.flatMap(findForbidden)).toEqual([]);
+  });
+});
+
+describe('sending the list', () => {
+  async function open(personId?: string) {
+    await getPantry().add(product);
+    await render(<ListScreen personId={personId} client={client()} onClose={jest.fn()} onPantry={jest.fn()} />);
+  }
+
+  it('asks whose list it is when there are several people', async () => {
+    await open();
+    expect(await screen.findByText(t('list.whose'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('list.send') })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Annem' }));
+    expect(await screen.findByText('Annem için alışveriş')).toBeTruthy();
+  });
+
+  it('makes the picture on the phone and removes the file afterwards', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    await open('2');
+    await fireEvent.press(await screen.findByRole('button', { name: t('list.send'), disabled: false }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ url: 'file:///tmp/list.png' }));
+    await waitFor(() => expect(releaseCapture).toHaveBeenCalledWith('file:///tmp/list.png'));
+    // The picture leaves the app, so it has to carry the notice itself.
+    expect(screen.getByTestId('list-paper')).toHaveTextContent(/Kurallar ekip onayında/);
+    // Recorded examples must not travel as advice either.
+    expect(screen.getByTestId('list-paper')).toHaveTextContent(/Örnek sonuç: girdiğin etiket değerlendirilmedi/);
+  });
+
+  it('hides the name everywhere on the paper, and in the text sent when no picture can be made', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    jest.mocked(captureRef).mockRejectedValue(new Error('not in this build'));
+    await open('2');
+    await screen.findByText('Annem için alışveriş');
+    await fireEvent.press(screen.getByRole('button', { name: t('list.hideName') }));
+    expect(screen.getByTestId('list-paper')).not.toHaveTextContent(/Annem|Diyabet|Laktoz/);
+    await fireEvent.press(await screen.findByRole('button', { name: t('list.send'), disabled: false }));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    const [{ message }] = share.mock.calls[0] as [{ message: string }];
+    expect(message).toMatch(/Yoğurt/);
+    expect(message).not.toMatch(/Annem|Diyabet|Laktoz/);
+  });
+
+  it('waits for the answers before it can be sent', async () => {
+    await getPantry().add(product);
+    let answer!: () => void;
+    const slow = client();
+    const real = slow.createAnalysis;
+    slow.createAnalysis = (body) => new Promise((resolve) => { answer = () => resolve(real(body)); });
+    await render(<ListScreen personId="2" client={slow} onClose={jest.fn()} onPantry={jest.fn()} />);
+    const button = await screen.findByRole('button', { name: t('list.send') });
+    expect(button.props.accessibilityState.disabled).toBe(true);
+    await act(async () => { answer(); });
+    await waitFor(() => expect(screen.getByRole('button', { name: t('list.send') }).props.accessibilityState.disabled).toBe(false));
+  });
+
+  it('says so when the shelf has nothing to buy', async () => {
+    await render(<ListScreen personId="2" client={client()} onClose={jest.fn()} onPantry={jest.fn()} />);
+    expect(await screen.findByText(t('list.empty'))).toBeTruthy();
+  });
+});

@@ -70,9 +70,9 @@ export function resultNotice(
 }
 
 /** Everyday names in the given order; a condition this version has never heard of uses the service's own name. */
-export function conditionNames(ids: readonly string[], catalog: readonly ConditionInfo[]): string[] {
+export function conditionNames(ids: readonly string[], catalog: readonly ConditionInfo[], remembered: Record<string, string> = {}): string[] {
   const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
-  return ids.map((id) => shortConditionName(id, resultConditionName(names.get(id))));
+  return ids.map((id) => shortConditionName(id, resultConditionName(names.get(id) ?? remembered[id])));
 }
 
 /** One person's part of the answer. The explanation covers everyone, so it only stays when nobody was left out. */

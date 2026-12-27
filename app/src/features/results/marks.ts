@@ -50,9 +50,9 @@ export function placeWords(words: readonly MarkedWord[], locate: (text: string) 
 const fold = (text: string) => text.normalize('NFC').toLocaleLowerCase('tr-TR');
 
 /** "gluten" must not match inside "glutensiz": both neighbours have to be something other than a letter or digit. */
-function wholePhrase(text: string, phrase: string): number {
+export function wholePhrase(text: string, phrase: string, from = 0): number {
   const inWord = (character?: string) => character !== undefined && /[\p{L}\p{N}]/u.test(character);
-  for (let start = text.indexOf(phrase); phrase && start >= 0; start = text.indexOf(phrase, start + 1)) {
+  for (let start = text.indexOf(phrase, from); phrase && start >= 0; start = text.indexOf(phrase, start + 1)) {
     if (!inWord(text[start - 1]) && !inWord(text[start + phrase.length])) return start;
   }
   return -1;

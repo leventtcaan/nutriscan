@@ -25,6 +25,8 @@ export const PERSON_COLORS = ['#FFD84A', '#F2A58E', '#A9B8FF', '#B9DDA8'] as con
 export const PEOPLE_KEY = 'nutriscan.people.v1';
 /** Written by the first version: a bare list of condition ids. Read once, then replaced by PEOPLE_KEY. */
 export const PROFILE_KEY = 'nutriscan.profile.v1';
+/** Names the service gave to the chosen conditions, so a card can still name them without a connection. */
+export const NAMES_KEY = 'nutriscan.condition-names.v1';
 export const INFORMATION_KEY = 'nutriscan.information.v1';
 
 const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
@@ -122,6 +124,13 @@ export const deviceStorage = {
     if (after !== before) await write(after);
     return after;
   }),
+  loadNames: (): Promise<Record<string, string>> => inOrder(async () => {
+    const stored = parse(await SecureStore.getItemAsync(NAMES_KEY));
+    return Object.fromEntries(Object.entries(stored ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+  }),
+  saveNames: (names: Record<string, string>): Promise<void> => inOrder(() => (
+    SecureStore.setItemAsync(NAMES_KEY, JSON.stringify(names), options)
+  )),
   async hasAcceptedInformation(): Promise<boolean> {
     return (await SecureStore.getItemAsync(INFORMATION_KEY)) === '1';
   },
@@ -131,6 +140,7 @@ export const deviceStorage = {
   clearProfile: (): Promise<void> => inOrder(async () => {
     // The old record goes first: if the second step fails, nothing outdated can come back in its place.
     await SecureStore.deleteItemAsync(PROFILE_KEY);
+    await SecureStore.deleteItemAsync(NAMES_KEY);
     await SecureStore.deleteItemAsync(PEOPLE_KEY);
   }),
   clearInformation(): Promise<void> {

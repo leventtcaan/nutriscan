@@ -8,6 +8,8 @@ export default function OnePerson() {
     <PersonScreen
       id={id}
       onBack={() => router.dismissTo('/family')}
+      onCard={() => router.push({ pathname: '/card/[id]', params: { id } })}
+      onList={() => router.push({ pathname: '/list', params: { person: id } })}
       onConditions={() => {
         // The condition page always edits the active person.
         activatePerson(id).then(() => router.push('/profile?from=person'), () => undefined);

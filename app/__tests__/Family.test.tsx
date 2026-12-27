@@ -124,7 +124,7 @@ describe('the result for everyone', () => {
 });
 
 describe('Dolap for a family', () => {
-  const props = (api: ApiClient) => ({ client: api, onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onSection: jest.fn() });
+  const props = (api: ApiClient) => ({ client: api, onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onSection: jest.fn(), onSend: jest.fn() });
 
   it('marks who a product does not suit, then one person\'s own result', async () => {
     await family();
@@ -287,7 +287,7 @@ describe('Aile', () => {
     await family();
     const { id } = getSession().people[1];
     const onBack = jest.fn();
-    await render(<PersonScreen id={id} onBack={onBack} onConditions={jest.fn()} />);
+    await render(<PersonScreen id={id} onBack={onBack} onConditions={jest.fn()} onCard={jest.fn()} onList={jest.fn()} />);
     await fireEvent.changeText(screen.getByLabelText(t('person.name')), 'Teyzem');
     await fireEvent.press(screen.getByRole('button', { name: t('person.saveName') }));
     expect(await screen.findByRole('header', { name: 'Teyzem' })).toBeTruthy();
