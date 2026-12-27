@@ -100,6 +100,24 @@ describe('"Hangi rafa?"', () => {
     expect(memory.files.get(saved.photo!)).toBe('copy of file:///cache/scan.jpg');
   });
 
+  it('cannot be left halfway, and does not navigate once it is gone', async () => {
+    startFromLabel(label);
+    let copied!: () => void;
+    memory.api.savePhoto = () => new Promise((resolve) => { copied = resolve; });
+    const onSaved = jest.fn();
+    const onSaving = jest.fn();
+    const view = await render(<SaveScreen onSaved={onSaved} onSaving={onSaving} onCancel={jest.fn()} />);
+    await fireEvent.changeText(screen.getByLabelText(t('save.nameLabel')), 'Bisküvi');
+    await fireEvent.press(screen.getByRole('button', { name: 'Alıyoruz' }));
+    await waitFor(() => expect(onSaving).toHaveBeenLastCalledWith(true));
+    expect(screen.getByRole('button', { name: t('save.cancel') }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText(t('save.saving'))).toBeTruthy();
+    await view.unmount();
+    await act(async () => { copied(); });
+    await waitFor(() => expect(getPantry().get().products).toHaveLength(1));
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
   it('says so when it could not be kept', async () => {
     startFromLabel(label);
     memory.control.failAt = 1;
@@ -201,5 +219,15 @@ describe('a stored product on the result screen', () => {
     expect(updated).toMatchObject({ id, name: product.name, shelf: 'buy', ingredientsText: label.ingredientsText, nutrition: {} });
     expect(updated.checkedAt).toBeGreaterThan(checkedAt);
     expect(memory.files.get(updated.photo!)).toBe('copy of file:///cache/scan.jpg');
+  });
+
+  it('a new text typed by hand drops the photo of the old label', async () => {
+    const { id } = await getPantry().add({ ...product, photoUri: 'file:///cache/old.jpg' });
+    replaceStored(id);
+    startManual();
+    submitText('Pirinç unu');
+    await updateStored();
+    expect(getPantry().get().products[0]).toMatchObject({ id, ingredientsText: 'Pirinç unu', photo: null });
+    expect([...memory.files.keys()]).toEqual(['pantry.json']);
   });
 });

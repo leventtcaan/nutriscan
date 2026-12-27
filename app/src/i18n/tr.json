@@ -64,7 +64,7 @@
   "nutrition.saltOrSodium": "tuz (ya da sodyum)",
   "nutrition.unknown": "besin",
   "results.combinedNoRules": "Seçtiğin {count} durumun hiçbiri için onaylı kural henüz yok.",
-  "results.noIssueScope": "Yalnız etikette yazana göre.",
+  "results.noIssueScope": "Yalnız etikette yazana ve baktığımız kurallara göre.",
   "outcomeLine.unreadLines": "Bazı satırları okuyamadım.",
   "outcomeLine.noRules": "Bu durum için onaylı kural henüz yok.",
   "outcomeLine.missingInputs": "Sonuç için {fields} değeri gerekiyor.",
@@ -231,7 +231,7 @@
   "save.empty": "Dolapta tanımak için bir ad yaz.",
   "save.error": "Dolaba konamadı. Tekrar dene.",
   "save.cancel": "Vazgeç",
-  "save.note": "Yalnız bu telefonda durur. Sonuç saklanmaz, her açışta yeniden bakılır.",
+  "save.note": "Telefonunda durur, bize gelmez. Sonuç saklanmaz, her açışta yeniden bakılır.",
   "product.result": "Sonucu gör",
   "product.again": "Etikete yine bak",
   "product.remove": "Dolaptan çıkar",
@@ -248,7 +248,6 @@
   "product.unread": "Etiketin bir kısmı okunamamıştı.",
   "product.text": "İçindekiler",
   "reason.presence": "Etikette {words} yazıyor.",
-  "reason.presenceUnclear": "Etikette {words} yazıyor. Bu, kesin sonuç vermeye yetmiyor.",
   "reason.mayContain": "“{words} içerebilir” uyarısı var.",
   "reason.glutenFree": "“Glutensiz” yazıyor ve gluten kaynağı görünmüyor.",
   "reason.default": "Şuna baktık: {coverage}",
@@ -256,5 +255,9 @@
   "reason.default.laktoz_intoleransi": "Süt görünmüyor. Bu, laktoz olmadığını kanıtlamaz.",
   "reason.default.sulfit_hassasiyeti": "Etikette sülfit yazmıyor. Az miktarda bulunabilir.",
   "reason.amountUnclear": "Sana uygun olup olmadığı ne kadar yediğine ve beslenme planına bağlı.",
-  "condition.note.laktoz_intoleransi": "Süt alerjisi için uygun değildir. Laktozsuz süt de süt proteini içerir."
+  "condition.note.laktoz_intoleransi": "Süt alerjisi için uygun değildir. Laktozsuz süt de süt proteini içerir.",
+  "reason.presenceRead": "Etikette {words} diye okudum.",
+  "reason.unclear": "Bu, kesin sonuç vermeye yetmiyor.",
+  "reason.mayContainRead": "“{words} içerebilir” diye okudum.",
+  "save.saving": "Dolaba koyuyorum."
 }

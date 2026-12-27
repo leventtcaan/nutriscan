@@ -37,7 +37,7 @@ function why(...args: Parameters<typeof answer>) {
 
 describe('the card says it in plain words', () => {
   it.each([
-    ['colyak', 'NOT_SUITABLE', reason('presence', 'NOT_SUITABLE', 'Resmî cümle (bulunan: Bugday Unu)', ['m1']), 'Etikette “buğday unu” yazıyor.'],
+    ['colyak', 'NOT_SUITABLE', reason('presence', 'NOT_SUITABLE', 'Resmî cümle (bulunan: Bugday Unu)', ['m1']), 'Etikette “buğday unu” diye okudum.'],
     ['laktoz_intoleransi', 'CAUTION', reason('may_contain', 'CAUTION', 'Resmî cümle (içerebilir: süt)', ['m2']), '“süt içerebilir” uyarısı var.'],
     ['colyak', 'NO_ISSUE_FOUND', reason('claim', 'NO_ISSUE_FOUND', 'Resmî cümle (beyan: glutensiz)'), '“Glutensiz” yazıyor ve gluten kaynağı görünmüyor.'],
     ['colyak', 'UNVERIFIED', reason('default', 'UNVERIFIED', 'Resmî cümle (varsayılan)'), 'Gluten görünmüyor ama “glutensiz” de yazmıyor.'],
@@ -47,6 +47,14 @@ describe('the card says it in plain words', () => {
   ] as const)('%s %s', (condition, outcome, given, expected) => {
     expect(card(condition, outcome, [given]).line.text).toBe(expected);
     expect(why(condition, outcome, [given]).reasons).toEqual([expected]);
+  });
+
+  it('claims the label says so only when it was read exactly that way', () => {
+    expect(card('colyak', 'NOT_SUITABLE', [reason('presence', 'NOT_SUITABLE', 'x', ['m3'])]).line.text).toBe('Etikette “yulaf kepeği” yazıyor.');
+    const misread = mentions.map((mention) => ({ ...mention, kind: 'may_contain' as const }));
+    const response = { ...answer('colyak', 'CAUTION', [reason('may_contain', 'CAUTION', 'x', ['m1'])]), mentions: misread };
+    const view = viewFromAnalysis(response, [], []);
+    expect(view.status === 'content' && view.cards[0].line.text).toBe('“buğday unu içerebilir” diye okudum.');
   });
 
   it('says what was looked at for another default, without the demo prefix', () => {

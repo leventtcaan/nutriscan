@@ -1,12 +1,12 @@
 import type { PantryFiles } from '../src/features/pantry/pantryStore';
 
-/** Files in memory. Like the phone, moving onto an existing file fails. `failAt` stops at the n-th change, as a crash would. */
+/** Files in memory. Like the phone, moving onto an existing file fails. `failAt` stops at the n-th change, as a crash would, or only fails that one with `once`. */
 export function memoryFiles(initial: Record<string, string> = {}) {
   const files = new Map(Object.entries(initial));
-  const control = { failAt: Infinity, changes: 0 };
+  const control = { failAt: Infinity, changes: 0, once: false };
   function change() {
     control.changes += 1;
-    if (control.changes >= control.failAt) throw new Error('storage failure');
+    if (control.once ? control.changes === control.failAt : control.changes >= control.failAt) throw new Error('storage failure');
   }
   const api: PantryFiles = {
     list: () => [...files.keys()],

@@ -108,6 +108,33 @@ describe('damaged and interrupted storage', () => {
     expect(pantry.get().products).toHaveLength(1);
   });
 
+  it.each([1, 2, 3])('a save that failed at change %i does not come back later', async (failAt) => {
+    const { api, control, files } = await filled();
+    const pantry = createPantry(api);
+    await pantry.load();
+    Object.assign(control, { changes: 0, failAt, once: true });
+    const { photoUri: _, ...withoutPhoto } = product;
+    await expect(pantry.add({ ...withoutPhoto, name: 'olmadı' })).rejects.toThrow();
+    const reopened = createPantry(api);
+    await reopened.load();
+    expect(reopened.get().products.map(({ name }) => name)).toEqual(['eski']);
+    await pantry.add({ ...product, name: 'oldu' });
+    const again = createPantry(api);
+    await again.load();
+    expect(again.get().products.map(({ name }) => name)).toEqual(['oldu', 'eski']);
+    for (const { photo } of again.get().products) expect(files.has(photo!)).toBe(true);
+  });
+
+  it('a list that did survive a failed save still has its photos', async () => {
+    const { api, control, files } = await filled();
+    Object.assign(control, { changes: 0, failAt: 4 });
+    await createPantry(api).add({ ...product, name: 'yeni' }).catch(() => undefined);
+    control.failAt = Infinity;
+    const reopened = createPantry(api);
+    await reopened.load();
+    for (const { photo } of reopened.get().products) expect(files.has(photo!)).toBe(true);
+  });
+
   it('skips only the damaged record', async () => {
     const { api, files } = await filled();
     const stored = JSON.parse(files.get('pantry.json')!);

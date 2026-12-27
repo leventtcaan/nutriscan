@@ -10,9 +10,10 @@ type Reason = ConditionResult['reasons'][number];
  * The word to show for a mention. A misread one ("Bugday Unu") shows the dictionary spelling it was recognised by. That
  * alias is in the label's language; `concept_name_tr` is not reliable here, most concepts only have an English name.
  */
+const isRepaired = ({ match }: Pick<Mention, 'match'>) => match.method === 'fuzzy' || match.method === 'semantic';
+
 export function mentionName({ raw, match }: Pick<Mention, 'raw' | 'match'>): string | null {
-  const repaired = match.method === 'fuzzy' || match.method === 'semantic';
-  return displayText((repaired && (match.matched_alias || match.concept_name_tr)) || raw);
+  return displayText((isRepaired({ match }) && (match.matched_alias || match.concept_name_tr)) || raw);
 }
 
 /** The nutrients worth asking for. Diabetes rows also read carbohydrate, but only sugar can change the result. */
@@ -42,12 +43,17 @@ export function plainReason(result: ConditionResult, reason: Reason | undefined,
   const cited = mentions.filter(({ id }) => reason.mention_ids?.includes(id));
   const names = [...new Set(cited.flatMap((mention) => mentionName(mention) ?? []))];
   const full = fullReason(reason);
+  // "Yazıyor" is a claim about the pack; a repaired word is only what the app made of it.
+  const repaired = cited.some(isRepaired);
   switch (reason.rule_type) {
     case 'presence':
       if (names.length === 0) return full;
-      return t(reason.outcome === 'UNVERIFIED' ? 'reason.presenceUnclear' : 'reason.presence', { words: quoted(names) });
+      return [
+        t(repaired ? 'reason.presenceRead' : 'reason.presence', { words: quoted(names) }),
+        reason.outcome === 'UNVERIFIED' && t('reason.unclear'),
+      ].filter(Boolean).join(' ');
     case 'may_contain':
-      return names.length > 0 ? t('reason.mayContain', { words: names.join(', ') }) : full;
+      return names.length > 0 ? t(repaired ? 'reason.mayContainRead' : 'reason.mayContain', { words: names.join(', ') }) : full;
     case 'claim':
       return result.condition_id === 'colyak' && reason.outcome === 'NO_ISSUE_FOUND' ? t('reason.glutenFree') : full;
     case 'default': {

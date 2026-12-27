@@ -29,6 +29,8 @@ export function openProductFields(): Omit<NewProduct, 'name' | 'shelf'> {
 export function updateStored(): Promise<void> {
   const { stored } = getSession();
   if (!stored) return Promise.reject(new Error('Nothing to update.'));
-  // Correcting a stored product at home is not looking at the label again, so its date stays.
-  return getPantry().update(stored.id, { ...openProductFields(), ...(stored.opened ? {} : { checkedAt: Date.now() }) });
+  const { photoUri, ...fields } = openProductFields();
+  // Correcting a stored product at home is not looking at the label again, so its date and photo stay. After a new look
+  // the old photo would show another label than the text.
+  return getPantry().update(stored.id, stored.opened ? fields : { ...fields, checkedAt: Date.now(), photoUri: photoUri ?? null });
 }

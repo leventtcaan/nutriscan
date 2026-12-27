@@ -19,7 +19,8 @@ export interface Product {
 }
 
 export type NewProduct = Omit<Product, 'id' | 'checkedAt' | 'photo'> & { photoUri?: string };
-export type ProductPatch = Partial<Omit<Product, 'id' | 'photo'>> & { photoUri?: string };
+/** `photoUri: null` removes the photo; without the key it stays. */
+export type ProductPatch = Partial<Omit<Product, 'id' | 'photo'>> & { photoUri?: string | null };
 
 /** The app's own folder. Everything here is addressed by file name. */
 export interface PantryFiles {
@@ -151,7 +152,16 @@ export function createPantry(files: PantryFiles, now: () => number = Date.now) {
       }
       files.write(NEXT, text);
     }
-    files.move(NEXT, CURRENT);
+    try {
+      files.move(NEXT, CURRENT);
+    } catch (error) {
+      // The user is told it failed, so the old list goes back; otherwise NEXT would be taken for it at the next start.
+      if (files.list().includes(PREVIOUS)) {
+        removeIfThere(NEXT);
+        files.move(PREVIOUS, CURRENT);
+      }
+      throw error;
+    }
     publish({ status: 'ready', products });
     try {
       removeIfThere(PREVIOUS);
@@ -191,19 +201,15 @@ export function createPantry(files: PantryFiles, now: () => number = Date.now) {
       await ready();
       const id = `${now()}-${count++}`;
       const product: Product = { ...fields, id, checkedAt: now(), photo: photoUri ? await copyPhoto(id, photoUri) : null };
-      try {
-        save([product, ...state.products]);
-      } catch (error) {
-        dropPhoto(product.photo);
-        throw error;
-      }
+      // After a failure the photo stays: the next start keeps it if the list has it, and clears it if not.
+      save([product, ...state.products]);
       return product;
     }),
     update: (id: string, { photoUri, ...patch }: ProductPatch) => inOrder(async () => {
       await ready();
       const before = state.products.find((product) => product.id === id);
       if (!before) throw new Error('No such product.');
-      const photo = (photoUri && await copyPhoto(id, photoUri)) || before.photo;
+      const photo = photoUri === null ? null : (photoUri && await copyPhoto(id, photoUri)) || before.photo;
       save(state.products.map((product) => (product.id === id ? { ...product, ...patch, photo } : product)));
       if (photo !== before.photo) dropPhoto(before.photo);
     }),

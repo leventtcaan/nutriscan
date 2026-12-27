@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
@@ -8,12 +8,33 @@ import { getPantry, openProductFields } from './pantry';
 import type { Shelf } from './pantryStore';
 import { Board, PackPicture, Tape } from './Shelf';
 
-export function SaveScreen({ onSaved, onCancel }: { onSaved: () => void; onCancel: () => void }) {
+interface SaveScreenProps {
+  onSaved: () => void;
+  /** While true, leaving would look like cancelling something that is still being kept. */
+  onSaving?: (saving: boolean) => void;
+  onCancel: () => void;
+}
+
+export function SaveScreen({ onSaved, onSaving, onCancel }: SaveScreenProps) {
   const { label } = useSession();
   const { colors } = useTheme();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const working = useRef(false);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  function mark(next: boolean) {
+    working.current = next;
+    if (!mounted.current) return;
+    setSaving(next);
+    onSaving?.(next);
+  }
 
   async function save(shelf: Shelf) {
     if (working.current) return;
@@ -21,25 +42,26 @@ export function SaveScreen({ onSaved, onCancel }: { onSaved: () => void; onCance
       setError(t('save.empty'));
       return;
     }
-    working.current = true;
+    mark(true);
     setError(null);
     try {
       await getPantry().add({ ...openProductFields(), name: name.trim(), shelf });
-      onSaved();
+      mark(false);
+      if (mounted.current) onSaved();
     } catch {
-      setError(t('save.error'));
-    } finally {
-      working.current = false;
+      mark(false);
+      if (mounted.current) setError(t('save.error'));
     }
   }
 
   return (
     <Screen
       background={colors.shelf.room}
-      left={<RoundButton icon="close" label={t('save.cancel')} onPress={onCancel} />}
+      left={<RoundButton icon="close" label={t('save.cancel')} onPress={onCancel} disabled={saving} />}
       footer={(
         <>
           {error && <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={[typography.note, styles.error, { color: colors.danger }]}>{error}</Text>}
+          {saving && <Text accessibilityLiveRegion="polite" style={[typography.note, styles.center, { color: colors.muted }]}>{t('save.saving')}</Text>}
           <View style={styles.shelves}>
             {(['buy', 'avoid'] as const).map((shelf) => (
               <Pressable
