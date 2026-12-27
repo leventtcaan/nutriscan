@@ -13,6 +13,7 @@ import { findForbidden } from '../src/i18n/forbidden';
 import tr from '../src/i18n/tr.json';
 import { resetSession, updateSession } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
+import { clearTrip } from '../src/state/trip';
 
 const mockFiles = new Set<string>();
 const mockMove = { fails: false };
@@ -46,6 +47,7 @@ const client = () => ({ ...createMockClient({ delayMs: 0, mode: 'reviewed' }), t
 
 beforeEach(() => {
   resetSession();
+  clearTrip();
   evaluator.forget();
   connectPantry(createPantry(memoryFiles().api));
   updateSession({ people, personId: '1', personName: 'Elif', selected: ['colyak'], catalog: conditions.conditions });

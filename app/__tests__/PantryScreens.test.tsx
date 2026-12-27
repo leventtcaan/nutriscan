@@ -15,6 +15,7 @@ import {
   confirmReading, getSession, replaceStored, resetSession, setNutrient, startFromLabel, startManual, submitText, updateSession,
 } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
+import { clearTrip } from '../src/state/trip';
 
 const day = 86_400_000;
 const label: ScannedLabel = {
@@ -30,6 +31,7 @@ let memory = memoryFiles();
 
 beforeEach(() => {
   resetSession();
+  clearTrip();
   clock = Date.now();
   memory = memoryFiles();
   connectPantry(createPantry(memory.api, () => clock));
@@ -37,7 +39,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-const pantryProps = () => ({ client: client(), onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onSection: jest.fn(), onSend: jest.fn() });
+const pantryProps = () => ({ client: client(), onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onOpenTrip: jest.fn(), onSection: jest.fn(), onSend: jest.fn() });
 
 describe('Dolap', () => {
   it('waits for its first product and offers both ways to add one', async () => {

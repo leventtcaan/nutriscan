@@ -111,10 +111,10 @@ describe('every screen on an iPhone SE at the largest text size', () => {
     <ProfileScreen client={client()} storage={createMemoryProfileStorage(people[0].conditions)} onContinue={no} />,
     async () => { await fireEvent.press(screen.getByRole('button', { name: 'Alerjiler' })); },
   ));
-  it('Dolap', () => audit(<PantryScreen client={client()} onScan={no} onType={no} onOpen={no} onSection={no} onSend={no} />));
+  it('Dolap', () => audit(<PantryScreen client={client()} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onSend={no} />));
   it('Dolap, boş', async () => {
     connectPantry(createPantry(memoryFiles().api));
-    await audit(<PantryScreen client={client()} onScan={no} onType={no} onOpen={no} onSection={no} onSend={no} />);
+    await audit(<PantryScreen client={client()} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onSend={no} />);
   });
   it('Ürün', () => audit(<ProductScreen id={id} onBack={no} onResult={no} onLookAgain={no} />));
   it('Hangi rafa', () => audit(<SaveScreen onSaved={no} onCancel={no} />));

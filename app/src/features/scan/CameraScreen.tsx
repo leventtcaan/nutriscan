@@ -28,9 +28,11 @@ interface CameraScreenProps {
   onScanned: (result: ScanResult) => void;
   onWrite: () => void;
   onClose: () => void;
+  /** Products looked at before this one; seeing the number is what tells people the last one is not lost. */
+  kept?: number;
 }
 
-export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps) {
+export function CameraScreen({ onScanned, onWrite, onClose, kept = 0 }: CameraScreenProps) {
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const [phase, setPhase] = useState<Phase>(
     canReadLabels ? { is: 'aiming' } : { is: 'problem', problem: 'unavailable', photo: null },
@@ -148,6 +150,11 @@ export function CameraScreen({ onScanned, onWrite, onClose }: CameraScreenProps)
 
       <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
         <RoundButton icon="close" label={strings.close} onPress={onClose} />
+        {phase.is === 'aiming' && kept > 0 && (
+          <Pressable accessibilityRole="button" accessibilityLabel={strings.keptLabel(kept)} onPress={onClose} style={({ pressed }) => [styles.kept, pressed && { opacity: 0.6 }]}>
+            <Text maxFontSizeMultiplier={1.4} style={styles.keptText}>{strings.kept(kept)}</Text>
+          </Pressable>
+        )}
         {phase.is === 'aiming' && (
           <RoundButton icon="light" label={strings.light} selected={light} onPress={() => setLight(!light)} />
         )}
@@ -202,6 +209,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: look.night },
   finder: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', left: 14, right: 14, top: 0, flexDirection: 'row', justifyContent: 'space-between' },
+  kept: { minHeight: 44, minWidth: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: look.overPhoto },
+  keptText: { color: look.white, fontSize: 16, lineHeight: 21, fontWeight: '700' },
   panel: { backgroundColor: look.night, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -28, paddingTop: 16, gap: 14 },
   hint: { color: look.white, fontSize: 19, lineHeight: 25, fontWeight: '700', textAlign: 'center', paddingHorizontal: 20 },
   controls: { minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' },

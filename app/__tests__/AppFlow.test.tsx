@@ -26,6 +26,7 @@ import { t } from '../src/i18n';
 import { INFORMATION_KEY, NAMES_KEY, PEOPLE_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
 import { emptyDraft, getSession, resetSession, updateSession } from '../src/state/session';
 import serviceResponses from './reviewedServiceResponses.json';
+import { clearTrip } from '../src/state/trip';
 
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only',
@@ -53,6 +54,7 @@ const { stored } = jest.requireMock('../src/features/pantry/deviceFiles') as { s
 
 beforeEach(() => {
   resetSession();
+  clearTrip();
   stored.clear();
   localValues.clear();
   jest.mocked(SecureStore.getItemAsync).mockReset();

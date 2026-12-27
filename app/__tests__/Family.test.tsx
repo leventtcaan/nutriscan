@@ -20,6 +20,7 @@ import { addPerson, choosePerson, loadPeople, PERSON_COLORS, showPerson } from '
 import { deviceStorage, secureProfileStorage } from '../src/state/profileStorage';
 import { getSession, resetSession, startManual, submitText, updateSession } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
+import { clearTrip } from '../src/state/trip';
 
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only', getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn(),
@@ -47,6 +48,7 @@ beforeEach(() => {
   jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => { values.set(key, value); });
   jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key) => { values.delete(key); });
   resetSession();
+  clearTrip();
   evaluator.forget();
   connectPantry(createPantry(memoryFiles().api));
 });
@@ -124,7 +126,7 @@ describe('the result for everyone', () => {
 });
 
 describe('Dolap for a family', () => {
-  const props = (api: ApiClient) => ({ client: api, onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onSection: jest.fn(), onSend: jest.fn() });
+  const props = (api: ApiClient) => ({ client: api, onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onOpenTrip: jest.fn(), onSection: jest.fn(), onSend: jest.fn() });
 
   it('marks who a product does not suit, then one person\'s own result', async () => {
     await family();

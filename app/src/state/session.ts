@@ -42,6 +42,10 @@ export interface Session {
   stored: { id: string; opened: boolean } | null;
   /** The revision that matches what is stored; a later one means there is something to update. */
   storedRevision: number | null;
+  /** This product's place among the ones looked at today (`state/trip.ts`); null until it has its first answer. */
+  tripId: string | null;
+  /** Set while the same pack is photographed again, so the new photo takes the old one's place. */
+  retakeOf: string | null;
   /** Grows whenever the request changes; the result screen asks again then. */
   revision: number;
   /** Last answer, kept in memory only so the "Neden?" screen can read it; never written to disk. */
@@ -52,7 +56,7 @@ export const emptyDraft: Draft = { ingredientsText: '', basis: 'per_100g', nutri
 
 const emptyProduct = {
   draft: emptyDraft, label: null, unread: false, textEdited: false, unsentText: null, absent: new Set<string>(), analysis: null,
-  storedRevision: null,
+  storedRevision: null, tripId: null, retakeOf: null,
 } satisfies Partial<Session>;
 
 let session: Session = { personName: null, selected: [], people: [], personId: null, catalog: [], conditionNames: {}, revision: 0, stored: null, ...emptyProduct };
@@ -98,8 +102,8 @@ export function requestAgain(): void {
 }
 
 /** A new text or photo for the same place in "Dolap", if one was chosen. */
-function lookedAgain(): Pick<Session, 'stored'> {
-  return { stored: session.stored && { ...session.stored, opened: false } };
+function lookedAgain(): Pick<Session, 'stored' | 'tripId'> {
+  return { stored: session.stored && { ...session.stored, opened: false }, tripId: session.retakeOf };
 }
 
 export function startManual(): void {
@@ -118,7 +122,17 @@ export function startFromProduct({ id, ingredientsText, basis, nutrition, comple
 
 /** The next scan or text takes this product's place in "Dolap"; null makes it a product of its own. */
 export function replaceStored(id: string | null): void {
-  updateSession({ stored: id === null ? null : { id, opened: false }, storedRevision: null });
+  updateSession({ stored: id === null ? null : { id, opened: false }, storedRevision: null, retakeOf: null });
+}
+
+/** The next photo or text is the same pack again. */
+export function retake(): void {
+  updateSession({ retakeOf: session.tripId });
+}
+
+/** Opens a product looked at earlier today, exactly as it was left. */
+export function startFromTrip({ id, ...open }: Pick<Session, 'draft' | 'label' | 'unread' | 'textEdited' | 'absent'> & { id: string }): void {
+  changeRequest({ ...emptyProduct, ...open, stored: null, tripId: id });
 }
 
 /** True while a product from "Dolap" is shown exactly as stored. */

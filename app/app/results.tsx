@@ -5,7 +5,7 @@ import { type Destination, ResultsScreen } from '../src/features/results/Results
 import { t } from '../src/i18n';
 import { useIsFocused } from '../src/navigation';
 import { useReadyPerson } from '../src/state/people';
-import { getSession, replaceStored } from '../src/state/session';
+import { getSession, replaceStored, retake } from '../src/state/session';
 
 function open(to: Destination) {
   switch (to.screen) {
@@ -30,6 +30,7 @@ function open(to: Destination) {
       router.dismissTo('/');
       return router.push('/scan');
     case 'retake':
+      retake();
       // Home stays underneath, so closing the camera never lands on the result of the previous product.
       router.dismissTo('/');
       return router.push('/scan');

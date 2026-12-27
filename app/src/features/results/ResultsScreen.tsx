@@ -18,9 +18,12 @@ import { displaySentence } from '../../i18n/displayText';
 import {
   confirmReading, getSession, type NutritionField, pendingReading, storedUnchanged, unreadLines, updateSession, useSession,
 } from '../../state/session';
+import { rememberOpen } from '../../state/trip';
 import { askedConditions, dropUnsupported, readyPeople } from '../../state/people';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
+import { evaluator } from '../pantry/evaluations';
+import { tripProduct } from '../pantry/tripProduct';
 import { ConfirmReading } from './ConfirmReading';
 import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
 import { withUnreadLines } from './outcomeExplanation';
@@ -187,6 +190,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           const empty = response.results.length === 0;
           updateSession({ analysis: empty ? null : response });
           setRequest({ status: empty ? 'empty' : 'answered' });
+          const item = rememberOpen();
+          if (item && !empty) evaluator.learn(tripProduct(item), body.conditions, received);
         }
       } catch (error) {
         if (error instanceof ApiError && error.status === 422 && await dropRetired().catch(() => false)) {
@@ -194,7 +199,10 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           return;
         }
         // analysis was already cleared when this request started, so nothing stale is left for "Neden?".
-        if (active) setRequest(viewFromAnalysisError(error));
+        if (!active) return;
+        setRequest(viewFromAnalysisError(error));
+        // Without a connection the text is still worth keeping; it is asked again when opened.
+        rememberOpen();
       } finally {
         clearTimeout(waitingTimer);
       }

@@ -20,6 +20,8 @@ export const strings = {
   gallery: 'Fotoğraflardan seç',
   write: 'Elle yaz',
   sample: 'Örnek etiket',
+  kept: (count: number) => `${count} ürüne baktın`,
+  keptLabel: (count: number) => `${count} ürüne baktın. Hepsini gör`,
 
   again: 'Tekrar çek',
   blurryTitle: 'Biraz bulanık çıktı',

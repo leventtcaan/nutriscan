@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { MAX_CONDITIONS } from '../../api/http';
-import type { ConditionResult, Outcome } from '../../api/types';
+import type { AnalysisResponse, ConditionResult, Outcome } from '../../api/types';
 import type { Person } from '../../state/people';
 import { type CitedWord, citedWords } from '../notebook/notebookModel';
 import { OUTCOME_SEVERITY, shortReason, withUnreadLines } from '../results/outcomeExplanation';
@@ -61,6 +61,17 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     listeners.forEach((listener) => listener());
   }
 
+  function learn(product: Product, conditions: readonly string[], answer: AnalysisResponse) {
+    const { results } = product.complete ? answer : withUnreadLines(answer);
+    publish(new Map(known).set(product.id, {
+      key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }),
+      reasons: Object.fromEntries(results.map((result) => [
+        result.condition_id,
+        { reason: shortReason(result, answer.mentions, (field) => nutrientLabel(field, true)), amount: limitNote(result) !== null },
+      ])), disclaimer: answer.disclaimer ?? '',
+    }));
+  }
+
   async function run() {
     running = true;
     while (queue.size > 0) {
@@ -79,14 +90,7 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
         const answer = await client.createAnalysis(buildAnalysisRequest(product, conditions));
         current = null;
         if (started !== generation) continue;
-        const { results } = product.complete ? answer : withUnreadLines(answer);
-        publish(new Map(known).set(id, {
-          key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }),
-          reasons: Object.fromEntries(results.map((result) => [
-            result.condition_id,
-            { reason: shortReason(result, answer.mentions, (field) => nutrientLabel(field, true)), amount: limitNote(result) !== null },
-          ])), disclaimer: answer.disclaimer ?? '',
-        }));
+        learn(product, conditions, answer);
       } catch (error) {
         current = null;
         if (started !== generation) continue;
@@ -122,6 +126,8 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
       publish();
       if (!running) void run();
     },
+    /** Takes over an answer the result screen already has, so the shelf does not ask the same thing again. */
+    learn,
     /** Undefined unless the answer belongs to the product as it is now. */
     outcomes(product: Product, conditions: readonly string[]): Outcomes | undefined {
       const entry = known.get(product.id);

@@ -181,5 +181,5 @@ it('keeps the last scan in memory until it is cleared', () => {
 });
 
 it('uses no forbidden words', () => {
-  expect(Object.values(strings).flatMap(findForbidden)).toEqual([]);
+  expect(Object.values(strings).flatMap((text) => findForbidden(typeof text === 'string' ? text : text(2)))).toEqual([]);
 });
