@@ -6,8 +6,9 @@ import { MainAction, QuietAction, RoundButton, styles as shared } from './parts'
 import { strings } from './strings';
 
 /** Before the system asks, say why; after a lasting "no", only the phone's settings can turn the camera on. */
-export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onPick, onClose }: {
-  denied: boolean; onAllow: () => void; onSettings: () => void; onWrite: () => void; onPick: () => void; onClose: () => void;
+export function PermissionScreen({ denied, usesCloudOcr = false, onAllow, onSettings, onWrite, onPick, onClose }: {
+  denied: boolean; usesCloudOcr?: boolean; onAllow: () => void; onSettings: () => void;
+  onWrite: () => void; onPick: () => void; onClose: () => void;
 }) {
   const paper = usePaper();
   const dark = useColorScheme() === 'dark';
@@ -21,7 +22,7 @@ export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onPick,
         <Text accessibilityRole="header" style={[styles.title, { color: paper.text }]}>
           {denied ? strings.deniedTitle : strings.askTitle}
         </Text>
-        <Text style={[shared.body, styles.text, { color: paper.muted }]}>{denied ? strings.deniedBody : strings.askBody}</Text>
+        <Text style={[shared.body, styles.text, { color: paper.muted }]}>{denied ? strings.deniedBody : usesCloudOcr ? strings.askCloudBody : strings.askBody}</Text>
         <MainAction label={denied ? strings.deniedSettings : strings.askAllow} onPress={denied ? onSettings : onAllow} />
         <QuietAction label={strings.gallery} onPress={onPick} />
         <QuietAction label={strings.writeInstead} onPress={onWrite} />

@@ -49,3 +49,15 @@ ve `NUTRISCAN_LLM_API_KEY` ayarlanabilir. `NUTRISCAN_LLM_DATA_AGREEMENT` zorunlu
 saklamama sözleşmesinin referansı, ör. `zdr: <kuruluş/sözleşme referansı>`; boşsa API başlamaz. Değer loglanmaz. Anahtar belirtilmezse Anthropic SDK kendi ortam yapılandırmasını kullanır.
 
 **Durum:** Anlamsal arama (#26) kodda var, model ve eşik seçimi (#27) bekleniyor; serviste kapalı. Açıklama: şablon (#32), isteğe bağlı LLM (#38). Tasarım `docs/tasarim/02-mimari.md` dosyasında.
+
+## Android OCR demosu (#36)
+
+OCR, yerel ve demo ortamlarında kapalı başlar. Vision API'yi Google Cloud projesinde etkinleştirin. Servis sürecine
+GOOGLE_CLOUD_VISION_API_KEY ve NUTRISCAN_OCR_ALLOWED_NETWORK (güvenilen özel ağın CIDR'ı veya telefon adresi /32)
+verildiğinde açılır. NUTRISCAN_OCR_RATE_LIMIT_PER_MINUTE istemci başına varsayılan 10 isteği ayarlar.
+Canlı servis ve prova ortamlarında açılmaz. Anahtar cihaz paketine girmez.
+
+Uvicorn'u özel ağ adresine bağlayın. Telefonun güvendiği TLS sertifikasını --ssl-certfile ve --ssl-keyfile ile verin,
+--no-proxy-headers ve --no-access-log kullanın. İstek, 8.000.000 baytla sınırlı JSON gövdesinde yalnız Base64 JPEG
+taşır. Servis Google Vision'a sekiz saniye verir, satır ve kelime konumlarını görüntüye göre 0–1'e dönüştürür ve
+önbelleğe alınmaması için Cache-Control: no-store gönderir. Fotoğraf ve yanıt bellekte işlenir.

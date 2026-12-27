@@ -8,7 +8,9 @@ import type { ScanResult } from './types';
  * Turns the lines on a photo into the ingredients text. One rule decides every doubt: text that should not be there costs
  * the user a correction, text that is missing can hide an allergen. So we cut only at markers we know, and keep the rest.
  */
-export function parseReading(raw: RawReading, photoUri: string): ScanResult {
+export function parseReading(
+  raw: Pick<RawReading, 'width' | 'height' | 'lines' | 'unread'>, photoUri: string,
+): ScanResult {
   const letters = sum(raw.lines.map((line) => line.text.length));
   if (letters === 0 || sum(raw.lines.map((line) => line.text.length * line.confidence)) / letters < 0.35) {
     return { kind: 'unreadable' };
