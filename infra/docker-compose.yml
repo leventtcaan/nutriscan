@@ -17,6 +17,9 @@ services:
       - "${NUTRISCAN_API_PORT:-8000}:8000"
     environment:
       NUTRISCAN_RATE_LIMIT_PER_MINUTE: "${NUTRISCAN_RATE_LIMIT_PER_MINUTE:-60}"
+      # Empty = GET /v1/alternatives answers 503. To switch it on: host=postgres dbname=nutriscan user=nutriscan, after the
+      # migrate/fetch/load/read steps in service/README.md.
+      NUTRISCAN_PRODUCTS_DSN: "${NUTRISCAN_PRODUCTS_DSN:-}"
     depends_on:
       postgres:
         condition: service_healthy

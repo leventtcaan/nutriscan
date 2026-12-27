@@ -34,6 +34,42 @@ paths:
         '422': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
         '500': { $ref: '#/components/responses/Problem' }
+  /v1/alternatives:
+    get:
+      operationId: listAlternatives
+      summary: Aynı kategoride, kayıtlı etiketinde seçili durumlar için bulgu çıkmayan ürün adayları (Ö-16)
+      description: |
+        Aday bir sonuç değildir: kayıtlı etiket eski ya da hatalı olabilir, son sözü paketin arkası söyler. Etiket metni
+        yoksa, Türkçe değilse ya da içinde okunamayan ifade varsa ürün aday olmaz. Boş liste "uygun ürün yok" demek değildir.
+        Ürün verisi kapalıysa ya da veritabanına ulaşılamıyorsa 503 döner; diğer uçlar bundan etkilenmez.
+      parameters:
+        - name: category
+          in: query
+          required: true
+          description: Open Food Facts kategori kimliği
+          schema: { type: string, pattern: '^[a-z]{2,3}:[^\s\x00-\x1f\x7f]+$', maxLength: 100 }
+          example: en:biscuits
+        - name: conditions
+          in: query
+          required: true
+          description: GET /v1/conditions'taki kimlikler; her biri ayrı yazılır (conditions=colyak&conditions=diyabet)
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 10
+            uniqueItems: true
+            items: { type: string, pattern: '^[a-z_]+$' }
+          example: [colyak]
+      responses:
+        '200':
+          description: Aday listesi (boş olabilir)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlternativesResponse' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /v1/conditions:
     get:
       operationId: listConditions
@@ -251,6 +287,63 @@ components:
         text_tr: { type: string }
         generator: { type: string, enum: [llm, template] }
         guard_passed: { type: boolean }
+    AlternativesResponse:
+      type: object
+      required: [versions, category, candidates, checked, unscreened_conditions, notice_tr, attribution, disclaimer]
+      properties:
+        versions: { $ref: '#/components/schemas/Versions' }
+        category: { type: string }
+        candidates:
+          type: array
+          maxItems: 20
+          description: En yeni görülen etiket önce
+          items: { $ref: '#/components/schemas/ProductCandidate' }
+        checked:
+          type: object
+          required: [products, readable_labels]
+          properties:
+            products: { type: integer, minimum: 0, description: Kategorideki kayıtlı ürün sayısı }
+            readable_labels: { type: integer, minimum: 0, description: 'Bunlardan etiketi Türkçe olan ve kayıtlı okumada tanınmayan ifadesi olmayan; aday kapısı bundan sıkıdır' }
+        unscreened_conditions:
+          type: array
+          items: { type: string }
+          description: Etkin kuralları hiçbir ürünü eleyemeyen durumlar. Biri bile varsa aday listesi boş döner.
+        notice_tr: { type: string, description: Listenin üstünde gösterilmesi zorunlu uyarı }
+        attribution: { $ref: '#/components/schemas/DataAttribution' }
+        disclaimer: { type: string }
+    ProductCandidate:
+      type: object
+      required: [barcode, name, brand, label, results, warning_tr]
+      properties:
+        barcode: { type: string, pattern: '^[0-9]{8,14}$' }
+        name: { type: [string, 'null'] }
+        brand: { type: [string, 'null'] }
+        label:
+          type: object
+          required: [seen_on, source, url]
+          properties:
+            seen_on: { type: string, format: date, description: 'Paketin kaynakta son görüldüğü gün (son fotoğraf, yoksa kaydın açılışı)' }
+            source: { type: string, description: data/kaynaklar.csv kaynak_id }
+            url: { type: string, format: uri, description: Kaynaktaki ürün sayfası }
+        results:
+          type: array
+          items:
+            type: object
+            required: [condition_id, outcome, outcome_label_tr]
+            properties:
+              condition_id: { type: string }
+              outcome: { type: string, enum: [NO_ISSUE_FOUND, UNVERIFIED] }
+              outcome_label_tr: { type: string, enum: [Engel bulunmadı, Doğrulanamadı] }
+        warning_tr: { type: string, description: 'Her adayın yanında gösterilmesi zorunlu uyarı' }
+    DataAttribution:
+      type: object
+      description: ODbL gereği ürün verisinin göründüğü yerde gösterilir
+      required: [text_tr, url, license, license_url]
+      properties:
+        text_tr: { type: string }
+        url: { type: string, format: uri }
+        license: { type: string }
+        license_url: { type: string, format: uri }
     ConditionInfo:
       type: object
       required: [condition_id, name_tr, active_rules, coverage_note_tr]

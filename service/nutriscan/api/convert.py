@@ -97,3 +97,32 @@ def condition_result_to_api(condition, result, rows_by_id, unknown_mentions, men
         "unknown_mentions": unknown_mentions if unknown_affected_outcome else [],
         "coverage": {"active_rules": condition["active_rules"], "note_tr": condition["coverage_note_tr"]},
     }
+
+
+_LABEL_WARNING = "Alırken etikete yine bak."
+_ALTERNATIVES_NOTICE = ("Bunlar sonuç değil, bakılacak adaylar: kayıtlı eski bir etikette bulgu çıkmadı. Tarif değişmiş ya da kayıt "
+                        "eksik olabilir; \"içerebilir\" uyarıları kayıtta bulunmayabilir. " + _LABEL_WARNING)
+_ATTRIBUTION = {
+    "text_tr": "Ürün verisi: Open Food Facts katkıcıları, Open Database License (ODbL)",
+    "url": "https://world.openfoodfacts.org",
+    "license": "ODbL 1.0",
+    "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+}
+
+
+def alternatives_to_api(found):
+    return {
+        "candidates": [{
+            "barcode": c.barcode,
+            "name": c.name,
+            "brand": c.brand,
+            "label": {"seen_on": c.seen_on.isoformat(), "source": c.source,
+                      "url": f"{_ATTRIBUTION['url']}/product/{c.barcode}"},
+            "results": [{"condition_id": condition, "outcome": codes.outcome_to_api(label), "outcome_label_tr": label}
+                        for condition, label in c.results.items()],
+            "warning_tr": _LABEL_WARNING,
+        } for c in found.candidates],
+        "checked": {"products": found.products, "readable_labels": found.readable},
+        "notice_tr": _ALTERNATIVES_NOTICE,
+        "attribution": _ATTRIBUTION,
+    }
