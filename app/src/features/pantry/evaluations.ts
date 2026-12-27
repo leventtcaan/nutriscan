@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { ApiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { MAX_CONDITIONS } from '../../api/http';
 import type { ConditionResult, Outcome } from '../../api/types';
 import type { Person } from '../../state/people';
@@ -8,7 +9,7 @@ import { buildAnalysisRequest } from '../review/reviewModel';
 import type { Product } from './pantryStore';
 
 type Outcomes = Readonly<Record<string, Outcome>>;
-export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes }>;
+export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; disclaimer: string }>;
 
 /** The service takes 60 requests a minute; half stays free for what the user actually asks. */
 const PER_MINUTE = 30;
@@ -28,43 +29,73 @@ const keyOf = ({ ingredientsText, basis, nutrition, complete }: Product, conditi
   JSON.stringify([ingredientsText, basis, nutrition, complete, conditions])
 );
 
+interface Job {
+  product: Product;
+  conditions: readonly string[];
+  client: ApiClient;
+}
+
+/** The service or the way to it is down, as opposed to this one product being refused. */
+function isTemporary(error: unknown): boolean {
+  return error instanceof ApiError && (error.kind === 'network' || error.kind === 'timeout'
+    || error.status === 429 || (error.status !== undefined && error.status >= 500));
+}
+
 /** Answers for the badges on the shelf. Memory only: a stored answer would outlive the rules and conditions it came from. */
 export function createEvaluator({ now = Date.now, wait = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); }) } = {}) {
   let known: Evaluations = new Map();
-  let queue = new Map<string, { product: Product; conditions: readonly string[]; client: ApiClient }>();
+  let queue = new Map<string, Job>();
   let running = false;
-  let pausedUntil = 0;
+  let paused = false;
+  let current: string | null = null;
+  // Raised by `forget`, so an answer still on its way belongs to nothing any more.
+  let generation = 0;
+  let wake = () => {};
   let sent: number[] = [];
   const listeners = new Set<() => void>();
 
-  function publish(next: Evaluations) {
+  function publish(next: Evaluations = new Map(known)) {
     known = next;
     listeners.forEach((listener) => listener());
   }
 
   async function run() {
     running = true;
-    try {
-      while (queue.size > 0) {
-        sent = sent.filter((time) => time > now() - 60_000);
-        if (sent.length >= PER_MINUTE) {
-          await wait(sent[0] + 60_000 - now() + 1);
+    while (queue.size > 0) {
+      sent = sent.filter((time) => time > now() - 60_000);
+      if (sent.length >= PER_MINUTE) {
+        await wait(sent[0] + 60_000 - now() + 1);
+        continue;
+      }
+      const [id, job] = queue.entries().next().value!;
+      const { product, conditions, client } = job;
+      const started = generation;
+      queue.delete(id);
+      current = id;
+      sent.push(...Array.from({ length: Math.ceil(conditions.length / MAX_CONDITIONS) }, now));
+      try {
+        const answer = await client.createAnalysis(buildAnalysisRequest(product, conditions));
+        current = null;
+        if (started !== generation) continue;
+        const { results } = product.complete ? answer : withUnreadLines(answer);
+        publish(new Map(known).set(id, { key: keyOf(product, conditions), outcomes: outcomesOf(results), disclaimer: answer.disclaimer ?? '' }));
+      } catch (error) {
+        current = null;
+        if (started !== generation) continue;
+        if (!isTemporary(error)) {
+          // Only this product stays without a badge: none is better than a wrong one.
+          publish();
           continue;
         }
-        const [id, { product, conditions, client }] = queue.entries().next().value!;
-        queue.delete(id);
-        sent.push(...Array.from({ length: Math.ceil(conditions.length / MAX_CONDITIONS) }, now));
-        const answer = await client.createAnalysis(buildAnalysisRequest(product, conditions));
-        const { results } = product.complete ? answer : withUnreadLines(answer);
-        publish(new Map(known).set(id, { key: keyOf(product, conditions), outcomes: outcomesOf(results) }));
+        if (!queue.has(id)) queue = new Map([[id, job], ...queue]);
+        paused = true;
+        publish();
+        await Promise.race([wait(PAUSE_AFTER_ERROR), new Promise<void>((done) => { wake = done; })]);
+        paused = false;
+        publish();
       }
-    } catch {
-      // No badge is better than a wrong one. The shelf stays usable and asks again later.
-      queue = new Map();
-      pausedUntil = now() + PAUSE_AFTER_ERROR;
-    } finally {
-      running = false;
     }
+    running = false;
   }
 
   return {
@@ -75,20 +106,28 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     },
     /** Asks for products that have no answer for exactly this text and these conditions. */
     want(products: readonly Product[], conditions: readonly string[], client: ApiClient) {
-      if (conditions.length === 0 || now() < pausedUntil) return;
-      for (const product of products) {
-        if (known.get(product.id)?.key !== keyOf(product, conditions)) queue.set(product.id, { product, conditions, client });
-      }
+      if (conditions.length === 0) return;
+      const missing = products.filter((product) => known.get(product.id)?.key !== keyOf(product, conditions));
+      if (missing.length === 0) return;
+      for (const product of missing) queue.set(product.id, { product, conditions, client });
+      // Tells the screens that these are being asked now, before the first answer is back.
+      publish();
       if (!running) void run();
     },
-    /** Null unless the answer belongs to the product as it is now. */
+    /** Undefined unless the answer belongs to the product as it is now. */
     outcomes(product: Product, conditions: readonly string[]): Outcomes | undefined {
       const entry = known.get(product.id);
       return entry?.key === keyOf(product, conditions) ? entry.outcomes : undefined;
     },
+    /** Being asked right now. While the connection is down nothing is, and the product stays without an answer. */
+    isPending: (id: string) => !paused && (current === id || queue.has(id)),
+    /** What the service last said about its own answers. */
+    disclaimer: () => [...known.values()].at(-1)?.disclaimer ?? '',
     forget() {
+      generation += 1;
       queue = new Map();
       publish(new Map());
+      wake();
     },
   };
 }

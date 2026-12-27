@@ -3,6 +3,8 @@ import { Alert } from 'react-native';
 import { updateStored } from '../src/features/pantry/pantry';
 import { type Destination, ResultsScreen } from '../src/features/results/ResultsScreen';
 import { t } from '../src/i18n';
+import { useIsFocused } from '../src/navigation';
+import { useReadyPerson } from '../src/state/people';
 import { getSession, replaceStored } from '../src/state/session';
 
 function open(to: Destination) {
@@ -35,5 +37,6 @@ function open(to: Destination) {
 }
 
 export default function Results() {
+  useReadyPerson(useIsFocused());
   return <ResultsScreen onNavigate={open} />;
 }

@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text } from 'react-native';
 import type { ApiClient } from '../../api/client';
 import type { ConditionInfo } from '../../api/types';
 import { Button } from '../../components/Button';
 import { hasTranslation, t } from '../../i18n';
-import { secureProfileStorage, type ProfileStorage } from '../../state/profileStorage';
-import { getSession, updateSession, useSession } from '../../state/session';
+import { personStorage, secureProfileStorage, type ProfileStorage } from '../../state/profileStorage';
+import { getSession, setConditions, updateSession, useSession } from '../../state/session';
 import { typography, useTheme } from '../../theme';
 import { ConditionListScreen } from '../conditions/ConditionListScreen';
 import { reconcileSelection, toggleSelection } from './profileModel';
@@ -13,6 +13,8 @@ import { reconcileSelection, toggleSelection } from './profileModel';
 interface ProfileScreenProps {
   client?: ApiClient;
   storage?: ProfileStorage;
+  /** Whose conditions these are; without it the active person's. */
+  personId?: string;
   onContinue: () => void;
   onBack?: () => void;
 }
@@ -22,8 +24,17 @@ interface ProfileLoad {
   freshCatalog: ConditionInfo[] | null;
 }
 
-export function ProfileScreen({ client, storage = secureProfileStorage, onContinue, onBack }: ProfileScreenProps) {
-  const { selected, catalog, personName } = useSession();
+export function ProfileScreen({ client, personId, storage: given, onContinue, onBack }: ProfileScreenProps) {
+  const session = useSession();
+  const { catalog } = session;
+  const person = session.people.find(({ id }) => id === personId);
+  const selected = person?.conditions ?? session.selected;
+  const personName = person ? person.name : session.personName;
+  const storage = useMemo(() => given ?? (personId ? personStorage(personId) : secureProfileStorage), [given, personId]);
+  const show = useCallback((ids: string[]) => {
+    if (personId) setConditions(personId, ids);
+    else updateSession({ selected: ids });
+  }, [personId]);
   const { colors } = useTheme();
   const profile = useRef<ProfileLoad | null>(null);
   const [ready, setReady] = useState(false);
@@ -54,7 +65,8 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
     const { selected: next, removed } = knownCatalog.length > 0
       ? reconcileSelection(current.ids, knownCatalog)
       : { selected: [...new Set(current.ids)], removed: [] };
-    updateSession(freshCatalog ? { selected: next, catalog: freshCatalog } : { selected: next });
+    if (freshCatalog) updateSession({ catalog: freshCatalog });
+    show(next);
 
     // Only a fresh, non-empty list can confirm that a saved condition disappeared.
     if (freshCatalog && next.length !== current.ids.length) {
@@ -64,7 +76,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
       }
       void save(current, next);
     }
-  }, [save]);
+  }, [save, show]);
 
   useEffect(() => {
     const current: ProfileLoad = { ids: null, freshCatalog: null };
@@ -81,7 +93,8 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
         if (profile.current !== current) {
           return;
         }
-        ids = getSession().selected;
+        const { people, selected: active } = getSession();
+        ids = people.find(({ id }) => id === personId)?.conditions ?? active;
         setStorageError('profile.storageReadError');
       }
       if (profile.current === current) {
@@ -95,7 +108,7 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
     return () => {
       profile.current = null;
     };
-  }, [storage, reconcile]);
+  }, [personId, storage, reconcile]);
 
   const onLoaded = useCallback((conditions: ConditionInfo[]) => {
     if (profile.current && conditions.length > 0) {
@@ -110,10 +123,10 @@ export function ProfileScreen({ client, storage = secureProfileStorage, onContin
     if (current?.ids) {
       const ids = toggleSelection(current.ids, id);
       current.ids = ids;
-      updateSession({ selected: reconcileSelection(ids, getSession().catalog).selected });
+      show(reconcileSelection(ids, getSession().catalog).selected);
       void save(current, ids);
     }
-  }, [save]);
+  }, [save, show]);
 
   const canContinue = ready && listUsable && selected.length > 0;
 

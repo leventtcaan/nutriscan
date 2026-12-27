@@ -96,6 +96,23 @@ export const secureProfileStorage: ProfileStorage = {
   }),
 };
 
+/** The conditions of one given person. An editor uses this: who is active can change while it is open. */
+export function personStorage(id: string): ProfileStorage {
+  const find = ({ people }: People) => {
+    const person = people.find((item) => item.id === id);
+    if (!person) throw new Error('No such person.');
+    return person;
+  };
+  return {
+    load: () => inOrder(async () => find(await read()).conditions),
+    save: (ids) => inOrder(async () => {
+      const stored = await read();
+      find(stored);
+      await write({ ...stored, people: stored.people.map((person) => (person.id === id ? { ...person, conditions: [...ids] } : person)) });
+    }),
+  };
+}
+
 export const deviceStorage = {
   loadPeople: (): Promise<People> => inOrder(read),
   /** Reads, changes and writes in one step, so changes that come together do not lose each other. */

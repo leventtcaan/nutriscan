@@ -14,6 +14,7 @@ import { fixed, spacing, touchTarget, typography, useReducedMotion, useTheme } f
 import { evaluator, useEvaluations, worstFor } from './evaluations';
 import { getPantry, usePantry } from './pantry';
 import { isOld, monthsSince, type Product, type Shelf } from './pantryStore';
+import { ShelfNotice } from './ShelfNotice';
 import { Board, Pack, Tape } from './Shelf';
 
 interface PantryScreenProps {
@@ -131,13 +132,14 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onSection }
   const { width, fontScale } = useWindowDimensions();
   const columns = fontScale > 1.4 ? 2 : Math.max(3, Math.floor(Math.min(width, 640) / 140));
   const everyone = readyPeople(session);
-  const [filter, setFilter] = useState<string | null>(null);
-  const chosen = everyone.find(({ id }) => id === filter);
+  // The filter is on the active person, so the shelf and an opened result always speak about the same one.
+  const [filtered, setFiltered] = useState(false);
+  const chosen = filtered ? everyone.find(({ id }) => id === session.personId) : undefined;
   const shown = useMemo(() => {
     const ready = readyPeople(session);
-    const one = ready.find(({ id }) => id === filter);
+    const one = filtered && ready.find(({ id }) => id === session.personId);
     return one ? [one] : ready;
-  }, [filter, session.people]);
+  }, [filtered, session.people, session.personId]);
 
   useEffect(() => {
     void getPantry().load();
@@ -204,7 +206,7 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onSection }
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('pantry.title')}</Text>
             {everyone.length > 1 && products.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('pantry.filter')} contentContainerStyle={styles.filter}>
-                <FilterChip label={t('pantry.everyone')} active={!chosen} onPress={() => setFilter(null)} />
+                <FilterChip label={t('pantry.everyone')} active={!chosen} onPress={() => setFiltered(false)} />
                 {everyone.map((person) => (
                   <FilterChip
                     key={person.id}
@@ -212,8 +214,7 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onSection }
                     person={person}
                     active={person.id === chosen?.id}
                     onPress={() => {
-                      setFilter(person.id);
-                      // The products open for the same person then.
+                      setFiltered(true);
                       showPerson(person);
                     }}
                   />
@@ -222,6 +223,7 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onSection }
             )}
           </>
         )}
+        ListFooterComponent={products.length > 0 ? <ShelfNotice client={client} /> : null}
         ListEmptyComponent={empty}
       />
     </Screen>

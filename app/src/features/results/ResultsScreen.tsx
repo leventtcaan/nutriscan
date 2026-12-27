@@ -5,6 +5,8 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
+import { displayName } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { ConditionImage } from '../../components/ConditionImage';
 import { Icon } from '../../components/Icon';
@@ -17,7 +19,7 @@ import { displaySentence } from '../../i18n/displayText';
 import {
   confirmReading, getSession, type NutritionField, pendingReading, storedUnchanged, unreadLines, updateSession, useSession,
 } from '../../state/session';
-import { askedConditions, readyPeople, useReadyPerson } from '../../state/people';
+import { askedConditions, dropUnsupported, readyPeople } from '../../state/people';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
 import { ConfirmReading } from './ConfirmReading';
@@ -25,7 +27,7 @@ import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
 import { withUnreadLines } from './outcomeExplanation';
 import { PeopleStrip } from './PeopleStrip';
 import { adoptScan, locate, usePhotoLabel } from './photo';
-import { answerFor, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
+import { answerFor, conditionNames, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
 export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
   | { screen: 'retake' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
@@ -137,6 +139,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const [request, setRequest] = useState<Exclude<ResultsView, { status: 'content' }> | { status: 'answered' }>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(false);
+  /** Conditions the service has retired, taken out while answering. */
+  const [removed, setRemoved] = useState<string[]>([]);
   const [cooldown, setCooldown] = useState(0);
   const [groupOpen, setGroupOpen] = useState(false);
   const session = useSession();
@@ -147,7 +151,6 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     if (request.status !== 'answered') return request;
     return analysis ? viewFromAnalysis(analysis, catalog, selected) : { status: 'loading' };
   }, [analysis, catalog, request, selected]);
-  useReadyPerson();
   const people = readyPeople(session);
   const asked = askedConditions(session).join();
   const photoLabel = usePhotoLabel();
@@ -187,11 +190,27 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           setRequest({ status: empty ? 'empty' : 'answered' });
         }
       } catch (error) {
+        if (error instanceof ApiError && error.status === 422 && await dropRetired().catch(() => false)) {
+          // Someone's conditions changed, so this effect is already running again with what is left.
+          return;
+        }
         // analysis was already cleared when this request started, so nothing stale is left for "Neden?".
         if (active) setRequest(viewFromAnalysisError(error));
       } finally {
         clearTimeout(waitingTimer);
       }
+    }
+
+    async function dropRetired() {
+      const { conditions } = await client.listConditions();
+      if (conditions.length === 0) return false;
+      const { catalog: before } = getSession();
+      const gone = await dropUnsupported(conditions.map(({ condition_id }) => condition_id));
+      updateSession({ catalog: conditions });
+      setRemoved(gone.map(({ person, conditions: ids }) => t('results.retired', {
+        name: displayName(person), conditions: conditionNames(ids, before).join(', '),
+      })));
+      return gone.length > 0 && askedConditions(getSession()).length > 0;
     }
 
     void analyze();
@@ -377,6 +396,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     const [first, ...others] = view.cards;
     return (
       <>
+        {removed.map((line) => <Text key={line} accessibilityLiveRegion="polite" style={[muted, styles.retired]}>{line}</Text>)}
         {unreadLines(session) && (
           <View testID="unread-lines" style={[styles.unread, { borderColor: colors.muted }]}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
@@ -501,6 +521,7 @@ const styles = StyleSheet.create({
   gap: { marginTop: 4 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: spacing.md },
   footer: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs },
+  retired: { marginBottom: spacing.xs },
   footerActions: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   footerMain: { flex: 1, justifyContent: 'center' },
   next: { ...touchTarget, minWidth: 86, borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 4 },

@@ -1,18 +1,23 @@
+import { useEffect } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '../../api';
+import type { ApiClient } from '../../api/client';
 import { Avatar, displayName } from '../../components/Avatar';
 import { BottomBar, type Section } from '../../components/BottomBar';
 import { Icon } from '../../components/Icon';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
-import { askedConditions, type Person } from '../../state/people';
+import { type Person, useAskedConditions } from '../../state/people';
 import { useSession } from '../../state/session';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { evaluator, useEvaluations, worstFor } from '../pantry/evaluations';
-import { usePantry } from '../pantry/pantry';
+import { ShelfNotice } from '../pantry/ShelfNotice';
+import { getPantry, usePantry } from '../pantry/pantry';
 import { conditionNames } from '../results/resultsModel';
 
 interface FamilyScreenProps {
+  client?: ApiClient;
   onPerson: (id: string) => void;
   onAdd: () => void;
   onSettings: () => void;
@@ -20,13 +25,19 @@ interface FamilyScreenProps {
   onScan: () => void;
 }
 
-export function FamilyScreen({ onPerson, onAdd, onSettings, onSection, onScan }: FamilyScreenProps) {
-  const session = useSession();
-  const { people, catalog } = session;
+export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSection, onScan }: FamilyScreenProps) {
+  const { people, catalog } = useSession();
   const { products } = usePantry();
   useEvaluations();
   const { colors } = useTheme();
-  const asked = askedConditions(session);
+  const asked = useAskedConditions();
+
+  useEffect(() => {
+    void getPantry().load();
+  }, []);
+  useEffect(() => {
+    evaluator.want(products, asked, client);
+  }, [asked, client, products]);
 
   function renderPerson({ item: person }: { item: Person }) {
     const outcomes = products.map((product) => worstFor(person, evaluator.outcomes(product, asked)));
@@ -70,10 +81,13 @@ export function FamilyScreen({ onPerson, onAdd, onSettings, onSection, onScan }:
         contentContainerStyle={styles.list}
         ListHeaderComponent={<Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('section.family')}</Text>}
         ListFooterComponent={(
+          <>
           <Pressable accessibilityRole="button" accessibilityLabel={t('family.add')} onPress={onAdd} style={({ pressed }) => [styles.add, pressed && styles.dimmed]}>
             <View style={styles.plus}><Icon name="plus" size={30} color={colors.text} /></View>
             <Text style={[typography.button, { color: colors.text }]}>{t('family.add')}</Text>
           </Pressable>
+          {products.length > 0 && <ShelfNotice client={client} />}
+          </>
         )}
       />
     </Screen>

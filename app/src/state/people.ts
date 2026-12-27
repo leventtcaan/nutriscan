@@ -55,6 +55,22 @@ export const activatePerson = async (id: string) => apply(await deviceStorage.ch
   stored.activeId === id || !stored.people.some((person) => person.id === id) ? stored : { ...stored, activeId: id }
 )));
 
+/** Takes conditions the service no longer knows out of every profile, and tells whose they were. */
+export async function dropUnsupported(supported: readonly string[]): Promise<{ person: Person; conditions: string[] }[]> {
+  let removed: { person: Person; conditions: string[] }[] = [];
+  const next = await deviceStorage.changePeople((stored) => {
+    removed = stored.people
+      .map((person) => ({ person, conditions: person.conditions.filter((id) => !supported.includes(id)) }))
+      .filter(({ conditions }) => conditions.length > 0);
+    return removed.length === 0 ? stored : {
+      ...stored,
+      people: stored.people.map((person) => ({ ...person, conditions: person.conditions.filter((id) => supported.includes(id)) })),
+    };
+  });
+  if (removed.length > 0) apply(next);
+  return removed;
+}
+
 /** Switches on screen at once. The phone only remembers it for the next start, so a failed write loses nothing. */
 export function showPerson({ id, name, conditions }: Person): void {
   updateSession({ personId: id, personName: name, selected: conditions });
@@ -84,10 +100,11 @@ export function useAskedConditions(): string[] {
 }
 
 /** When the active person was just added and has no condition yet, carries on with someone the app can answer for. */
-export function useReadyPerson(): void {
+export function useReadyPerson(focused: boolean): void {
   const session = useSession();
   const [first] = readyPeople(session);
-  const waiting = session.selected.length === 0;
+  // Only for the page in front: underneath an editor it would pull the active person away from it.
+  const waiting = focused && session.selected.length === 0;
   useEffect(() => {
     if (waiting && first) showPerson(first);
   }, [first, waiting]);

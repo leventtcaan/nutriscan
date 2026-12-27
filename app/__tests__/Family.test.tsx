@@ -16,7 +16,7 @@ import { createPantry, type NewProduct, type Product } from '../src/features/pan
 import { WhoScreen } from '../src/features/profile/WhoScreen';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { t } from '../src/i18n';
-import { addPerson, choosePerson, loadPeople, PERSON_COLORS } from '../src/state/people';
+import { addPerson, choosePerson, loadPeople, PERSON_COLORS, showPerson } from '../src/state/people';
 import { deviceStorage, secureProfileStorage } from '../src/state/profileStorage';
 import { getSession, resetSession, startManual, submitText, updateSession } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
@@ -78,13 +78,39 @@ describe('the result for everyone', () => {
   it('switching never loses someone who has no condition yet', async () => {
     await family();
     await addPerson('Babam');
+    showPerson(getSession().people[0]);
     submitText('Buğday unu');
     await render(<ResultsScreen client={client()} onNavigate={jest.fn()} />);
     await screen.findAllByTestId('result-card');
-    expect(getSession().personName).toBe('Elif');
     await fireEvent.press(screen.getByRole('button', { name: 'Annem, Dikkat' }));
     expect(getSession().people.map(({ name }) => name)).toEqual(['Elif', 'Annem', 'Babam']);
     expect(screen.getAllByTestId('person-result')).toHaveLength(2);
+  });
+
+  it('drops a retired condition for whoever has it, says so and answers for the rest', async () => {
+    await family();
+    submitText('Buğday unu');
+    const api = client();
+    const real = api.createAnalysis;
+    api.createAnalysis = jest.fn((body) => (body.conditions.includes('laktoz_intoleransi')
+      ? Promise.reject(new ApiError('http', 'x', { status: 422 })) : real(body)));
+    api.listConditions = async () => ({
+      versions: {}, conditions: conditions.conditions.filter(({ condition_id }) => condition_id !== 'laktoz_intoleransi'),
+    } as never);
+    await render(<ResultsScreen client={api} onNavigate={jest.fn()} />);
+    await screen.findAllByTestId('result-card');
+    expect(screen.getByText('Annem: Laktoz artık desteklenmiyor, seçimden çıkarıldı.')).toBeTruthy();
+    expect(getSession().people.map((person) => person.conditions)).toEqual([['colyak'], ['diyabet']]);
+    expect(api.createAnalysis).toHaveBeenCalledTimes(2);
+  });
+
+  it('a 422 that is not about a retired condition stays an error', async () => {
+    await family();
+    submitText('Buğday unu');
+    const api = { ...client(), createAnalysis: jest.fn().mockRejectedValue(new ApiError('http', 'x', { status: 422 })) };
+    await render(<ResultsScreen client={api} onNavigate={jest.fn()} />);
+    expect(await screen.findByText(t('errors.invalidRequest'))).toBeTruthy();
+    expect(api.createAnalysis).toHaveBeenCalledTimes(1);
   });
 
   it('shows no strip for one person', async () => {
@@ -115,6 +141,24 @@ describe('Dolap for a family', () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
+  it('follows the person who was chosen on a result meanwhile', async () => {
+    await family();
+    await getPantry().add(product);
+    await render(<PantryScreen {...props(client())} />);
+    await screen.findByRole('button', { name: 'Bisküvi. Alıyoruz. Elif için uygun değil.' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Elif' }));
+    await act(async () => showPerson(getSession().people[1]));
+    expect(screen.getByRole('button', { name: 'Annem' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz. Annem için Dikkat.' })).toBeTruthy();
+  });
+
+  it('says that the badges are examples or on trial rules', async () => {
+    await family();
+    await getPantry().add(product);
+    await render(<PantryScreen {...props({ ...client(), testRules: true })} />);
+    expect(await screen.findByText(/Kurallar ekip onayında.*Örnek sonuç/)).toBeTruthy();
+  });
+
   it('shows no badge, and no error, without a connection', async () => {
     await family();
     await getPantry().add(product);
@@ -139,6 +183,44 @@ describe('answers for the shelf', () => {
     expect(api.createAnalysis).toHaveBeenCalledTimes(70);
     expect(waits).toHaveLength(2);
     expect(time).toBeGreaterThanOrEqual(120_000);
+  });
+
+  it('goes on by itself after a lost connection, with nothing left out', async () => {
+    let time = 0;
+    let resume!: () => void;
+    const shelf = createEvaluator({ now: () => time, wait: (ms) => new Promise((done) => { resume = () => { time += ms; done(); }; }) });
+    const api = instant();
+    jest.mocked(api.createAnalysis).mockRejectedValueOnce(new ApiError('network', 'x'));
+    shelf.want([stored('1'), stored('2')], ['colyak'], api);
+    await settle();
+    // Offline is not "being asked": a list must not wait for it.
+    expect([shelf.isPending('1'), shelf.isPending('2')]).toEqual([false, false]);
+    resume();
+    await settle();
+    expect(shelf.outcomes(stored('1'), ['colyak'])).toBeDefined();
+    expect(shelf.outcomes(stored('2'), ['colyak'])).toBeDefined();
+  });
+
+  it('leaves out only the product the service refuses', async () => {
+    const shelf = createEvaluator();
+    const api = instant();
+    jest.mocked(api.createAnalysis).mockRejectedValueOnce(new ApiError('http', 'x', { status: 413 }));
+    shelf.want([stored('1'), stored('2')], ['colyak'], api);
+    await settle();
+    expect(shelf.outcomes(stored('1'), ['colyak'])).toBeUndefined();
+    expect(shelf.outcomes(stored('2'), ['colyak'])).toBeDefined();
+  });
+
+  it('an answer that comes after everything was deleted is thrown away', async () => {
+    const shelf = createEvaluator();
+    let answer!: (value: AnalysisResponse) => void;
+    const api: ApiClient = { listConditions: jest.fn(), createAnalysis: () => new Promise((done) => { answer = done; }) };
+    shelf.want([stored('1')], ['colyak'], api);
+    await settle();
+    shelf.forget();
+    answer(reviewed as AnalysisResponse);
+    await settle();
+    expect(shelf.get().size).toBe(0);
   });
 
   it('forgets an answer as soon as the text or the conditions change', async () => {
@@ -177,6 +259,13 @@ describe('Aile', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Elif. Çölyak' }));
     expect(onPerson).toHaveBeenCalledWith(getSession().people[0].id);
     expect(screen.getByRole('button', { name: `Annem. Yumurta alerjisi, ${t('conditions.unknownName')}` })).toBeTruthy();
+  });
+
+  it('counts what does not suit without the shelf having been opened first', async () => {
+    await family();
+    await getPantry().add(product);
+    await render(<FamilyScreen client={client()} onPerson={jest.fn()} onAdd={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
+    expect(await screen.findByRole('button', { name: 'Elif. Çölyak. 1 ürün uygun değil' })).toBeTruthy();
   });
 
   it('adds someone and refuses a name that is taken', async () => {

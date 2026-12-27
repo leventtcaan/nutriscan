@@ -1,9 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
 import { createMockClient } from '../src/api/mock';
 import { askedConditions, PERSON_COLORS } from '../src/state/people';
-import { activatePerson, addPerson, choosePerson, editPerson, loadPeople, removePerson } from '../src/state/people';
-import { PEOPLE_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
-import { getSession, resetSession, updateSession } from '../src/state/session';
+import { activatePerson, addPerson, dropUnsupported, choosePerson, editPerson, loadPeople, removePerson } from '../src/state/people';
+import { PEOPLE_KEY, personStorage, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
+import { getSession, resetSession, setConditions, updateSession } from '../src/state/session';
 import { buildAnalysisRequest } from '../src/features/review/reviewModel';
 
 jest.mock('expo-secure-store', () => ({
@@ -81,6 +81,37 @@ describe('from one person to a family', () => {
     await loadPeople();
     expect(names()).toEqual(['Elif']);
     expect(getSession().personId).toBe('1');
+  });
+});
+
+describe('editing one person', () => {
+  it('writes to that person even when another one becomes active meanwhile', async () => {
+    await choosePerson('Elif');
+    await secureProfileStorage.save(['colyak']);
+    await loadPeople();
+    await addPerson('Annem');
+    const [elif, annem] = getSession().people;
+    await activatePerson(elif.id);
+    setConditions(annem.id, ['diyabet']);
+    await personStorage(annem.id).save(['diyabet']);
+    expect(getSession()).toMatchObject({ personName: 'Elif', selected: ['colyak'] });
+    expect(getSession().people.map(({ conditions }) => conditions)).toEqual([['colyak'], ['diyabet']]);
+    expect(await personStorage(annem.id).load()).toEqual(['diyabet']);
+    expect(await personStorage(elif.id).load()).toEqual(['colyak']);
+    await expect(personStorage('gone').save(['colyak'])).rejects.toThrow();
+  });
+
+  it('removes a retired condition from everyone and says from whom', async () => {
+    await choosePerson('Elif');
+    await secureProfileStorage.save(['colyak', 'eski']);
+    await loadPeople();
+    await addPerson('Annem');
+    await secureProfileStorage.save(['eski', 'diyabet']);
+    await loadPeople();
+    const removed = await dropUnsupported(['colyak', 'diyabet']);
+    expect(removed.map(({ person, conditions }) => [person.name, conditions])).toEqual([['Elif', ['eski']], ['Annem', ['eski']]]);
+    expect(getSession().people.map(({ conditions }) => conditions)).toEqual([['colyak'], ['diyabet']]);
+    expect(await dropUnsupported(['colyak', 'diyabet'])).toEqual([]);
   });
 });
 

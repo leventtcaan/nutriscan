@@ -76,6 +76,14 @@ export function updateSession(patch: Partial<Session>): void {
   listeners.forEach((listener) => listener());
 }
 
+/** Changes one person's conditions, whoever is active at that moment. */
+export function setConditions(personId: string, conditions: string[]): void {
+  updateSession({
+    people: session.people.map((person) => (person.id === personId ? { ...person, conditions } : person)),
+    ...(personId === session.personId && { selected: conditions }),
+  });
+}
+
 function changeRequest(patch: Partial<Session>): void {
   updateSession({ ...patch, revision: session.revision + 1 });
 }

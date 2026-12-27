@@ -290,3 +290,26 @@ it('adds a second person from "Aile" and comes back to the family', async () => 
   expect(navigation.getPathname()).toMatch(/^\/person\//);
   expectCleanScreen();
 });
+
+it('adds a person with "Dolap" underneath without touching anyone else', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PROFILE_KEY, '["colyak"]');
+  await renderRouter(routes);
+  await fireEvent.press(await screen.findByRole('tab', { name: t('section.family') }));
+  await press(t('family.add'));
+  await press('Annem');
+  await press(t('common.continue'));
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Diyabet' }));
+  await waitFor(() => expect(JSON.parse(localValues.get(PEOPLE_KEY)!).people).toMatchObject([
+    { name: null, conditions: ['colyak'] }, { name: 'Annem', conditions: ['diyabet'] },
+  ]));
+  expect(getSession().people.map(({ conditions }) => conditions)).toEqual([['colyak'], ['diyabet']]);
+});
+
+it('a family where nobody has a condition yet is not sent back to the first launch', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PEOPLE_KEY, JSON.stringify({ activeId: '1', people: [{ id: '1', name: 'Elif', conditions: [] }, { id: '2', name: 'Annem', conditions: [] }] }));
+  const navigation = await renderRouter(routes);
+  await waitFor(() => expect(navigation.getPathname()).toBe('/family'));
+  expect(getSession().people).toHaveLength(2);
+});
