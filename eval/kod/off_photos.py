@@ -11,7 +11,6 @@ import random
 import re
 import sys
 import time
-import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -67,7 +66,7 @@ def fetch(url):
 
 
 def product_images(code, cache, get=fetch, sleep=time.sleep):
-    """The product's photo table. A refused request (429, or a gateway error) is repeated once after a long wait and then ends the run: going on
+    """The product's photo table. A refused request (429, a gateway error, a timeout) is repeated once after a long wait and then ends the run: going on
     to the next product would load the site and make the sample depend on the rate limit instead of the seed."""
     if code not in cache:
         for attempt in (1, 2):
@@ -76,11 +75,12 @@ def product_images(code, cache, get=fetch, sleep=time.sleep):
                 product = json.loads(get(f"https://world.openfoodfacts.org/api/v2/product/{code}?fields=images")).get("product") or {}
                 cache[code] = {k: v for k, v in (product.get("images") or {}).items() if k == "ingredients_tr" or k == "selected"}
                 break
-            except urllib.error.HTTPError as error:
-                if error.code == 404:
+            except OSError as error:                         # HTTP errors and timeouts
+                status = getattr(error, "code", None)
+                if status == 404:
                     cache[code] = {}
                     break
-                if error.code not in (429, 502, 503, 504) or attempt == 2:
+                if status not in (None, 429, 502, 503, 504) or attempt == 2:
                     raise
                 sleep(COOL_DOWN)
     return cache[code]
