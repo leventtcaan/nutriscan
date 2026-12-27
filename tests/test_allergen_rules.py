@@ -11,16 +11,18 @@ RULES = load_rules(include_drafts=True)
 GROUPS = {   # condition: (rule prefix, Annex 1 line, label names)
     "yumurta_alerjisi": ("YUM", 3, ("Yumurta akı tozu", "Mayonez", "egg white powder")),
     "yer_fistigi_alerjisi": ("YFI", 5, ("Yer fıstığı ezmesi", "Yer fıstığı yağı", "peanuts")),
-    "soya_alerjisi": ("SOY", 6, ("Soya lesitini", "Soya proteini", "Soya yağı", "Soya sosu", "tofu")),
-    "sut_alerjisi": ("SUT", 7, ("Laktozsuz süt", "Yağsız süt tozu", "Süt yağı", "Kaşar peyniri", "Sütlü çikolata", "Laktoz", "Kazeinat")),
-    "sert_kabuklu_alerjisi": ("SKM", 8, ("Fındık püresi", "Antep fıstığı", "Ceviz içi", "Kaju fıstığı", "Badem ezmesi", "Kuruyemiş")),
+    "soya_alerjisi": ("SOY", 6, ("Soya lesitini", "Soya proteini", "Soya yağı", "Soya sosu", "tofu", "Soya içeceği")),
+    "sut_alerjisi": ("SUT", 7, ("Laktozsuz süt", "Yağsız süt tozu", "Süt yağı", "Kaşar peyniri", "Sütlü çikolata", "Laktoz", "Kazeinat",
+                                 "Laktozsuz inek sütü", "Laktozsuz peynir", "Yarım yağlı süt")),
+    "sert_kabuklu_alerjisi": ("SKM", 8, ("Fındık püresi", "Antep fıstığı", "Ceviz içi", "Kaju fıstığı", "Badem ezmesi", "Kuruyemiş",
+                                             "Badem sütü", "Fındık içeceği", "Badem yağı", "Kaju ezmesi")),
     "balik_alerjisi": ("BAL", 4, ("Ton balığı", "Balık jelatini", "Hamsi", "Ançüez")),
-    "kabuklu_alerjisi": ("KAB", 2, ("Karides", "Yengeç", "krill")),
+    "kabuklu_alerjisi": ("KAB", 2, ("Karides", "Yengeç", "krill", "Karides eti")),
     "yumusakca_alerjisi": ("YMS", 14, ("Midye", "Kalamar", "Ahtapot")),
-    "susam_alerjisi": ("SUS", 11, ("Tahin", "Susam yağı", "Susam tohumu")),
+    "susam_alerjisi": ("SUS", 11, ("Tahin", "Susam yağı", "Susam tohumu", "Susam ezmesi")),
     "hardal_alerjisi": ("HAR", 10, ("Hardal", "Hardal tozu", "mustard seed")),
     "kereviz_alerjisi": ("KER", 9, ("Kereviz tozu", "celeriac", "celery salt")),
-    "aci_bakla_alerjisi": ("ACB", 13, ("Acı bakla unu", "lupin flour")),
+    "aci_bakla_alerjisi": ("ACB", 13, ("Acı bakla unu", "lupin flour", "Lupin unu", "Lüpen unu", "Lupin proteini")),
 }
 
 
@@ -44,10 +46,24 @@ class AllergenRulesTest(unittest.TestCase):
         for name, condition in (("Hindistan cevizi yağı", "sert_kabuklu_alerjisi"), ("Muskat cevizi", "sert_kabuklu_alerjisi"),
                                 ("Yer fıstığı", "sert_kabuklu_alerjisi"), ("Antep fıstığı", "yer_fistigi_alerjisi"),
                                 ("Tam rafine soya yağı", "soya_alerjisi"), ("Kakao yağı", "sut_alerjisi"),
-                                ("Soya sütü", "sut_alerjisi"), ("Kalamar", "kabuklu_alerjisi"), ("Karides", "yumusakca_alerjisi"),
+                                ("Soya sütü", "sut_alerjisi"), ("Badem sütü", "sut_alerjisi"), ("Kalamar", "kabuklu_alerjisi"), ("Karides", "yumusakca_alerjisi"),
                                 ("Karides", "balik_alerjisi")):
             with self.subTest(name=name, condition=condition):
                 self.assertEqual(outcomes(f"{name}, tuz.", [condition])[condition], "Doğrulanamadı")
+
+    def test_soy_oil_is_exempt_only_when_fully_refined(self):
+        for text, expected in (("Rafine soya yağı.", "Uygun değil"), ("Tam rafine soya yağı (soya).", "Doğrulanamadı"),
+                               ("Tam rafine soya yağı (soya), soya unu.", "Uygun değil")):
+            with self.subTest(text):
+                self.assertEqual(outcomes(text, ["soya_alerjisi"])["soya_alerjisi"], expected)
+
+    def test_fistik_ezmesi_does_not_say_which_nut(self):
+        self.assertEqual(outcomes("Fıstık ezmesi (Antep fıstığı).", ["yer_fistigi_alerjisi"])["yer_fistigi_alerjisi"], "Doğrulanamadı")
+        self.assertEqual(outcomes("Yer fıstığı ezmesi.", ["yer_fistigi_alerjisi"])["yer_fistigi_alerjisi"], "Uygun değil")
+
+    def test_lactose_free_milk_is_not_a_lactose_source(self):
+        for name in ("Laktozsuz süt", "Laktozsuz inek sütü", "Laktozsuz peynir"):
+            self.assertEqual(outcomes(name, ["laktoz_intoleransi"])["laktoz_intoleransi"], "Doğrulanamadı", name)
 
     def test_lactose_free_milk_is_still_milk(self):
         self.assertEqual(outcomes("Laktozsuz süt.", ["sut_alerjisi"])["sut_alerjisi"], "Uygun değil")

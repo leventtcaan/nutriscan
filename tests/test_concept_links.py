@@ -53,6 +53,13 @@ class ExamplesTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(outcome(f"{name}, tuz.", "laktoz_intoleransi"), "Doğrulanamadı")
 
+    def test_an_exemption_covers_only_the_named_source(self):
+        for text in ("Buğday bazlı glikoz şurubu (arpa), tuz. Glutensiz.", "Buğday bazlı glikoz şurubu (buğday içerir), tuz. Glutensiz.",
+                     "Glikoz şurubu (buğday (çavdar)), tuz. Glutensiz."):
+            with self.subTest(text):
+                self.assertEqual(outcome(text, "colyak"), "Uygun değil")
+        self.assertEqual(outcome("Buğday bazlı glikoz şurubu (buğday), tuz. Glutensiz.", "colyak"), "Engel bulunmadı")
+
     def test_a_link_for_the_concept_alone_is_not_inherited(self):
         self.assertIn("en:barley", DICTIONARY.ancestors("en:malt"))
         self.assertNotIn("en:barley", DICTIONARY.ancestors("en:corn-malt"))
@@ -96,7 +103,7 @@ class EveryNameIsLinkedTest(unittest.TestCase):
             if row["iliski"] == "YOK":
                 excused[row["ust_id"]].add(row["kavram_id"])
         # The dairy decisions serve both milk rules; only "without lactose" differs, and that is still milk (allergy).
-        excused["en:dairy"] = excused["en:milk"] - {"en:milk-fat-without-lactose"}
+        excused["en:dairy"] = excused["en:milk"] - {"en:milk-fat-without-lactose", "ekip:laktozsuz-sut"}
         for group, (rule_ids, words) in self.WORDS.items():
             targets = {target for rule_id in rule_ids for target in BY_ID[rule_id]["hedef"].split("|")}
             found = {concept_id for concept_id, concept in DICTIONARY.concepts.items()

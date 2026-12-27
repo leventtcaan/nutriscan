@@ -340,6 +340,19 @@ class ValidatorTest(unittest.TestCase):
                 self.copy.append("sozluk/ekip_ust_kavram.csv", {**good, **change})
                 self.assertError(code)
 
+    def test_team_parent_exemption_is_checked_per_rule(self):
+        """en:gluten-free-oats is a target of CEL-06 and an exemption of CEL-05: a link to it would clear plain oats."""
+        shutil.copyfile(DATA / "kurallar" / "kurallar.csv", self.copy.data / "kurallar" / "kurallar.csv")
+        self.copy.append("sozluk/ekip_ust_kavram.csv", {"kavram_id": "en:oat-flakes", "ust_id": "en:gluten-free-oats", "iliski": "IS_A",
+                                                        "gerekce": "test", "durum": "taslak"})
+        self.assertError("team_parent_opens_exemption")
+
+    def test_team_parent_file_needs_its_columns(self):
+        header, rows = self.copy.rows("sozluk/ekip_ust_kavram.csv")
+        self.copy.write("sozluk/ekip_ust_kavram.csv", [c for c in header if c != "ust_id"],
+                        [{k: v for k, v in row.items() if k != "ust_id"} for row in rows])
+        self.assertError("missing_column")
+
     def test_missing_parent_of_a_rule_concept_is_an_error(self):
         self.copy.edit("sozluk/kavram.csv", "kavram_id", "en:wheat-glucose-syrup", ust_kavramlar="en:unicorn")
         self.assertError("concept_parent_missing")

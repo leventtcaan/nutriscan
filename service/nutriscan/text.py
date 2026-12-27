@@ -187,6 +187,7 @@ class Mention:
     parent: str = ""                  # head text when the mention sits inside parentheses
     children: list = field(default_factory=list)
     declared: bool = False            # came from an allergen statement ("buğday içerir"), not a bare qualifier
+    unmarked: bool = False            # a warning without "eser miktarda": where it starts is a guess
 
 
 @dataclass
@@ -417,6 +418,11 @@ def _without_verb(head: str, substance: str, patterns: _Patterns) -> str:
     return "\n".join([*lines, c.group(1)] if c else lines)
 
 
+def _normalize_lines(text: str) -> str:
+    """normalize(), but line breaks stay: one may stand for a lost comma or period."""
+    return re.sub(r"\s*\0\s*", "\n", normalize(text.replace("\0", " ").replace("\n", "\0"))).strip()
+
+
 def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns):
     main_parts, may = [], []
     # Mask percentages and markup without moving the offsets used to slice the raw sentence.
@@ -440,12 +446,15 @@ def _split_may_contain(sentence: str, first_sentence: bool, patterns: _Patterns)
             clause = first_sentence or consumed
             start = max((i + 1 for i in separators if i < verb.start()), default=0) if clause else 0
             list_start = start
-        listed = normalize(sentence[list_start:verb.start()])
+        listed = _normalize_lines(sentence[list_start:verb.start()])
         if not listed:
             break
         main_parts.append(sentence[:start])
         listed = patterns.list_conjunction.sub(",", listed)
-        may.extend(_mentions_from_list(_drop_stray_brackets(listed), "may_contain", patterns))
+        warned = _mentions_from_list(_drop_stray_brackets(listed), "may_contain", patterns)
+        for mention in warned:
+            mention.unmarked = not prefixes
+        may.extend(warned)
         tail = verb.end()                  # whatever follows the verb stays in the list: dropping it could hide a claim
         sentence, searchable, position, consumed = sentence[tail:], searchable[tail:], 0, True
     main_parts.append(sentence.rstrip("."))

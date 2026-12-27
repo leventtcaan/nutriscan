@@ -23,7 +23,7 @@ Motor saf bir fonksiyondur: ağ, saat, rastgelelik yok. Aynı girdi + aynı `kb`
 | D6 | Sonuç, tetiklenen satırların en ağır olanıdır: Uygun değil > Dikkat > Doğrulanamadı > Engel bulunmadı | K5 | — |
 | D7 | Miktar karşılaştırmaları ham değerle yapılır (yuvarlama yok); türetilen alan `derived_field` tablosundan | — | A7 |
 | D8 | Olumsuz beyan (`negated = true`) beyan kuralını tetiklemez | — | A6 |
-| D9 | Muafiyet alt bileşenlere de uygulanır: "glikoz şurubu (buğday)" muaf kavramın altındaki "buğday" ayrıca tetiklemez | Kuralın amacı (1169/2011 Ek II) | A11 |
+| D9 | Muafiyet alt bileşenlere de uygulanır: "glikoz şurubu (buğday)" muaf kavramın altındaki "buğday" ayrıca tetiklemez. Yalnız muaf adın söylediği kaynak için geçerlidir: "(arpa)" ya da "(buğday içerir)" beyanı tetikler | Kuralın amacı (1169/2011 Ek II) | A11 |
 | D10 | LLM, kanıt (CTD/JECFA) ve anlamsal puan sonucu değiştirmez; motorun girdisi değildir | K5, K13 | — |
 
 **Özellik testi (property test):** rastgele bir etikete rastgele tanınmayan ifade eklendiğinde hiçbir durumun sonucu

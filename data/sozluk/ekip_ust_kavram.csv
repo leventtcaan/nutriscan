@@ -275,3 +275,5 @@ en:celery-flavouring,en:celery,YOK,tat adı; kaynağı söylemez,taslak — 2 ki
 en:white-lupin,en:lupin-bean,IS_A,TGK Ek-1 satır 13: acı bakla ve ürünleri; acı bakla türü,taslak — 2 kişi onayı bekliyor,,
 en:blue-lupin,en:lupin-bean,IS_A,TGK Ek-1 satır 13: acı bakla ve ürünleri; acı bakla türü,taslak — 2 kişi onayı bekliyor,,
 en:yellow-lupin,en:lupin-bean,IS_A,TGK Ek-1 satır 13: acı bakla ve ürünleri; acı bakla türü,taslak — 2 kişi onayı bekliyor,,
+en:hazelnut,en:milk,YOK,"""fındık sütü"" bitkisel içecektir; süt değil",taslak — 2 kişi onayı bekliyor,,
+ekip:laktozsuz-sut,en:milk,YOK,laktozu ayrılmış; süt alerjisinde yine süttür (üst kavramı en:dairy),taslak — 2 kişi onayı bekliyor,,

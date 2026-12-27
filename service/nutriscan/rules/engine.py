@@ -79,6 +79,7 @@ def active_rules(rows):
 def _hits(dictionary, matched, targets, exempt, *, offset=0):
     candidates = []
     exempt_descendants, similarity_hits = set(), set()
+    concept_of = {id(mention): match.concept_id for mention, match in matched}
     for position, (mention, match) in enumerate(matched, start=offset):
         # An ambiguous alias counts only when every concept it may mean gives the same answer, so ambiguity never
         # lowers an outcome ("atta" → two wheat flours still hits gluten); otherwise it stays uncertainty (D3).
@@ -93,7 +94,10 @@ def _hits(dictionary, matched, targets, exempt, *, offset=0):
                 candidates.append((position, mention))
                 similarity_hits.add(id(mention))       # an exempt parent covers its named source, not C5's guess
         elif all(exempt & lineage for lineage in lineages):
-            exempt_descendants.update(id(child) for child in flatten(mention.children))
+            # D9: only the source the exempt name itself says. "(arpa)" or a declaration "(buğday içerir)" is not that.
+            exempt_ids = set().union(*lineages) & exempt
+            exempt_descendants.update(id(child) for child in flatten(mention.children) if not child.declared
+                                      and any(dictionary.names_source(e, concept_of.get(id(child), "")) for e in exempt_ids))
         elif all(targets & lineage and not exempt & lineage for lineage in lineages):
             candidates.append((position, mention))
     return [(position, mention) for position, mention in candidates
