@@ -15,6 +15,7 @@ paketin üstünde işaretler, nedenini ve kaynağını gösterir. Emin olmadığ
 | 3 | Ekranlar prototipteki hâline geçer | `app/` (2 numaranın dosyaları hariç) | [x] |
 | 4 | Dolap'ın sade hâli: kaydet, iki raf, sil. Yalnız telefonda | `app/src/features/pantry/` | [x] |
 | 5 | Demo kiti: tek komutla açılış, denenmiş paketler, yedek yol | `demo/` | [x] |
+| 6 | Android ML Kit: insan referansı → gerçek telefonda bütün/parçalı ölçüm → A/B/C kararı (#36, Ozan) | `app/modules/label-ocr/`, [referans tablosu](docs/arastirma/mlkit-insan-referansi.md) | [ ] 40 ham kayıt alındı; ML Kit ana Android kamera/galeri akışına bağlandı. İnsan kontrolü ve uyarı doğruluğu karşılaştırması bekleniyor |
 
 **Demoya eklenenler (27 Aralık, Levent):** Aile, kart, liste gönderme, Defter, alerjenler (taslak kurallarla).
 **Demoda olmayacaklar:** ürün verisi ve benzer ürün önerisi, anlamsal arama, LLM açıklaması.
@@ -33,7 +34,6 @@ Söz verilmiş iş değildir; konuşulacak adaylardır.
 - **Ürün verisi ve "peki ne alayım?":** Open Food Facts ile başlar. PostgreSQL bu adımda gerçekten gerekli olur.
 - **Aile ve Dolap'ın tamamı,** ardından Defter, kart ve liste.
 - **Kapsam:** etikette bildirimi zorunlu alerjenler.
-- **Android'de metin okuma:** Google Vision yolu kodda var, kapalı duruyor (K10: okuma telefonda). ML Kit aynı 20 fotoğrafta denenip karar verilir.
 
 Dersin değişmeyen teslimleri: CSE 491 final raporu (#40) · CSE 492 deneyi, poster ve final.
 

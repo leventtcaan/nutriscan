@@ -1,0 +1,15 @@
+{
+  "manufacturer": "OPPO",
+  "model": "CPH2067",
+  "androidRelease": "11",
+  "androidApi": 30,
+  "fingerprint": "OPPO\/CPH2067TR\/OP4C72L1:11\/RKQ1.200903.002\/1736173128801:user\/release-keys",
+  "hardware": "qcom",
+  "mlkitVersion": "16.0.1",
+  "unreadDetectionAvailable": false,
+  "maxPhotoSide": 3600,
+  "maxTileSide": 3000,
+  "tileOverlap": 0.12,
+  "packageName": "expo.modules.labelocr.test",
+  "startedAtMs": 1798404349730
+}

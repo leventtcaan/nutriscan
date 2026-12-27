@@ -42,7 +42,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Seçtiğin fotoğraftaki içindekiler listesini okumak için kullanılır.",
-          "cameraPermission": false,
+          "cameraPermission": "Paketteki içindekiler listesini okumak için kullanılır.",
           "microphonePermission": false
         }
       ],

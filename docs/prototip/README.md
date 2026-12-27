@@ -22,6 +22,7 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 Ürün ön yüzleri, raf fotoğrafı ve çizimler yapay zekâyla üretildi; kuruyemiş, gofret ve yoğurdun arka yüzleri ekibin fotoğraflarıdır.
 
 ## Prototipten sonra eklenenler
+- **Android kamera:** kamera ve galeri cihaz içi ML Kit okuyucusunu kullanır. Okuma tamamlandı iddiası verilmez; çekim, metin düzeltme ve elle yazma yolları korunur.
 - **Bugün baktıkların:** Dolap'ın en üstünde, Dolap'a konmamış taramalar. Kamerada "3 ürüne baktın" yazar.
 - **Besin tablosunu çek:** Eksik sayıyı paketin öteki yüzünden okur, "Tamam" denince sayılır.
 - **Üzerine yazmadan önce soru:** aynı ürün ikinci kez konurken ya da dolaptaki ürüne yeniden bakınca. Kendi kaydını düzelten kişiye sorulmaz.

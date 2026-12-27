@@ -1,0 +1,37 @@
+{
+  "photos": 20,
+  "rawReadings": 40,
+  "manufacturer": "OPPO",
+  "model": "CPH2067",
+  "androidRelease": "11",
+  "androidApi": 30,
+  "mlkitVersion": "16.0.1",
+  "referenceStatus": "pending_human_review",
+  "decision": null,
+  "missedWarnings": null,
+  "silentMisses": null,
+  "modes": {
+    "whole": {
+      "count": 20,
+      "meanTotalMs": 518.55,
+      "medianTotalMs": 483.0,
+      "minTotalMs": 231,
+      "maxTotalMs": 1091,
+      "emptyReadings": 0
+    },
+    "tiled": {
+      "count": 20,
+      "meanTotalMs": 1547.05,
+      "medianTotalMs": 1474.0,
+      "minTotalMs": 904,
+      "maxTotalMs": 2521,
+      "emptyReadings": 0
+    }
+  },
+  "parser": {
+    "label": 22,
+    "noIngredients": 18,
+    "unreadable": 0,
+    "completeClaims": 0
+  }
+}

@@ -17,6 +17,8 @@ export interface RawReading {
   lines: RawLine[];
   /** Places where text was detected but not read. */
   unread: Box[];
+  /** False when the engine cannot detect unread text separately. Omitted by the existing Apple reader. */
+  unreadDetectionAvailable?: boolean;
   wholeMs: number;
   tilesMs: number;
 }
@@ -27,9 +29,10 @@ interface LabelOcrModule {
   forgetPhoto(photoUri: string): void;
 }
 
-/** Null in Expo Go, on Android and in tests: there is no reader there and the user writes the text by hand. */
+/** Null in Expo Go and builds without the local module. */
 const module = requireOptionalNativeModule<LabelOcrModule>('LabelOcr');
 
+/** Local OCR is available only when the native module was linked into this build. */
 export const canReadLabels = module !== null;
 
 let readings = 0;

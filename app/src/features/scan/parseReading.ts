@@ -9,7 +9,7 @@ import type { ScanResult } from './types';
  * the user a correction, text that is missing can hide an allergen. So we cut only at markers we know, and keep the rest.
  */
 export function parseReading(
-  raw: Pick<RawReading, 'width' | 'height' | 'lines' | 'unread'>, photoUri: string,
+  raw: Pick<RawReading, 'width' | 'height' | 'lines' | 'unread' | 'unreadDetectionAvailable'>, photoUri: string,
 ): ScanResult {
   const letters = sum(raw.lines.map((line) => line.text.length));
   if (letters === 0 || sum(raw.lines.map((line) => line.text.length * line.confidence)) / letters < 0.35) {
@@ -34,7 +34,7 @@ export function parseReading(
       lines: [...raw.lines.slice(0, first).filter(outside), ...inside, ...raw.lines.slice(first).filter(outside)],
       ingredientsText: `İçindekiler: ${block.text}`,
       ...nutrition,
-      complete: heading !== null && block.complete && nothingMissed(inside, raw.unread),
+      complete: raw.unreadDetectionAvailable !== false && heading !== null && block.complete && nothingMissed(inside, raw.unread),
     },
   };
 }

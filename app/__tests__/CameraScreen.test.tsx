@@ -3,7 +3,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { AppState, Linking } from 'react-native';
 import * as LabelOcr from '../modules/label-ocr';
 import { CameraScreen } from '../src/features/scan/CameraScreen';
-import * as GoogleScan from '../src/features/scan/googleScan';
 import { scanLabel, scanTable } from '../src/features/scan/scanLabel';
 import { clearScan, getScan, setScan } from '../src/features/scan/scanStore';
 import { strings } from '../src/features/scan/strings';
@@ -32,9 +31,6 @@ jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true, cancelReading: jest.fn(), forgetPhoto: jest.fn(), readLabel: jest.fn() }));
 jest.mock('../src/features/scan/scanLabel', () => ({ scanLabel: jest.fn(), scanTable: jest.fn() }));
 
-jest.mock('../src/features/scan/googleScan', () => ({
-  __esModule: true, cloudOcrAvailable: false, scanGoogleLabel: jest.fn(),
-}));
 
 const scan = jest.mocked(scanLabel);
 const pick = jest.mocked(ImagePicker.launchImageLibraryAsync);
@@ -166,49 +162,6 @@ describe('CameraScreen', () => {
     show();
     expect(screen.getByText(strings.unavailableTitle)).toBeOnTheScreen();
     expect(scan).not.toHaveBeenCalled();
-  });
-});
-
-describe('Android Cloud Vision', () => {
-  beforeEach(() => {
-    jest.replaceProperty(LabelOcr, 'canReadLabels', false);
-    jest.replaceProperty(GoogleScan, 'cloudOcrAvailable', true);
-    mockTakePicture.mockResolvedValue({ uri: 'file:///a.jpg', width: 1000, height: 1000 });
-  });
-
-  afterEach(() => {
-    jest.replaceProperty(GoogleScan, 'cloudOcrAvailable', false);
-  });
-
-  it('opens the crop frame and sends only after confirmation', async () => {
-    jest.mocked(GoogleScan.scanGoogleLabel).mockResolvedValue(label);
-    show();
-    await press(strings.capture);
-
-    expect(screen.getByTestId('ocr-crop-screen')).toBeOnTheScreen();
-    expect(GoogleScan.scanGoogleLabel).not.toHaveBeenCalled();
-    const layout = screen.getByTestId('ocr-preview-layout');
-    fireEvent(layout, 'layout', { nativeEvent: { layout: { width: 244, height: 500 } } });
-    const handle = screen.getByTestId('ocr-crop-topLeft');
-    fireEvent(handle, 'responderGrant', { nativeEvent: { pageX: 22, pageY: 150 } });
-    fireEvent(handle, 'responderRelease', { nativeEvent: { pageX: 62, pageY: 170 } });
-    await press('Metni oku');
-
-    expect(GoogleScan.scanGoogleLabel).toHaveBeenCalledWith(
-      { uri: 'file:///a.jpg', width: 1000, height: 1000 },
-      { originX: 200, originY: 100, width: 800, height: 900 },
-      expect.anything(),
-    );
-    expect(scan).not.toHaveBeenCalled();
-    expect(handlers.onScanned).toHaveBeenCalledWith(label);
-  });
-
-  it('cancels the crop without sending a request', async () => {
-    show();
-    await press(strings.capture);
-    await press('Vazgeç');
-    expect(GoogleScan.scanGoogleLabel).not.toHaveBeenCalled();
-    expect(screen.getByLabelText(strings.capture)).toBeOnTheScreen();
   });
 });
 
