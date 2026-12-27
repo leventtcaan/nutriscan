@@ -11,6 +11,7 @@ import random
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -18,7 +19,8 @@ from .labels import ROOT
 
 SEED = 20261227
 AGENT = {"User-Agent": "label-research/0.1"}                 # generic on purpose: nothing about us is sent
-MOST_BYTES, PAUSE = 150_000_000, 0.7                          # OFF allows 100 product reads a minute
+MOST_BYTES = 150_000_000
+PAUSE, COOL_DOWN = 5, 120         # seconds; OFF allows 15 product reads a minute (openfoodfacts.github.io/openfoodfacts-server/api)
 # In this order, so that "çikolatalı gofret" is a wafer and a gluten-free biscuit is gluten-free.
 QUOTAS = (("glutensiz", 8), ("gofret", 8), ("bisküvi/kek", 12), ("makarna", 6), ("un", 4), ("çikolata", 10), ("süt ürünü", 12))
 TAGS = {"gofret": r"wafer|gofret", "bisküvi/kek": r"biscuit|cookie|cake|cracker", "makarna": r"pasta", "un": r"(^|-)flours?($|-)",
@@ -64,34 +66,56 @@ def fetch(url):
         return response.read()
 
 
+def product_images(code, cache, get=fetch, sleep=time.sleep):
+    """The product's photo table. A refused request (429) is repeated once after a long wait and then ends the run: going on
+    to the next product would load the site and make the sample depend on the rate limit instead of the seed."""
+    if code not in cache:
+        for attempt in (1, 2):
+            sleep(PAUSE)
+            try:
+                product = json.loads(get(f"https://world.openfoodfacts.org/api/v2/product/{code}?fields=images")).get("product") or {}
+                cache[code] = {k: v for k, v in (product.get("images") or {}).items() if k == "ingredients_tr" or k == "selected"}
+                break
+            except urllib.error.HTTPError as error:
+                if error.code == 404:
+                    cache[code] = {}
+                    break
+                if error.code != 429 or attempt == 2:
+                    raise
+                sleep(COOL_DOWN)
+    return cache[code]
+
+
 def main(frame, out):
     rows = [json.loads(line) for path in sorted(Path(frame).glob("*.jsonl")) for line in path.open(encoding="utf-8")]
     with (ROOT / "tests" / "eslesme" / "off_etiketler.csv").open(encoding="utf-8") as file:
         used = {cell.removeprefix("off:") for row in csv.reader(file) for cell in row if cell.startswith("off:")}
-    pools, taken, total, asked = draw(rows, used), [], 0, 0
+    pools, taken, total = draw(rows, used), [], 0
     folder = Path(out) / "foto-off"
     folder.mkdir(parents=True, exist_ok=True)
+    store = Path(out) / "off-yanitlar.json"                   # an interrupted run asks nothing twice
+    cache = json.loads(store.read_text(encoding="utf-8")) if store.exists() else {}
     for name, quota in QUOTAS:
         got = 0
         for code in pools[name]:
-            if got == quota or total > MOST_BYTES - 6_000_000 or asked >= 400:
+            if got == quota or total > MOST_BYTES - 6_000_000:
                 break
-            time.sleep(PAUSE)
-            asked += 1
-            try:
-                product = json.loads(fetch(f"https://world.openfoodfacts.org/api/v2/product/{code}?fields=images")).get("product") or {}
-                url = photo_url(code, product.get("images"))
-                data = fetch(url) if url else b""
-            except OSError as error:                        # includes HTTP errors; the next product takes its place
-                print(code, error)
-                continue
+            known = code in cache
+            url = photo_url(code, product_images(code, cache))
+            if not known:
+                store.write_text(json.dumps(cache), encoding="utf-8")
+            path = folder / f"{code}.jpg"
+            data = b"" if not url else path.read_bytes() if path.exists() else fetch(url)
             if not data.startswith(b"\xff\xd8"):
                 continue
-            (folder / f"{code}.jpg").write_bytes(data)
+            path.write_bytes(data)
             got, total = got + 1, total + len(data)
             taken.append({"kod": code, "kategori": name, "foto": url, "sayfa": f"https://world.openfoodfacts.org/product/{code}", "lisans": "CC BY-SA"})
         print(f"{name}: {got}/{quota} (çerçevede {len(pools[name])})", flush=True)
-    summary = {"tohum": SEED, "cerceve": len(rows), "cikarilan": len(used), "istek": asked, "bayt": total, "fotolar": taken}
+    summary = {"tohum": SEED, "cerceve": len(rows), "cikarilan": len(used), "istek": len(cache), "bayt": total, "fotolar": taken}
+    for path in folder.glob("*.jpg"):                        # a file of an earlier draw is not part of this one
+        if path.stem not in {photo["kod"] for photo in taken}:
+            path.unlink()
     (Path(out) / "liste-off.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(len(taken), "fotoğraf,", round(total / 1e6), "MB")
 

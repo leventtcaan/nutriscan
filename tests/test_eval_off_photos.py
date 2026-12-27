@@ -1,5 +1,6 @@
 """The Open Food Facts photo draw (eval/kod/off_photos.py): fixed frame and seed give a fixed sample."""
 import unittest
+import urllib.error
 
 from eval.kod import off_photos as off
 
@@ -27,3 +28,28 @@ class DrawTest(unittest.TestCase):
         self.assertEqual(off.photo_url("8691381000486", {"ingredients_tr": {"rev": "43"}, "front_tr": {"rev": "1"}}),
                          "https://images.openfoodfacts.org/images/products/869/138/100/0486/ingredients_tr.43.full.jpg")
         self.assertIsNone(off.photo_url("8691381000486", {"ingredients_en": {"rev": "4"}, "1": {}}))
+
+
+class RateLimitTest(unittest.TestCase):
+    def refused(self, times):
+        calls = []
+
+        def get(url):
+            calls.append(url)
+            if len(calls) <= times:
+                raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+            return b'{"product": {"images": {"ingredients_tr": {"rev": "2"}, "1": {}}}}'
+        return calls, get
+
+    def test_a_refused_product_is_asked_again_after_a_long_wait(self):
+        (calls, get), waits, cache = self.refused(1), [], {}
+        self.assertEqual(off.product_images("1", cache, get, waits.append), {"ingredients_tr": {"rev": "2"}})
+        self.assertEqual((len(calls), waits), (2, [off.PAUSE, off.COOL_DOWN, off.PAUSE]))
+        off.product_images("1", cache, get, waits.append)
+        self.assertEqual(len(calls), 2)                      # answered from the cache
+
+    def test_a_second_refusal_ends_the_run(self):
+        calls, get = self.refused(9)
+        with self.assertRaises(urllib.error.HTTPError):
+            off.product_images("1", {}, get, lambda seconds: None)
+        self.assertEqual(len(calls), 2)
