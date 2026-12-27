@@ -68,3 +68,32 @@ class Problem(BaseModel):
     title: str
     status: int
     detail: str
+
+
+class OcrRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    image_base64: str
+
+
+class OcrBox(BaseModel):
+    x: Annotated[float, Field(ge=0, le=1)]
+    y: Annotated[float, Field(ge=0, le=1)]
+    width: Annotated[float, Field(gt=0, le=1)]
+    height: Annotated[float, Field(gt=0, le=1)]
+
+
+class OcrWord(BaseModel):
+    text: str
+    box: OcrBox
+
+
+class OcrLine(OcrWord):
+    confidence: Annotated[float, Field(ge=0, le=1)]
+    words: list[OcrWord]
+
+
+class OcrResponse(BaseModel):
+    text: str
+    width: Annotated[int, Field(ge=0)]
+    height: Annotated[int, Field(ge=0)]
+    lines: list[OcrLine]

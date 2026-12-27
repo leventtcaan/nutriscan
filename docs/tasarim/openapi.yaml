@@ -11,6 +11,30 @@ servers:
   - url: http://localhost:8000
     description: Yerel geliştirme (docker compose)
 paths:
+  /v1/ocr:
+    post:
+      operationId: recognizeLabel
+      summary: Özel ağ demosunda etiket fotoğrafından metin oku
+      description: HTTPS ve izinli özel ağ gerekir. İstek gövdesi en fazla 8.000.000 bayttır.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OcrRequest' }
+      responses:
+        '200':
+          description: OCR tamamlandı, metin bulunmadığında text boş dize olur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OcrResponse' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
   /v1/analyses:
     post:
       operationId: createAnalysis
@@ -111,6 +135,46 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    OcrRequest:
+      type: object
+      additionalProperties: false
+      required: [image_base64]
+      properties:
+        image_base64: { type: string, description: Kırpılmış etiket fotoğrafının Base64 kodlu JPEG içeriği }
+    OcrBox:
+      type: object
+      required: [x, y, width, height]
+      properties:
+        x: { type: number, minimum: 0, maximum: 1 }
+        y: { type: number, minimum: 0, maximum: 1 }
+        width: { type: number, minimum: 0, maximum: 1 }
+        height: { type: number, minimum: 0, maximum: 1 }
+    OcrWord:
+      type: object
+      required: [text, box]
+      properties:
+        text: { type: string }
+        box: { $ref: '#/components/schemas/OcrBox' }
+    OcrLine:
+      type: object
+      required: [text, confidence, box, words]
+      properties:
+        text: { type: string }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        box: { $ref: '#/components/schemas/OcrBox' }
+        words:
+          type: array
+          items: { $ref: '#/components/schemas/OcrWord' }
+    OcrResponse:
+      type: object
+      required: [text, width, height, lines]
+      properties:
+        text: { type: string }
+        width: { type: integer, minimum: 0 }
+        height: { type: integer, minimum: 0 }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/OcrLine' }
     AnalysisRequest:
       type: object
       additionalProperties: false

@@ -29,7 +29,7 @@ cd app && npm ci
 npx expo run:ios              # iOS simülatörü; ilk seferde yerel projeyi üretir ve derler
 ```
 
-Metin okuma kendi yerel modülümüzdür (`modules/label-ocr`), bu yüzden **Expo Go'da çalışmaz**; orada kamera "elle yaz" der.
+iPhone'da metin okuma kendi Apple Vision modülümüzle (modules/label-ocr) cihazda yapılır. Bu modül için iOS geliştirme derlemesi gerekir. Android, aşağıdaki özel ağ demosunda Google Cloud Vision kullanır.
 `ios/` klasörü üretilir ve commit'lenmez. Simülatörde kamera yoktur: galeriden seçin ya da geliştirme derlemesindeki
 "Örnek etiket" düğmesini kullanın. Simülatör ve derleme için yaklaşık 10 GB boş disk gerekir.
 
@@ -69,6 +69,15 @@ Tanınmayan değer uygulamayı başlatırken hata verir; sessizce sahte API'ye d
 
 `EXPO_PUBLIC_TEST_RULES=1` her sonuçta "Kurallar ekip onayında" yazısını gösterir; yalnız aşağıdaki demo
 servisiyle birlikte kullanılır (`0` ya da boş: bant yok; başka değer: başlangıçta hata).
+
+## Android'de özel ağda OCR demosu (#36)
+
+Android'de EXPO_PUBLIC_OCR_URL, telefonun eriştiği HTTPS OCR adresidir (ör. https://ocr.example.test:8443/v1/ocr).
+Android bu adres yapılandırıldığında kamera ve galeriyi açar. Çekimden veya seçimden sonra kırpma ekranı açılır.
+**Metni oku** seçili görüntüyü Google Cloud Vision'a gönderir ve başarılı okumadan sonra sonuç ekranını açar. **Vazgeç**
+çekim ekranına döner. Telefonun HTTPS sertifikasına güvenmesi gerekir. Expo Go Android, yerel bir test
+CA'sına her zaman güvenmez; bu durumda yalnız demo adresine güvenen yerel test derlemesi kullanın.
+[Servis ayarları](../service/README.md#android-ocr-demosu-36).
 
 ## Gerçek servisle çalıştırma (simülatör)
 

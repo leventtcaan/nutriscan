@@ -3,7 +3,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
+import { canReadLabels, cancelReading } from '../../../modules/label-ocr';
+import { cloudOcrAvailable, scanGoogleLabel } from './googleScan';
+import { LabelCropScreen, type PhotoCrop } from './LabelCropScreen';
+import { forgetScanPhoto } from './scanFiles';
 import { camera as look } from './look';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
@@ -11,10 +14,11 @@ import { nextSample } from './samples';
 import { scanLabel, scanTable, type TableValue } from './scanLabel';
 import { ScanLine } from './ScanLine';
 import { strings } from './strings';
-import type { LabelNutrient, ScanResult } from './types';
+import type { LabelNutrient, Photo, ScanResult } from './types';
 
 type Problem = 'no_value' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
-type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null } | { is: 'problem'; problem: Problem; photo: string | null };
+type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null } | { is: 'crop'; photo: Photo }
+  | { is: 'problem'; problem: Problem; photo: string | null };
 
 const PROBLEMS = {
   unreadable: { icon: 'eye', title: strings.blurryTitle, body: strings.blurryBody },
@@ -37,9 +41,12 @@ interface CameraScreenProps {
 
 export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: CameraScreenProps) {
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
+  const usesCloudOcr = cloudOcrAvailable && !table;
   const [phase, setPhase] = useState<Phase>(
-    canReadLabels ? { is: 'aiming' } : { is: 'problem', problem: 'unavailable', photo: null },
+    (canReadLabels || usesCloudOcr) ? { is: 'aiming' } : { is: 'problem', problem: 'unavailable', photo: null },
   );
+  const [crop, setCrop] = useState<PhotoCrop | null>(null);
+  const upload = useRef<AbortController | null>(null);
   const [light, setLight] = useState(false);
   const [ready, setReady] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -60,27 +67,35 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   }, [refreshPermission]);
 
   useEffect(() => () => {
-    attempt.current++;
-    cancelReading();
+    stopReading();
     drop();
   }, []);
 
   function drop() {
-    if (held.current) forgetPhoto(held.current);
+    if (held.current) forgetScanPhoto(held.current);
     held.current = null;
   }
 
   /** `choose` gives the photo, or null when the user changed their mind. */
-  async function read(choose: () => Promise<string | null>) {
+  async function read(choose: () => Promise<string | Photo | null>) {
     const mine = ++attempt.current;
     const current = () => attempt.current === mine;
     let photo: string | null = null;
     try {
-      photo = await choose();
-      if (!current()) return void (photo && forgetPhoto(photo));
+      const chosen = await choose();
+      photo = typeof chosen === 'string' ? chosen : chosen?.uri ?? null;
+      if (!current()) return void (photo && forgetScanPhoto(photo));
       if (!photo) return setPhase({ is: 'aiming' });
       held.current = photo;
       setLight(false);
+      if (usesCloudOcr) {
+        const size = typeof chosen === 'string' ? await Image.getSize(photo) : chosen;
+        if (!current()) return;
+        if (!size || !(size.width > 0 && size.height > 0)) throw new Error('Missing photo dimensions.');
+        setCrop(null);
+        setPhase({ is: 'crop', photo: { uri: photo, width: size.width, height: size.height } });
+        return;
+      }
       setPhase({ is: 'reading', photo });
       if (table) {
         const found = await scanTable(photo, table.field);
@@ -97,7 +112,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
         onScanned(result);
       } else setPhase({ is: 'problem', problem: result.kind, photo });
     } catch (error) {
-      if (__DEV__) console.warn('scan failed', error);
+      if (__DEV__) console.warn('scan failed', error instanceof Error ? error.name : 'UnknownError');
       if (current()) setPhase({ is: 'problem', problem: 'failed', photo });
     }
   }
@@ -108,7 +123,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
     setPhase({ is: 'reading', photo: null });
     void read(async () => {
       try {
-        return (await cameraRef.current?.takePictureAsync({ quality: 0.9 }))?.uri ?? null;
+        return (await cameraRef.current?.takePictureAsync({ quality: 0.9 })) ?? null;
       } finally {
         capturing.current = false;
       }
@@ -118,15 +133,58 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   function pick() {
     void read(async () => {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-      return picked.canceled ? null : picked.assets[0].uri;
+      return picked.canceled ? null : picked.assets[0] ?? null;
     });
   }
 
-  function aim() {
+  function stopReading() {
     attempt.current++;
+    upload.current?.abort();
+    upload.current = null;
     cancelReading();
+  }
+
+  function aim() {
+    stopReading();
     drop();
+    if (phase.is === 'crop' || phase.is === 'problem' || (phase.is === 'reading' && phase.photo)) {
+      setReady(false);
+    }
     setPhase({ is: 'aiming' });
+  }
+
+  async function confirmCrop(photo: Photo) {
+    if (upload.current) return;
+    const controller = new AbortController();
+    upload.current = controller;
+    const mine = ++attempt.current;
+    setPhase({ is: 'reading', photo: photo.uri });
+    try {
+      const result = await scanGoogleLabel(photo, crop, controller.signal);
+      if (attempt.current !== mine) {
+        if (result.kind === 'label') forgetScanPhoto(result.label.photo.uri);
+        return;
+      }
+      if (result.kind === 'label') {
+        if (held.current !== result.label.photo.uri) drop();
+        held.current = null;
+        onScanned(result);
+      } else {
+        setPhase({ is: 'problem', problem: result.kind, photo: photo.uri });
+      }
+    } catch {
+      if (attempt.current === mine) setPhase({ is: 'problem', problem: 'failed', photo: photo.uri });
+    } finally {
+      if (upload.current === controller) upload.current = null;
+    }
+  }
+
+  if (phase.is === 'crop') {
+    return <LabelCropScreen
+      photo={phase.photo} crop={crop}
+      onCrop={setCrop} onReset={() => setCrop(null)} onClose={aim} onRetake={aim}
+      onRead={() => void confirmCrop(phase.photo)}
+    />;
   }
 
   // A photo from the library needs no camera, so its progress and problems are shown without the permission too.
@@ -134,6 +192,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
     return (
       <PermissionScreen
         denied={permission?.canAskAgain === false}
+        usesCloudOcr={usesCloudOcr}
         onAllow={() => void requestPermission()}
         onSettings={() => void Linking.openSettings()}
         onWrite={onWrite}

@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 export const strings = {
   askTitle: 'İçindekiler listesini kameraya göster.',
   askBody: 'Yazı telefonunda okunur. Fotoğraf hiçbir yere gitmez.',
+  askCloudBody: 'Yalnızca onayladığın görüntü, okunması için Google Cloud Vision’a gönderilir.',
   askAllow: 'Kamerayı aç',
   writeInstead: 'Elle yazacağım',
   shelfPhoto: 'Markette elde tutulan bir paket',
