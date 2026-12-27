@@ -374,7 +374,7 @@ describe('ResultsScreen with a photo', () => {
     const client = reviewed();
     const ask = jest.spyOn(client, 'createAnalysis');
     await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
-    expect(await screen.findByText('100 gramda 0,3 g tuz mı yazıyor?')).toBeTruthy();
+    expect(await screen.findByText('100 gramda 0,3 g tuz yazıyor, doğru mu?')).toBeTruthy();
     expect(ask).toHaveBeenCalledTimes(1);
     expect(ask.mock.calls[0][0].nutrition).toBeUndefined();
     expect(screen.queryByRole('button', { name: 'Tuz değerini ekle' })).toBeNull();
