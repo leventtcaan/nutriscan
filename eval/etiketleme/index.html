@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiket okuma defteri</title>
+<style>
+  :root { --paper: #faf8f3; --ink: #26231e; --soft: #6b655a; --line: #cfc8b8; --red: #b3261e; --mark: #fff0a3; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 "Avenir Next", "Trebuchet MS", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 120px; }
+  h1, h2, .hand { font-family: "Noteworthy", "Bradley Hand", "Segoe Print", cursive; line-height: 1.25; }
+  h1 { font-size: 34px; margin: 0 0 8px; } h2 { font-size: 23px; margin: 34px 0 6px; }
+  .red { color: var(--red); } mark { background: var(--mark); padding: 0 3px; }
+  small, .soft { color: var(--soft); font-size: 15px; }
+  input[type=text], textarea { width: 100%; font: inherit; color: inherit; background: #fff; border: 1.5px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  textarea { min-height: 230px; line-height: 1.6; }
+  label { display: block; }
+  .choice { display: flex; gap: 10px; align-items: baseline; padding: 9px 4px; border-bottom: 1px dashed var(--line); cursor: pointer; }
+  .choice input { width: 19px; height: 19px; flex: none; accent-color: var(--red); transform: translateY(3px); }
+  button { font: inherit; color: inherit; background: transparent; border: 2px solid var(--ink); border-radius: 14px 10px 16px 9px; padding: 10px 18px; cursor: pointer; }
+  button.main { background: var(--ink); color: var(--paper); } button:disabled { opacity: .35; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  /* The photo stays in view while its text is typed. */
+  .side { position: sticky; top: 0; z-index: 1; background: var(--paper); padding-bottom: 4px; }
+  .side h1 { font-size: 24px; margin: 0 0 4px; } .side .row { margin: 6px 0; } .side button { padding: 4px 16px; }
+  .photo { overflow: auto; max-height: 40vh; border: 2px solid var(--ink); border-radius: 12px 9px 14px 8px; background: #fff; }
+  .photo img { display: block; width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+  nav { position: fixed; inset: auto 0 0; background: var(--paper); border-top: 2px solid var(--ink); padding: 10px 14px; display: flex; gap: 10px; justify-content: center; align-items: center; }
+  nav span { white-space: nowrap; }
+  @media (max-width: 560px) { nav { gap: 6px; padding: 8px; font-size: 15px; } nav button { padding: 8px 10px; white-space: nowrap; } }
+  @media (min-width: 1150px) {
+    main.wide { max-width: 1280px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+    main.wide .side { top: 20px; align-self: start; } main.wide .photo { max-height: 78vh; }
+  }
+</style>
+</head>
+<body>
+<main id="start">
+  <h1>Etiket okuma defteri</h1>
+  <p>Paketin üstünde ne yazdığını <mark>sen</mark> yazıyorsun; programı buna göre sınayacağız.</p>
+  <h2 class="red">Üç kural</h2>
+  <ol>
+    <li>Bitirene kadar ekipten kimseyle cevap konuşma, programın sonucuna bakma.</li>
+    <li>Yalnız fotoğrafta gördüğünü yaz. Bildiğini, tahmin ettiğini, başka yerden bulduğunu yazma.</li>
+    <li>Yanlış yazılmışsa yanlış hâliyle yaz. Telefonun ya da başka bir uygulamanın metin okuma özelliğini kullanma.</li>
+  </ol>
+  <h2>Adın</h2>
+  <input type="text" id="name" autocomplete="off" aria-label="Adın" placeholder="Adını yaz">
+  <div class="row"><button class="main" id="begin">Başla</button> <label><small>Yarım kalan dosyadan sürdür: <input type="file" id="resume" accept=".json,application/json"></small></label></div>
+  <p class="soft">Cevaplar yalnız bu tarayıcıda saklanır; hiçbir yere gönderilmez. Bitince inen dosyayı ekip klasörüne koy, içini ötekine gösterme.</p>
+  <p id="problem" class="red" role="alert"></p>
+</main>
+
+<main id="work" class="wide" hidden>
+  <div class="side">
+    <h1 id="title" tabindex="-1"></h1>
+    <div class="photo"><img id="image" alt="Etiket fotoğrafı"></div>
+    <div class="row"><button id="smaller" aria-label="Küçült">−</button><button id="bigger" aria-label="Büyüt">+</button></div>
+  </div>
+  <div>
+    <h2>1. Bu fotoğraf ölçüme girer mi?</h2>
+    <div id="eligibility" role="radiogroup" aria-label="Fotoğraf ölçüme girer mi"></div>
+    <section id="details">
+      <h2>2. İçindekiler ne yazıyor?</h2>
+      <p class="soft">Yalnız Türkçe bölüm. “İçindekiler”den listenin sonuna kadar; “içerir”, “içerebilir”, “glutensiz” cümleleri dahil.
+        Pakette satır nerede bitiyorsa sen de orada alt satıra geç. Okuyamadığın kelimenin yerine <mark>[?]</mark> yaz.</p>
+      <textarea id="text" aria-label="İçindekiler metni" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+      <label class="choice"><input type="checkbox" id="hard"> <span>Zor okunuyor <small>(isteğe bağlı)</small></span></label>
+      <h2>3. Bu etiket kime ne dedirtir?</h2>
+      <p class="soft">Yazdığın metne göre, aşağıdaki tanımla seç.</p>
+      <div id="conditions"></div>
+    </section>
+    <h2>Not <small>(isteğe bağlı)</small></h2>
+    <input type="text" id="note" aria-label="Not" autocomplete="off">
+  </div>
+</main>
+<nav id="nav" hidden>
+  <button id="back">Önceki</button><span id="progress" class="hand" aria-live="polite"></span><button id="next" class="main">Sonraki</button><button id="save">Dosyayı indir</button>
+</nav>
+
+<script src="fotolar.js"></script>
+<script>
+'use strict';
+const ELIGIBILITY = [
+  ['girer', 'Evet: gıda paketi, içindekiler listesi görünüyor'],
+  ['gida_degil', 'Hayır: gıda değil'],
+  ['liste_yok', 'Hayır: gıda ama Türkçe içindekiler listesi fotoğrafta yok'],
+  ['okunmuyor', 'Hayır: liste var ama insan gözüyle de okunmuyor'],
+];
+const EITHER = 'Bu tabloda bu sonuç beklenmiyor; yine de gerekiyorsa seç ve notta nedenini yaz';
+// Definitions: the draft rows CEL-01…06, LAK-01…03, SUL-01…03 of data/kurallar/kurallar.csv, in plain words.
+const CONDITIONS = [
+  ['colyak', 'Çölyak', true, {
+    'Uygun değil': 'Listede buğday, arpa, çavdar, yulaf, gluten ya da bunlardan yapılmış bir şey var (“gluten içerir” dahil)',
+    'Dikkat': 'Bunlar yalnız “içerebilir” / “eser miktarda” cümlesinde geçiyor, ya da listede “glutensiz yulaf” var',
+    'Engel bulunmadı': 'Etikette “glutensiz” yazıyor ve yukarıdakilerin hiçbiri yok',
+    'Doğrulanamadı': 'Yukarıdakilerin hiçbiri yok, ya da okunamayan yer yüzünden karar verilemiyor' }],
+  ['laktoz_intoleransi', 'Laktoz intoleransı', true, {
+    'Dikkat': 'Süt, süt tozu, peynir altı suyu, krema, laktoz gibi bir süt ürünü listede ya da “içerebilir” cümlesinde geçiyor',
+    'Doğrulanamadı': 'Süt ürünü geçmiyor, ya da okunamayan yer yüzünden karar verilemiyor',
+    'Uygun değil': EITHER, 'Engel bulunmadı': EITHER }],
+  ['sulfit_hassasiyeti', 'Sülfit hassasiyeti', false, {
+    'Dikkat': 'Sülfit, kükürt dioksit ya da E220–E228 geçiyor', 'Doğrulanamadı': 'Geçmiyor, ya da karar verilemiyor',
+    'Uygun değil': EITHER, 'Engel bulunmadı': EITHER }],
+];
+const $ = (id) => document.getElementById(id);
+const PHOTOS = window.FOTOLAR;
+let state = null, index = 0, zoom = 1, unsaved = false;
+
+const storageKey = (name) => `etiket-defteri:${name.toLocaleLowerCase('tr')}`;
+const entry = () => (state.cevaplar[PHOTOS[index].id] ??= {});
+function missing({ uygunluk, metin, durumlar = {} } = {}) {
+  if (!uygunluk) return 'fotoğraf ölçüme girer mi seçilmedi';
+  if (uygunluk !== 'girer') return null;
+  if (!metin?.trim()) return 'içindekiler yazılmadı';
+  const open = CONDITIONS.find(([id, , required]) => required && !durumlar[id]?.sonuc);
+  return open ? `${open[1]} için sonuç seçilmedi` : null;
+}
+const done = () => PHOTOS.filter((p) => !missing(state.cevaplar[p.id])).length;
+
+function keep() {
+  unsaved = true;
+  try { localStorage.setItem(storageKey(state.etiketleyen), JSON.stringify(state)); }
+  catch { $('progress').textContent = 'Tarayıcı kaydetmiyor: sık sık dosyayı indir'; return; }
+  progress();
+}
+function progress() { $('progress').textContent = `${done()} / ${PHOTOS.length} bitti`; }
+
+function radio(group, value, text, checked, onPick) {
+  const label = document.createElement('label'), input = document.createElement('input'), span = document.createElement('span');
+  label.className = 'choice';
+  Object.assign(input, { type: 'radio', name: group, value, checked });
+  input.addEventListener('change', onPick);
+  span.append(...text);
+  label.append(input, span);
+  return label;
+}
+const bold = (text) => Object.assign(document.createElement('b'), { textContent: text });
+
+function drawCondition([id, title, required, meanings]) {
+  const box = document.createElement('div'), given = entry().durumlar?.[id];
+  const head = document.createElement('h2');
+  head.textContent = title;
+  if (!required) head.append(Object.assign(document.createElement('small'), { textContent: ' (isteğe bağlı)' }));
+  const why = Object.assign(document.createElement('input'), { type: 'text', value: given?.kelime ?? '', placeholder: 'Hangi kelime yüzünden?', autocomplete: 'off' });
+  why.setAttribute('aria-label', `${title}: hangi kelime yüzünden`);
+  why.addEventListener('input', () => { const c = entry().durumlar?.[id]; if (c) { c.kelime = why.value; keep(); } });
+  box.append(head, ...Object.entries(meanings).map(([outcome, meaning]) =>
+    radio(id, outcome, [bold(outcome), `: ${meaning}`], given?.sonuc === outcome, () => {
+      (entry().durumlar ??= {})[id] = { sonuc: outcome, kelime: why.value };
+      keep();
+    })), why);
+  return box;
+}
+
+function draw() {
+  const photo = PHOTOS[index], now = entry();
+  zoom = 1; view();
+  $('title').textContent = `Fotoğraf ${index + 1}`;
+  $('image').src = `../../${photo.dosya}`;
+  $('eligibility').replaceChildren(...ELIGIBILITY.map(([value, text]) =>
+    radio('uygunluk', value, [text], now.uygunluk === value, () => { entry().uygunluk = value; $('details').hidden = value !== 'girer'; keep(); })));
+  $('details').hidden = now.uygunluk !== 'girer';
+  $('text').value = now.metin ?? '';
+  $('hard').checked = now.zor ?? false;
+  $('note').value = now.not ?? '';
+  $('conditions').replaceChildren(...CONDITIONS.map(drawCondition));
+  $('back').disabled = index === 0;
+  $('next').disabled = index === PHOTOS.length - 1;
+  progress();
+  scrollTo(0, 0);
+  $('title').focus({ preventScroll: true });
+}
+function view() { $('image').style.width = `${zoom * 100}%`; }
+
+function open(name, saved) {
+  state = saved ?? { surum: 1, etiketleyen: name, liste: window.LISTE, cevaplar: {} };
+  index = Math.max(0, PHOTOS.findIndex((p) => missing(state.cevaplar[p.id])));
+  $('start').hidden = true; $('work').hidden = false; $('nav').hidden = false;
+  draw();
+}
+
+$('begin').addEventListener('click', () => {
+  const name = $('name').value.trim().replace(/\s+/g, ' ');
+  if (!name) { $('problem').textContent = 'Önce adını yaz.'; return; }
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(storageKey(name))); } catch { /* no storage: start empty */ }
+  if (saved && saved.liste !== window.LISTE) {
+    $('problem').textContent = 'Bu adla kayıtlı cevaplar eski bir fotoğraf listesi için. Ekibe sor; üzerine yazmamak için durduk.';
+    return;
+  }
+  open(name, saved);
+});
+$('resume').addEventListener('change', async ({ target }) => {
+  try {
+    const saved = JSON.parse(await target.files[0].text());
+    if (saved.liste !== window.LISTE || !saved.etiketleyen || !saved.cevaplar) throw new Error();
+    open(saved.etiketleyen, saved); keep();
+  } catch { $('problem').textContent = 'Bu dosya bu fotoğraf listesi için yazılmış bir cevap dosyası değil.'; }
+});
+$('text').addEventListener('input', () => { entry().metin = $('text').value; keep(); });
+$('hard').addEventListener('change', () => { entry().zor = $('hard').checked; keep(); });
+$('note').addEventListener('input', () => { entry().not = $('note').value; keep(); });
+$('back').addEventListener('click', () => { index -= 1; draw(); });
+$('next').addEventListener('click', () => {
+  const why = missing(state.cevaplar[PHOTOS[index].id]);
+  if (why && !confirm(`Bu fotoğrafta eksik var: ${why}. Yine de geçilsin mi?`)) return;
+  index += 1; draw();
+});
+$('bigger').addEventListener('click', () => { zoom = Math.min(6, zoom * 1.4); view(); });
+$('smaller').addEventListener('click', () => { zoom = Math.max(1, zoom / 1.4); view(); });
+$('save').addEventListener('click', () => {
+  const left = PHOTOS.length - done();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }));
+  link.download = `etiket-${state.etiketleyen.replace(/[^\p{L}\d]+/gu, '-')}${left ? '-yarim' : ''}.json`;
+  link.click();
+  unsaved = false;
+  if (left) $('progress').textContent = `İndirildi, ${left} fotoğraf eksik`;
+});
+addEventListener('beforeunload', (event) => { if (unsaved) event.preventDefault(); });
+</script>
+</body>
+</html>
