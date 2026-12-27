@@ -17,6 +17,8 @@ jobs:
       NUTRISCAN_TEST_PG_DSN: host=127.0.0.1 port=5432 user=postgres dbname=postgres
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0                         # data/onay.py finds a row's author in the history
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

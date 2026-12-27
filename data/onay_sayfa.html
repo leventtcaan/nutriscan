@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NutriScan · Onay</title>
+<style>
+:root{--zemin:#FAF8F3;--yazi:#26231d;--soluk:#6b665b;--cizgi:#cfc8b8;--kirmizi:#b3261e;--fosfor:#fdf0a6}
+@media (prefers-color-scheme:dark){:root{--zemin:#1b1a18;--yazi:#eeeae0;--soluk:#a7a194;--cizgi:#4a463e;--kirmizi:#ff8a80;--fosfor:#5b5112}}
+*{box-sizing:border-box}body{margin:0;background:var(--zemin);color:var(--yazi);font:18px/1.5 Georgia,serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 190px}
+h1{font:600 28px/1.25 "Bradley Hand","Segoe Print",cursive;margin:14px 0 2px;overflow-wrap:anywhere}
+.iddia{font-size:21px;margin:0 0 14px;overflow-wrap:anywhere}.soluk{color:var(--soluk);font-size:15px}
+ul{padding-left:20px;margin:6px 0}mark{background:var(--fosfor);color:inherit;padding:0 2px}
+blockquote{margin:10px 0;padding:4px 12px;border-left:3px solid var(--cizgi);overflow-wrap:anywhere}
+.sonuc{border:1.5px solid var(--cizgi);border-radius:14px 10px 16px 9px;padding:8px 14px;margin:14px 0}
+.sonuc b{color:var(--kirmizi)}button,select,input{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--cizgi);border-radius:12px;padding:10px 12px;min-height:48px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--kirmizi)}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--zemin);border-top:1px solid var(--cizgi);padding:10px 16px max(12px,env(safe-area-inset-bottom))}
+footer>div{max-width:640px;margin:0 auto;display:flex;gap:8px}footer button{flex:1}.not{width:100%}
+.ust{display:flex;gap:8px;flex-wrap:wrap;align-items:center}[hidden]{display:none!important}
+</style></head><body><main>
+<section id="giris"><h1>Taslakları onayla</h1>
+<p>Her kart tek bir iddia. Doğruysa <b>doğru</b>, değilse <b>yanlış</b>, kaynağa bakmadan bilemiyorsan <b>emin değilim</b> de. Emin değilim onay sayılmaz.</p>
+<p>Bir satır, onu ekleyen dışında <b>iki kişi</b> doğru deyince etkin olur.</p>
+<label>GitHub adın: <input id="ad" autocomplete="off" autocapitalize="off" spellcheck="false"></label> <button id="basla">Başla</button>
+<p id="hata" role="alert"></p><p class="soluk" id="egri"></p></section>
+<section id="kart" hidden><div class="ust"><select id="deste" aria-label="Deste"><option value="sozluk">Yazım ve bağ</option><option value="kural">Kural</option><option value="eski">Daha önce karar verdiklerim</option></select>
+<span class="soluk" id="durum" aria-live="polite"></span></div><p class="soluk" id="kapsam"></p>
+<h1 id="baslik" tabindex="-1"></h1><p class="iddia" id="iddia"></p><div id="ornek"></div>
+<div class="sonuc"><p id="dogruysa"></p><p id="yanlissa"></p><p id="etki"></p></div><ul class="soluk" id="ayrinti"></ul><p><a id="adres" target="_blank" rel="noopener noreferrer">Kaynağı aç</a></p>
+<input class="not" id="not" maxlength="300" placeholder="Not (isteğe bağlı): neden yanlış, doğrusu ne?" aria-label="Not"></section>
+<section id="bitti" hidden><h1>Bu destede bakacağın satır kalmadı</h1></section>
+<p class="soluk">Örnek cümleler: <a href="https://world.openfoodfacts.org">Open Food Facts</a> katkıcıları, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</p>
+</main><footer id="alt" hidden><div><button data-k="dogru">✓ Doğru</button><button data-k="yanlis">✗ Yanlış</button><button data-k="emin_degilim">? Emin değilim</button></div>
+<div style="margin-top:8px"><button id="geri">← Geri</button><button id="gonder">Cevapları kaydet</button></div><div class="soluk" id="mesaj" role="status"></div></footer>
+<script>
+"use strict";
+const V=/*VERI*/null,$=i=>document.getElementById(i),yuz=x=>"%"+(100*x).toFixed(0);
+let kisi="",cevap={},iz=[],sira=[],simdiki=null;
+const kimlik=k=>[k.tur,k.anahtar,k.icerik].join("\n");
+const sakla=()=>{try{localStorage.setItem("onay:"+kisi,JSON.stringify(cevap))}catch{}};
+const yaz=(i,t)=>{$(i).textContent=t;$(i).hidden=!t};
+function kapsam(n){let a=V.egri[0];for(const b of V.egri){if(b[0]>=n){const p=b[0]===a[0]?0:(n-a[0])/(b[0]-a[0]);return a[1]+p*(b[1]-a[1])}a=b}return a[1]}
+const yuzNokta=V.egri.find(p=>p[0]===100)||V.egri.at(-1);
+$("egri").textContent=!yuzNokta?"Kapsam ölçülmedi.":`Bugün onaylı satırlarla etiketlerdeki ifadelerin ${yuz(V.egri[0][1])} kadarı okunuyor. İlk ${yuzNokta[0]} satır iki kişice onaylanırsa ${yuz(yuzNokta[1])}, hepsi onaylanırsa ${yuz(V.egri.at(-1)[1])}.`;
+const adlar={dogru:"doğru",yanlis:"yanlış",emin_degilim:"emin değilim"};
+function hazirla(){const d=$("deste").value;sira=V.kartlar.filter(k=>d==="eski"?k.bakan[kisi]:(k.tur==="kural")===(d==="kural")&&k.yazan!==kisi&&!k.bakan[kisi]);goster()}
+function goster(){simdiki=sira.find(k=>!cevap[kimlik(k)])||null;const n=sira.filter(k=>cevap[kimlik(k)]).length,kural=$("deste").value!=="sozluk"||!yuzNokta;
+$("durum").textContent=`${n} / ${sira.length} bakıldı`;
+yaz("kapsam",kural||!sira.length?"":`Buraya kadarki satırlar iki onay alırsa okunan ifade: yaklaşık ${yuz(kapsam(V.kartlar.filter(k=>k.tur!=="kural").findIndex(k=>k===(simdiki||sira.at(-1)))+(simdiki?0:1)))} (ilk ${yuzNokta[0]} satır: ${yuz(yuzNokta[1])}, hepsi: ${yuz(V.egri.at(-1)[1])})`);
+for(const i of["baslik","iddia","ornek","dogruysa","yanlissa","etki","ayrinti","not"])$(i).hidden=!simdiki;
+document.querySelector(".sonuc").hidden=!simdiki;$("bitti").hidden=!!simdiki;document.querySelectorAll("[data-k]").forEach(b=>b.disabled=!simdiki);$("geri").disabled=!iz.length;
+$("adres").hidden=!(simdiki&&simdiki.adres);if(!simdiki)return;const k=simdiki;
+yaz("baslik",k.baslik);yaz("iddia",k.iddia+(k.bakan[kisi]?` (önceki kararın: ${adlar[k.bakan[kisi][0]]})`:""));yaz("dogruysa","Doğruysa: "+k.dogruysa);yaz("yanlissa","Yanlışsa: "+k.yanlissa);
+yaz("etki",k.etki.length?"Sonucu değiştirebilir: "+k.etki.join(" · "):"");if(k.adres)$("adres").href=k.adres;
+$("ornek").replaceChildren(...(k.ornek.length?k.ornek.map(o=>{const q=document.createElement("blockquote"),m=document.createElement("mark");m.textContent=o[1];q.append(o[0],m,o[2]);return q}):[]),
+Object.assign(document.createElement("p"),{className:"soluk",textContent:k.etiket===null?"Etiket sayısı ölçülmedi (besin değerine ya da varsayılana bağlı).":`${V.etiket} etiketin ${k.etiket} tanesinde geçiyor.`}));
+$("ayrinti").replaceChildren(...k.ayrinti.map(t=>Object.assign(document.createElement("li"),{textContent:t})));$("not").value="";scrollTo(0,0);$("baslik").focus({preventScroll:true})}
+function karar(w){if(!simdiki)return;const id=kimlik(simdiki);cevap[id]={tur:simdiki.tur,anahtar:simdiki.anahtar,icerik:simdiki.icerik,onceki:(simdiki.bakan[kisi]||[0,0])[1],karar:w,not:$("not").value};iz.push(id);sakla();$("mesaj").textContent="";goster()}
+function geri(){const id=iz.pop();if(id){delete cevap[id];sakla();goster()}}
+async function gonder(){const govde=JSON.stringify({kisi,sayfa:V.tarih,kararlar:Object.values(cevap)},null,1);
+if(location.protocol!=="file:")try{const y=await fetch("cevap",{method:"POST",body:govde});if(y.ok){$("mesaj").textContent=`Bilgisayara kaydedildi: cevap-${kisi}.json (${Object.keys(cevap).length} karar)`;return}}catch{}
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([govde],{type:"application/json"}));a.download=`cevap-${kisi}.json`;a.click();$("mesaj").textContent="Dosya indirildi."}
+$("basla").onclick=()=>{const a=$("ad").value.trim();if(!V.kisiler.includes(a)){$("hata").textContent="Bu ad ekip listesinde yok. GitHub adını yaz.";return}
+kisi=a;try{cevap=JSON.parse(localStorage.getItem("onay:"+kisi))||{}}catch{cevap={}}iz=Object.keys(cevap);$("giris").hidden=true;$("kart").hidden=$("alt").hidden=false;hazirla()};
+$("ad").onkeydown=e=>{if(e.key==="Enter")$("basla").click()};$("deste").onchange=hazirla;$("geri").onclick=geri;$("gonder").onclick=gonder;
+document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>karar(b.dataset.k));
+document.onkeydown=e=>{if(e.repeat||$("alt").hidden||["INPUT","SELECT"].includes(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;const w={d:"dogru",y:"yanlis",e:"emin_degilim"}[e.key.toLowerCase()];if(w)karar(w);else if(e.key==="Backspace"){e.preventDefault();geri()}};
+</script></body></html>

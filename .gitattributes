@@ -1,0 +1,2 @@
+# Two people record their decisions on separate branches; the file is append-only, so both sides are kept.
+data/onay_kararlari.csv merge=union
