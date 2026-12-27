@@ -129,7 +129,7 @@ describe('"Hangi rafa?"', () => {
     await render(<SaveScreen onSaved={onSaved} onCancel={jest.fn()} />);
     await fireEvent.changeText(screen.getByLabelText(t('save.nameLabel')), name);
     await fireEvent.press(screen.getByRole('button', { name: 'Almıyoruz' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Işık Bisküvi kaydı bu etiketle değişsin mi?', undefined,
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Işık Bisküvi kaydı bu etiketle değişsin mi?', t('save.replaceBody'),
       expect.arrayContaining(['Vazgeç', 'Yeni ürün olarak koy', 'Değiştir'].map((text) => expect.objectContaining({ text })))));
     expect(getPantry().get().products).toEqual([original]);
     await act(async () => { alert.mock.lastCall![2]!.find(({ text }) => text === choice)!.onPress?.(); });
