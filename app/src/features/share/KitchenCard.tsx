@@ -25,6 +25,7 @@ export function KitchenCard({ language, foods }: { language: CardLanguage; foods
       <Text {...say} style={styles.text}>{language.medical}</Text>
 
       <Text {...say} style={[styles.text, styles.ask]}>{language.ask}</Text>
+      <Text {...say} style={styles.text}>{language.check}</Text>
       {QUESTIONS.map((question) => (
         <View key={question} style={styles.question}>
           <Text {...say} style={styles.questionText}>{language[question]}</Text>
@@ -53,7 +54,9 @@ export function KitchenCard({ language, foods }: { language: CardLanguage; foods
       {answered.length > 0 && (
         <View accessibilityLiveRegion="polite" style={styles.reply}>
           <Text accessibilityRole="header" style={styles.replyTitle}>{t('kitchen.reply')}</Text>
-          {answered.map((question) => <Text key={question} style={styles.text}>{t(`kitchen.${question}.${answers[question]!}`)}</Text>)}
+          {QUESTIONS.map((question) => (
+            <Text key={question} style={[styles.text, !answers[question] && styles.open]}>{t(`kitchen.${question}.${answers[question] ?? 'open'}`)}</Text>
+          ))}
           <Text style={typography.note}>{t('kitchen.notChecked')}</Text>
           <Pressable accessibilityRole="button" onPress={() => setAnswers({})} style={styles.again}>
             <Text style={styles.againText}>{t('kitchen.again')}</Text>
@@ -78,6 +81,7 @@ const styles = StyleSheet.create({
   answerText: { fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center', color: fixed.ink },
   reply: { backgroundColor: fixed.white, borderRadius: 18, padding: spacing.md, gap: spacing.xs, marginTop: spacing.md },
   replyTitle: { fontSize: 21, lineHeight: 27, fontWeight: '800', color: fixed.ink },
+  open: { fontWeight: '700' },
   again: { ...touchTarget, justifyContent: 'center' },
   againText: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: '#2438B8' },
 });

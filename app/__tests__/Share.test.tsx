@@ -85,6 +85,8 @@ describe('the card', () => {
     expect(screen.getByTestId('inside-yes').props.accessibilityState.checked).toBe(true);
     expect(screen.getByText(t('kitchen.inside.yes'))).toBeTruthy();
     expect(screen.getByText(t('kitchen.notChecked'))).toBeTruthy();
+    // Half an answer must not look like a whole one.
+    expect(screen.getByText(t('kitchen.touch.open'))).toBeTruthy();
     await fireEvent.press(screen.getByTestId('touch-unsure'));
     expect(screen.getByText(t('kitchen.touch.unsure'))).toBeTruthy();
     expect(screen.queryByText(/Engel bulunmadı|Uygun/)).toBeNull();
@@ -102,7 +104,7 @@ describe('the card', () => {
     expect(screen.getByText('Laktoseintoleranz')).toBeTruthy();
     expect(screen.getByText(t('card.notThere', { names: 'Diyabet' }))).toBeTruthy();
     await speak('İngilizce');
-    expect(screen.getByRole('header', { name: 'I watch my sugar.' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'I need to limit sugar.' })).toBeTruthy();
   });
 
   it('does not introduce a relative by the word the family uses', async () => {
@@ -134,6 +136,8 @@ describe('the card', () => {
       const texts = [...Object.values(language.foods), ...Object.values(language.answers), language.inside, language.touch, language.mustNot];
       expect(texts.filter((text) => !text.trim())).toEqual([]);
       expect(new Set(Object.values(language.foods)).size).toBe(FOODS.length);
+      // All eight nuts of Annex II: one that is missing reads as allowed.
+      expect(language.foods.sert_kabuklu_alerjisi.split(',')).toHaveLength(8);
     }
   });
 

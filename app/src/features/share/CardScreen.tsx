@@ -113,7 +113,7 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
           <Text maxFontSizeMultiplier={1.6} style={[typography.body, styles.languageText]}>{language ? language.name : t('card.language')}</Text>
         </Pressable>
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, (language || choosing) && styles.fromTop, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         {choosing ? renderChoice() : language ? renderForeign(language) : renderTurkish()}
         <Text style={styles.source}>NutriScan</Text>
       </ScrollView>
@@ -129,6 +129,8 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.6 },
   scroll: { flex: 1 },
   content: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, gap: 24 },
+  // Not centred: the answers must stay where they are when the reply appears under them.
+  fromTop: { justifyContent: 'flex-start', paddingTop: spacing.xs },
   condition: { alignItems: 'flex-start', gap: 6 },
   sentence: { fontSize: 33, lineHeight: 38, fontWeight: '800', letterSpacing: -0.5, color: fixed.ink },
   sentenceLarge: { fontSize: 40, lineHeight: 46 },
