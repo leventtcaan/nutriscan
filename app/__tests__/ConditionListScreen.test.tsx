@@ -70,15 +70,15 @@ describe('ConditionListScreen', () => {
       await render(<ConditionListScreen {...selection} client={client} />);
       await screen.findByRole('checkbox', { name: fixture.conditions[0].name_tr });
       expect(screen.getAllByRole('checkbox')).toHaveLength(fixture.conditions.length);
-      const group = screen.getByRole('button', { name: 'Alerjiler' });
+      const group = screen.getByRole('button', { name: 'Gıda alerjisi' });
       expect(group.props.accessibilityState.expanded).toBe(false);
-      expect(screen.getAllByText(/^(Çölyak|Alerjiler|Laktoz intoleransı|Sülfit hassasiyeti|Diyabet|Hipertansiyon|Kronik böbrek hastalığı|Fenilketonüri)$/)
+      expect(screen.getAllByText(/^(Çölyak|Gıda alerjisi|Laktoz intoleransı|Sülfit hassasiyeti|Diyabet|Hipertansiyon|Kronik böbrek hastalığı|Fenilketonüri)$/)
         .map(({ props }) => props.children)).toEqual([
-        'Çölyak', 'Alerjiler', 'Laktoz intoleransı', 'Sülfit hassasiyeti', 'Diyabet', 'Hipertansiyon',
+        'Çölyak', 'Gıda alerjisi', 'Laktoz intoleransı', 'Sülfit hassasiyeti', 'Diyabet', 'Hipertansiyon',
         'Kronik böbrek hastalığı', 'Fenilketonüri',
       ]);
       // Someone looking for a peanut allergy has to see that this is the place.
-      expect(screen.getByText('Yumurta alerjisi, Yer fıstığı alerjisi, Soya alerjisi ve 9 alerji daha')).toBeTruthy();
+      expect(screen.getByText('Yumurta alerjisi, Yer fıstığı alerjisi, Soya alerjisi ve 9 tane daha')).toBeTruthy();
       await fireEvent.press(group);
       expect(screen.getAllByRole('checkbox')).toHaveLength(19);
       await fireEvent.press(screen.getByRole('checkbox', { name: 'Susam alerjisi' }));
@@ -88,7 +88,7 @@ describe('ConditionListScreen', () => {
     it('never hides a chosen allergy', async () => {
       await render(<ConditionListScreen {...selection} selectedIds={['a3_alerjisi']} client={client} />);
       expect((await screen.findByRole('checkbox', { name: 'Süt alerjisi' })).props.accessibilityState.checked).toBe(true);
-      expect(screen.getByRole('button', { name: 'Alerjiler' }).props.accessibilityState.expanded).toBe(true);
+      expect(screen.getByRole('button', { name: 'Gıda alerjisi' }).props.accessibilityState.expanded).toBe(true);
     });
   });
 });

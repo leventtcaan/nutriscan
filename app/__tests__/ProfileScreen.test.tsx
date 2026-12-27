@@ -121,7 +121,7 @@ describe('ProfileScreen (07 §3 Profil)', () => {
     );
     expect(screen.getByLabelText(t('conditions.loading'))).toBeTruthy();
     await screen.findByText('Bağlantı yok. Telefondaki listeyi gösteriyoruz.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Alerjiler' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Gıda alerjisi' }));
     const records = readFileSync(resolve(__dirname, '../../data/kurallar/durumlar.csv'), 'utf8').trim().split(/\r?\n/).slice(1);
     const conditions = records.map((row) => row.split(',', 2));
     expect(screen.getAllByRole('checkbox').map(({ props }) => props.accessibilityLabel).sort())

@@ -109,7 +109,7 @@ describe('every screen on an iPhone SE at the largest text size', () => {
   it('Kimin için', () => audit(<WhoScreen onDone={no} />));
   it('Neye dikkat ediyor, alerjiler açık', () => audit(
     <ProfileScreen client={client()} storage={createMemoryProfileStorage(people[0].conditions)} onContinue={no} />,
-    async () => { await fireEvent.press(screen.getByRole('button', { name: 'Alerjiler' })); },
+    async () => { await fireEvent.press(screen.getByRole('button', { name: 'Gıda alerjisi' })); },
   ));
   it('Dolap', () => audit(<PantryScreen client={client()} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onSend={no} />));
   it('Dolap, boş', async () => {
