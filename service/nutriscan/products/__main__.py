@@ -1,5 +1,6 @@
-"""python -m nutriscan.products migrate | fetch | load | read   (service/README.md › Ürün verisi)"""
+"""python -m nutriscan.products migrate | fetch | load | read | report   (service/README.md › Ürün verisi)"""
 import argparse
+import json
 import pathlib
 
 from . import db, off_source, store
@@ -18,7 +19,7 @@ def _finished_download(folder, revision):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m nutriscan.products")
-    parser.add_argument("command", choices=("migrate", "fetch", "load", "read"))
+    parser.add_argument("command", choices=("migrate", "fetch", "load", "read", "report"))
     parser.add_argument("--folder", type=pathlib.Path, default=DEFAULT_FOLDER)
     parser.add_argument("--revision", help="commit of the export, to repeat a run exactly (default: the newest)")
     parser.add_argument("--budget-mb", type=int, default=off_source.DEFAULT_BUDGET // 1_000_000)
@@ -34,6 +35,9 @@ def main(argv=None):
             records = [record for record in raw if record is not None]
             products, labels = store.load(connection, records)
             print(f"{products:,} products added or changed, {labels:,} new label rows, {len(raw) - len(records):,} rows without a usable barcode or date")
+        elif args.command == "report":
+            from .report import measure
+            print(json.dumps(measure(connection), ensure_ascii=False, indent=1, default=int))
         else:
             print(f"{store.read_labels(connection):,} labels read with dictionary version {store.reader_version()}")
 
