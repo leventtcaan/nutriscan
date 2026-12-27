@@ -12,10 +12,9 @@ import { useSession } from '../../state/session';
 import { colors as palettes, fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
 import { evaluator, useEvaluations } from '../pantry/evaluations';
 import { getPantry, usePantry } from '../pantry/pantry';
-import { monthsSince } from '../pantry/pantryStore';
 import { Pack } from '../pantry/Shelf';
 import { conditionNames, resultNotice } from '../results/resultsModel';
-import { buildList, hasAmount, isEmpty, type ListItem, listText, reasonLines, shortDate } from './shoppingList';
+import { buildList, hasAmount, isEmpty, itemDetails, type ListItem, listText, reasonLines, shortDate } from './shoppingList';
 import { shareList } from './sharePicture';
 
 // The paper is sent to someone else, so it looks the same whatever this phone's theme is.
@@ -28,24 +27,16 @@ interface LinesProps {
 }
 
 function Lines({ items, named, names }: LinesProps) {
-  return items.map((item) => {
-    const { product, outcome, old } = item;
-    return (
-    <View key={product.id} style={styles.line}>
-      <Pack product={product} height={62} />
+  return items.map((item) => (
+    <View key={item.product.id} style={styles.line}>
+      <Pack product={item.product} height={62} />
       <View style={styles.fill}>
-        <Text style={[typography.heading, { color: paper.text }]}>{product.name}</Text>
-        <Text style={[typography.note, { color: paper.muted }]}>
-          {[
-            outcome ? t(`outcome.${outcome}`) : t('list.noAnswer'),
-            old ? t('list.lookedMonths', { count: monthsSince(product.checkedAt) }) : t('list.lookedOn', { date: shortDate(product.checkedAt) }),
-          ].join(t('results.separator'))}
-        </Text>
+        <Text style={[typography.heading, { color: paper.text }]}>{item.product.name}</Text>
+        <Text style={[typography.note, { color: paper.muted }]}>{itemDetails(item)}</Text>
         {reasonLines(item, named, names).map((line) => <Text key={line} style={[typography.note, { color: paper.text }]}>{line}</Text>)}
       </View>
     </View>
-    );
-  });
+  ));
 }
 
 interface ListScreenProps {
@@ -77,11 +68,12 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
     evaluator.want(shelf, conditions, client);
   }, [client, conditions, shelf]);
 
+  const now = Date.now();
   const list = person && buildList(shelf, person, (product) => evaluator.outcomes(product, conditions),
-    (product, outcome) => evaluator.reasons(product, conditions, person.conditions, outcome));
+    (product, outcome) => evaluator.reasons(product, conditions, person.conditions, outcome), now);
   const names = (id: string) => conditionNames([id], session.catalog, session.conditionNames)[0];
   const named = !hidden;
-  const waiting = shelf.some((product) => evaluator.isPending(product.id));
+  const waiting = list ? list.check.filter(({ product, outcome }) => outcome === null && evaluator.isPending(product.id)).length : 0;
   const title = !person || hidden ? t('list.title') : person.name ? t('list.titleFor', { name: person.name }) : t('list.titleMine');
   const { pinned } = resultNotice(client, { disclaimer: evaluator.disclaimer() });
   const sendable = list && !isEmpty(list);
@@ -90,7 +82,7 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
     if (!list || sending.current) return;
     sending.current = true;
     setFailed(false);
-    await shareList(view, listText(list, { title, notice: pinned, named, names })).catch(() => setFailed(true));
+    await shareList(view, listText(list, { title, notice: pinned, named, names, now })).catch(() => setFailed(true));
     sending.current = false;
   }
 
@@ -102,9 +94,9 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
       left={<RoundButton icon="close" label={t('common.close')} onPress={onClose} />}
       footer={sendable && (
         <>
-          {waiting && <Text accessibilityLiveRegion="polite" style={[typography.note, styles.center, { color: colors.muted }]}>{t('list.waiting')}</Text>}
+          {waiting > 0 && <Text accessibilityLiveRegion="polite" style={[typography.note, styles.center, { color: colors.muted }]}>{t('list.waiting', { count: waiting })}</Text>}
           {failed && <Text accessibilityLiveRegion="polite" style={[typography.note, styles.center, { color: colors.danger }]}>{t('list.error')}</Text>}
-          <Button label={t('list.send')} disabled={waiting} onPress={() => void send()} />
+          <Button label={t('list.send')} onPress={() => void send()} />
           <Button variant="text" label={t(hidden ? 'list.showName' : 'list.hideName')} onPress={() => setHidden(!hidden)} />
         </>
       )}
@@ -152,7 +144,7 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
               {hasAmount(list) && <Text style={[typography.note, styles.reminder, { color: paper.muted }]}>{t('results.limitNote')}</Text>}
               <Text style={[typography.note, styles.reminder, { color: paper.text }]}>{t('list.reminder')}</Text>
               {pinned && <Text style={[typography.note, { color: paper.muted }]}>{pinned}</Text>}
-              <Text style={[typography.note, { color: paper.muted }]}>{`NutriScan${t('results.separator')}${shortDate(Date.now())}`}</Text>
+              <Text style={[typography.note, { color: paper.muted }]}>{`NutriScan${t('results.separator')}${shortDate(now)}`}</Text>
             </View>
             {list.leftOut > 0 && <Text style={[typography.note, styles.center, { color: colors.text }]}>{t('list.leftOut', { count: list.leftOut })}</Text>}
             {!hidden && person?.name && <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t('list.privacy')}</Text>}

@@ -33,7 +33,7 @@ export default function Index() {
         openFromTrip(item);
         router.push('/results');
       }}
-      onSend={() => router.push('/list')}
+      onSend={(person) => router.push(person ? { pathname: '/list', params: { person } } : '/list')}
       onSection={openSection}
     />
   );

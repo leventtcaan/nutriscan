@@ -20,7 +20,7 @@ import { addPerson, choosePerson, loadPeople, PERSON_COLORS, showPerson } from '
 import { deviceStorage, secureProfileStorage } from '../src/state/profileStorage';
 import { getSession, resetSession, startManual, submitText, updateSession } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
-import { clearTrip } from '../src/state/trip';
+import { clearTrip, rememberOpen } from '../src/state/trip';
 
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only', getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn(),
@@ -164,13 +164,56 @@ describe('Dolap for a family', () => {
     expect(await screen.findByText(/Kurallar ekip onayında.*Örnek sonuç/)).toBeTruthy();
   });
 
-  it('shows no badge, and no error, without a connection', async () => {
+  it.each(['CAUTION', 'UNVERIFIED', 'NO_ISSUE_FOUND'] as const)('shows the strongest family result when it is %s', async (outcome) => {
     await family();
     await getPantry().add(product);
-    const api = { ...client(), createAnalysis: jest.fn().mockRejectedValue(new ApiError('network', 'x')) };
+    const api = {
+      ...client(),
+      createAnalysis: jest.fn(async () => ({
+        ...reviewed,
+        results: reviewed.results.map((result) => ({
+          ...result, outcome: result.condition_id === 'diyabet' ? outcome : 'NO_ISSUE_FOUND',
+        })),
+      }) as AnalysisResponse),
+    };
     await render(<PantryScreen {...props(api)} />);
-    expect(await screen.findByRole('button', { name: 'Bisküvi. Alıyoruz.' })).toBeTruthy();
+    if (outcome === 'NO_ISSUE_FOUND') {
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz.' })).toBeTruthy());
+      expect(screen.queryByTestId('badge-pending', { includeHiddenElements: true })).toBeNull();
+      expect(screen.queryByTestId('badge-NO_ISSUE_FOUND', { includeHiddenElements: true })).toBeNull();
+    } else {
+      expect(await screen.findByRole('button', { name: `Bisküvi. Alıyoruz. Annem için ${t(`outcome.${outcome}`)}.` })).toBeTruthy();
+      expect(screen.getByTestId(`badge-${outcome}`, { includeHiddenElements: true })).toBeTruthy();
+    }
   });
+
+  it('distinguishes a pending evaluation from an unavailable one on both shelves', async () => {
+    await family();
+    await getPantry().add(product);
+    startManual();
+    submitText(product.ingredientsText);
+    rememberOpen();
+    let reject!: (error: ApiError) => void;
+    const real = client();
+    const api = {
+      ...real,
+      createAnalysis: jest.fn(real.createAnalysis).mockImplementationOnce(() => new Promise<AnalysisResponse>((_, fail) => { reject = fail; })),
+    };
+    jest.useFakeTimers();
+    try {
+      const view = await render(<PantryScreen {...props(api)} />);
+      expect(screen.getAllByTestId('badge-pending', { includeHiddenElements: true })).toHaveLength(2);
+      expect(screen.getByTestId('trip-item')).toHaveProp('accessibilityLabel', expect.stringContaining('Cevap bekleniyor'));
+      await act(async () => { reject(new ApiError('network', 'x')); });
+      expect(screen.getAllByTestId('badge-unavailable', { includeHiddenElements: true })).toHaveLength(2);
+      expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz. Cevap alınamadı.' })).toBeTruthy();
+      await view.unmount();
+    } finally {
+      evaluator.forget();
+      jest.useRealTimers();
+    }
+  });
+
 });
 
 describe('answers for the shelf', () => {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
-import { updateStored } from '../src/features/pantry/pantry';
+import { confirmReplacement, getPantry, updateStored } from '../src/features/pantry/pantry';
 import { type Destination, ResultsScreen } from '../src/features/results/ResultsScreen';
 import { t } from '../src/i18n';
 import { useIsFocused } from '../src/navigation';
@@ -24,9 +24,19 @@ function open(to: Destination) {
       return router.dismissTo('/');
     case 'save':
       return router.push('/save');
-    case 'update':
-      updateStored().then(() => router.dismissTo('/'), () => Alert.alert(t('results.updateError')));
+    case 'update': {
+      const { stored } = getSession();
+      const product = stored && getPantry().get().products.find(({ id }) => id === stored.id);
+      if (!stored || !product) return Alert.alert(t('results.updateError'));
+      const replace = () => {
+        updateStored().then(() => router.dismissTo('/'), () => Alert.alert(t('results.updateError')));
+      };
+      if (stored.opened) replace();
+      else confirmReplacement(product.name, () => {
+        router.push({ pathname: '/save', params: { keepSeparateFrom: product.id } });
+      }, replace);
       return undefined;
+    }
     case 'new':
       replaceStored(null);
       router.dismissTo('/');

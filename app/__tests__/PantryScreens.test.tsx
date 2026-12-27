@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, AppState, StyleSheet } from 'react-native';
 import { createMockClient } from '../src/api/mock';
 import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
 import { connectPantry, getPantry, updateStored } from '../src/features/pantry/pantry';
@@ -53,7 +53,7 @@ describe('Dolap', () => {
     expect(props.onType).toHaveBeenCalled();
   });
 
-  it('shows two shelves, never a result, and says when a label is old', async () => {
+  it('shows two shelves, and says how many days ago an old label was checked', async () => {
     clock = Date.now() - 95 * day;
     await getPantry().add({ ...product, name: 'Yoğurt' });
     clock = Date.now();
@@ -64,7 +64,7 @@ describe('Dolap', () => {
     expect(await screen.findAllByTestId('pantry-item')).toHaveLength(3);
     expect(screen.getByRole('header', { name: 'Alıyoruz' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Almıyoruz' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Yoğurt. Alıyoruz. Etikete 3 ay önce bakıldı.' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Yoğurt. Alıyoruz. Etikete 95 gün önce bakıldı.' })).toBeTruthy();
     expect(screen.queryByText(/Uygun değil|Dikkat|Engel bulunmadı|Doğrulanamadı/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Kakaolu gofret. Alıyoruz.' }));
     expect(props.onOpen).toHaveBeenCalledWith(getPantry().get().products.find(({ name }) => name === 'Kakaolu gofret')!.id);
@@ -84,14 +84,11 @@ describe('Dolap', () => {
 });
 
 describe('"Hangi rafa?"', () => {
-  it('needs a name, then keeps the open product with only confirmed numbers and a copy of the photo', async () => {
+  it('keeps the open product with only confirmed numbers and a copy of the photo', async () => {
     startFromLabel({ ...label, complete: false });
     confirmReading('sugars_g');
     const onSaved = jest.fn();
     await render(<SaveScreen onSaved={onSaved} onCancel={jest.fn()} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Almıyoruz' }));
-    expect(screen.getByText(t('save.empty'))).toBeTruthy();
-    expect(onSaved).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByLabelText(t('save.nameLabel')), '  Bisküvi ');
     await fireEvent.press(screen.getByRole('button', { name: 'Almıyoruz' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
@@ -100,6 +97,49 @@ describe('"Hangi rafa?"', () => {
       name: 'Bisküvi', shelf: 'avoid', ingredientsText: label.ingredientsText, nutrition: { sugars_g: '48' }, complete: false,
     });
     expect(memory.files.get(saved.photo!)).toBe('copy of file:///cache/scan.jpg');
+  });
+
+  it('opens without the keyboard and lets two different photos be saved without names', async () => {
+    startFromLabel(label);
+    const onSaved = jest.fn();
+    const first = await render(<SaveScreen onSaved={onSaved} onCancel={jest.fn()} />);
+    expect(screen.getByLabelText(t('save.nameLabel')).props.autoFocus).toBeFalsy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Alıyoruz' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    await first.unmount();
+
+    startFromLabel({ ...label, photo: { ...label.photo, uri: 'file:///cache/second.jpg' }, ingredientsText: 'Pirinç' });
+    await render(<SaveScreen onSaved={onSaved} onCancel={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Almıyoruz' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+    const [second, original] = getPantry().get().products;
+    expect([original.name, second.name]).toEqual(['Adsız ürün', 'Adsız ürün 2']);
+    expect(memory.files.get(second.photo!)).toBe('copy of file:///cache/second.jpg');
+  });
+
+  it.each([
+    ['  IŞIK   BİSKÜVİ  ', 'Pirinç unu', 'Vazgeç', 1],
+    ['  IŞIK   BİSKÜVİ  ', 'Pirinç unu', 'Değiştir', 1],
+    ['Başka ad', 'Süt, şeker', 'Yeni ürün olarak koy', 2],
+  ])('asks before keeping %s with %s and honors %s', async (name, text, choice, count) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const original = await getPantry().add({ ...product, name: 'Işık Bisküvi', ingredientsText: 'Süt, şeker' });
+    startFromLabel({ ...label, ingredientsText: text });
+    const onSaved = jest.fn();
+    await render(<SaveScreen onSaved={onSaved} onCancel={jest.fn()} />);
+    await fireEvent.changeText(screen.getByLabelText(t('save.nameLabel')), name);
+    await fireEvent.press(screen.getByRole('button', { name: 'Almıyoruz' }));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Işık Bisküvi kaydı bu etiketle değişsin mi?', undefined,
+      expect.arrayContaining(['Vazgeç', 'Yeni ürün olarak koy', 'Değiştir'].map((text) => expect.objectContaining({ text })))));
+    expect(getPantry().get().products).toEqual([original]);
+    await act(async () => { alert.mock.lastCall![2]!.find(({ text }) => text === choice)!.onPress?.(); });
+    if (choice !== 'Vazgeç') await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    else expect(onSaved).not.toHaveBeenCalled();
+    const saved = getPantry().get().products;
+    expect(saved).toHaveLength(count);
+    const same = saved.find(({ id }) => id === original.id);
+    if (choice === 'Değiştir') expect(same).toMatchObject({ ingredientsText: text, shelf: 'avoid' });
+    else expect(same).toEqual(original);
   });
 
   it('cannot be left halfway, and does not navigate once it is gone', async () => {
@@ -153,12 +193,46 @@ describe('a product in "Dolap"', () => {
     expect(getPantry().get().products).toHaveLength(0);
   });
 
-  it('puts looking at the label again first once it is two months old', async () => {
-    clock = Date.now() - 61 * day;
+  it('renames the saved product without changing its label, photo or shelf', async () => {
+    const original = await getPantry().add({ ...product, photoUri: label.photo.uri });
+    await render(<ProductScreen id={original.id} {...props()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Adını değiştir' }));
+    await fireEvent.changeText(screen.getByLabelText('Ürün adı'), '  Yeni ad  ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('header', { name: 'Yeni ad' })).toBeTruthy();
+    expect(getPantry().get().products).toEqual([{ ...original, name: 'Yeni ad' }]);
+  });
+
+  it('updates today at local midnight and when the app returns to the foreground', async () => {
+    jest.useFakeTimers();
+    try {
+      clock = new Date(2026, 11, 27, 23, 59, 59).getTime();
+      jest.setSystemTime(clock);
+      let foreground!: (state: 'active') => void;
+      jest.spyOn(AppState, 'addEventListener').mockImplementation((event, listener) => {
+        if (event === 'change') foreground = listener;
+        return { remove: jest.fn() };
+      });
+      const original = await getPantry().add(product);
+      await render(<ProductScreen id={original.id} {...props()} />);
+      expect(screen.getByText(t('product.checkedToday'))).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(1000); });
+      expect(screen.getByText('Etikete 27 Aralık 2026 tarihinde baktın.')).toBeTruthy();
+
+      jest.setSystemTime(clock);
+      await act(async () => { foreground('active'); });
+      expect(screen.getByText(t('product.checkedToday'))).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('puts looking at the label again first at 60 days', async () => {
+    clock = Date.now() - 60 * day;
     const { id } = await getPantry().add(product);
     const handlers = props();
     await render(<ProductScreen id={id} {...handlers} />);
-    expect(screen.getByText(t('product.old', { count: 2 }))).toBeTruthy();
+    expect(screen.getByText('Bu etikete 60 gün önce baktın. İçerik değişmiş olabilir, etikete yine bak.')).toBeTruthy();
     await fireEvent.press(screen.getAllByRole('button').find(({ props: p }) => p.accessibilityLabel === t('product.again'))!);
     expect(handlers.onLookAgain).toHaveBeenCalledWith(id);
   });

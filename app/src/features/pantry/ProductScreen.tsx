@@ -1,21 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '../../components/Text';
+import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { Button } from '../../components/Button';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
 import { getPantry, usePantry } from './pantry';
-import { isOld, monthsSince, type Product, type Shelf } from './pantryStore';
+import { daysSince, isOld, type Product, type Shelf } from './pantryStore';
 import { Board, Pack } from './Shelf';
 
-const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-
-function checkedText(time: number): string {
+function checkedText(time: number, now: number): string {
   const date = new Date(time);
-  return date.toDateString() === new Date().toDateString()
+  return date.toDateString() === new Date(now).toDateString()
     ? t('product.checkedToday')
-    : t('product.checked', { date: `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}` });
+    : t('product.checked', { date: date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) });
 }
 
 interface ProductScreenProps {
@@ -29,10 +27,33 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
   const { status, products } = usePantry();
   const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
+  const [name, setName] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [now, setNow] = useState(Date.now);
   const product = products.find((item) => item.id === id);
 
   useEffect(() => {
     void getPantry().load();
+  }, []);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function refresh() {
+      clearTimeout(timer);
+      const time = Date.now();
+      setNow(time);
+      const midnight = new Date(time);
+      midnight.setHours(24, 0, 0, 0);
+      timer = setTimeout(refresh, midnight.getTime() - time);
+    }
+    refresh();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
   }, []);
 
   if (!product) {
@@ -43,7 +64,21 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
     );
   }
 
-  const old = isOld(product);
+  const old = isOld(product, now);
+
+  async function rename() {
+    if (!name?.trim() || renaming) return;
+    setRenaming(true);
+    setFailed(false);
+    try {
+      await getPantry().update(id, { name: name.trim() });
+      setName(null);
+    } catch {
+      setFailed(true);
+    } finally {
+      setRenaming(false);
+    }
+  }
 
   async function move(shelf: Shelf) {
     setFailed(false);
@@ -83,6 +118,27 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
       </View>
       <View style={styles.board}><Board /></View>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.center, { color: colors.text }]}>{product.name}</Text>
+      {name === null ? (
+        <Button label={t('product.rename')} variant="text" onPress={() => setName(product.name)} />
+      ) : (
+        <>
+          <TextInput
+            accessibilityLabel={t('product.nameLabel')}
+            autoCapitalize="sentences"
+            maxLength={40}
+            returnKeyType="done"
+            editable={!renaming}
+            onSubmitEditing={() => void rename()}
+            value={name}
+            onChangeText={setName}
+            style={[typography.body, styles.input, { backgroundColor: colors.paper, color: colors.text }]}
+          />
+          <View style={styles.shelves}>
+            <Button label={t('common.cancel')} variant="text" disabled={renaming} onPress={() => setName(null)} />
+            <Button label={t('product.saveName')} variant="soft" disabled={renaming || !name.trim()} onPress={() => void rename()} />
+          </View>
+        </>
+      )}
       <View style={styles.shelves}>
         {(['buy', 'avoid'] as const).map((shelf) => {
           const chosen = product.shelf === shelf;
@@ -103,7 +159,7 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
         })}
       </View>
       <Text style={[typography.body, styles.center, old && styles.strong, { color: colors.text }]}>
-        {old ? t('product.old', { count: monthsSince(product.checkedAt) }) : checkedText(product.checkedAt)}
+        {old ? t('product.old', { count: daysSince(product.checkedAt, now) }) : checkedText(product.checkedAt, now)}
       </Text>
       {!old && <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t('product.reminder')}</Text>}
       <View style={[styles.label, { backgroundColor: colors.paper }]}>
@@ -122,5 +178,6 @@ const styles = StyleSheet.create({
   strong: { fontWeight: '700' },
   shelves: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, marginVertical: spacing.sm },
   shelf: { ...touchTarget, justifyContent: 'center', borderRadius: 22, paddingHorizontal: 18, paddingVertical: spacing.xs },
+  input: { ...touchTarget, borderRadius: 14, paddingHorizontal: spacing.md },
   label: { borderRadius: 14, padding: spacing.md, gap: 4, marginTop: spacing.md },
 });

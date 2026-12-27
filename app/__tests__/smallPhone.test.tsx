@@ -146,6 +146,14 @@ describe('every screen on an iPhone SE at the largest text size', () => {
   it('Defter', () => audit(<NotebookScreen client={client()} onWord={no} onSection={no} onScan={no} />));
   it('Kelime', () => audit(<WordScreen conditionId="colyak" word="en:wheat-flour" client={client()} onBack={no} onProduct={no} />));
   it.each(['1', '2'])('Kart, %s', (person) => audit(<CardScreen id={person} onClose={no} />));
+  it('lets a single-condition card sentence grow and keeps it inside the scroll area', async () => {
+    updateSession({ people: [{ ...people[0], conditions: ['colyak'] }] });
+    await audit(<CardScreen id="1" onClose={no} />);
+    const sentence = screen.getByRole('header', { name: 'Çölyak hastalığım var.' });
+    expect(sentence.props.maxFontSizeMultiplier).toBeGreaterThan(1.4);
+    expect(sentence.props.numberOfLines).toBeUndefined();
+    expect(screen.UNSAFE_getByType(ScrollView).findByProps({ accessibilityRole: 'header' })).toBeTruthy();
+  });
   it('Liste', () => audit(<ListScreen personId="1" client={client()} onClose={no} onPantry={no} />));
   it('Ayarlar', () => audit(<SettingsScreen onBack={no} onPrivacy={no} onAbout={no} />));
   it('Verilerim', () => audit(<PrivacyScreen onBack={no} />));

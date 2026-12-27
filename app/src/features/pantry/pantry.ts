@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import { Alert } from 'react-native';
+import { t } from '../../i18n';
 import { getSession } from '../../state/session';
 import type { NewProduct, Pantry, PantryState } from './pantryStore';
 
@@ -33,4 +35,12 @@ export function updateStored(): Promise<void> {
   // Correcting a stored product at home is not looking at the label again, so its date and photo stay. After a new look
   // the old photo would show another label than the text.
   return getPantry().update(stored.id, stored.opened ? fields : { ...fields, checkedAt: Date.now(), photoUri: photoUri ?? null });
+}
+
+export function confirmReplacement(name: string, keepNew: () => void, replace: () => void): void {
+  Alert.alert(t('save.replaceTitle', { name }), undefined, [
+    { text: t('common.cancel'), style: 'cancel' },
+    { text: t('save.keepNew'), onPress: keepNew },
+    { text: t('save.replace'), style: 'destructive', onPress: replace },
+  ]);
 }

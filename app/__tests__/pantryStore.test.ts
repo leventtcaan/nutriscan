@@ -1,4 +1,4 @@
-import { createPantry, isOld, monthsSince, type NewProduct } from '../src/features/pantry/pantryStore';
+import { createPantry, isOld, daysSince, type NewProduct } from '../src/features/pantry/pantryStore';
 import { memoryFiles } from './memoryPantryFiles';
 
 const product: NewProduct = {
@@ -178,10 +178,10 @@ describe('damaged and interrupted storage', () => {
   });
 });
 
-it('calls a label old from two months on', () => {
+it('calls a label old from sixty days on', () => {
   const now = 200 * day;
-  expect(monthsSince(now - 59 * day, now)).toBe(1);
+  expect(daysSince(now - 59 * day, now)).toBe(59);
   expect(isOld({ checkedAt: now - 59 * day }, now)).toBe(false);
   expect(isOld({ checkedAt: now - 60 * day }, now)).toBe(true);
-  expect(monthsSince(now + day, now)).toBe(0);
+  expect(daysSince(now + day, now)).toBe(0);
 });
