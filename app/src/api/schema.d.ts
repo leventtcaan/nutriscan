@@ -28,15 +28,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * Aynı kategoride, kayıtlı etiketinde seçili durumlar için bulgu çıkmayan ürün adayları (Ö-16)
-         * @description Aday bir sonuç değildir: kayıtlı etiket eski ya da hatalı olabilir, son sözü paketin arkası söyler. Etiket metni
-         *     yoksa, Türkçe değilse ya da içinde okunamayan ifade varsa ürün aday olmaz. Boş liste "uygun ürün yok" demek değildir.
+         * @description Aday bir sonuç değildir: kayıtlı etiket eski ya da hatalı olabilir, son sözü paketin arkası söyler. Aday olmanın şartı:
+         *     içindekilerin tamamı okunmuş, seçili durumlar için olumsuz kural çalışmamış, paket son 24 ayda görülmüş olmalı.
+         *     Boş liste "uygun ürün yok" demek değildir. Sağlık durumları adres satırında gitmesin diye istek POST'tur; saklanmaz, loglanmaz.
          *     Ürün verisi kapalıysa ya da veritabanına ulaşılamıyorsa 503 döner; diğer uçlar bundan etkilenmez.
          */
-        get: operations["listAlternatives"];
-        put?: never;
-        post?: never;
+        post: operations["findAlternatives"];
         delete?: never;
         options?: never;
         head?: never;
@@ -238,6 +239,12 @@ export interface components {
             generator: "llm" | "template";
             guard_passed?: boolean;
         };
+        AlternativesRequest: {
+            /** @description Open Food Facts kategori kimliği */
+            category: string;
+            /** @description GET /v1/conditions'taki kimlikler */
+            conditions: string[];
+        };
         AlternativesResponse: {
             versions: components["schemas"]["Versions"];
             category: string;
@@ -281,6 +288,8 @@ export interface components {
                 /** @enum {string} */
                 outcome_label_tr: "Engel bulunmadı" | "Doğrulanamadı";
             }[];
+            /** @description Neden aday olduğu; yalnız neyin denetlendiğini söyler */
+            why_tr: string[];
             /** @description Her adayın yanında gösterilmesi zorunlu uyarı */
             warning_tr: string;
         };
@@ -382,27 +391,26 @@ export interface operations {
             500: components["responses"]["Problem"];
         };
     };
-    listAlternatives: {
+    findAlternatives: {
         parameters: {
-            query: {
-                /**
-                 * @description Open Food Facts kategori kimliği
-                 * @example en:biscuits
-                 */
-                category: string;
-                /**
-                 * @description GET /v1/conditions'taki kimlikler; her biri ayrı yazılır (conditions=colyak&conditions=diyabet)
-                 * @example [
-                 *       "colyak"
-                 *     ]
-                 */
-                conditions: string[];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "category": "en:biscuits",
+                 *       "conditions": [
+                 *         "colyak"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["AlternativesRequest"];
+            };
+        };
         responses: {
             /** @description Aday listesi (boş olabilir) */
             200: {
@@ -413,6 +421,7 @@ export interface operations {
                     "application/json": components["schemas"]["AlternativesResponse"];
                 };
             };
+            413: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             500: components["responses"]["Problem"];

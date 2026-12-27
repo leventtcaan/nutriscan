@@ -22,7 +22,7 @@ COUNTRIES = frozenset({"en:turkey", "en:türkiye", "en:turkiye"})
 COUNTRY_COLUMN = "countries_tags"
 COLUMNS = ("code", "product_name", "brands", "categories_tags", "ingredients_text", "nutriments.list.element.name",
            "nutriments.list.element.100g", "product_quantity_unit", "created_t", "last_image_t", "last_modified_t",
-           "lang", COUNTRY_COLUMN)
+           "lang", "allergens_tags", "traces_tags", COUNTRY_COLUMN)
 DEFAULT_BUDGET = 480_000_000
 COVERAGE = "coverage.json"      # written last: a folder that has it can be loaded
 WORKERS = 10             # each block is a few small reads that mostly wait for the network
@@ -243,4 +243,7 @@ def records(folder):
         raise FileNotFoundError(f"{folder} is not a finished download; run fetch again")
     for path in sorted((folder / "blocks").glob("*.jsonl")):
         with path.open(encoding="utf-8") as file:
-            yield from map(json.loads, file)
+            for row in map(json.loads, file):
+                if missing := {column.split(".")[0] for column in COLUMNS} - row.keys():     # an absent warning must not read as "no warning"
+                    raise ValueError(f"{path} was downloaded by an older version without {sorted(missing)}; delete {folder} and fetch again")
+                yield row

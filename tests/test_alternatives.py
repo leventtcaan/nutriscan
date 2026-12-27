@@ -1,7 +1,8 @@
-"""GET /v1/alternatives (Ö-16): who may be a candidate, what every answer must say, and what happens without a database."""
+"""POST /v1/alternatives (Ö-16): who may be a candidate, what every answer must say, and what happens without a database."""
 import logging
 import os
 import unittest
+from datetime import date, datetime, timezone
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -19,6 +20,7 @@ except ImportError:
     raise unittest.SkipTest("the products extra is not installed") from None
 
 URL = "/v1/alternatives"
+BODY = {"category": "en:biscuits", "conditions": ["colyak"]}
 CLEAN = "Pirinç unu, şeker, tuz."
 
 
@@ -46,7 +48,7 @@ RULES = [
 def app_client(test_case, dsn=None, limit=0):
     path = conditions_file()
     test_case.addCleanup(path.unlink)
-    catalog = alternatives.ProductCatalog(dsn) if dsn else None
+    catalog = alternatives.ProductCatalog(dsn, today=lambda: date(2024, 6, 1)) if dsn else None
     with mock.patch.dict(os.environ):
         os.environ.pop(db.DSN_VARIABLE, None)                # a developer's own product database must not answer here
         return TestClient(create_app(rules=RULES, conditions_path=path,
@@ -67,9 +69,9 @@ class ProductCase(unittest.TestCase):
 
 class CandidateTest(ProductCase):
     def get(self, *conditions, category="en:biscuits"):
-        response = app_client(self, self.dsn).get(URL, params={"category": category, "conditions": conditions})
+        response = app_client(self, self.dsn).post(URL, json={"category": category, "conditions": list(conditions)})
         self.assertEqual(response.status_code, 200, response.text)
-        errors = list(validator(response_schema(URL, "get", "200")).iter_errors(response.json()))
+        errors = list(validator(response_schema(URL, "post", "200")).iter_errors(response.json()))
         self.assertEqual([e.message for e in errors], [])
         return response.json()
 
@@ -106,6 +108,28 @@ class CandidateTest(ProductCase):
         self.assertEqual(self.codes("laktoz_intoleransi"), ["8690000000055"])
         self.assertNotIn("8690000000031", self.codes("colyak"))
 
+    def test_the_sources_allergen_fields_only_take_products_off_the_list(self):
+        self.store(row("8690000000017", CLEAN, traces_tags=["en:gluten"]), row("8690000000024", CLEAN, allergens_tags=["en:gluten"]),
+                   row("8690000000031", CLEAN, traces_tags=["tr:bilinmeyen"]), row("8690000000048", CLEAN, allergens_tags=["en:milk"]),
+                   row("8690000000055", "Buğday unu."))
+        self.assertEqual(self.codes("colyak"), ["8690000000048"])
+        self.assertEqual(self.codes("laktoz_intoleransi"), ["8690000000017", "8690000000024", "8690000000055"])
+
+    def test_labels_loaded_before_the_allergen_fields_are_not_candidates(self):
+        self.store(row(text=CLEAN))
+        with db.connect(self.dsn, autocommit=True) as connection:
+            connection.execute("ALTER TABLE products.product_label DISABLE TRIGGER product_label_append_only")
+            connection.execute("UPDATE products.product_label SET declared_traces = NULL")
+        self.assertEqual(self.codes("colyak"), [])
+
+    def test_a_package_not_seen_for_24_months_is_not_a_candidate(self):
+        day = lambda *d: int(datetime(*d, 12, tzinfo=timezone.utc).timestamp())                         # noqa: E731
+        self.store(row("8690000000017", CLEAN, last_image_t=day(2022, 6, 1)), row("8690000000024", CLEAN, last_image_t=day(2022, 5, 31)))
+        self.assertEqual(self.codes("colyak"), ["8690000000017"])
+
+    def test_every_source_allergen_is_a_dictionary_concept(self):
+        self.assertFalse(set(alternatives.SOURCE_ALLERGENS.values()) - DICTIONARY.concepts.keys())
+
     def test_a_name_that_contradicts_the_label(self):
         self.store(row(text=CLEAN, product_name=[{"lang": "main", "text": "Buğdaylı Bisküvi"}]))
         self.assertEqual(self.codes("colyak"), [])
@@ -138,7 +162,7 @@ class CandidateTest(ProductCase):
         self.assertEqual(self.get("colyak", "fenilketonuri")["candidates"], [], "one unscreened condition empties the list")
 
     def test_newest_label_first_and_other_categories_left_out(self):
-        self.store(row("8690000000017", CLEAN, last_image_t=1_600_000_000), row("8690000000024", CLEAN, last_image_t=1_690_000_000),
+        self.store(row("8690000000017", CLEAN, last_image_t=1_680_000_000), row("8690000000024", CLEAN, last_image_t=1_690_000_000),
                    row("8690000000031", CLEAN, categories_tags=["en:teas"]))
         self.assertEqual(self.codes("colyak"), ["8690000000024", "8690000000017"])
 
@@ -151,6 +175,9 @@ class CandidateTest(ProductCase):
         self.assertIn(candidate["barcode"], candidate["label"]["url"])
         self.assertEqual(candidate["warning_tr"], "Alırken etikete yine bak.")
         self.assertIn("Alırken etikete yine bak.", body["notice_tr"])
+        self.assertEqual(candidate["why_tr"], ["Kayıtlı içindekiler listesinin tamamı okundu (3 ifade).",
+                                               "Kayıtta şu durumlar için olumsuz kural çalışmadı: Çölyak.",
+                                               "Paket kaynakta en son 09.11.2023 tarihinde görüldü."])
         self.assertIn("ODbL", body["attribution"]["text_tr"])
 
     def test_no_answer_calls_a_product_suitable(self):
@@ -172,7 +199,7 @@ class ReportTest(ProductCase):
         from nutriscan.products import report
         self.store(row("8690000000017", CLEAN), row("8690000000024", "Pirinç unu, qxzvjwq."), row("8690000000031", None))
         with db.connect(self.dsn) as connection, mock.patch.object(report, "load_rules", lambda **_: RULES):
-            out = report.measure(connection)
+            out = report.measure(connection, today=date(2024, 6, 1))
         self.assertEqual([out["coverage"][k] for k in ("products", "with_ingredients", "readable")], [3, 2, 1])
         self.assertEqual((out["active"]["total"]["colyak"], out["active"]["total"]["fenilketonuri"]), (1, None))
 
@@ -184,7 +211,7 @@ class ScreeningTest(unittest.TestCase):
 
     def test_a_finding_counts_even_when_its_outcome_is_mild(self):
         label = {"name": None, "ingredients_text": "Su, tatlandırıcı (aspartam).", "sugars_g": None, "carbohydrate_g": None,
-                 "salt_g": None, "sodium_g": None}
+                 "salt_g": None, "sodium_g": None, "declared_allergens": [], "declared_traces": []}
         self.assertIsNone(alternatives.passes(label, ["fenilketonuri"], DICTIONARY, RULES))
         self.assertIsNotNone(alternatives.passes({**label, "ingredients_text": "Su, şeker."}, ["fenilketonuri"], DICTIONARY, RULES))
 
@@ -193,7 +220,7 @@ class WithoutDatabaseTest(unittest.TestCase):
     ANALYSIS = {"ingredients_text": "Buğday unu.", "conditions": ["colyak"]}
 
     def assert_unavailable(self, c):
-        response = c.get(URL, params={"category": "en:biscuits", "conditions": "colyak"})
+        response = c.post(URL, json=BODY)
         self.assertEqual((response.status_code, response.headers["content-type"]), (503, "application/problem+json"))
         self.assertNotRegex(response.text, r"127\.0\.0\.1|port|psycopg|dbname")
         analysis = c.post("/v1/analyses", json=self.ANALYSIS)
@@ -222,7 +249,7 @@ class WithoutDatabaseTest(unittest.TestCase):
             admin.execute(f"ALTER DATABASE {name} WITH ALLOW_CONNECTIONS false")
             self.assert_unavailable(c)
             admin.execute(f"ALTER DATABASE {name} WITH ALLOW_CONNECTIONS true")
-        self.assertEqual(c.get(URL, params={"category": "en:biscuits", "conditions": "colyak"}).status_code, 200)
+        self.assertEqual(c.post(URL, json=BODY).status_code, 200)
 
     def test_a_full_house_is_refused_at_once(self):
         catalog = alternatives.ProductCatalog("host=127.0.0.1 port=1 dbname=x")
@@ -235,18 +262,17 @@ class WithoutDatabaseTest(unittest.TestCase):
 class RequestTest(unittest.TestCase):
     def test_bad_requests(self):
         c = app_client(self)
-        for params in ({"conditions": "colyak"}, {"category": "en:biscuits"}, {"category": "biscuits", "conditions": "colyak"}, {"category": "en:x\0", "conditions": "colyak"},
-                       {"category": "en:biscuits", "conditions": "astim"}, {"category": "en:x", "conditions": ["colyak", "colyak"]},
+        for params in ({"conditions": ["colyak"]}, {"category": "en:biscuits"}, {**BODY, "user": "x"}, {"category": "biscuits", "conditions": ["colyak"]}, {"category": "en:x\0", "conditions": ["colyak"]},
+                       {"category": "en:biscuits", "conditions": ["astim"]}, {"category": "en:x", "conditions": ["colyak", "colyak"]},
                        {"category": "en:x", "conditions": [f"c{'_' * i}" for i in range(11)]}):
             with self.subTest(params=params):
-                response = c.get(URL, params=params)
+                response = c.post(URL, json=params)
                 self.assertEqual(response.status_code, 422)
-                self.assertEqual(list(validator(response_schema(URL, "get", "422")).iter_errors(response.json())), [])
+                self.assertEqual(list(validator(response_schema(URL, "post", "422")).iter_errors(response.json())), [])
 
     def test_has_its_own_rate_limit(self):
         c = app_client(self, limit=1)
-        params = {"category": "en:biscuits", "conditions": "colyak"}
-        self.assertEqual([c.get(URL, params=params).status_code for _ in range(2)], [503, 429])
+        self.assertEqual([c.post(URL, json=BODY).status_code for _ in range(2)], [503, 429])
         self.assertEqual(c.post("/v1/analyses", json=WithoutDatabaseTest.ANALYSIS).status_code, 200)
 
 

@@ -12,7 +12,7 @@ from .off_record import NUTRIENT_COLUMNS, SOURCE
 
 BATCH = 500
 _LABEL_COLUMNS = ("product_id", "source", "source_version", "seen_on", "ingredients_text", "ingredients_lang", "package_unit",
-                  *NUTRIENT_COLUMNS, "content_sha256")
+                  *NUTRIENT_COLUMNS, "declared_allergens", "declared_traces", "content_sha256")
 # Returns no row for a record that is not newer than the one we have; then nothing about the product changes.
 _UPSERT_PRODUCT = """
     INSERT INTO products.product (barcode, name, brand, record_version) VALUES (%s, %s, %s, %s)
@@ -45,7 +45,8 @@ def load(connection, records):
             cursor.executemany(_INSERT_LABEL, [
                 {"product_id": i, "source": SOURCE, "source_version": r.source_version, "seen_on": r.seen_on,
                  "ingredients_text": r.ingredients_text, "ingredients_lang": r.ingredients_lang, "package_unit": r.package_unit,
-                 **r.nutrition, "content_sha256": r.content_sha256} for i, r in accepted])
+                 **r.nutrition, "declared_allergens": list(r.declared_allergens), "declared_traces": list(r.declared_traces),
+                 "content_sha256": r.content_sha256} for i, r in accepted])
             products += len(accepted)
             labels += max(cursor.rowcount, 0) if accepted else 0
     return products, labels

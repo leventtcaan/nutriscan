@@ -35,37 +35,27 @@ paths:
         '429': { $ref: '#/components/responses/Problem' }
         '500': { $ref: '#/components/responses/Problem' }
   /v1/alternatives:
-    get:
-      operationId: listAlternatives
+    post:
+      operationId: findAlternatives
       summary: Aynı kategoride, kayıtlı etiketinde seçili durumlar için bulgu çıkmayan ürün adayları (Ö-16)
       description: |
-        Aday bir sonuç değildir: kayıtlı etiket eski ya da hatalı olabilir, son sözü paketin arkası söyler. Etiket metni
-        yoksa, Türkçe değilse ya da içinde okunamayan ifade varsa ürün aday olmaz. Boş liste "uygun ürün yok" demek değildir.
+        Aday bir sonuç değildir: kayıtlı etiket eski ya da hatalı olabilir, son sözü paketin arkası söyler. Aday olmanın şartı:
+        içindekilerin tamamı okunmuş, seçili durumlar için olumsuz kural çalışmamış, paket son 24 ayda görülmüş olmalı.
+        Boş liste "uygun ürün yok" demek değildir. Sağlık durumları adres satırında gitmesin diye istek POST'tur; saklanmaz, loglanmaz.
         Ürün verisi kapalıysa ya da veritabanına ulaşılamıyorsa 503 döner; diğer uçlar bundan etkilenmez.
-      parameters:
-        - name: category
-          in: query
-          required: true
-          description: Open Food Facts kategori kimliği
-          schema: { type: string, pattern: '^[a-z]{2,3}:[^\s\x00-\x1f\x7f]+$', maxLength: 100 }
-          example: en:biscuits
-        - name: conditions
-          in: query
-          required: true
-          description: GET /v1/conditions'taki kimlikler; her biri ayrı yazılır (conditions=colyak&conditions=diyabet)
-          schema:
-            type: array
-            minItems: 1
-            maxItems: 10
-            uniqueItems: true
-            items: { type: string, pattern: '^[a-z_]+$' }
-          example: [colyak]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AlternativesRequest' }
+            example: { category: 'en:biscuits', conditions: [colyak] }
       responses:
         '200':
           description: Aday listesi (boş olabilir)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AlternativesResponse' }
+        '413': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
         '500': { $ref: '#/components/responses/Problem' }
@@ -287,6 +277,19 @@ components:
         text_tr: { type: string }
         generator: { type: string, enum: [llm, template] }
         guard_passed: { type: boolean }
+    AlternativesRequest:
+      type: object
+      additionalProperties: false
+      required: [category, conditions]
+      properties:
+        category: { type: string, pattern: '^[a-z]{2,3}:[^\s\x00-\x1f\x7f]+$', maxLength: 100, description: Open Food Facts kategori kimliği }
+        conditions:
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items: { type: string, pattern: '^[a-z_]+$' }
+          description: GET /v1/conditions'taki kimlikler
     AlternativesResponse:
       type: object
       required: [versions, category, candidates, checked, unscreened_conditions, notice_tr, attribution, disclaimer]
@@ -313,7 +316,7 @@ components:
         disclaimer: { type: string }
     ProductCandidate:
       type: object
-      required: [barcode, name, brand, label, results, warning_tr]
+      required: [barcode, name, brand, label, results, why_tr, warning_tr]
       properties:
         barcode: { type: string, pattern: '^[0-9]{8,14}$' }
         name: { type: [string, 'null'] }
@@ -334,6 +337,10 @@ components:
               condition_id: { type: string }
               outcome: { type: string, enum: [NO_ISSUE_FOUND, UNVERIFIED] }
               outcome_label_tr: { type: string, enum: [Engel bulunmadı, Doğrulanamadı] }
+        why_tr:
+          type: array
+          items: { type: string }
+          description: Neden aday olduğu; yalnız neyin denetlendiğini söyler
         warning_tr: { type: string, description: 'Her adayın yanında gösterilmesi zorunlu uyarı' }
     DataAttribution:
       type: object

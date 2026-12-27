@@ -7,6 +7,8 @@ import re
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 
+from ..text import normalize
+
 SOURCE = "off-turkiye"
 _BARCODE = re.compile(r"[0-9]{8,14}")
 _CATEGORY = re.compile(r"[a-z]{2,3}:\S+")
@@ -34,6 +36,8 @@ class LabelRecord:
     ingredients_lang: str | None
     package_unit: str | None      # the unit of the net quantity; the source does not say what the nutrition values are per
     nutrition: dict
+    declared_allergens: tuple[str, ...]      # the source's own allergen fields, apart from the text; () = none recorded
+    declared_traces: tuple[str, ...]
 
     @property
     def content_sha256(self):
@@ -63,6 +67,14 @@ def _label_text(value):
     return text if any(ch.isalpha() for ch in text) else None
 
 
+def _only_names_the_product(text, name, brand):
+    """Contributors sometimes type the brand or the product's name where the ingredients belong ("Eker" on a yoghurt)."""
+    words = normalize(text)
+    brands = [normalize(part) for part in (brand or "").split(",") if part.strip()]
+    named = normalize(name or "")
+    return bool(words) and (words == named or words in brands or words in {f"{b} {named}" for b in brands})
+
+
 def _nutrition(entries):
     values = {e["name"]: e["100g"] for e in entries or ()}
     out = {}
@@ -81,6 +93,9 @@ def from_off(row):
         return None
     name, _ = _text(row.get("product_name"), row.get("lang"))
     ingredients, language = _text(row.get("ingredients_text"), row.get("lang"))
+    ingredients = _label_text(ingredients)
+    if ingredients and _only_names_the_product(ingredients, _clean(name), _clean(row.get("brands"))):
+        ingredients = None
     return LabelRecord(
         barcode=barcode,
         name=_clean(name),
@@ -88,8 +103,10 @@ def from_off(row):
         categories=tuple(sorted({c for c in row.get("categories_tags") or () if _CATEGORY.fullmatch(c)})),
         source_version=datetime.fromtimestamp(modified, timezone.utc),
         seen_on=datetime.fromtimestamp(row.get("last_image_t") or created, timezone.utc).date(),
-        ingredients_text=(cleaned := _label_text(ingredients)),
-        ingredients_lang=language if cleaned else None,
+        ingredients_text=ingredients,
+        ingredients_lang=language if ingredients else None,
         package_unit=unit if (unit := row.get("product_quantity_unit")) in _PACKAGE_UNITS else None,
         nutrition=_nutrition(row.get("nutriments")),
+        declared_allergens=tuple(sorted(set(row.get("allergens_tags") or ()))),
+        declared_traces=tuple(sorted(set(row.get("traces_tags") or ()))),
     )
