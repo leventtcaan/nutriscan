@@ -38,3 +38,6 @@ infra/yayin/.onceki
 infra/yayin/.renk
 infra/yayin/caddy/hedef.caddy
 infra/yayin/yedek/
+
+# Ürün verisi (Open Food Facts, ODbL): indirilir, depoya girmez
+var/
