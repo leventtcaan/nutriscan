@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
-import { captureRef, releaseCapture } from 'react-native-view-shot';
+import { captureRef } from 'react-native-view-shot';
 import { createMockClient } from '../src/api/mock';
 import conditions from '../src/api/mock/conditions.json';
 import { evaluator } from '../src/features/pantry/evaluations';
@@ -14,7 +14,19 @@ import tr from '../src/i18n/tr.json';
 import { resetSession, updateSession } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
 
-jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(), releaseCapture: jest.fn() }));
+const mockFiles = new Set<string>();
+jest.mock('expo-file-system', () => {
+  class File {
+    uri: string;
+    constructor(...parts: (string | { uri: string })[]) { this.uri = parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/'); }
+    get exists() { return mockFiles.has(this.uri); }
+    move(to: File) { if (to.exists) throw new Error('exists'); mockFiles.delete(this.uri); mockFiles.add(to.uri); }
+    delete() { mockFiles.delete(this.uri); }
+  }
+  return { File, Paths: { cache: { uri: 'file:///cache' } } };
+});
+
+jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 
 const people = [
   { id: '1', name: 'Elif', color: '#FFD84A', conditions: ['colyak'] },
@@ -30,7 +42,8 @@ beforeEach(() => {
   evaluator.forget();
   connectPantry(createPantry(memoryFiles().api));
   updateSession({ people, personId: '1', personName: 'Elif', selected: ['colyak'], catalog: conditions.conditions });
-  jest.mocked(captureRef).mockReset().mockResolvedValue('file:///tmp/list.png');
+  jest.mocked(captureRef).mockReset().mockImplementation(async () => { mockFiles.add('file:///tmp/D5B3.png'); return 'file:///tmp/D5B3.png'; });
+  mockFiles.clear();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -101,8 +114,9 @@ describe('sending the list', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
     await open('2');
     await fireEvent.press(await screen.findByRole('button', { name: t('list.send'), disabled: false }));
-    await waitFor(() => expect(share).toHaveBeenCalledWith({ url: 'file:///tmp/list.png' }));
-    await waitFor(() => expect(releaseCapture).toHaveBeenCalledWith('file:///tmp/list.png'));
+    // The receiver sees the file's name, so it says what it is and never whose.
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ url: 'file:///cache/alisveris-listesi.png' }));
+    await waitFor(() => expect([...mockFiles]).toEqual([]));
     // The picture leaves the app, so it has to carry the notice itself.
     expect(screen.getByTestId('list-paper')).toHaveTextContent(/Kurallar ekip onayında/);
     // Recorded examples must not travel as advice either.
@@ -121,6 +135,23 @@ describe('sending the list', () => {
     const [{ message }] = share.mock.calls[0] as [{ message: string }];
     expect(message).toMatch(/Yoğurt/);
     expect(message).not.toMatch(/Annem|Diyabet|Laktoz/);
+  });
+
+  it('sends again even when an earlier file was left behind', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    mockFiles.add('file:///cache/alisveris-listesi.png');
+    await open('2');
+    await fireEvent.press(await screen.findByRole('button', { name: t('list.send'), disabled: false }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ url: 'file:///cache/alisveris-listesi.png' }));
+  });
+
+  it('says for which condition a product needs another look, unless the name is hidden', async () => {
+    await open('2');
+    await screen.findByText('Annem için alışveriş');
+    expect(screen.getByTestId('list-paper')).toHaveTextContent(/Diyabet: şekerler 48 g \/ 100 g/);
+    await fireEvent.press(screen.getByRole('button', { name: t('list.hideName') }));
+    expect(screen.getByTestId('list-paper')).toHaveTextContent(/şekerler 48 g \/ 100 g/);
+    expect(screen.getByTestId('list-paper')).not.toHaveTextContent(/Diyabet/);
   });
 
   it('waits for the answers before it can be sent', async () => {

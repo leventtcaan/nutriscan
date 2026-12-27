@@ -1,5 +1,5 @@
 import type { AnalysisResponse, ConditionResult, Outcome } from '../src/api/types';
-import { fullReason } from '../src/features/results/outcomeExplanation';
+import { fullReason, shortReason } from '../src/features/results/outcomeExplanation';
 import { viewFromAnalysis } from '../src/features/results/resultsModel';
 import { viewFromWhy } from '../src/features/why/whyModel';
 
@@ -73,6 +73,25 @@ describe('the card says it in plain words', () => {
     ['a presence rule whose words are missing', reason('presence', 'CAUTION', 'Şekersiz beyanı var (bulunan: a (b))', ['m99'])],
   ])('falls back to the full sentence for %s, without engine words', (_, given) => {
     expect(card('yeni_durum', 'CAUTION', [given]).line.text).toBe('Şekersiz beyanı var');
+  });
+});
+
+describe('a few words for the shopping list', () => {
+  const short = (...args: Parameters<typeof answer>) => {
+    const response = answer(...args);
+    return shortReason(response.results[0], response.mentions, (field) => ({ sugars_g: 'şeker', salt_g: 'tuz', sodium_g: 'sodyum' })[field] ?? field);
+  };
+  it.each([
+    ['colyak', 'gluten görünmüyor, kesin değil'], ['laktoz_intoleransi', 'süt görünmüyor, kesin değil'],
+    ['sulfit_hassasiyeti', 'sülfit yazmıyor, kesin değil'], ['yumurta_alerjisi', 'yumurta görünmüyor, kesin değil'], ['bilinmeyen', 'kesin değil'],
+  ])('default, %s', (condition, expected) => {
+    expect(short(condition, 'UNVERIFIED', [reason('default', 'UNVERIFIED', 'x (varsayılan)')])).toBe(expected);
+  });
+  it('names the word, the trace, the missing number and the amount', () => {
+    expect(short('laktoz_intoleransi', 'CAUTION', [reason('presence', 'CAUTION', 'x', ['m1', 'm3'])])).toBe('buğday unu, yulaf kepeği');
+    expect(short('laktoz_intoleransi', 'CAUTION', [reason('may_contain', 'CAUTION', 'x', ['m2'])])).toBe('süt içerebilir');
+    expect(short('hipertansiyon', 'UNVERIFIED', [reason('missing_data', 'UNVERIFIED', 'x')], ['sodium_g'])).toBe('tuz değeri eksik');
+    expect(short('diyabet', 'CAUTION', [reason('amount', 'CAUTION', 'şekerler 40 g / 100 g (5 g sınırının üstünde)')])).toBe('şekerler 40 g / 100 g');
   });
 });
 

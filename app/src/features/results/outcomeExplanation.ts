@@ -214,6 +214,32 @@ export function cardLine(result: ConditionResult, mentions: readonly Mention[], 
   };
 }
 
+/** The reason in a few words, for a line on the shopping list where the whole sentence does not fit. */
+export function shortReason(result: ConditionResult, mentions: readonly Mention[], label: Label): string {
+  if (result.outcome === 'UNVERIFIED') {
+    const [cause] = unverifiedCauses(result, mentions);
+    if (cause.kind === 'missing_inputs') return t('short.missing', { field: label(cause.items[0] === 'sodium_g' ? 'salt_g' : cause.items[0]) });
+    if (cause.kind === 'may_contain') return t('results.mayContain', { word: cause.phrases.join(', ') });
+    if (cause.kind !== 'other') return t(`short.${cause.kind}`);
+  }
+  const reason = decidingReason(result);
+  const names = mentions.filter(({ id }) => reason?.mention_ids?.includes(id)).flatMap((mention) => mentionName(mention) ?? []);
+  if (names.length > 0) {
+    const word = [...new Set(names)].join(', ');
+    return reason?.rule_type === 'may_contain' ? t('results.mayContain', { word }) : word;
+  }
+  if (reason?.rule_type === 'amount') return fullReason(reason)?.replace(/\s*\([^()]*\)$/u, '') ?? t('short.unsure');
+  const key = `short.default.${result.condition_id}`;
+  if (reason?.rule_type === 'default') {
+    if (hasTranslation(key)) return t(key);
+    const allergen = `condition.short.${result.condition_id}`;
+    if (result.condition_id.endsWith('_alerjisi') && hasTranslation(allergen)) {
+      return t('short.notSeen', { name: t(allergen).toLocaleLowerCase('tr-TR') });
+    }
+  }
+  return t('short.unsure');
+}
+
 export function uncertaintyLines(result: ConditionResult, mentions: readonly Mention[], label: Label): string[] {
   if (result.outcome === 'UNVERIFIED') {
     const causes = unverifiedCauses(result, mentions);

@@ -12,6 +12,7 @@ import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { displayText } from '../../i18n/displayText';
 import { spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
+import { shortConditionName } from '../results/resultsModel';
 import { conditionRuleNote, requiredNutritionNote, type ConditionsView, viewFromError, viewFromResponse } from './conditionsView';
 
 interface ConditionListProps {
@@ -154,6 +155,12 @@ export function ConditionListScreen({
   // Open once something in it is chosen: a selection must never be out of sight.
   const allergiesOpen = opened || chosenAllergies > 0 || main.length === 0;
 
+  // The names, not only a number: someone looking for "peanut" has to see that this is where it is.
+  const examples = allergies.slice(0, 3).map(({ condition_id, name_tr }) => shortConditionName(condition_id, displayText(name_tr) ?? ''));
+  const allergiesHint = allergies.length > 3
+    ? t('conditions.allergiesHint', { names: examples.join(', '), count: allergies.length - 3 })
+    : examples.join(', ');
+
   const renderCondition = useCallback(({ item }: { item: ConditionInfo }) => (
     <ConditionTile
       condition={item}
@@ -228,14 +235,14 @@ export function ConditionListScreen({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('conditions.allergies')}
-              accessibilityHint={t('conditions.allergiesHint', { count: allergies.length })}
+              accessibilityHint={allergiesHint}
               accessibilityState={{ expanded: allergiesOpen, disabled: chosenAllergies > 0 }}
               onPress={() => setOpened(!opened)}
               style={({ pressed }) => [styles.groupHead, pressed && styles.pressed]}
             >
               <View style={styles.groupText}>
                 <Text style={[styles.groupTitle, { color: colors.text }]}>{t('conditions.allergies')}</Text>
-                <Text style={[typography.note, { color: colors.muted }]}>{t('conditions.allergiesHint', { count: allergies.length })}</Text>
+                <Text style={[typography.note, { color: colors.muted }]}>{allergiesHint}</Text>
               </View>
               <View style={allergiesOpen && styles.turned}><Icon name="forward" color={colors.text} /></View>
             </Pressable>

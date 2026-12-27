@@ -440,6 +440,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     );
   }
 
+  // "Dolaba koy" right under "Uygun değil" would read as advice to take it.
+  const unsuitable = view.status === 'content' && view.cards[0].outcome === 'NOT_SUITABLE';
   // Large text needs more of the screen; the photo gives way but never disappears.
   const share = fontScale > 1.3 ? 0.74 : view.status === 'content' && view.cards.length > 2 ? 0.6 : 0.54;
   const sheetHeight = Math.round(height * share);
@@ -457,7 +459,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           <View style={styles.footerActions}>
             <View style={styles.footerMain}>
               <Button
-                label={t(session.stored ? 'results.updateStored' : 'results.save')}
+                label={t(session.stored ? 'results.updateStored' : unsuitable ? 'results.saveUnsuitable' : 'results.save')}
                 onPress={() => onNavigate({ screen: session.stored ? 'update' : 'save' })}
               />
             </View>

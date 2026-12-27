@@ -11,7 +11,7 @@ const person = { conditions: ['colyak'] };
 const build = (items: [Product, Outcome | null][]) => buildList(items.map(([item]) => item), person, (item) => {
   const outcome = items.find(([other]) => other === item)![1];
   return outcome ? { colyak: outcome } : undefined;
-}, now);
+}, () => [{ conditionId: 'colyak', reason: 'gluten görünmüyor, kesin değil' }], now);
 const names = (items: { product: Product }[]) => items.map(({ product: { name } }) => name);
 
 describe('the shopping list', () => {
@@ -38,8 +38,9 @@ describe('the shopping list', () => {
     const text = listText(list, { title: 'Alışveriş listesi', notice: 'Demo: kurallar ekip onayında.', now });
     expect(text).toMatch(/^Alışveriş listesi\n/);
     expect(text).toMatch(/Makarna/);
-    expect(text).toMatch(/Etiketi yeniden kontrol et\n- Sos/);
+    expect(text).toMatch(/Etiketi yeniden kontrol et\n- Sos \(gluten görünmüyor, kesin değil\)/);
     expect(text).toMatch(/Demo: kurallar ekip onayında\./);
     expect(text).not.toMatch(/Elif|[Çç]ölyak/);
+    expect(listText(list, { title: 'Elif için alışveriş', notice: null, named: true, now })).toMatch(/- Sos \(Çölyak: gluten görünmüyor, kesin değil\)/);
   });
 });

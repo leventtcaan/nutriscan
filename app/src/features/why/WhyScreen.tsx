@@ -151,6 +151,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
             </Text>
           </View>
         </View>
+        {view.outcome === 'UNVERIFIED' && <Text style={[typography.body, styles.gap, { color: colors.muted }]}>{t('why.unverified')}</Text>}
         {[view.summary, ...view.reasons].filter((text): text is string => Boolean(text)).map((text) => (
           <Text key={text} style={[styles.reason, { color: colors.text }]}>{displaySentence(text)}</Text>
         ))}

@@ -48,7 +48,7 @@ export function WelcomeScreen() {
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const sheetHeight = Math.round(Math.min(height * 0.72, (296 + insets.bottom) * Math.max(1, fontScale)));
+  const sheetHeight = Math.round(Math.min(height * 0.72, (356 + insets.bottom) * Math.max(1, fontScale)));
 
   async function start() {
     if (working.current) return;
@@ -82,6 +82,7 @@ export function WelcomeScreen() {
       <Sheet height={sheetHeight}>
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{t('welcome.title')}</Text>
+          <Text style={[typography.body, { color: colors.muted }]}>{t('welcome.body')}</Text>
           <View style={styles.actions}>
             {error && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.danger }]}>{t('welcome.saveError')}</Text>}
             <Button label={t('welcome.start')} disabled={busy} onPress={() => void start()} />
@@ -97,6 +98,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   startup: { alignItems: 'center', gap: spacing.lg, paddingTop: 120 },
   center: { textAlign: 'center' },
-  content: { flexGrow: 1, paddingHorizontal: 24, paddingTop: spacing.sm, gap: spacing.lg },
+  content: { flexGrow: 1, paddingHorizontal: 24, paddingTop: spacing.sm, gap: spacing.sm },
   actions: { gap: spacing.sm },
 });
