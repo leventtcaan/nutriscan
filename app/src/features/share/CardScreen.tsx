@@ -9,7 +9,7 @@ import { useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useInsets } from '../../theme';
 import { resultConditionName, shortConditionName } from '../results/resultsModel';
 import { CARD_LANGUAGES, type CardLanguage, isFood } from './cardLanguages';
-import { KitchenCard } from './KitchenCard';
+import { type KitchenAnswers, KitchenCard } from './KitchenCard';
 
 function words(key: string): string | null {
   return hasTranslation(key) ? t(key) : null;
@@ -22,6 +22,7 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
   /** Null is Turkish. */
   const [code, setCode] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
+  const [answers, setAnswers] = useState<KitchenAnswers>({});
   const language = CARD_LANGUAGES.find((item) => item.code === code);
   const person = people.find((item) => item.id === id);
   const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
@@ -34,6 +35,7 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
   const nameOf = (id: string) => resultConditionName(names.get(id) ?? conditionNames[id]);
 
   function choose(next: string | null) {
+    if (next !== code) setAnswers({});
     setCode(next);
     setChoosing(false);
   }
@@ -61,20 +63,26 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
   }
 
   function renderForeign(foreign: CardLanguage) {
-    const said = others.filter((id) => foreign.sentences?.[id]);
-    const missing = others.filter((id) => !foreign.sentences?.[id]);
+    const said = others.filter((id) => foreign.sentences[id]);
+    const missing = others.filter((id) => !foreign.sentences[id]);
     return (
       <>
-        {foods.length > 0 && <KitchenCard key={foreign.code} language={foreign} foods={foods} />}
+        {/* First, because it is for the user: what they hand over does not ask about these. */}
+        {(missing.length > 0 || !foreign.reviewed) && (
+          <View style={styles.forUser}>
+            {missing.length > 0 && (
+              <Text style={[styles.source, styles.chosenText]}>{t('card.notThere', { names: missing.map((id) => shortConditionName(id, nameOf(id))).join(', ') })}</Text>
+            )}
+            {!foreign.reviewed && <Text style={styles.source}>{t('card.draftOne')}</Text>}
+          </View>
+        )}
+        {foods.length > 0 && <KitchenCard language={foreign} foods={foods} answers={answers} onAnswers={setAnswers} />}
         {said.map((id) => (
           <View key={id} style={styles.condition}>
-            <Text accessibilityRole="header" accessibilityLanguage={foreign.code} style={styles.sentence}>{foreign.sentences![id][0]}</Text>
-            <Text accessibilityLanguage={foreign.code} style={styles.more}>{foreign.sentences![id][1]}</Text>
+            <Text accessibilityRole="header" accessibilityLanguage={foreign.code} style={styles.sentence}>{foreign.sentences[id][0]}</Text>
+            <Text accessibilityLanguage={foreign.code} style={styles.more}>{foreign.sentences[id][1]}</Text>
           </View>
         ))}
-        {missing.length > 0 && (
-          <Text style={styles.source}>{t('card.notThere', { names: missing.map((id) => shortConditionName(id, nameOf(id))).join(', ') })}</Text>
-        )}
       </>
     );
   }
@@ -113,7 +121,8 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
           <Text maxFontSizeMultiplier={1.6} style={[typography.body, styles.languageText]}>{language ? language.name : t('card.language')}</Text>
         </Pressable>
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, (language || choosing) && styles.fromTop, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
+      {/* The key starts every view at its top; an answer does not change it. */}
+      <ScrollView key={choosing ? 'choosing' : code ?? 'tr'} style={styles.scroll} contentContainerStyle={[styles.content, (language || choosing) && styles.fromTop, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         {choosing ? renderChoice() : language ? renderForeign(language) : renderTurkish()}
         <Text style={styles.source}>NutriScan</Text>
       </ScrollView>
@@ -137,6 +146,8 @@ const styles = StyleSheet.create({
   option: { ...touchTarget, minHeight: 60, justifyContent: 'center', borderBottomWidth: 1.5, borderColor: fixed.ink },
   optionText: { fontSize: 24, lineHeight: 30, fontWeight: '600', color: fixed.ink },
   chosen: { fontWeight: '800', textDecorationLine: 'underline' },
+  chosenText: { fontWeight: '800' },
+  forUser: { backgroundColor: fixed.white, borderRadius: 14, padding: spacing.sm, gap: 4 },
   draft: { marginTop: spacing.md },
   more: { fontSize: 22, lineHeight: 29, color: fixed.ink },
   source: { ...typography.note, color: fixed.ink },

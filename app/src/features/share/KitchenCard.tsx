@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { t } from '../../i18n';
@@ -7,13 +6,15 @@ import { type Answer, ANSWERS, type CardLanguage, cardTitle, type Food } from '.
 
 const QUESTIONS = ['inside', 'touch'] as const;
 type Question = typeof QUESTIONS[number];
+export type KitchenAnswers = Partial<Record<Question, Answer>>;
 
 /**
  * Handed to a waiter, carried to the kitchen and brought back: they read and answer in their own language, the user
  * reads the answer in Turkish. The answer is theirs; the app only passes it on and never turns it into a result.
  */
-export function KitchenCard({ language, foods }: { language: CardLanguage; foods: readonly Food[] }) {
-  const [answers, setAnswers] = useState<Partial<Record<Question, Answer>>>({});
+export function KitchenCard({ language, foods, answers, onAnswers }: {
+  language: CardLanguage; foods: readonly Food[]; answers: KitchenAnswers; onAnswers: (next: KitchenAnswers) => void;
+}) {
   const answered = QUESTIONS.filter((question) => answers[question]);
   const say = { accessibilityLanguage: language.code };
 
@@ -37,10 +38,11 @@ export function KitchenCard({ language, foods }: { language: CardLanguage; foods
                   key={answer}
                   testID={`${question}-${answer}`}
                   accessibilityRole="radio"
-                  accessibilityLabel={language.answers[answer]}
+                  // Both questions have the same three answers, so each one says which it belongs to.
+                  accessibilityLabel={`${language.answers[answer]}. ${language[question]}`}
                   accessibilityLanguage={language.code}
                   accessibilityState={{ checked: chosen }}
-                  onPress={() => setAnswers({ ...answers, [question]: answer })}
+                  onPress={() => onAnswers({ ...answers, [question]: answer })}
                   style={[styles.answer, chosen && { backgroundColor: fixed.ink }]}
                 >
                   <Text style={[styles.answerText, chosen && { color: fixed.white }]}>{language.answers[answer]}</Text>
@@ -58,7 +60,7 @@ export function KitchenCard({ language, foods }: { language: CardLanguage; foods
             <Text key={question} style={[styles.text, !answers[question] && styles.open]}>{t(`kitchen.${question}.${answers[question] ?? 'open'}`)}</Text>
           ))}
           <Text style={typography.note}>{t('kitchen.notChecked')}</Text>
-          <Pressable accessibilityRole="button" onPress={() => setAnswers({})} style={styles.again}>
+          <Pressable accessibilityRole="button" onPress={() => onAnswers({})} style={styles.again}>
             <Text style={styles.againText}>{t('kitchen.again')}</Text>
           </Pressable>
         </View>

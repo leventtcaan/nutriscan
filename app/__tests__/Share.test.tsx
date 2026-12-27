@@ -94,6 +94,11 @@ describe('the card', () => {
     await fireEvent.press(screen.getByRole('button', { name: t('kitchen.again') }));
     expect(screen.queryByText(t('kitchen.reply'))).toBeNull();
     await fireEvent.press(screen.getByTestId('inside-no'));
+    expect(screen.getByTestId('inside-no').props.accessibilityLabel).toMatch(/^Όχι\. Περιέχει/);
+    // Looking at the languages and going back loses nothing; another language starts over.
+    await fireEvent.press(screen.getByRole('button', { name: /^Kartın dili/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Kartın dili/ }));
+    expect(screen.getByText(t('kitchen.inside.no'))).toBeTruthy();
     await speak('Almanca');
     expect(screen.queryByText(t('kitchen.reply'))).toBeNull();
   });
@@ -101,7 +106,10 @@ describe('the card', () => {
   it('says in Turkish what a card in another language leaves out', async () => {
     await render(<CardScreen id="2" onClose={jest.fn()} />);
     await speak('Almanca');
-    expect(screen.getByText('Laktoseintoleranz')).toBeTruthy();
+    // An intolerance depends on the amount: a question, never "must not eat".
+    expect(screen.getByRole('header', { name: 'Ich habe eine Laktoseintoleranz.' })).toBeTruthy();
+    expect(screen.queryByText('Darf nicht essen:')).toBeNull();
+    expect(screen.getByText(t('card.draftOne'))).toBeTruthy();
     expect(screen.getByText(t('card.notThere', { names: 'Diyabet' }))).toBeTruthy();
     await speak('İngilizce');
     expect(screen.getByRole('header', { name: 'I need to limit sugar.' })).toBeTruthy();
@@ -130,8 +138,9 @@ describe('the card', () => {
     expect(known).toHaveLength(19);
     for (const id of known) expect(tr).toHaveProperty([`card.${id}.moreTr`]);
     const [english, ...rest] = CARD_LANGUAGES;
-    expect(known.filter((id) => !isFood(id) && !english.sentences?.[id])).toEqual([]);
+    expect(known.filter((id) => !isFood(id) && !english.sentences[id])).toEqual([]);
     for (const language of [english, ...rest]) {
+      expect(language.sentences.laktoz_intoleransi).toHaveLength(2);
       expect(Object.keys(language.foods).sort()).toEqual([...FOODS].sort());
       const texts = [...Object.values(language.foods), ...Object.values(language.answers), language.inside, language.touch, language.mustNot];
       expect(texts.filter((text) => !text.trim())).toEqual([]);
