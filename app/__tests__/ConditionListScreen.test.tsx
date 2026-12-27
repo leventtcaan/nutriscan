@@ -66,12 +66,17 @@ describe('ConditionListScreen', () => {
       listConditions: async () => ({ versions: {}, conditions: [...allergies, ...fixture.conditions] } as never), createAnalysis: jest.fn(),
     };
 
-    it('shows the others first and opens the allergies on demand', async () => {
+    it('puts the allergy group right after Çölyak and opens the allergies on demand', async () => {
       await render(<ConditionListScreen {...selection} client={client} />);
       await screen.findByRole('checkbox', { name: fixture.conditions[0].name_tr });
       expect(screen.getAllByRole('checkbox')).toHaveLength(fixture.conditions.length);
       const group = screen.getByRole('button', { name: 'Alerjiler' });
       expect(group.props.accessibilityState.expanded).toBe(false);
+      expect(screen.getAllByText(/^(Çölyak|Alerjiler|Laktoz intoleransı|Sülfit hassasiyeti|Diyabet|Hipertansiyon|Kronik böbrek hastalığı|Fenilketonüri)$/)
+        .map(({ props }) => props.children)).toEqual([
+        'Çölyak', 'Alerjiler', 'Laktoz intoleransı', 'Sülfit hassasiyeti', 'Diyabet', 'Hipertansiyon',
+        'Kronik böbrek hastalığı', 'Fenilketonüri',
+      ]);
       // Someone looking for a peanut allergy has to see that this is the place.
       expect(screen.getByText('Yumurta alerjisi, Yer fıstığı alerjisi, Soya alerjisi ve 9 alerji daha')).toBeTruthy();
       await fireEvent.press(group);

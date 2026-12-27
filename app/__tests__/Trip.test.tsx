@@ -18,6 +18,10 @@ import { clearTrip, getTrip } from '../src/state/trip';
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only', getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn(),
 }));
+jest.mock('expo-file-system', () => ({
+  File: jest.fn(() => ({ exists: true })),
+  Paths: { document: '/documents' },
+}));
 jest.mock('../src/features/pantry/deviceFiles', () => ({ deviceFiles: jest.requireActual('./memoryPantryFiles').memoryFiles().api }));
 jest.mock('../modules/label-ocr', () => ({ canReadLabels: true, forgetPhoto: jest.fn(), cancelReading: jest.fn() }));
 jest.mock('../src/api', () => ({ api: jest.requireActual('../src/api/mock').createMockClient({ delayMs: 0, mode: 'reviewed' }) }));

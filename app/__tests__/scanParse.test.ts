@@ -103,6 +103,26 @@ describe('text that must not get lost silently', () => {
 });
 
 describe('what could not be read', () => {
+  it.each(['Tuz,', 'Tuz;', 'Aroma:', 'Renklendirici (', 'Renklendirici (E102', 'Buğday –', 'Süt ve', 'Süt VE', 'İçerir:'])(
+    'marks a visibly unfinished list ending in %p as incomplete', (ending) => {
+      expect(label(rows(`İçindekiler: Şeker, ${ending}`, 'Enerji ve Besin Öğeleri')).complete).toBe(false);
+    },
+  );
+
+  it('still sees the unfinished list before a separate, complete allergen statement', () => {
+    expect(label(rows('İçindekiler: Şeker ve', 'Muhafaza koşulları: Serin yerde.', 'Gluten içerir.')).complete).toBe(false);
+  });
+
+  it.each(['Tuz.', 'Aroma (vanilya)', 'Tuz', 'Kahve', 'Güve', 'Gluten içerir'])(
+    'accepts a normally ending list with %p', (ending) => {
+      expect(label(rows(`İçindekiler: Şeker, ${ending}`, 'Enerji ve Besin Öğeleri')).complete).toBe(true);
+    },
+  );
+
+  it('accepts a hyphen inside a word continued on the next line', () => {
+    expect(label(rows('İçindekiler: Hindistan Cevi-', 'zi yağı.', 'Enerji ve Besin Öğeleri')).complete).toBe(true);
+  });
+
   const block = [line('İçindekiler: Şeker, Tuz,', 0.1), line('Kakao, Süt.', 0.13), line('Enerji ve Besin Öğeleri', 0.4)];
 
   it('is complete when every detected region was read', () => {
@@ -184,6 +204,13 @@ describe('nutrition table', () => {
 });
 
 describe('recorded photos', () => {
+  it.each([
+    ['biskuvi', true], ['gofret', true], ['kuruyemis', true], ['resim_2', false], ['resim_3', true],
+    ['resim_9', false], ['resim_16', false], ['resim_19', false], ['yogurt', false],
+  ] as const)('keeps the completeness of the %s reading', (name, complete) => {
+    expect(label(recorded(name)).complete).toBe(complete);
+  });
+
   it('resim_2: the long glossy wrapper keeps its "içerebilir" line', () => {
     const { ingredientsText } = label(recorded('resim_2'));
     expect(ingredientsText).toMatch(/^İçindekiler: Şeker, Buğday Unu/);

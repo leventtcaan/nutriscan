@@ -1,3 +1,5 @@
+import { t } from '../../i18n';
+
 /** Texts of the scan screens. They follow the same rules as i18n/tr.json (no claims about health). */
 export const strings = {
   askTitle: 'İçindekiler listesini kameraya göster.',
@@ -17,7 +19,7 @@ export const strings = {
   close: 'Kamerayı kapat',
   light: 'Işık',
   capture: 'Fotoğraf çek',
-  gallery: 'Fotoğraflardan seç',
+  gallery: t('scan.gallery'),
   write: 'Elle yaz',
   sample: 'Örnek etiket',
   kept: (count: number) => `${count} ürüne baktın`,

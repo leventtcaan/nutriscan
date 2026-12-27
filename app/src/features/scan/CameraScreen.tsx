@@ -119,14 +119,14 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0 }: CameraSc
   }
 
   // A photo from the library needs no camera, so its progress and problems are shown without the permission too.
-  if (phase.is === 'aiming' && !permission) return <View style={styles.screen} />;
-  if (phase.is === 'aiming' && permission && !permission.granted) {
+  if (phase.is === 'aiming' && !permission?.granted) {
     return (
       <PermissionScreen
-        denied={!permission.canAskAgain}
+        denied={permission?.canAskAgain === false}
         onAllow={() => void requestPermission()}
         onSettings={() => void Linking.openSettings()}
         onWrite={onWrite}
+        onPick={pick}
         onClose={onClose}
       />
     );

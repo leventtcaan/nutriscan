@@ -84,6 +84,10 @@ export function readyPeople({ people }: Pick<Session, 'people'>): Person[] {
   return people.filter(({ conditions }) => conditions.length > 0);
 }
 
+export function unfinishedPeople({ people }: Pick<Session, 'people'>): Person[] {
+  return people.filter(({ conditions }) => conditions.length === 0);
+}
+
 /**
  * Everyone's conditions, each once. One request answers for the whole family, and the service learns neither names nor
  * how many people there are.

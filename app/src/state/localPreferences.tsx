@@ -1,42 +1,87 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { File, Paths } from 'expo-file-system';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { deviceStorage } from './profileStorage';
+import { deviceFiles } from '../features/pantry/deviceFiles';
 import { evaluator } from '../features/pantry/evaluations';
 import { getPantry } from '../features/pantry/pantry';
 import { forgetEverything } from '../features/results/photo';
 import { updateSession, useSession } from './session';
 import { loadPeople } from './people';
 
-type Status = 'loading' | 'error' | 'pending' | 'accepted';
+type Status = 'loading' | 'error' | 'previous' | 'pending' | 'accepted';
 interface LocalPreferences {
   status: Status;
   erasing: boolean;
   retry: () => void;
+  resolvePrevious: (keep: boolean) => Promise<void>;
   accept: () => Promise<void>;
   erase: () => Promise<void>;
 }
 
 const PreferencesContext = createContext<LocalPreferences | null>(null);
 
+const installationMarker = () => new File(Paths.document, 'nutriscan.installed');
+
+function markInstalled() {
+  const marker = installationMarker();
+  if (!marker.exists) marker.create();
+}
+
 export function LocalPreferencesProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [attempt, setAttempt] = useState(0);
   const [erasing, setErasing] = useState(false);
+  const resolving = useRef(false);
 
   useEffect(() => {
     let mounted = true;
     setStatus('loading');
-    void Promise.all([deviceStorage.hasAcceptedInformation(), loadPeople(), deviceStorage.loadNames()]).then(
-      ([accepted, , conditionNames]) => {
+    async function load() {
+      try {
+        if (Platform.OS === 'ios' && !installationMarker().exists) {
+          const hasPantry = deviceFiles.list().some((name) => /^pantry(?:\.next|\.previous)?\.json$/.test(name));
+          // Keychain entries alone cannot distinguish an upgrade from a reinstall.
+          if (!hasPantry && await deviceStorage.hasSavedPreferences()) {
+            if (mounted) setStatus('previous');
+            return;
+          }
+          if (!mounted) return;
+          markInstalled();
+        }
+        const [accepted, , conditionNames] = await Promise.all([
+          deviceStorage.hasAcceptedInformation(), loadPeople(), deviceStorage.loadNames(),
+        ]);
         if (!mounted) return;
         updateSession({ conditionNames });
         setStatus(accepted ? 'accepted' : 'pending');
-      },
-      () => {
+      } catch {
         if (mounted) setStatus('error');
-      },
-    );
+      }
+    }
+    void load();
     return () => { mounted = false; };
   }, [attempt]);
+
+  const retry = () => setAttempt((current) => current + 1);
+
+  async function resolvePrevious(keep: boolean) {
+    if (resolving.current) return;
+    resolving.current = true;
+    setStatus('loading');
+    try {
+      if (!keep) {
+        await deviceStorage.clearProfile();
+        await deviceStorage.clearInformation();
+      }
+      markInstalled();
+      retry();
+    } catch {
+      setStatus('error');
+    } finally {
+      resolving.current = false;
+    }
+  }
 
   const { catalog, people, conditionNames } = useSession();
   useEffect(() => {
@@ -68,7 +113,7 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
   }
 
   return (
-    <PreferencesContext.Provider value={{ status, erasing, retry: () => setAttempt((current) => current + 1), accept, erase }}>
+    <PreferencesContext.Provider value={{ status, erasing, retry, resolvePrevious, accept, erase }}>
       {children}
     </PreferencesContext.Provider>
   );

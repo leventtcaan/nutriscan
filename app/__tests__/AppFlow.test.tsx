@@ -7,6 +7,7 @@ import Home from '../app/index';
 import OnePerson from '../app/person/[id]';
 import StoredProduct from '../app/pantry/[id]';
 import Save from '../app/save';
+import Scan from '../app/scan';
 import About from '../app/about';
 import Word from '../app/notebook/[word]';
 import Notebook from '../app/notebook/index';
@@ -35,10 +36,23 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(),
 }));
 
+jest.mock('expo-file-system', () => {
+  const documents = new Set<string>();
+  class File {
+    private name: string;
+    constructor(_directory: string, name: string) { this.name = name; }
+    get exists() { return documents.has(this.name); }
+    create() { documents.add(this.name); }
+  }
+  return { File, Paths: { document: '/documents' }, documents };
+});
+
 jest.mock('../src/features/pantry/deviceFiles', () => {
   const memory = jest.requireActual('./memoryPantryFiles').memoryFiles();
   return { deviceFiles: memory.api, stored: memory.files };
 });
+
+jest.mock('../src/features/scan/CameraScreen', () => ({ CameraScreen: () => null }));
 
 jest.mock('../src/api', () => ({
   api: jest.requireActual('../src/api/mock').createMockClient({ delayMs: 0, mode: 'reviewed' }),
@@ -47,16 +61,20 @@ jest.mock('../src/api', () => ({
 const routes = {
   _layout: RootLayout, index: Home, onboarding: Onboarding, who: Who, profile: Profile, review: Review, 'value/[field]': Value,
   results: Results, 'results/[conditionId]': Why, 'pantry/[id]': StoredProduct, family: Family, 'notebook/index': Notebook, 'notebook/[word]': Word, 'person/[id]': OnePerson, save: Save, settings: Settings, privacy: Privacy, about: About,
-  scan: () => null,
+  scan: Scan,
 };
 const localValues = new Map<string, string>();
 const { stored } = jest.requireMock('../src/features/pantry/deviceFiles') as { stored: Map<string, string> };
+const { documents } = jest.requireMock('expo-file-system') as { documents: Set<string> };
+const installationMarker = 'nutriscan.installed';
 
 beforeEach(() => {
   resetSession();
   clearTrip();
   stored.clear();
   localValues.clear();
+  documents.clear();
+  documents.add(installationMarker);
   jest.mocked(SecureStore.getItemAsync).mockReset();
   jest.mocked(SecureStore.setItemAsync).mockReset();
   jest.mocked(SecureStore.deleteItemAsync).mockReset();
@@ -103,10 +121,12 @@ async function answerAlert(alert: jest.SpyInstance, text: string) {
 
 describe('First launch and local data', () => {
   it('gates every route, then asks who and what, keeps the name on the phone and lands on "Tara"', async () => {
+    documents.clear();
     const navigation = await renderRouter(routes, { initialUrl: '/settings' });
     expect(await screen.findByText(t('information.disclaimer'))).toBeTruthy();
     expect(navigation.getPathname()).toBe('/onboarding');
     expect(localValues.has(INFORMATION_KEY)).toBe(false);
+    expect(documents.has(installationMarker)).toBe(true);
     expectCleanScreen();
 
     await press(t('welcome.start'));
@@ -137,6 +157,54 @@ describe('First launch and local data', () => {
     expect(await screen.findByRole('button', { name: t('pantry.scan') })).toBeTruthy();
     expect(navigation.getPathname()).toBe('/');
     expect(getSession()).toMatchObject({ selected: ['colyak'], personName: null });
+  });
+
+  it('keeps an upgrade with a Dolap file and marks the installation without asking', async () => {
+    documents.clear();
+    stored.set('pantry.json', '{"version":1,"products":[]}');
+    localValues.set(INFORMATION_KEY, '1');
+    localValues.set(PROFILE_KEY, '["colyak"]');
+    await renderRouter(routes);
+    expect(await screen.findByRole('button', { name: t('pantry.scan') })).toBeTruthy();
+    expect(getSession().selected).toEqual(['colyak']);
+    expect(documents.has(installationMarker)).toBe(true);
+    expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+  });
+
+  it('asks before loading an ambiguous old profile, then remembers the choice to keep it', async () => {
+    documents.clear();
+    localValues.set(INFORMATION_KEY, '1');
+    localValues.set(PROFILE_KEY, '["colyak"]');
+    const first = await renderRouter(routes);
+    expect(await screen.findByRole('header', { name: 'Önceki seçimler duruyor' })).toBeTruthy();
+    expect(getSession().selected).toEqual([]);
+    expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+    await press('Kullan');
+    expect(await screen.findByRole('button', { name: t('pantry.scan') })).toBeTruthy();
+    expect(getSession().selected).toEqual(['colyak']);
+    expect(localValues.get(PROFILE_KEY)).toBe('["colyak"]');
+    expect(documents.has(installationMarker)).toBe(true);
+    await first.unmount();
+
+    resetSession();
+    await renderRouter(routes);
+    expect(await screen.findByRole('button', { name: t('pantry.scan') })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kullan' })).toBeNull();
+  });
+
+  it('clears all old SecureStore records before starting setup when the user chooses Sil', async () => {
+    documents.clear();
+    localValues.set(INFORMATION_KEY, '1');
+    localValues.set(PROFILE_KEY, '["colyak"]');
+    localValues.set(PEOPLE_KEY, JSON.stringify({ activeId: '1', people: [{ id: '1', name: 'Elif', conditions: ['diyabet'] }] }));
+    localValues.set(NAMES_KEY, '{"diyabet":"Diyabet"}');
+    const navigation = await renderRouter(routes);
+    await press('Sil');
+    expect(await screen.findByText(t('information.disclaimer'))).toBeTruthy();
+    expect(navigation.getPathname()).toBe('/onboarding');
+    expect(localValues.size).toBe(0);
+    expect(getSession().selected).toEqual([]);
+    expect(documents.has(installationMarker)).toBe(true);
   });
 
   it('deletes everything only after the confirmation, and stays usable when that fails', async () => {
@@ -285,7 +353,7 @@ it('adds a second person from "Aile" and comes back to the family', async () => 
   await press(t('common.continue'));
   await fireEvent.press(await screen.findByRole('checkbox', { name: 'Diyabet' }));
   await press(t('common.continue'));
-  expect(navigation.getPathname()).toBe('/family');
+  await waitFor(() => expect(navigation.getPathname()).toBe('/family'));
   expect(JSON.parse(localValues.get(PEOPLE_KEY)!).people).toMatchObject([
     { name: null, conditions: ['colyak'] }, { name: 'Annem', conditions: ['diyabet'] },
   ]);
@@ -294,7 +362,7 @@ it('adds a second person from "Aile" and comes back to the family', async () => 
   await waitFor(() => expect(navigation.getPathname()).toBe('/profile'));
   await fireEvent.press(await screen.findByRole('checkbox', { name: 'Çölyak' }));
   await press(t('common.continue'));
-  expect(navigation.getPathname()).toMatch(/^\/person\//);
+  await waitFor(() => expect(navigation.getPathname()).toMatch(/^\/person\//));
   expectCleanScreen();
 });
 
@@ -318,18 +386,48 @@ it('adds a person with "Dolap" underneath without touching anyone else', async (
   await press('Annem');
   await press(t('common.continue'));
   await fireEvent.press(await screen.findByRole('checkbox', { name: 'Diyabet' }));
+  expect(JSON.parse(localValues.get(PEOPLE_KEY)!).people).toMatchObject([
+    { name: null, conditions: ['colyak'] }, { name: 'Annem', conditions: [] },
+  ]);
+  await press(t('common.continue'));
   await waitFor(() => expect(JSON.parse(localValues.get(PEOPLE_KEY)!).people).toMatchObject([
     { name: null, conditions: ['colyak'] }, { name: 'Annem', conditions: ['diyabet'] },
   ]));
   expect(getSession().people.map(({ conditions }) => conditions)).toEqual([['colyak'], ['diyabet']]);
 });
 
-it('a family where nobody has a condition yet is not sent back to the first launch', async () => {
+it('sends Tara to the active member’s choices when nobody is ready, then resumes scanning', async () => {
   localValues.set(INFORMATION_KEY, '1');
-  localValues.set(PEOPLE_KEY, JSON.stringify({ activeId: '1', people: [{ id: '1', name: 'Elif', conditions: [] }, { id: '2', name: 'Annem', conditions: [] }] }));
+  localValues.set(PEOPLE_KEY, JSON.stringify({ activeId: '2', people: [{ id: '1', name: 'Elif', conditions: [] }, { id: '2', name: 'Annem', conditions: [] }] }));
   const navigation = await renderRouter(routes);
   await waitFor(() => expect(navigation.getPathname()).toBe('/family'));
   expect(getSession().people).toHaveLength(2);
+  await press(t('pantry.scan'));
+  expect(await screen.findByRole('header', { name: 'Annem neye dikkat ediyor?' })).toBeTruthy();
+  expect(navigation.getPathname()).toBe('/profile');
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Çölyak' }));
+  await press(t('common.continue'));
+  await waitFor(() => expect(navigation.getPathname()).toBe('/scan'));
+  expect(getSession().people.map(({ conditions }) => conditions)).toEqual([[], ['colyak']]);
+});
+
+it('shows which family member has no choices and opens that person’s editor from their row', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PEOPLE_KEY, JSON.stringify({
+    activeId: '1', people: [{ id: '1', name: 'Elif', conditions: ['colyak'] }, { id: '2', name: 'Annem', conditions: [] }],
+  }));
+  const navigation = await renderRouter(routes, { initialUrl: '/family' });
+  expect(await screen.findByText('Henüz seçim yapılmadı')).toBeTruthy();
+  await press('Annem. Henüz seçim yapılmadı');
+  expect(await screen.findByRole('header', { name: 'Annem neye dikkat ediyor?' })).toBeTruthy();
+  expect(navigation.getPathname()).toBe('/profile');
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Çölyak' }));
+  await press(t('common.back'));
+  await waitFor(() => expect(navigation.getPathname()).toBe('/family'));
+  expect(await screen.findByText('Henüz seçim yapılmadı')).toBeTruthy();
+  await press(t('pantry.scan'));
+  await waitFor(() => expect(navigation.getPathname()).toBe('/scan'));
+  expect(getSession().people.map(({ conditions }) => conditions)).toEqual([['colyak'], []]);
 });
 
 it('remembers the names of chosen conditions for a start without a connection, and forgets them with the rest', async () => {

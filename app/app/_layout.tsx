@@ -21,7 +21,7 @@ function Navigation() {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const { status } = useLocalPreferences();
-  if (status === 'loading' || status === 'error') return <PreferencesStartup />;
+  if (status !== 'accepted' && status !== 'pending') return <PreferencesStartup />;
 
   const accepted = status === 'accepted';
   return (

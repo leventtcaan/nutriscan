@@ -4,9 +4,9 @@ import { ProfileScreen } from '../src/features/profile/ProfileScreen';
 import { getSession, requestAgain } from '../src/state/session';
 
 export default function Profile() {
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const { from, person } = useLocalSearchParams<{ from?: string; person?: string }>();
   // Fixed when the page opens: what is chosen here belongs to this person, whoever becomes active later.
-  const [personId] = useState(() => getSession().personId ?? undefined);
+  const [personId] = useState(() => person ?? getSession().personId ?? undefined);
   return (
     <ProfileScreen
       personId={personId}
@@ -17,6 +17,8 @@ export default function Profile() {
           router.dismissTo('/results');
         } else if (from === 'person') {
           router.back();
+        } else if (from === 'scan') {
+          router.replace('/scan');
         } else {
           router.dismissTo(from === 'family' ? '/family' : '/');
         }

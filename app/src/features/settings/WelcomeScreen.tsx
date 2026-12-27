@@ -11,10 +11,27 @@ import { useLocalPreferences } from '../../state/localPreferences';
 import { fixed, spacing, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 
 export function PreferencesStartup() {
-  const { status, retry } = useLocalPreferences();
+  const { status, retry, resolvePrevious } = useLocalPreferences();
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const loading = status === 'loading';
+
+  if (status === 'previous') {
+    return (
+      <Screen bar={false} footer={(
+        <>
+          <Button label={t('startup.keepPrevious')} onPress={() => void resolvePrevious(true)} />
+          <Button label={t('startup.deletePrevious')} variant="text" onPress={() => void resolvePrevious(false)} />
+        </>
+      )}>
+        <View style={styles.startup}>
+          <Text accessibilityRole="header" style={[typography.title, styles.center, { color: colors.text }]}>
+            {t('startup.previousTitle')}
+          </Text>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen footer={!loading && <Button label={t('common.retry')} onPress={retry} />}>
