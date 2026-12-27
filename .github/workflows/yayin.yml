@@ -114,21 +114,25 @@ jobs:
         run: |
           for ad in YONETICI SAHIP OKUMA; do echo "VT_${ad}_PAROLASI=$(openssl rand -hex 24)"; done >> .env
           vt() { set -a; . ./.env; set +a; docker compose --profile veritabani "$@"; }
-          sor() { vt exec -T -e PGPASSWORD="$2" veritabani psql -h 127.0.0.1 -XAt -v ON_ERROR_STOP=1 -U "$1" -d nutriscan_production -c "$3"; }
+          # -h veritabani: the way the service connects. Over 127.0.0.1 the image asks for no password at all.
+          sor() { u=$1 p=$2; shift 2; vt exec -T -e PGPASSWORD="$p" veritabani psql -h veritabani -XAt -v ON_ERROR_STOP=1 -U "$u" -d nutriscan_production "$@"; }
           red() { if "$@"; then echo "should have been refused"; exit 1; fi; }
           vt up -d --wait veritabani; . ./.env; eski=$VT_OKUMA_PAROLASI
-          sor nutriscan_sahip "$VT_SAHIP_PAROLASI" "CREATE TABLE products.deneme AS SELECT generate_series(1, 500) AS n"
-          test "$(sor nutriscan_okur "$eski" "SELECT count(*) FROM products.deneme")" = 500
-          red sor nutriscan_okur "$eski" "SET default_transaction_read_only = off; INSERT INTO products.deneme VALUES (1)"
-          red sor nutriscan_okur "$eski" "SET default_transaction_read_only = off; DROP TABLE products.deneme"
-          red sor nutriscan_okur "$eski" "SET default_transaction_read_only = off; CREATE TABLE products.x (n int)"
+          sor nutriscan_sahip "$VT_SAHIP_PAROLASI" -c "CREATE TABLE products.deneme AS SELECT generate_series(1, 500) AS n"
+          test "$(sor nutriscan_okur "$eski" -c "SELECT count(*) FROM products.deneme")" = 500
+          # The account could switch "read only" off itself, so the refusal must come from the missing right.
+          for sql in "INSERT INTO products.deneme VALUES (1)" "DELETE FROM products.deneme" "DROP TABLE products.deneme" \
+                     "CREATE TABLE products.x (n int)" "CREATE TABLE public.x (n int)" "CREATE SCHEMA x"; do
+            red sor nutriscan_okur "$eski" -q -c "SET default_transaction_read_only = off" -c "$sql" 2> ret.txt
+            cat ret.txt; grep -qE 'permission denied|must be owner' ret.txt
+          done
           ./yedek.sh; ./yedek.sh --dene
-          sor nutriscan_sahip "$VT_SAHIP_PAROLASI" "DELETE FROM products.deneme WHERE n > 100" >/dev/null
+          sor nutriscan_sahip "$VT_SAHIP_PAROLASI" -c "DELETE FROM products.deneme WHERE n > 100" >/dev/null
           red ./yedek.sh --dene                                                    # it really compares
           sed -i "s/^VT_OKUMA_PAROLASI=.*/VT_OKUMA_PAROLASI=$(openssl rand -hex 24)/" .env
           vt up -d --wait veritabani; vt exec -T veritabani /docker-entrypoint-initdb.d/01-roller.sh; . ./.env
-          red sor nutriscan_okur "$eski" "SELECT 1"
-          test "$(sor nutriscan_okur "$VT_OKUMA_PAROLASI" "SELECT count(*) FROM products.deneme")" = 100
+          red sor nutriscan_okur "$eski" -c "SELECT 1"
+          test "$(sor nutriscan_okur "$VT_OKUMA_PAROLASI" -c "SELECT count(*) FROM products.deneme")" = 100
           if vt logs veritabani | grep -E "$eski|$VT_OKUMA_PAROLASI|$VT_SAHIP_PAROLASI"; then echo "password in the log"; exit 1; fi
       - name: Logs if something failed
         if: failure()
