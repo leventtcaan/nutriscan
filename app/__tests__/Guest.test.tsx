@@ -20,7 +20,7 @@ import { createMockClient } from '../src/api/mock';
 import { t } from '../src/i18n';
 import { findForbidden } from '../src/i18n/forbidden';
 import tr from '../src/i18n/tr.json';
-import { addGuest, addPerson, askedConditions, choosePerson, dropExpiredGuests, loadPeople, PersonError, removePerson, shareKeyOf } from '../src/state/people';
+import { addGuest, addPerson, askedConditions, choosePerson, dropExpiredGuests, dropUnsupported, loadPeople, PersonError, removePerson, shareKeyOf, showPerson } from '../src/state/people';
 import { secureProfileStorage } from '../src/state/profileStorage';
 import { getSession, resetSession, updateSession } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
@@ -30,7 +30,7 @@ jest.mock('expo-secure-store', () => ({
 }));
 const mockCamera: { onBarcodeScanned?: (code: { data: string }) => void } = {};
 jest.mock('expo-camera', () => ({
-  useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()],
+  useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn(), jest.fn()],
   scanFromURLAsync: jest.fn(),
   CameraView: (props: { onBarcodeScanned: (code: { data: string }) => void }) => {
     mockCamera.onBarcodeScanned = props.onBarcodeScanned;
@@ -87,6 +87,10 @@ describe('the code', () => {
       .toEqual(Array(8).fill('other'));
     expect(kind(text, deniz.until)).toBe('expired');
     expect(kind(writeCode({ ...deniz, until: now + 40 * 86_400_000 }))).toBe('other');
+    expect(kind(writeCode({ ...deniz, until: now + 14 * 86_400_000 }))).toBe('guest');
+    expect(kind(writeCode({ ...deniz, until: now + 14.5 * 86_400_000 }))).toBe('other');
+    expect(kind(writeCode({ ...deniz, sharedAt: now + 86_400_000 }))).toBe('other');
+    expect(kind(writeCode({ ...deniz, sharedAt: deniz.until + 1000 }), now)).toBe('other');
     expect(kind(text.replace('NUTRISCAN|1', 'NUTRISCAN|2'))).toBe('newer');
     // A need this version has never heard of must not be left out quietly.
     expect(kind(writeCode({ ...deniz, conditions: ['colyak', 'kivi_alerjisi'] }))).toBe('newer');
@@ -121,10 +125,30 @@ describe('a guest at the host\'s', () => {
   it('a new code replaces the old one, an old one never replaces the new', async () => {
     await host();
     await addGuest(deniz);
-    await addGuest({ ...deniz, conditions: ['colyak', 'sut_alerjisi'], sharedAt: now + 60_000 });
+    // Sent a few seconds after the first, because something was missing.
+    const newer = readCode(writeCode({ ...deniz, conditions: ['colyak', 'sut_alerjisi'], sharedAt: now + 5000 }), [...known, 'sut_alerjisi'], now);
+    await addGuest((newer as { guest: GuestCode }).guest);
+    await addGuest((newer as { guest: GuestCode }).guest);
     expect(getSession().people).toHaveLength(2);
     await expect(addGuest(deniz)).rejects.toMatchObject({ reason: 'older' } satisfies Partial<PersonError>);
     expect(getSession().people[1].conditions).toEqual(['colyak', 'sut_alerjisi']);
+  });
+
+  it('does not add someone whose visit ended while the host was thinking', async () => {
+    await host();
+    await addGuest(deniz);
+    const short = { ...deniz, sharedAt: now + 5000, until: now + 60_000 };
+    jest.setSystemTime(now + 120_000);
+    await expect(addGuest(short)).rejects.toMatchObject({ reason: 'expired' });
+    expect(getSession().people[1].guest!.until).toBe(deniz.until);
+  });
+
+  it('leaves whole when the service stops answering for one of their needs', async () => {
+    await host();
+    await addGuest({ ...deniz, conditions: ['colyak', 'laktoz_intoleransi'] });
+    const gone = await dropUnsupported(['diyabet', 'colyak']);
+    expect(gone.map(({ person, conditions: ids }) => [person.name, ids])).toEqual([['Deniz', ['laktoz_intoleransi']]]);
+    expect(names()).toEqual(['Ayşe']);
   });
 
   it('keeps a guest apart from someone at home with the same name', async () => {
@@ -246,6 +270,28 @@ describe('the texts', () => {
     expect(reply(unsure)).toBe(t('reply.unsure'));
     expect(reply(unsure, { unread: true, instead: ['Mısır patlağı'] })).toBe(t('reply.unread'));
     expect(reply(answer(['colyak', 'NO_ISSUE_FOUND', []]), { notice: 'Demo' })).toBe(`${t('reply.yes')} ${t('reply.kitchen')} (Demo)`);
+  });
+
+  it('never approves the food, and quotes only words that were read as printed', () => {
+    const yes = reply(answer(['colyak', 'NO_ISSUE_FOUND', []]));
+    expect(yes).not.toMatch(/olur\b(?!sa)|alabilirsin|uygun/);
+    const guessed = answer(['colyak', 'NOT_SUITABLE', ['m1']]);
+    guessed.mentions[0].match.method = 'fuzzy';
+    expect(reply(guessed)).toBe(t('reply.noPlain'));
+    // Lactose-free milk is no help with a milk allergy, so the message must not offer it.
+    expect(hostMessage({ name: null, conditions: ['sut_alerjisi', 'laktoz_intoleransi'] })).not.toMatch(/laktozsuzu olur/);
+  });
+
+  it('stops when the guest it was written for leaves meanwhile', async () => {
+    await host();
+    await addGuest(deniz);
+    showPerson(getSession().people[1]);
+    updateSession({ analysis: answer(['colyak', 'NOT_SUITABLE', ['m1']], ['diyabet', 'NO_ISSUE_FOUND', []]) });
+    await render(<ReplyScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onBack={jest.fn()} />);
+    expect(screen.getByLabelText(t('reply.title')).props.value).toMatch(/buğday unu var/);
+    await act(async () => { await dropExpiredGuests(deniz.until); });
+    expect(screen.queryByLabelText(t('reply.title'))).toBeNull();
+    expect(screen.getByText(t('reply.gone'))).toBeTruthy();
   });
 
   it('offers something from the user\'s own shelf that nothing was found in, never an unsuitable one', async () => {

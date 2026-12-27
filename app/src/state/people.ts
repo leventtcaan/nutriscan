@@ -8,7 +8,7 @@ export { PERSON_COLORS } from './profileStorage';
 export type { Person } from './profileStorage';
 
 export class PersonError extends Error {
-  constructor(readonly reason: 'duplicate' | 'last' | 'older') {
+  constructor(readonly reason: 'duplicate' | 'last' | 'older' | 'expired') {
     super(reason);
   }
 }
@@ -45,8 +45,11 @@ export const loadPeople = () => dropExpiredGuests();
 export const addGuest = async ({ key, name, conditions, sharedAt, until }: GuestCode) => {
   const id = guestId(key);
   apply(await deviceStorage.changePeople((stored) => {
+    // The host may have thought about it until the visit was over.
+    if (until <= Date.now()) throw new PersonError('expired');
     const before = stored.people.find((person) => person.id === id);
-    // An old picture found again must not bring old needs back.
+    // The same code again changes nothing; an old picture found again must not bring old needs back.
+    if (before?.guest?.sharedAt === sharedAt) return stored;
     if (before?.guest && before.guest.sharedAt > sharedAt) throw new PersonError('older');
     const others = stored.people.filter((person) => person.id !== id);
     const shown = others.some((person) => same(person.name, name)) ? t('guest.sameName', { name }) : name;
@@ -95,7 +98,10 @@ export const activatePerson = async (id: string) => apply(await deviceStorage.ch
   stored.activeId === id || !stored.people.some((person) => person.id === id) ? stored : { ...stored, activeId: id }
 )));
 
-/** Takes conditions the service no longer knows out of every profile, and tells whose they were. */
+/**
+ * Takes conditions the service no longer knows out of every profile, and tells whose they were. A guest leaves instead:
+ * the host cannot know that something is missing from what the guest gave them.
+ */
 export async function dropUnsupported(supported: readonly string[]): Promise<{ person: Person; conditions: string[] }[]> {
   let removed: { person: Person; conditions: string[] }[] = [];
   const next = await deviceStorage.changePeople((stored) => {
@@ -104,7 +110,8 @@ export async function dropUnsupported(supported: readonly string[]): Promise<{ p
       .filter(({ conditions }) => conditions.length > 0);
     return removed.length === 0 ? stored : {
       ...stored,
-      people: stored.people.map((person) => ({ ...person, conditions: person.conditions.filter((id) => supported.includes(id)) })),
+      people: stored.people.filter((person) => !person.guest || !removed.some((item) => item.person.id === person.id))
+        .map((person) => ({ ...person, conditions: person.conditions.filter((id) => supported.includes(id)) })),
     };
   });
   if (removed.length > 0) apply(next);

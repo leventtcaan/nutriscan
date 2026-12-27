@@ -9,7 +9,7 @@ export interface GuestCode {
   key: string;
   name: string;
   conditions: string[];
-  /** Times are in milliseconds, whole minutes. */
+  /** Times are in milliseconds, whole seconds: a correction sent right after the first code still counts as newer. */
   sharedAt: number;
   until: number;
 }
@@ -18,16 +18,18 @@ export type ReadCode = { kind: 'guest'; guest: GuestCode } | { kind: 'other' | '
 
 const MARK = 'NUTRISCAN';
 const VERSION = 1;
-const MINUTE = 60_000;
+const SECOND = 1000;
+/** Phones do not agree on the time to the second. */
+const CLOCK_SLACK = 3_600_000;
 const DAY = 86_400_000;
 /** A forgotten guest must not stay for long: their needs can change and the code cannot. */
 export const MAX_DAYS = 14;
 export const MAX_NAME = 16;
 
 export function writeCode({ key, name, conditions, sharedAt, until }: GuestCode): string {
-  const minutes = (time: number) => Math.floor(time / MINUTE).toString(36);
+  const seconds = (time: number) => Math.floor(time / SECOND).toString(36);
   // Encoded, so the text stays ASCII and a name can hold any character, the separator too.
-  return [MARK, VERSION, key, minutes(sharedAt), minutes(until), conditions.join(','), encodeURIComponent(name)].join('|');
+  return [MARK, VERSION, key, seconds(sharedAt), seconds(until), conditions.join(','), encodeURIComponent(name)].join('|');
 }
 
 /** `known`: conditions this version can answer for. One it does not know must not be dropped silently. */
@@ -36,7 +38,7 @@ export function readCode(text: string, known: readonly string[], now = Date.now(
   if (mark !== MARK) return { kind: 'other' };
   if (!/^\d+$/.test(version ?? '')) return { kind: 'other' };
   if (Number(version) > VERSION) return { kind: 'newer' };
-  if (rest.length > 0 || encoded === undefined || !/^[\w-]{4,40}$/.test(key) || ![shared, end].every((part) => /^[0-9a-z]{4,7}$/.test(part))) {
+  if (rest.length > 0 || encoded === undefined || !/^[\w-]{4,40}$/.test(key) || ![shared, end].every((part) => /^[0-9a-z]{5,8}$/.test(part))) {
     return { kind: 'other' };
   }
   let name: string;
@@ -46,8 +48,9 @@ export function readCode(text: string, known: readonly string[], now = Date.now(
     return { kind: 'other' };
   }
   const conditions = [...new Set(ids.split(','))];
-  const [sharedAt, until] = [shared, end].map((part) => parseInt(part, 36) * MINUTE);
-  if (!name || Array.from(name).length > MAX_NAME || !conditions.every((id) => /^[a-z_]{3,40}$/.test(id)) || until > sharedAt + (MAX_DAYS + 1) * DAY) {
+  const [sharedAt, until] = [shared, end].map((part) => parseInt(part, 36) * SECOND);
+  if (!name || Array.from(name).length > MAX_NAME || !conditions.every((id) => /^[a-z_]{3,40}$/.test(id)) 
+    || until <= sharedAt || sharedAt > now + CLOCK_SLACK || until > now + MAX_DAYS * DAY) {
     return { kind: 'other' };
   }
   if (until <= now) return { kind: 'expired' };

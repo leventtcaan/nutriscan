@@ -223,7 +223,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
       const { catalog: before } = getSession();
       const gone = await dropUnsupported(conditions.map(({ condition_id }) => condition_id));
       updateSession({ catalog: conditions });
-      setRemoved(gone.map(({ person, conditions: ids }) => t('results.retired', {
+      setRemoved(gone.map(({ person, conditions: ids }) => t(person.guest ? 'results.retiredGuest' : 'results.retired', {
         name: displayName(person), conditions: conditionNames(ids, before).join(', '),
       })));
       return gone.length > 0 && askedConditions(getSession()).length > 0;

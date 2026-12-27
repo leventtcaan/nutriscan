@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { AppState, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../components/Text';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
@@ -60,8 +60,8 @@ function Code({ id, name: known, conditions, names, onBack }: {
   const [stay, setStay] = useState<Stay>('today');
   const [key, setKey] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  // One moment for the whole page: every code made here is equally new.
-  const [openedAt] = useState(() => Date.now());
+  /** When this code was made. Every change makes a newer one, and so does coming back to the page another day. */
+  const [madeAt, setMadeAt] = useState(() => Date.now());
   const picture = useRef<View>(null);
   const sending = useRef(false);
 
@@ -71,12 +71,18 @@ function Code({ id, name: known, conditions, names, onBack }: {
     return () => { active = false; };
   }, [id]);
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') setMadeAt(Date.now()); });
+    return () => subscription.remove();
+  }, []);
+
   const typed = name.trim();
-  const until = endOf(stay, openedAt);
-  const code = key && typed && writeCode({ key, name: typed, conditions: [...conditions], sharedAt: openedAt, until });
+  const until = endOf(stay, madeAt);
+  const code = key && typed && writeCode({ key, name: typed, conditions: [...conditions], sharedAt: madeAt, until });
 
   async function send() {
     if (sending.current) return;
+    if (until <= Date.now()) return setMadeAt(Date.now());
     sending.current = true;
     setFailed(false);
     const sent = await sharePicture(picture, 'misafir-kodu.png').catch(() => false);
@@ -91,8 +97,11 @@ function Code({ id, name: known, conditions, names, onBack }: {
       footer={code && (
         <>
           {failed && <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={[typography.note, styles.center, { color: colors.danger }]}>{t('visit.error')}</Text>}
-          <Button icon="share" label={t('visit.sendCode')} onPress={() => void send()} />
-          <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t('visit.sideBySide')}</Text>
+          {/* Pictures can only be shared from an iPhone so far; elsewhere a screenshot does the same. */}
+          {Platform.OS === 'ios' && <Button icon="share" label={t('visit.sendCode')} onPress={() => void send()} />}
+          <Text style={[typography.note, styles.center, { color: colors.muted }]}>
+            {[t('visit.sideBySide'), Platform.OS !== 'ios' && t('visit.screenshot')].filter(Boolean).join(' ')}
+          </Text>
         </>
       )}
     >
@@ -105,20 +114,20 @@ function Code({ id, name: known, conditions, names, onBack }: {
         placeholder={t('who.placeholder')}
         placeholderTextColor={colors.muted}
         value={name}
-        onChangeText={setName}
+        onChangeText={(value) => { setName(value); setMadeAt(Date.now()); }}
         returnKeyType="done"
         style={[typography.button, styles.input, { color: colors.text, backgroundColor: colors.soft }]}
       />
       <Text style={[typography.body, styles.label, { color: colors.text }]}>{t('visit.stay')}</Text>
       <View accessibilityRole="radiogroup" style={styles.stays}>
         {/* On a Sunday the weekend ends today. */}
-        {STAYS.filter((item) => item !== 'weekend' || endOf('weekend', openedAt) !== endOf('today', openedAt)).map((item) => (
+        {STAYS.filter((item) => item !== 'weekend' || endOf('weekend', madeAt) !== endOf('today', madeAt)).map((item) => (
           <Pressable
             key={item}
             accessibilityRole="radio"
             accessibilityLabel={t(`visit.${item}`)}
             accessibilityState={{ checked: stay === item }}
-            onPress={() => setStay(item)}
+            onPress={() => { setStay(item); setMadeAt(Date.now()); }}
             style={[styles.stay, { backgroundColor: stay === item ? colors.text : colors.soft }]}
           >
             <Text style={[typography.body, styles.strong, { color: stay === item ? colors.paper : colors.text }]}>{t(`visit.${item}`)}</Text>

@@ -1,9 +1,12 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
+import { Screen } from '../../components/Screen';
+import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { useAskedConditions } from '../../state/people';
 import { useSession } from '../../state/session';
+import { typography } from '../../theme';
 import { evaluator, useEvaluations, worstFor } from '../pantry/evaluations';
 import { getPantry, usePantry } from '../pantry/pantry';
 import { isOld } from '../pantry/pantryStore';
@@ -13,7 +16,10 @@ import { Draft } from './VisitScreen';
 
 /** For whoever sent the photo: the open result in words, with something from the user's own shelf instead. */
 export function ReplyScreen({ client = api, onBack }: { client?: ApiClient; onBack: () => void }) {
-  const { analysis, selected, unread } = useSession();
+  const { analysis, selected: now, personId, people, unread } = useSession();
+  // About the person it was opened for: a guest can leave meanwhile, and someone else would take their place.
+  const [{ id, selected }] = useState({ id: personId, selected: now });
+  const gone = id !== null && !people.some((person) => person.id === id);
   const { products } = usePantry();
   const conditions = useAskedConditions();
   const answers = useEvaluations();
@@ -34,5 +40,8 @@ export function ReplyScreen({ client = api, onBack }: { client?: ApiClient; onBa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis, answers, client, conditions, selected, shelf, unread]);
 
+  if (gone) {
+    return <Screen onBack={onBack}><Text accessibilityLiveRegion="polite" style={typography.body}>{t('reply.gone')}</Text></Screen>;
+  }
   return <Draft title={t('reply.title')} note={t('reply.note')} send={t('reply.send')} start={start} onBack={onBack} />;
 }

@@ -2,6 +2,7 @@ import type { AnalysisResponse, Outcome } from '../../api/types';
 import { hasTranslation, t } from '../../i18n';
 import type { Person } from '../../state/profileStorage';
 import { resultWords } from '../results/marks';
+import { isRepaired } from '../results/outcomeExplanation';
 import { OUTCOME_SEVERITY, shortConditionName } from '../results/resultsModel';
 
 const words = (conditions: readonly string[], kind: 'food' | 'amount') => conditions.flatMap((id) => {
@@ -39,8 +40,10 @@ interface Reply {
 /** The answer to "bu olur mu?". The outcome decides the sentence; nothing here is friendlier than the result was. */
 export function replyText({ analysis: { results, mentions }, unread, instead, notice }: Reply): string {
   const worst = [...results].sort((a, b) => OUTCOME_SEVERITY[a.outcome] - OUTCOME_SEVERITY[b.outcome])[0]?.outcome ?? 'UNVERIFIED';
+  // Only words that were read as they are printed may be quoted; without one the sentence stays general.
+  const sure = mentions.filter((mention) => !isRepaired(mention));
   const found = (outcome: Outcome) => [...new Set(results.filter((result) => result.outcome === outcome)
-    .flatMap((result) => resultWords(result, mentions).map(({ name, mayContain }) => (mayContain ? t('results.mayContain', { word: name }) : name))))].slice(0, 3);
+    .flatMap((result) => resultWords(result, sure).map(({ name, mayContain }) => (mayContain ? t('results.mayContain', { word: name }) : name))))].slice(0, 3);
   const other = instead.length > 0 ? t('reply.instead', { names: instead.slice(0, 2).join(' ya da ') }) : null;
   const parts: Record<Outcome, (string | null)[]> = {
     NOT_SUITABLE: [found('NOT_SUITABLE').length > 0 ? t('reply.no', { words: listed(found('NOT_SUITABLE')) }) : t('reply.noPlain'), other],

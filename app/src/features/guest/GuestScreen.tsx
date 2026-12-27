@@ -1,7 +1,7 @@
 import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
 import { forgetPhoto } from '../../../modules/label-ocr';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
@@ -19,17 +19,24 @@ import { type GuestCode, guestId, readCode, untilText } from './guestCode';
 export function GuestScreen({ onBack, onAdded }: { onBack: () => void; onAdded: () => void }) {
   const { catalog, conditionNames: remembered, people } = useSession();
   const { colors } = useTheme();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const [guest, setGuest] = useState<GuestCode | null>(null);
   const [problem, setProblem] = useState<TrKey | null>(null);
   const working = useRef(false);
   /** The camera reports the same code many times a second. */
   const lastRead = useRef<string | null>(null);
 
+  useEffect(() => {
+    // Back from the phone's settings, where the camera may have been allowed.
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') void refreshPermission(); });
+    return () => subscription.remove();
+  }, [refreshPermission]);
+
   function take(text: string) {
     if (guest || lastRead.current === text) return;
     lastRead.current = text;
-    const known = [...bundledConditions, ...catalog].map(({ condition_id }) => condition_id);
+    // What the service answers for, when that is known: a need it would refuse must not be accepted here.
+    const known = (catalog.length > 0 ? catalog : bundledConditions).map(({ condition_id }) => condition_id);
     const read = readCode(text, known);
     if (read.kind === 'guest') {
       setGuest(read.guest);
@@ -66,7 +73,7 @@ export function GuestScreen({ onBack, onAdded }: { onBack: () => void; onAdded: 
       await addGuest(wanted);
       onAdded();
     } catch (error) {
-      setProblem(error instanceof PersonError && error.reason === 'older' ? 'guest.older' : 'guest.failed');
+      setProblem(error instanceof PersonError && (error.reason === 'older' || error.reason === 'expired') ? `guest.${error.reason}` : 'guest.failed');
     } finally {
       working.current = false;
     }
