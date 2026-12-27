@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { fixed, spacing, typography, useTheme } from '../../theme';
 import { getPantry } from './pantry';
@@ -18,7 +19,7 @@ export function PackPicture({ name, uri, height }: { name: string; uri: string |
         ? <Image source={{ uri }} fadeDuration={0} resizeMode="cover" style={styles.photo} />
         : (
           <View style={styles.card}>
-            <Text allowFontScaling={false} numberOfLines={4} style={[styles.cardText, { fontSize: Math.max(11, height * 0.11) }]}>{name}</Text>
+            <Text allowFontScaling={false} adjustsFontSizeToFit numberOfLines={4} style={[styles.cardText, { fontSize: Math.max(11, height * 0.11) }]}>{name}</Text>
           </View>
         )}
     </View>

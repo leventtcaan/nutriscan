@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { BottomBar, type Section } from '../../components/BottomBar';
@@ -43,7 +44,7 @@ export function NotebookScreen({ client = api, onWord, onSection, onScan }: Note
         style={({ pressed }) => [styles.word, columns > 1 && styles.half, pressed && styles.dimmed]}
       >
         <View style={{ transform: [{ rotate: `${[-1.6, 1.2, -0.8, 1.7][index % 4]}deg` }] }}><Clipping word={item} /></View>
-        <Text style={[typography.note, styles.where, { color: colors.muted }]}>
+        <Text maxFontSizeMultiplier={columns > 1 ? 1.4 : 2} style={[typography.note, styles.where, { color: colors.muted }]}>
           {[item.traceOnly && t('notebook.trace'), where].filter(Boolean).join(t('results.separator'))}
         </Text>
       </Pressable>

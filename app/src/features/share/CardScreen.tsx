@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { ConditionImage } from '../../components/ConditionImage';
 import { RoundButton } from '../../components/Screen';
 import { hasTranslation, t } from '../../i18n';

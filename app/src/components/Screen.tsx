@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ColorValue } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ColorValue } from 'react-native';
+import { Text } from './Text';
 import { t } from '../i18n';
 import { fixed, spacing, touchTarget, typography, useInsets, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { Avatar, displayName } from '../../components/Avatar';
@@ -55,11 +56,11 @@ export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSect
         <Avatar person={person} size={64} />
         <View style={styles.fill}>
           <Text style={[styles.name, { color: colors.text }]}>{displayName(person)}</Text>
-          <Text style={[typography.note, { color: colors.muted }]}>{detail}</Text>
+          <Text maxFontSizeMultiplier={2.1} style={[typography.note, { color: colors.muted }]}>{detail}</Text>
           {warning && (
             <View style={styles.warning}>
               <OutcomeIcon outcome="NOT_SUITABLE" size={18} />
-              <Text style={[typography.note, styles.strong, { color: colors.text }]}>{warning}</Text>
+              <Text maxFontSizeMultiplier={2.1} style={[typography.note, styles.strong, styles.shrink, { color: colors.text }]}>{warning}</Text>
             </View>
           )}
         </View>
@@ -96,6 +97,7 @@ export function FamilyScreen({ client = api, onPerson, onAdd, onSettings, onSect
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
   strong: { fontWeight: '700' },
   list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   title: { fontSize: 38, lineHeight: 44, fontWeight: '800', letterSpacing: -0.6 },

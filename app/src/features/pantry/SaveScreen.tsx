@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { useSession } from '../../state/session';

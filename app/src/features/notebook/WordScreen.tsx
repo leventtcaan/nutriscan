@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { Icon } from '../../components/Icon';
@@ -46,7 +47,7 @@ export function WordScreen({ conditionId, word: concept, client = api, onBack, o
     <>
       <Icon name="document" color={colors.text} />
       <View style={styles.fill}>
-        <Text style={[typography.heading, { color: colors.text }]}>{title}</Text>
+        <Text maxFontSizeMultiplier={1.6} style={[typography.heading, { color: colors.text }]}>{title}</Text>
         {section && <Text style={[typography.note, { color: colors.muted }]}>{section}</Text>}
       </View>
     </>

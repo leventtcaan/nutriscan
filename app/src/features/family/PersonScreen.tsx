@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { Avatar, displayName } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { ConditionImage } from '../../components/ConditionImage';

@@ -1,5 +1,6 @@
 import { memo, useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { Button } from '../../components/Button';
 import { ConditionImage } from '../../components/ConditionImage';
 import { Icon } from '../../components/Icon';

@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { Button } from '../../components/Button';
 import { PhotoStage, type Mark } from '../../components/PhotoStage';
 import { Screen } from '../../components/Screen';
