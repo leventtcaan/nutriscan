@@ -77,6 +77,14 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(screen.getByText(t('results.limitNote'))).toBeTruthy();
   });
 
+  it('says what "Doğrulanamadı" does and does not mean, only there', async () => {
+    const first = await render(<WhyScreen conditionId="hipertansiyon" onBack={jest.fn()} />);
+    expect(screen.getByText(t('why.unverified'))).toBeTruthy();
+    await first.unmount();
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
+    expect(screen.queryByText(t('why.unverified'))).toBeNull();
+  });
+
   it('switches between the results', async () => {
     const onSelect = jest.fn();
     updateSession({ selected: ['colyak', 'diyabet'] });

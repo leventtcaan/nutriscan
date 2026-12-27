@@ -246,7 +246,10 @@ it('keeps a product, opens it later with a fresh answer, and deletes it with eve
   await press(t('home.type'));
   await fireEvent.changeText(await screen.findByLabelText(t('text.label')), 'Buğday unu, şeker.');
   await press(t('text.submit'));
-  await press(t('results.save'));
+  // Coeliac and wheat flour: the button must not sound like advice to take it.
+  await screen.findByRole('button', { name: t('results.saveUnsuitable') });
+  expect(screen.queryByRole('button', { name: t('results.save') })).toBeNull();
+  await press(t('results.saveUnsuitable'));
   expect(navigation.getPathname()).toBe('/save');
   expectCleanScreen();
   await fireEvent.changeText(await screen.findByLabelText(t('save.nameLabel')), 'Bisküvi');

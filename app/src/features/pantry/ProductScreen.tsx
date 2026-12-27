@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { Button } from '../../components/Button';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';

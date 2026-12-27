@@ -5,12 +5,13 @@ import { MAX_CONDITIONS } from '../../api/http';
 import type { ConditionResult, Outcome } from '../../api/types';
 import type { Person } from '../../state/people';
 import { type CitedWord, citedWords } from '../notebook/notebookModel';
-import { OUTCOME_SEVERITY, withUnreadLines } from '../results/outcomeExplanation';
-import { buildAnalysisRequest } from '../review/reviewModel';
+import { OUTCOME_SEVERITY, shortReason, withUnreadLines } from '../results/outcomeExplanation';
+import { limitNote } from '../results/resultsModel';
+import { buildAnalysisRequest, nutrientLabel } from '../review/reviewModel';
 import type { Product } from './pantryStore';
 
 type Outcomes = Readonly<Record<string, Outcome>>;
-export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; words: CitedWord[]; disclaimer: string }>;
+export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; words: CitedWord[]; reasons: Readonly<Record<string, { reason: string; amount: boolean }>>; disclaimer: string }>;
 
 /** The service takes 60 requests a minute; half stays free for what the user actually asks. */
 const PER_MINUTE = 30;
@@ -80,7 +81,11 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
         if (started !== generation) continue;
         const { results } = product.complete ? answer : withUnreadLines(answer);
         publish(new Map(known).set(id, {
-          key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }), disclaimer: answer.disclaimer ?? '',
+          key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }),
+          reasons: Object.fromEntries(results.map((result) => [
+            result.condition_id,
+            { reason: shortReason(result, answer.mentions, (field) => nutrientLabel(field, true)), amount: limitNote(result) !== null },
+          ])), disclaimer: answer.disclaimer ?? '',
         }));
       } catch (error) {
         current = null;
@@ -121,6 +126,12 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     outcomes(product: Product, conditions: readonly string[]): Outcomes | undefined {
       const entry = known.get(product.id);
       return entry?.key === keyOf(product, conditions) ? entry.outcomes : undefined;
+    },
+    /** Why, in a few words, for each of these conditions that has the given outcome. */
+    reasons(product: Product, conditions: readonly string[], of: readonly string[], outcome: Outcome) {
+      const entry = known.get(product.id);
+      if (entry?.key !== keyOf(product, conditions)) return [];
+      return of.filter((id) => entry.outcomes[id] === outcome).map((conditionId) => ({ conditionId, ...entry.reasons[conditionId] }));
     },
     words(product: Product, conditions: readonly string[]): readonly CitedWord[] {
       const entry = known.get(product.id);

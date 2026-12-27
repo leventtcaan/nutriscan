@@ -72,6 +72,8 @@ describe('ConditionListScreen', () => {
       expect(screen.getAllByRole('checkbox')).toHaveLength(fixture.conditions.length);
       const group = screen.getByRole('button', { name: 'Alerjiler' });
       expect(group.props.accessibilityState.expanded).toBe(false);
+      // Someone looking for a peanut allergy has to see that this is the place.
+      expect(screen.getByText('Yumurta alerjisi, Yer fıstığı alerjisi, Soya alerjisi ve 9 alerji daha')).toBeTruthy();
       await fireEvent.press(group);
       expect(screen.getAllByRole('checkbox')).toHaveLength(19);
       await fireEvent.press(screen.getByRole('checkbox', { name: 'Susam alerjisi' }));

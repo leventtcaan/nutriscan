@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { Outcome } from '../../api/types';
@@ -83,7 +84,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
       <View style={[styles.item, { borderColor: colors.line }]}>
         <Icon name={icon} color={colors.text} />
         <View style={styles.fill}>
-          <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{title}</Text>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.45} style={[typography.heading, { color: colors.text }]}>{title}</Text>
           {children}
         </View>
       </View>
@@ -145,11 +146,12 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
           <Text style={[typography.body, styles.strong, { color: colors.muted }]}>{view.name}</Text>
           <View style={styles.verdict}>
             <OutcomeIcon outcome={view.outcome} size={32} />
-            <Text maxFontSizeMultiplier={1.7} style={[typography.title, styles.shrink, { color: view.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
+            <Text maxFontSizeMultiplier={1.25} style={[typography.title, styles.shrink, { color: view.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
               {t(`outcome.${view.outcome}`)}
             </Text>
           </View>
         </View>
+        {view.outcome === 'UNVERIFIED' && <Text style={[typography.body, styles.gap, { color: colors.muted }]}>{t('why.unverified')}</Text>}
         {[view.summary, ...view.reasons].filter((text): text is string => Boolean(text)).map((text) => (
           <Text key={text} style={[styles.reason, { color: colors.text }]}>{displaySentence(text)}</Text>
         ))}
@@ -194,7 +196,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
             >
               <Icon name="document" color={colors.text} />
               <View style={styles.fill}>
-                <Text style={[typography.heading, { color: colors.text }]}>{title}</Text>
+                <Text maxFontSizeMultiplier={1.45} style={[typography.heading, { color: colors.text }]}>{title}</Text>
                 {section && <Text style={muted}>{section}</Text>}
               </View>
               <Icon name="forward" size={18} color={colors.text} />

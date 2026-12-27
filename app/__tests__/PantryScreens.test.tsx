@@ -196,6 +196,7 @@ describe('a stored product on the result screen', () => {
     await first.unmount();
 
     replaceStored(null);
+    updateSession({ selected: ['diyabet'] });
     startManual();
     submitText('Süt');
     await render(<ResultsScreen client={client()} onNavigate={onNavigate} />);

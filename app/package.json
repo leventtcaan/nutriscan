@@ -45,7 +45,8 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/experiments/",
-      "/__tests__/memoryPantryFiles.ts"
+      "/__tests__/memoryPantryFiles.ts",
+      "/__tests__/layoutAudit.ts"
     ],
     "watchman": false,
     "testTimeout": 30000

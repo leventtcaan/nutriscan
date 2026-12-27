@@ -251,14 +251,14 @@ describe('Aile', () => {
   it('lists everyone with their conditions, one unknown to this version included', async () => {
     await family();
     updateSession({
-      selected: ['yumurta_alerjisi', 'bilinmeyen'],
-      catalog: [...conditions.conditions, { ...conditions.conditions[0], condition_id: 'yumurta_alerjisi', name_tr: 'Yumurta alerjisi' }],
+      selected: ['kivi_alerjisi', 'sert_kabuklu_alerjisi', 'bilinmeyen'],
+      catalog: [...conditions.conditions, { ...conditions.conditions[0], condition_id: 'kivi_alerjisi', name_tr: 'Kivi alerjisi' }],
     });
     const onPerson = jest.fn();
     await render(<FamilyScreen onPerson={onPerson} onAdd={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Elif. Çölyak' }));
     expect(onPerson).toHaveBeenCalledWith(getSession().people[0].id);
-    expect(screen.getByRole('button', { name: `Annem. Yumurta alerjisi, ${t('conditions.unknownName')}` })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `Annem. Kivi alerjisi, Fındık-ceviz vb., ${t('conditions.unknownName')}` })).toBeTruthy();
   });
 
   it('counts what does not suit without the shelf having been opened first', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { Avatar, displayName } from '../../components/Avatar';
@@ -13,15 +14,23 @@ import { evaluator, useEvaluations } from '../pantry/evaluations';
 import { getPantry, usePantry } from '../pantry/pantry';
 import { monthsSince } from '../pantry/pantryStore';
 import { Pack } from '../pantry/Shelf';
-import { resultNotice } from '../results/resultsModel';
-import { buildList, isEmpty, type ListItem, listText, shortDate } from './shoppingList';
+import { conditionNames, resultNotice } from '../results/resultsModel';
+import { buildList, hasAmount, isEmpty, type ListItem, listText, reasonLines, shortDate } from './shoppingList';
 import { shareList } from './sharePicture';
 
 // The paper is sent to someone else, so it looks the same whatever this phone's theme is.
 const paper = palettes.light;
 
-function Lines({ items }: { items: ListItem[] }) {
-  return items.map(({ product, outcome, old }) => (
+interface LinesProps {
+  items: ListItem[];
+  named: boolean;
+  names: (id: string) => string;
+}
+
+function Lines({ items, named, names }: LinesProps) {
+  return items.map((item) => {
+    const { product, outcome, old } = item;
+    return (
     <View key={product.id} style={styles.line}>
       <Pack product={product} height={62} />
       <View style={styles.fill}>
@@ -32,9 +41,11 @@ function Lines({ items }: { items: ListItem[] }) {
             old ? t('list.lookedMonths', { count: monthsSince(product.checkedAt) }) : t('list.lookedOn', { date: shortDate(product.checkedAt) }),
           ].join(t('results.separator'))}
         </Text>
+        {reasonLines(item, named, names).map((line) => <Text key={line} style={[typography.note, { color: paper.text }]}>{line}</Text>)}
       </View>
     </View>
-  ));
+    );
+  });
 }
 
 interface ListScreenProps {
@@ -56,6 +67,7 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
   const [hidden, setHidden] = useState(false);
   const [failed, setFailed] = useState(false);
   const view = useRef<View>(null);
+  const sending = useRef(false);
   const shelf = useMemo(() => products.filter((product) => product.shelf === 'buy'), [products]);
 
   useEffect(() => {
@@ -65,16 +77,21 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
     evaluator.want(shelf, conditions, client);
   }, [client, conditions, shelf]);
 
-  const list = person && buildList(shelf, person, (product) => evaluator.outcomes(product, conditions));
+  const list = person && buildList(shelf, person, (product) => evaluator.outcomes(product, conditions),
+    (product, outcome) => evaluator.reasons(product, conditions, person.conditions, outcome));
+  const names = (id: string) => conditionNames([id], session.catalog, session.conditionNames)[0];
+  const named = !hidden;
   const waiting = shelf.some((product) => evaluator.isPending(product.id));
   const title = !person || hidden ? t('list.title') : person.name ? t('list.titleFor', { name: person.name }) : t('list.titleMine');
   const { pinned } = resultNotice(client, { disclaimer: evaluator.disclaimer() });
   const sendable = list && !isEmpty(list);
 
   async function send() {
-    if (!list) return;
+    if (!list || sending.current) return;
+    sending.current = true;
     setFailed(false);
-    await shareList(view, listText(list, { title, notice: pinned })).catch(() => setFailed(true));
+    await shareList(view, listText(list, { title, notice: pinned, named, names })).catch(() => setFailed(true));
+    sending.current = false;
   }
 
   return (
@@ -127,11 +144,12 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
           <>
             <View ref={view} collapsable={false} testID="list-paper" style={styles.paper}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={styles.title}>{title}</Text>
-              <Lines items={list.buy} />
+              <Lines items={list.buy} named={named} names={names} />
               {list.careful.length > 0 && <Text style={[styles.group, styles.careful]}>{t('list.careful')}</Text>}
-              <Lines items={list.careful} />
+              <Lines items={list.careful} named={named} names={names} />
               {list.check.length > 0 && <Text style={[styles.group, styles.check]}>{t('list.check')}</Text>}
-              <Lines items={list.check} />
+              <Lines items={list.check} named={named} names={names} />
+              {hasAmount(list) && <Text style={[typography.note, styles.reminder, { color: paper.muted }]}>{t('results.limitNote')}</Text>}
               <Text style={[typography.note, styles.reminder, { color: paper.text }]}>{t('list.reminder')}</Text>
               {pinned && <Text style={[typography.note, { color: paper.muted }]}>{pinned}</Text>}
               <Text style={[typography.note, { color: paper.muted }]}>{`NutriScan${t('results.separator')}${shortDate(Date.now())}`}</Text>

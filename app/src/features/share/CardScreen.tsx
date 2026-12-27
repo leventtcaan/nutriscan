@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { ConditionImage } from '../../components/ConditionImage';
 import { RoundButton } from '../../components/Screen';
 import { hasTranslation, t } from '../../i18n';
@@ -47,7 +48,7 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
           return (
             <View key={condition} style={styles.condition}>
               <ConditionImage conditionId={condition} size={large ? 170 : 92} plain />
-              <Text accessibilityRole="header" accessibilityLanguage={english && sentence ? 'en' : 'tr'} maxFontSizeMultiplier={1.7}
+              <Text accessibilityRole="header" accessibilityLanguage={english && sentence ? 'en' : 'tr'} maxFontSizeMultiplier={large ? 1.05 : 1.4}
                 style={[styles.sentence, large && styles.sentenceLarge]}
               >
                 {sentence ?? resultConditionName(names.get(condition) ?? conditionNames[condition])}

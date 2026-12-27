@@ -1,8 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import {
-  AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
-} from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
@@ -107,7 +106,7 @@ const ResultRow = memo(function ResultRow({ card, note, onOpen }: CardProps) {
           <Text style={[typography.heading, styles.rowName, { color: colors.text }]}>{card.shortName}</Text>
           <View style={styles.rowOutcome}>
             <OutcomeIcon outcome={card.outcome} />
-            <Text style={[styles.outcomeText, { color: card.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{card.label}</Text>
+            <Text style={[styles.outcomeText, styles.rowName, { color: card.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{card.label}</Text>
           </View>
         </View>
         <Text style={muted}>{note ?? shortLine(card)}</Text>
@@ -441,6 +440,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     );
   }
 
+  // "Dolaba koy" right under "Uygun değil" would read as advice to take it.
+  const unsuitable = view.status === 'content' && view.cards[0].outcome === 'NOT_SUITABLE';
   // Large text needs more of the screen; the photo gives way but never disappears.
   const share = fontScale > 1.3 ? 0.74 : view.status === 'content' && view.cards.length > 2 ? 0.6 : 0.54;
   const sheetHeight = Math.round(height * share);
@@ -458,7 +459,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           <View style={styles.footerActions}>
             <View style={styles.footerMain}>
               <Button
-                label={t(session.stored ? 'results.updateStored' : 'results.save')}
+                label={t(session.stored ? 'results.updateStored' : unsuitable ? 'results.saveUnsuitable' : 'results.save')}
                 onPress={() => onNavigate({ screen: session.stored ? 'update' : 'save' })}
               />
             </View>

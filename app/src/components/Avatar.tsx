@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import type { Outcome } from '../api/types';
 import { t } from '../i18n';
 import type { Person } from '../state/people';

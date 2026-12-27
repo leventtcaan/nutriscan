@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../../components/Text';
 import type { ConditionResult } from '../../api/types';
 import { Avatar, displayName } from '../../components/Avatar';
 import { t } from '../../i18n';

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Text } from 'react-native';
+
+import { Text } from '../../components/Text';
 import type { ApiClient } from '../../api/client';
 import type { ConditionInfo } from '../../api/types';
 import { Button } from '../../components/Button';

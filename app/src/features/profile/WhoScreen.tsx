@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, type TextInput as NativeTextInput, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Screen } from '../../components/Screen';
@@ -23,6 +24,7 @@ export function WhoScreen({ adding = false, onDone, onBack }: WhoScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const working = useRef(false);
+  const input = useRef<NativeTextInput>(null);
   const hasSelf = adding && getSession().people.some((person) => person.name === null);
 
   async function choose(next: string | null) {
@@ -63,10 +65,15 @@ export function WhoScreen({ adding = false, onDone, onBack }: WhoScreenProps) {
         <Text style={[styles.rowText, { color: colors.text }]}>{t('who.self')}</Text>
         <Icon name="forward" color={colors.text} />
       </Pressable>}
-      <View style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('who.other')}
+        onPress={() => input.current?.focus()}
+        style={({ pressed }) => [styles.row, pressed && styles.dimmed]}
+      >
         <Icon name="plus" size={30} color={colors.text} />
         <Text style={[styles.rowText, { color: colors.text }]}>{t('who.other')}</Text>
-      </View>
+      </Pressable>
       <View style={styles.indent}>
         <View style={styles.chips}>
           {suggestions.map((key) => {
@@ -87,6 +94,7 @@ export function WhoScreen({ adding = false, onDone, onBack }: WhoScreenProps) {
         </View>
         <Text style={[typography.body, styles.strong, { color: colors.text }]}>{t('who.nameLabel')}</Text>
         <TextInput
+          ref={input}
           accessibilityLabel={t('who.nameLabel')}
           accessibilityHint={t('who.nameNote')}
           autoCapitalize="words"

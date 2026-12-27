@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Text } from './Text';
 import type { Outcome } from '../api/types';
 import { photoFrame, type Rect } from '../features/results/photoFrame';
 import type { Box, Photo } from '../features/scan/types';

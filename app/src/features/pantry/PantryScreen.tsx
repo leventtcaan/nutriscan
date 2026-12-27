@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { Avatar, displayName } from '../../components/Avatar';
@@ -99,7 +100,7 @@ const ShelfRow = memo(function ShelfRow({ products, columns, people, onOpen, cli
         <Board>
           <View style={styles.names}>
             {products.map(({ id, name }) => (
-              <Text key={id} numberOfLines={2} style={[styles.name, { width, color: colors.shelf.text }]}>{name}</Text>
+              <Text key={id} maxFontSizeMultiplier={1.6} numberOfLines={3} style={[styles.name, { width, color: colors.shelf.text }]}>{name}</Text>
             ))}
           </View>
         </Board>
