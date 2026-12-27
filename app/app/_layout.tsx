@@ -2,19 +2,19 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { forgetPhoto } from '../modules/label-ocr';
-import { deviceFiles } from '../src/features/pantry/deviceFiles';
+import { deviceFiles, tripFiles } from '../src/features/pantry/deviceFiles';
 import { connectPantry } from '../src/features/pantry/pantry';
 import { createPantry } from '../src/features/pantry/pantryStore';
 import { connectScan } from '../src/features/results/photo';
 import { locateText } from '../src/features/scan/locateText';
 import { clearScan, getScan, setScan, useScan } from '../src/features/scan/scanStore';
 import { PreferencesStartup } from '../src/features/settings/WelcomeScreen';
-import { onPhotoUnused } from '../src/state/trip';
+import { connectTrip } from '../src/state/trip';
 import { LocalPreferencesProvider, useLocalPreferences } from '../src/state/localPreferences';
 import { useReducedMotion, useTheme } from '../src/theme';
 
 connectPantry(createPantry(deviceFiles));
-onPhotoUnused(forgetPhoto);
+connectTrip(tripFiles, { onUnused: forgetPhoto });
 connectScan({ useScan, getScan, setScan, clearScan, locateText });
 
 function Navigation() {

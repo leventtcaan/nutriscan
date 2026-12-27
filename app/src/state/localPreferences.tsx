@@ -5,6 +5,7 @@ import { getPantry } from '../features/pantry/pantry';
 import { forgetEverything } from '../features/results/photo';
 import { updateSession, useSession } from './session';
 import { loadPeople } from './people';
+import { loadTrip, tripStored } from './trip';
 
 type Status = 'loading' | 'error' | 'pending' | 'accepted';
 interface LocalPreferences {
@@ -25,7 +26,7 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
   useEffect(() => {
     let mounted = true;
     setStatus('loading');
-    void Promise.all([deviceStorage.hasAcceptedInformation(), loadPeople(), deviceStorage.loadNames()]).then(
+    void Promise.all([deviceStorage.hasAcceptedInformation(), loadPeople(), deviceStorage.loadNames(), loadTrip()]).then(
       ([accepted, , conditionNames]) => {
         if (!mounted) return;
         updateSession({ conditionNames });
@@ -60,6 +61,7 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
       await getPantry().erase();
       evaluator.forget();
       forgetEverything();
+      await tripStored();
       await deviceStorage.clearInformation();
       setStatus('pending');
     } finally {

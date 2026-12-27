@@ -1,12 +1,12 @@
 import { useEffect, useMemo } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ApiClient } from '../../api/client';
 import { displayName } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { type Person, useAskedConditions } from '../../state/people';
-import { clearTrip, type TripItem, useTrip } from '../../state/trip';
+import { clearTrip, dropYesterday, type TripItem, useTrip } from '../../state/trip';
 import { fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
 import { Badges, badge, spokenBadge } from './badge';
 import { evaluator, useEvaluations } from './evaluations';
@@ -29,6 +29,11 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
   useEffect(() => {
     evaluator.want(products, conditions, client);
   }, [client, conditions, products]);
+  useEffect(() => {
+    dropYesterday();
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') dropYesterday(); });
+    return () => subscription.remove();
+  }, []);
   if (items.length === 0) return null;
 
   function confirmClear() {

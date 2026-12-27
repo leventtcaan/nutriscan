@@ -13,12 +13,17 @@ import { setScan } from '../src/features/scan/scanStore';
 import { t } from '../src/i18n';
 import { INFORMATION_KEY, NAMES_KEY, PROFILE_KEY } from '../src/state/profileStorage';
 import { getSession, resetSession } from '../src/state/session';
-import { clearTrip, getTrip } from '../src/state/trip';
+import { clearTrip, connectTrip, dropYesterday, getTrip, loadTrip, rememberOpen, tripStored } from '../src/state/trip';
+import { startFromLabel } from '../src/state/session';
+import { memoryFiles } from './memoryPantryFiles';
 
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only', getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn(),
 }));
-jest.mock('../src/features/pantry/deviceFiles', () => ({ deviceFiles: jest.requireActual('./memoryPantryFiles').memoryFiles().api }));
+jest.mock('../src/features/pantry/deviceFiles', () => {
+  const { memoryFiles } = jest.requireActual('./memoryPantryFiles');
+  return { deviceFiles: memoryFiles().api, tripFiles: memoryFiles().api };
+});
 jest.mock('../modules/label-ocr', () => ({ canReadLabels: true, forgetPhoto: jest.fn(), cancelReading: jest.fn() }));
 jest.mock('../src/api', () => ({ api: jest.requireActual('../src/api/mock').createMockClient({ delayMs: 0, mode: 'reviewed' }) }));
 
@@ -113,5 +118,69 @@ describe('several products in one shopping trip', () => {
       router.replace('/results');
     });
     await waitFor(() => expect(texts()).toEqual(['mısır']));
+  });
+});
+
+describe('until midnight', () => {
+  const noon = new Date(2026, 11, 27, 12).getTime();
+  let time = noon;
+  let memory = memoryFiles();
+  /** What happens to memory when the phone closes the app. */
+  async function restart() {
+    await tripStored();
+    connectTrip(null);
+    clearTrip();
+    await tripStored();
+    resetSession();
+    connectTrip(memory.api, { clock: () => time });
+    await loadTrip();
+  }
+  const look = (name: string) => {
+    startFromLabel({ photo: { uri: `file:///cache/${name}.jpg`, width: 10, height: 20 }, lines: [], ingredientsText: name, nutrition: { salt_g: '1' }, basis: 'per_100g', complete: false });
+    rememberOpen();
+  };
+  beforeEach(() => {
+    time = noon;
+    memory = memoryFiles();
+    connectTrip(memory.api, { clock: () => time });
+  });
+
+  it('brings the products back with their photos after the phone closed the app', async () => {
+    look('a');
+    look('b');
+    await restart();
+    expect(texts()).toEqual(['b', 'a']);
+    expect(getTrip()[1]).toMatchObject({ unread: true, label: { nutrition: { salt_g: '1' } } });
+    expect(memory.files.get(getTrip()[1].label!.photo.uri.split('/').pop()!)).toBe('copy of file:///cache/a.jpg');
+    // And once more: a restored product must survive the next restart too.
+    look('c');
+    await restart();
+    expect(texts()).toEqual(['c', 'b', 'a']);
+  });
+
+  it('leaves nothing on the phone the next day, whether the app was closed or open', async () => {
+    look('a');
+    await tripStored();
+    time = noon + 13 * 3_600_000;
+    await restart();
+    expect(texts()).toEqual([]);
+    await tripStored();
+    expect(memory.files.size).toBe(0);
+
+    look('b');
+    time += 24 * 3_600_000;
+    dropYesterday();
+    await tripStored();
+    expect(texts()).toEqual([]);
+    expect(memory.files.size).toBe(0);
+  });
+
+  it('starts empty on a damaged file and keeps working', async () => {
+    memory.files.set('trip.json', '{');
+    await restart();
+    expect(texts()).toEqual([]);
+    look('a');
+    await restart();
+    expect(texts()).toEqual(['a']);
   });
 });
