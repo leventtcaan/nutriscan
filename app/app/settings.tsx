@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
+import { openSection } from '../src/components/sections';
 import { SettingsScreen } from '../src/features/settings/SettingsScreen';
 import { usePreventRemove } from '../src/navigation';
 import { useLocalPreferences } from '../src/state/localPreferences';
+import { replaceStored } from '../src/state/session';
 
 export default function Settings() {
   const { erasing } = useLocalPreferences();
@@ -9,7 +11,11 @@ export default function Settings() {
 
   return (
     <SettingsScreen
-      onBack={() => router.back()}
+      onSection={openSection}
+      onScan={() => {
+        replaceStored(null);
+        router.push('/scan');
+      }}
       onPrivacy={() => router.push('/privacy')}
       onAbout={() => router.push('/about')}
     />

@@ -1,8 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import conditionsFixture from '../src/api/mock/conditions.json';
 import type { AnalysisResponse, ConditionResult, Outcome } from '../src/api/types';
-import { AskScreen } from '../src/features/ask/AskScreen';
-import { canAsk, openLines, producerMessage } from '../src/features/ask/askText';
+import { openLines } from '../src/features/why/openLines';
 import { WhyScreen } from '../src/features/why/WhyScreen';
 import { t } from '../src/i18n';
 import { findForbidden } from '../src/i18n/forbidden';
@@ -30,24 +29,10 @@ describe('what would settle a "Doğrulanamadı"', () => {
     expect(both[1]).toBe(t('ask.claimToo', { claim: 'glutensiz' }));
   });
 
-  it('asks nobody about an amount, a settled result, or a condition without rules', () => {
-    expect(canAsk(result('hipertansiyon'))).toBe(false);
-    expect(canAsk(result('colyak', 'NOT_SUITABLE'))).toBe(false);
-    expect(canAsk(result('colyak', 'UNVERIFIED', [], 0))).toBe(false);
-    expect(canAsk(result('sut_alerjisi'))).toBe(true);
-  });
-
-  it('writes the question about foods, never about the person or the condition', () => {
-    const text = producerMessage([result('colyak', 'UNVERIFIED', [unread('m1')]), result('sut_alerjisi'), result('hipertansiyon')], mentions, 'Kakaolu gofret');
-    expect(text).toBe([
-      'Merhaba, Kakaolu gofret hakkında yazılı bilgi almak istiyorum:',
-      '1. İçinde gluten (buğday, arpa, çavdar, yulaf) ya da süt ya da süt ürünü var mı?',
-      '2. Etikette “vanilin” yazıyor. Bu neyden yapılıyor?',
-      '3. Üretim sırasında bunlar ürüne bulaşabilir mi?',
-      'Parti numarası: (paketteki numara). Teşekkür ederim.',
-    ].join('\n'));
-    expect(text).not.toMatch(/çölyak|alerji|hipertansiyon/iu);
-    expect(producerMessage([result('yumurta_alerjisi')], mentions, null)).toContain('(ürünün adı)');
+  it('says nothing about an amount, a settled result, or a condition without rules', () => {
+    for (const quiet of [result('hipertansiyon', 'UNVERIFIED', [claim]), result('colyak', 'NOT_SUITABLE', [claim]), result('colyak', 'UNVERIFIED', [claim], 0)]) {
+      expect(openLines(quiet, mentions)).toEqual([]);
+    }
   });
 
   it('uses no forbidden word', () => {
@@ -64,29 +49,15 @@ describe('on screen', () => {
     updateSession({ catalog: conditionsFixture.conditions, selected: ['colyak'], analysis: analysis(result('colyak', 'UNVERIFIED', [claim])) });
   });
 
-  it('"Neden?" shows what would settle it and opens the question', async () => {
-    const onAsk = jest.fn();
-    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} onAsk={onAsk} />);
+  it('"Neden?" shows what would settle it', async () => {
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
     expect(screen.getByRole('header', { name: t('ask.heading') })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: t('ask.open') }));
-    expect(onAsk).toHaveBeenCalled();
+    expect(screen.getByText(t('ask.claim', { claim: 'glutensiz' }))).toBeTruthy();
   });
 
   it('a settled result has no such box', async () => {
     updateSession({ analysis: analysis(result('colyak', 'NOT_SUITABLE')) });
-    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} onAsk={jest.fn()} />);
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
     expect(screen.queryByText(t('ask.heading'))).toBeNull();
-  });
-
-  it('the draft can be changed, and says that an answer does not change the result', async () => {
-    await render(<AskScreen onBack={jest.fn()} />);
-    expect(screen.getByLabelText(t('ask.title')).props.value).toContain('gluten (buğday');
-    expect(screen.getByText(t('ask.after'))).toBeTruthy();
-  });
-
-  it('asks only about the open person', async () => {
-    updateSession({ analysis: analysis(result('colyak', 'UNVERIFIED', [claim]), result('susam_alerjisi')) });
-    await render(<AskScreen onBack={jest.fn()} />);
-    expect(screen.getByLabelText(t('ask.title')).props.value).not.toContain('susam');
   });
 });

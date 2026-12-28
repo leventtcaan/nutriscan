@@ -68,11 +68,12 @@ describe('the result for everyone', () => {
     expect(JSON.stringify(ask.mock.calls)).not.toMatch(/Elif|Annem/);
     // Annem is active: only her conditions.
     expect(screen.getAllByTestId('result-card')).toHaveLength(2);
-    expect(screen.queryByText('Uygun değil')).toBeNull();
+    const said = () => screen.getAllByTestId('result-card').map(({ props }) => props.accessibilityLabel).join(' ');
+    expect(said()).not.toMatch(/Uygun değil/);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Elif, Uygun değil' }));
     expect(screen.getAllByTestId('result-card')).toHaveLength(1);
-    expect(screen.getByText('Uygun değil')).toBeTruthy();
+    expect(said()).toMatch(/Uygun değil/);
     expect(ask).toHaveBeenCalledTimes(1);
     await waitFor(async () => expect((await deviceStorage.loadPeople()).activeId).toBe(getSession().people[0].id));
   });
@@ -178,9 +179,9 @@ describe('Dolap for a family', () => {
     };
     await render(<PantryScreen {...props(api)} />);
     if (outcome === 'NO_ISSUE_FOUND') {
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz.' })).toBeTruthy());
+      await waitFor(() => expect(screen.getByRole('button', { name: `Bisküvi. Alıyoruz. ${t('outcome.NO_ISSUE_FOUND')}.` })).toBeTruthy());
       expect(screen.queryByTestId('badge-pending', { includeHiddenElements: true })).toBeNull();
-      expect(screen.queryByTestId('badge-NO_ISSUE_FOUND', { includeHiddenElements: true })).toBeNull();
+      expect(screen.getByTestId('badge-NO_ISSUE_FOUND', { includeHiddenElements: true })).toBeTruthy();
     } else {
       expect(await screen.findByRole('button', { name: `Bisküvi. Alıyoruz. Annem için ${t(`outcome.${outcome}`)}.` })).toBeTruthy();
       expect(screen.getByTestId(`badge-${outcome}`, { includeHiddenElements: true })).toBeTruthy();
@@ -303,7 +304,7 @@ describe('Aile', () => {
       catalog: [...conditions.conditions, { ...conditions.conditions[0], condition_id: 'kivi_alerjisi', name_tr: 'Kivi alerjisi' }],
     });
     const onPerson = jest.fn();
-    await render(<FamilyScreen onPerson={onPerson} onAdd={jest.fn()} onGuest={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
+    await render(<FamilyScreen onPerson={onPerson} onAdd={jest.fn()} onGuest={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Elif. Çölyak' }));
     expect(onPerson).toHaveBeenCalledWith(getSession().people[0].id);
     expect(screen.getByRole('button', { name: `Annem. Kivi alerjisi, Fındık-ceviz vb., ${t('conditions.unknownName')}` })).toBeTruthy();
@@ -312,7 +313,7 @@ describe('Aile', () => {
   it('counts what does not suit without the shelf having been opened first', async () => {
     await family();
     await getPantry().add(product);
-    await render(<FamilyScreen client={client()} onPerson={jest.fn()} onAdd={jest.fn()} onGuest={jest.fn()} onSettings={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
+    await render(<FamilyScreen client={client()} onPerson={jest.fn()} onAdd={jest.fn()} onGuest={jest.fn()} onSection={jest.fn()} onScan={jest.fn()} />);
     expect(await screen.findByRole('button', { name: 'Elif. Çölyak. 1 ürün uygun değil' })).toBeTruthy();
   });
 

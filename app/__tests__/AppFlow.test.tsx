@@ -367,7 +367,7 @@ it('keeps a product, opens it later with a fresh answer, and deletes it with eve
   await press(t('results.close'));
   await fireEvent.press(await screen.findByRole('tab', { name: t('section.family') }));
   expectCleanScreen();
-  await press(t('settings.title'));
+  await fireEvent.press(await screen.findByRole('tab', { name: t('section.settings') }));
   await press(t('settings.delete'));
   await answerAlert(alert, t('settings.deleteConfirm'));
   await waitFor(() => expect(navigation.getPathname()).toBe('/onboarding'));
@@ -400,7 +400,7 @@ it('moves between the sections and keeps "Dolap" underneath', async () => {
   localValues.set(INFORMATION_KEY, '1');
   localValues.set(PROFILE_KEY, '["colyak"]');
   const navigation = await renderRouter(routes);
-  for (const [name, path] of [['notebook', '/notebook'], ['family', '/family'], ['notebook', '/notebook'], ['pantry', '/']] as const) {
+  for (const [name, path] of [['notebook', '/notebook'], ['family', '/family'], ['settings', '/settings'], ['notebook', '/notebook'], ['pantry', '/']] as const) {
     await fireEvent.press(await screen.findByRole('tab', { name: t(`section.${name}`) }));
     expect(navigation.getPathname()).toBe(path);
     expectCleanScreen();
@@ -476,7 +476,7 @@ it('remembers the names of chosen conditions for a start without a connection, a
   list.mockRejectedValue(new Error('offline'));
   await renderRouter(routes, { initialUrl: '/family' });
   expect(await screen.findByRole('button', { name: 'Elif. Kivi alerjisi' })).toBeTruthy();
-  await press(t('settings.title'));
+  await fireEvent.press(await screen.findByRole('tab', { name: t('section.settings') }));
   await press(t('settings.delete'));
   await answerAlert(alert, t('settings.deleteConfirm'));
   await waitFor(() => expect(localValues.size).toBe(0));

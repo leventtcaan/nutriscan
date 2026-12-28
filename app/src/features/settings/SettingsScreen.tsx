@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
+import { BottomBar, type Section } from '../../components/BottomBar';
 import { Icon, type IconName } from '../../components/Icon';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
@@ -38,18 +39,19 @@ function Row({ icon, label, danger = false, divided = false, disabled, onPress }
 }
 
 interface SettingsScreenProps {
-  onBack: () => void;
+  onSection: (section: Section) => void;
+  onScan: () => void;
   onPrivacy: () => void;
   onAbout: () => void;
 }
 
-export function SettingsScreen({ onBack, onPrivacy, onAbout }: SettingsScreenProps) {
+export function SettingsScreen({ onSection, onScan, onPrivacy, onAbout }: SettingsScreenProps) {
   const { colors } = useTheme();
   const { erase } = useLocalPreferences();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const group = [styles.group, { backgroundColor: colors.soft }];
+  const group = [styles.group, { backgroundColor: colors.paper }];
 
   async function clearLocalData() {
     if (working.current) return;
@@ -73,7 +75,8 @@ export function SettingsScreen({ onBack, onPrivacy, onAbout }: SettingsScreenPro
   }
 
   return (
-    <Screen title={t('settings.title')} onBack={onBack} backDisabled={busy}>
+    <Screen bar={false} background={colors.canvas} tabs={<BottomBar active="settings" disabled={busy} onSection={onSection} onScan={onScan} />}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.largeTitle, { color: colors.text }]}>{t('settings.title')}</Text>
       <View style={group}>
         <Row icon="cloud-off" label={t('settings.privacy')} disabled={busy} onPress={onPrivacy} />
         <Row icon="document" label={t('settings.about')} divided disabled={busy} onPress={onAbout} />
@@ -125,7 +128,7 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  group: { borderRadius: 20, paddingHorizontal: spacing.md, marginTop: 14 },
+  group: { borderRadius: 16, paddingHorizontal: spacing.md, marginTop: spacing.md, marginHorizontal: -4 },
   row: { ...touchTarget, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.xs },
   dimmed: { opacity: 0.6 },
   fact: { flexDirection: 'row', gap: 14, paddingVertical: 18, borderBottomWidth: 1 },

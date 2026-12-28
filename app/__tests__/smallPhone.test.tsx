@@ -119,7 +119,7 @@ describe('every screen on an iPhone SE at the largest text size', () => {
   });
   it('Ürün', () => audit(<ProductScreen id={id} onBack={no} onResult={no} onLookAgain={no} />));
   it('Hangi rafa', () => audit(<SaveScreen onSaved={no} onCancel={no} />));
-  it('Aile', () => audit(<FamilyScreen client={client()} onPerson={no} onAdd={no} onGuest={no} onSettings={no} onSection={no} onScan={no} />));
+  it('Aile', () => audit(<FamilyScreen client={client()} onPerson={no} onAdd={no} onGuest={no} onSection={no} onScan={no} />));
   it('Kişi', () => audit(<PersonScreen id="2" onBack={no} onConditions={no} onVisit={no} onCard={no} onList={no} />));
   it('Misafirliğe gidiyorum', () => audit(<VisitScreen id="1" onBack={no} />));
   it('Misafir kodu', () => audit(<VisitScreen id="1" onBack={no} />, async () => {
@@ -162,7 +162,7 @@ describe('every screen on an iPhone SE at the largest text size', () => {
     expect(screen.UNSAFE_getByType(ScrollView).findByProps({ accessibilityRole: 'header' })).toBeTruthy();
   });
   it('Liste', () => audit(<ListScreen personId="1" client={client()} onClose={no} onPantry={no} />));
-  it('Ayarlar', () => audit(<SettingsScreen onBack={no} onPrivacy={no} onAbout={no} />));
+  it('Ayarlar', () => audit(<SettingsScreen onSection={no} onScan={no} onPrivacy={no} onAbout={no} />));
   it('Verilerim', () => audit(<PrivacyScreen onBack={no} />));
   it('Hakkında', () => audit(<AboutScreen onBack={no} />));
 });

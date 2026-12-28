@@ -95,7 +95,7 @@ describe('several products in one shopping trip', () => {
     await scan('b');
     await press(t('results.close'));
     await fireEvent.press((await screen.findAllByTestId('trip-item'))[1]);
-    await fireEvent.press(await screen.findByRole('button', { name: /^Dolaba/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^(${t('results.save')}|${t('results.saveUnsuitable')})$`) }));
     await fireEvent.changeText(await screen.findByLabelText(t('save.nameLabel')), 'Bisküvi');
     await press(t('pantry.avoid'));
     await waitFor(() => expect(getPantry().get().products.map(({ name }) => name)).toEqual(['Bisküvi']));

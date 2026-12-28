@@ -30,7 +30,7 @@ function Navigation() {
     >
       <Stack.Protected guard={accepted}>
         <Stack.Screen name="index" />
-        {/* The sections swap in place, like tabs. */}
+        {/* The sections swap in place, like tabs; settings, further down, is one of them. */}
         <Stack.Screen name="notebook/index" options={{ animation: 'none' }} />
         <Stack.Screen name="notebook/[word]" />
         <Stack.Screen name="family" options={{ animation: 'none' }} />
@@ -48,10 +48,9 @@ function Navigation() {
         <Stack.Screen name="visit/[id]" />
         <Stack.Screen name="guest" />
         <Stack.Screen name="reply" />
-        <Stack.Screen name="ask" />
         <Stack.Screen name="save" />
         <Stack.Screen name="pantry/[id]" />
-        <Stack.Screen name="settings" />
+        <Stack.Screen name="settings" options={{ animation: 'none' }} />
         <Stack.Screen name="privacy" />
         <Stack.Screen name="about" />
       </Stack.Protected>

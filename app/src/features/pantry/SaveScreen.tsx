@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../components/Text';
+import { Icon } from '../../components/Icon';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { useSession } from '../../state/session';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { confirmReplacement, getPantry, openProductFields } from './pantry';
 import type { Shelf } from './pantryStore';
-import { Board, PackPicture, Tape } from './Shelf';
+import { PackPicture } from './Pack';
 
 interface SaveScreenProps {
   onSaved: () => void;
@@ -80,7 +81,7 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
 
   return (
     <Screen
-      background={colors.shelf.room}
+      background={colors.canvas}
       left={<RoundButton icon="close" label={t('save.cancel')} onPress={onCancel} disabled={saving} />}
       footer={(
         <>
@@ -96,7 +97,8 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
                 onPress={() => void save(shelf)}
                 style={({ pressed }) => [styles.shelf, { backgroundColor: colors.paper }, pressed && styles.pressed]}
               >
-                <View style={styles.tape}><Tape shelf={shelf} large /></View>
+                <Icon name={shelf === 'buy' ? 'check' : 'close'} size={28} color={shelf === 'buy' ? colors.accent : colors.danger} />
+                <Text style={[typography.heading, { color: colors.text }]}>{t(`pantry.${shelf}`)}</Text>
                 <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t(`pantry.${shelf}Note`)}</Text>
               </Pressable>
             ))}
@@ -105,9 +107,8 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
       )}
     >
       <View style={styles.product}>
-        <PackPicture name={name} uri={label?.photo.uri ?? null} height={210} />
+        <PackPicture name={name} uri={label?.photo.uri ?? null} size={180} />
       </View>
-      <View style={styles.board}><Board /></View>
       <Text style={[typography.body, styles.strong, { color: colors.text }]}>{t('save.nameLabel')}</Text>
       <TextInput
         accessibilityLabel={t('save.nameLabel')}
@@ -127,15 +128,13 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
 }
 
 const styles = StyleSheet.create({
-  product: { alignItems: 'center' },
-  board: { marginHorizontal: -spacing.lg, marginBottom: spacing.lg },
+  product: { alignItems: 'center', marginBottom: spacing.lg },
   strong: { fontWeight: '700' },
   input: { ...touchTarget, minHeight: 54, borderRadius: 14, paddingHorizontal: spacing.md, marginTop: 6, fontWeight: '500' },
   question: { textAlign: 'center', marginTop: spacing.lg, marginBottom: 4 },
   center: { textAlign: 'center' },
   error: { fontWeight: '700' },
   shelves: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  shelf: { ...touchTarget, minHeight: 104, flexGrow: 1, flexBasis: 150, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, padding: spacing.sm },
-  tape: { alignSelf: 'center' },
+  shelf: { ...touchTarget, minHeight: 104, flexGrow: 1, flexBasis: 150, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4, padding: spacing.sm },
   pressed: { transform: [{ scale: 0.97 }] },
 });

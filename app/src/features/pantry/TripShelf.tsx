@@ -6,10 +6,10 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { type Person, useAskedConditions } from '../../state/people';
 import { clearTrip, dropYesterday, type TripItem, useTrip } from '../../state/trip';
-import { fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
-import { Badges, badge, spokenBadge } from './badge';
+import { spacing, touchTarget, typography, useTheme } from '../../theme';
+import { BadgeLine, badge, spokenBadge } from './badge';
 import { evaluator, useEvaluations } from './evaluations';
-import { Board, PackPicture } from './Shelf';
+import { PackPicture } from './Pack';
 import { tripProduct } from './tripProduct';
 
 interface TripShelfProps {
@@ -52,11 +52,9 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
   }
 
   return (
-    <View testID="trip-shelf" style={styles.shelf}>
+    <View testID="trip-shelf">
       <View style={styles.head}>
-        <View accessible accessibilityRole="header" accessibilityLabel={t('trip.title')} style={styles.tape}>
-          <Text maxFontSizeMultiplier={1.6} style={styles.tapeText}>{t('trip.title')}</Text>
-        </View>
+        <Text accessibilityRole="header" style={[typography.section, { color: colors.text }]}>{t('trip.title')}</Text>
         <Button variant="text" label={t('trip.clear')} onPress={confirmClear} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.items}>
@@ -70,27 +68,25 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
               accessibilityRole="button"
               accessibilityLabel={[t('trip.itemLabel', { name }), ...spokenBadge(shown)].join(' ')}
               onPress={() => onOpen(item)}
-              style={({ pressed }) => [styles.item, pressed && styles.lifted]}
+              style={({ pressed }) => [styles.item, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
             >
-              <PackPicture name={item.label ? name : item.draft.ingredientsText.trim().slice(0, 40)} uri={item.label?.photo.uri ?? null} height={112} />
-              <Badges badge={shown} />
+              <PackPicture name={item.label ? name : item.draft.ingredientsText.trim().slice(0, 40)} uri={item.label?.photo.uri ?? null} size={160} />
+              <Text maxFontSizeMultiplier={1.8} style={[typography.note, styles.name, { color: colors.text }]}>{name}</Text>
+              <BadgeLine badge={shown} />
             </Pressable>
           );
         })}
       </ScrollView>
-      <Board />
       <Text style={[typography.note, styles.note, { color: colors.muted }]}>{t('trip.note')}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  shelf: { marginTop: spacing.lg },
-  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingLeft: spacing.lg, paddingRight: spacing.sm },
-  tape: { backgroundColor: fixed.white, paddingHorizontal: 16, paddingVertical: 4, borderRadius: 3, transform: [{ rotate: '-1.6deg' }] },
-  tapeText: { ...typography.handwriting, fontSize: 21, lineHeight: 29, color: fixed.ink },
-  items: { alignItems: 'flex-end', gap: spacing.lg, paddingHorizontal: spacing.lg, paddingTop: 16 },
-  item: { ...touchTarget, justifyContent: 'flex-end' },
-  lifted: { transform: [{ translateY: -6 }] },
-  note: { paddingHorizontal: spacing.lg, paddingTop: 6 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginTop: spacing.md },
+  items: { gap: spacing.sm, paddingHorizontal: spacing.md },
+  item: { ...touchTarget, width: 184, borderRadius: 16, padding: spacing.sm, gap: 4 },
+  name: { fontWeight: '700', marginTop: 4 },
+  dimmed: { opacity: 0.6 },
+  note: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
 });

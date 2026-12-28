@@ -1,11 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import type { Outcome } from '../../api/types';
-import { Avatar, displayName } from '../../components/Avatar';
+import { displayName } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
+import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import type { Person } from '../../state/people';
-import { useTheme } from '../../theme';
+import { typography, useTheme } from '../../theme';
 import { OUTCOME_SEVERITY } from '../results/outcomeExplanation';
 import { evaluator, worstFor } from './evaluations';
 import type { Product } from './pantryStore';
@@ -14,9 +15,13 @@ interface Badge {
   outcome: Outcome | null;
   /** Whom the outcome is about. */
   people: Person[];
-  /** Several people at home, so the corner has to show who. */
+  /** Several people at home, so the line has to say who. */
   shared: boolean;
+  /** The outcome holds for all of them. */
+  everyone: boolean;
   status: 'pending' | 'unavailable' | null;
+  /** Everyone shown has an answer, and nothing was found for any of them. */
+  clear: boolean;
 }
 
 /** The strongest known result and, separately, whether anyone is still missing an answer. */
@@ -38,31 +43,41 @@ export function badge(product: Product, people: readonly Person[], conditions: r
     }
   }
   const status = missing ? (evaluator.isPending(product.id) ? 'pending' : 'unavailable') : null;
-  return { outcome, people: about, shared: people.length > 1, status };
+  return { outcome, people: about, shared: people.length > 1, everyone: about.length === people.length, status, clear: people.length > 0 && !outcome && !missing };
 }
 
-export function spokenBadge({ outcome, people, status }: Badge): string[] {
+export function spokenBadge({ outcome, people, status, clear }: Badge): string[] {
   const names = people.map(displayName).join(', ');
   return [
     ...(outcome ? [`${outcome === 'NOT_SUITABLE' ? t('pantry.notFor', { names }) : t('pantry.for', { name: names, outcome: t(`outcome.${outcome}`) })}.`] : []),
+    ...(clear ? [`${t('outcome.NO_ISSUE_FOUND')}.`] : []),
     ...(status ? [`${t(`pantry.${status}`)}.`] : []),
   ];
 }
 
-export function Badges({ badge: { outcome, people, shared, status } }: { badge: Badge }) {
+/** The result as its own line: icon, word and, with several people at home, whom it is about. */
+export function BadgeLine({ badge: { outcome, people, shared, everyone, status, clear } }: { badge: Badge }) {
   const { colors } = useTheme();
-  if (!outcome && !status) return null;
+  const result = outcome ?? (clear ? 'NO_ISSUE_FOUND' : null);
   return (
-    <View style={styles.corner} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {outcome && shared && (
-        <View testID={`badge-${outcome}`} style={styles.people}>
-          {people.slice(0, 3).map((person) => <Avatar key={person.id} person={person} size={28} outcome={outcome} />)}
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.lines}>
+      {result && (
+        <View testID={`badge-${result}`} style={styles.line}>
+          <OutcomeIcon outcome={result} size={18} />
+          <Text maxFontSizeMultiplier={1.6} style={[styles.text, { color: result === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
+            {t(`outcome.${result}`)}
+          </Text>
         </View>
       )}
-      {outcome && !shared && <View testID={`badge-${outcome}`} style={[styles.badge, { backgroundColor: colors.paper }]}><OutcomeIcon outcome={outcome} size={28} /></View>}
+      {outcome && shared && (
+        <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>
+          {everyone ? t('pantry.everyone') : people.map(displayName).join(', ')}
+        </Text>
+      )}
       {status && (
-        <View testID={`badge-${status}`} style={[styles.badge, { backgroundColor: colors.paper }]}>
-          <Icon name={status === 'pending' ? 'retry' : 'cloud-off'} size={20} color={colors.muted} />
+        <View testID={`badge-${status}`} style={styles.line}>
+          <Icon name={status === 'pending' ? 'retry' : 'cloud-off'} size={18} color={colors.muted} />
+          <Text maxFontSizeMultiplier={1.6} style={[typography.note, styles.shrink, { color: colors.muted }]}>{t(`pantry.${status}`)}</Text>
         </View>
       )}
     </View>
@@ -70,7 +85,8 @@ export function Badges({ badge: { outcome, people, shared, status } }: { badge: 
 }
 
 const styles = StyleSheet.create({
-  corner: { position: 'absolute', right: -8, top: -10, alignItems: 'flex-end', gap: 4 },
-  people: { flexDirection: 'row', gap: 4 },
-  badge: { borderRadius: 16, padding: 2 },
+  lines: { gap: 2 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shrink: { flexShrink: 1 },
+  text: { ...typography.note, fontWeight: '600', flexShrink: 1 },
 });

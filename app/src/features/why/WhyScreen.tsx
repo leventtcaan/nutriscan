@@ -27,7 +27,6 @@ interface WhyScreenProps {
   onBack: () => void;
   onSelect?: (conditionId: string) => void;
   onEditNutrient?: (field: string) => void;
-  onAsk?: () => void;
   /** A confirmed reading changes the request; the result screen shows the new answer. */
   onConfirmed?: () => void;
   client?: ApiClient;
@@ -35,7 +34,7 @@ interface WhyScreenProps {
 
 const noBoxes: never[] = [];
 
-export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onAsk, onConfirmed = onBack, client = api }: WhyScreenProps) {
+export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onConfirmed = onBack, client = api }: WhyScreenProps) {
   const session = useSession();
   const { analysis, catalog, selected, absent } = session;
   const { colors, isDark } = useTheme();
@@ -182,11 +181,10 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onAsk
             </View>
           </View>
         )}
-        {view.asking && (
+        {view.asking.length > 0 && (
           <View style={[styles.asking, { backgroundColor: colors.soft }]}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('ask.heading')}</Text>
-            {(view.asking.length > 0 ? view.asking : [t('ask.label')]).map((line) => <Text key={line} style={body}>{line}</Text>)}
-            {onAsk && <Button variant="pill" align="start" label={t('ask.open')} onPress={onAsk} />}
+            {view.asking.map((line) => <Text key={line} style={body}>{line}</Text>)}
           </View>
         )}
         <View style={styles.items}>

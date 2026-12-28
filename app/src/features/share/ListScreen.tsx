@@ -12,7 +12,7 @@ import { useSession } from '../../state/session';
 import { colors as palettes, fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
 import { evaluator, useEvaluations } from '../pantry/evaluations';
 import { getPantry, usePantry } from '../pantry/pantry';
-import { Pack } from '../pantry/Shelf';
+import { Pack } from '../pantry/Pack';
 import { conditionNames, resultNotice } from '../results/resultsModel';
 import { buildList, hasAmount, isEmpty, itemDetails, type ListItem, listText, reasonLines, shortDate } from './shoppingList';
 import { shareList } from './sharePicture';
@@ -29,7 +29,7 @@ interface LinesProps {
 function Lines({ items, named, names }: LinesProps) {
   return items.map((item) => (
     <View key={item.product.id} style={styles.line}>
-      <Pack product={item.product} height={62} />
+      <Pack product={item.product} size={56} />
       <View style={styles.fill}>
         <Text style={[typography.heading, { color: paper.text }]}>{item.product.name}</Text>
         <Text style={[typography.note, { color: paper.muted }]}>{itemDetails(item)}</Text>
@@ -89,7 +89,7 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
   return (
     <Screen
       scroll={false}
-      background={colors.shelf.room}
+      background={colors.canvas}
       title={t('list.screen')}
       left={<RoundButton icon="close" label={t('common.close')} onPress={onClose} />}
       footer={sendable && (
@@ -164,10 +164,10 @@ const styles = StyleSheet.create({
   chip: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 22, paddingLeft: 7, paddingRight: 14 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.lg, gap: spacing.sm },
   message: { textAlign: 'center', marginTop: 70, gap: spacing.xs },
-  paper: { backgroundColor: fixed.white, borderRadius: 6, padding: spacing.lg, gap: 4 },
-  title: { ...typography.handwriting, fontSize: 32, lineHeight: 44, color: fixed.ink, marginBottom: spacing.xs },
-  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 82, borderBottomWidth: 1, borderColor: '#C9C3B4' },
-  group: { ...typography.handwriting, fontSize: 20, lineHeight: 28, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 4, borderRadius: 3, marginTop: spacing.md, overflow: 'hidden' },
+  paper: { backgroundColor: fixed.white, borderRadius: 16, padding: spacing.lg, gap: 4 },
+  title: { ...typography.title, color: fixed.ink, marginBottom: spacing.xs },
+  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 82, borderBottomWidth: 1, borderColor: paper.line },
+  group: { ...typography.note, fontWeight: '700', alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 10, marginTop: spacing.md, overflow: 'hidden' },
   careful: { backgroundColor: fixed.yellow, color: fixed.ink },
   check: { backgroundColor: '#C4301C', color: fixed.white },
   reminder: { marginTop: spacing.md, fontWeight: '700' },

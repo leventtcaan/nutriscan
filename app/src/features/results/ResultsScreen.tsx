@@ -22,7 +22,8 @@ import { rememberOpen } from '../../state/trip';
 import { askedConditions, dropUnsupported, readyPeople, unfinishedPeople } from '../../state/people';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
-import { canAsk } from '../ask/askText';
+import { Pack } from '../pantry/Pack';
+import { usePantry } from '../pantry/pantry';
 import { evaluator } from '../pantry/evaluations';
 import { daysSince, isOld } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
@@ -34,7 +35,7 @@ import { adoptScan, locate, usePhotoLabel } from './photo';
 import { answerFor, conditionNames, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
 export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
-  | { screen: 'retake' } | { screen: 'family' } | { screen: 'reply' } | { screen: 'ask' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
+  | { screen: 'retake' } | { screen: 'family' } | { screen: 'reply' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
 
 interface ResultsScreenProps {
   client?: ApiClient;
@@ -76,8 +77,7 @@ const ResultBanner = memo(function ResultBanner({ card, personName, who, note, o
       accessibilityHint={t('results.whyHint')}
       onPress={() => onOpen(card.conditionId)}
       style={({ pressed }) => [
-        styles.banner, { backgroundColor: background }, card.outcome === 'UNVERIFIED' && [styles.dashed, { borderColor: colors.muted }],
-        pressed && styles.pressed,
+        styles.banner, { backgroundColor: background }, pressed && styles.pressed,
       ]}
     >
       <OutcomeIcon outcome={card.outcome} size={46} onBanner />
@@ -124,6 +124,18 @@ const ResultRow = memo(function ResultRow({ card, note, onOpen }: CardProps) {
     </Pressable>
   );
 });
+
+/** Which kept product this result is about. */
+function StoredProduct({ id }: { id: string }) {
+  const { colors } = useTheme();
+  const product = usePantry().products.find((item) => item.id === id);
+  return product ? (
+    <View style={styles.product}>
+      <Pack product={product} size={64} />
+      <Text maxFontSizeMultiplier={1.6} numberOfLines={3} style={[typography.section, styles.fill, { color: colors.text }]}>{product.name}</Text>
+    </View>
+  ) : null;
+}
 
 /** Small, because keeping the product is the main action. */
 function NextButton({ onPress }: { onPress: () => void }) {
@@ -328,16 +340,11 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     });
   }
 
-  // The next step after "Doğrulanamadı". Lines that were missed come first: another photo may answer it here and now.
-  const ask = view.status === 'content' && view.cards[0].outcome === 'UNVERIFIED' && !unreadLines(session)
-    && analysis?.results.some(canAsk)
-    && <View style={styles.action}><Button variant="pill" align="start" label={t('ask.open')} onPress={() => onNavigate({ screen: 'ask' })} /></View>;
-
   function renderGroup(cards: ResultCard[], noRules: boolean) {
     const [first] = cards;
     return (
       <View testID="combined-result-card">
-        <View style={[styles.banner, styles.dashed, { backgroundColor: colors.soft, borderColor: colors.muted }]}>
+        <View style={[styles.banner, { backgroundColor: colors.soft }]}>
           <OutcomeIcon outcome={first.outcome} size={46} onBanner />
           <View style={styles.fill}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: colors.text }]}>{first.label}</Text>
@@ -349,7 +356,6 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         {strip}
         {renderReadings(cards)}
         <View style={styles.action}>{renderAction(first)}</View>
-        {ask}
         <Button label={t('results.why')} expanded={groupOpen} variant="text" align="start" onPress={() => setGroupOpen(!groupOpen)} />
         {groupOpen && cards.map((card) => (
           <Button
@@ -420,7 +426,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     // The answer comes first. Only when it is not settled yet do the lines that were missed explain it.
     const refused = first.outcome === 'NOT_SUITABLE';
     const unreadNotice = unreadLines(session) && (
-      <View testID="unread-lines" style={[styles.unread, { borderColor: colors.muted }]}>
+      <View testID="unread-lines" style={[styles.unread, { backgroundColor: colors.soft }]}>
         <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
         <Text style={body}>{t('unread.body')}</Text>
         <View style={styles.unreadActions}>
@@ -431,8 +437,9 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     );
     return (
       <>
+        {session.stored?.name && <StoredProduct id={session.stored.id} />}
         {removed.map((line) => <Text key={line} accessibilityLiveRegion="polite" style={[muted, styles.retired]}>{line}</Text>)}
-        {old !== null && <Text accessibilityLiveRegion="polite" style={[body, styles.old, { borderColor: colors.muted }]}>{t('product.old', { count: old })}</Text>}
+        {old !== null && <Text accessibilityLiveRegion="polite" style={[body, styles.old, { backgroundColor: colors.soft }]}>{t('product.old', { count: old })}</Text>}
         {!refused && unreadNotice}
         {view.sharedCause ? renderGroup(view.cards, view.sharedCause === 'no_rules') : (
           <>
@@ -441,8 +448,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             {refused && unreadNotice}
             {renderReadings(view.cards)}
             <View style={styles.action}>{renderAction(first)}</View>
-            {ask}
-            {others.map((card, index) => (
+                {others.map((card, index) => (
               <View key={card.conditionId} style={index > 0 && { borderTopWidth: 1, borderColor: colors.line }}>
                 <ResultRow card={card} personName={null} note={noteFor(card)} onOpen={openWhy} />
                 <View style={styles.rowAction}>{renderAction(card)}</View>
@@ -450,29 +456,50 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             ))}
           </>
         )}
-        {unfinished.length > 0 && (
-          <Button
-            variant="text"
-            label={t('results.unfinished', { names: unfinished.map(displayName).join(', ') })}
-            onPress={() => onNavigate({ screen: 'family' })}
-          />
-        )}
         {view.explanation !== null && (
           <View style={styles.explanation}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('results.explanationTitle')}</Text>
             <Text style={body}>{view.explanation}</Text>
           </View>
         )}
-        {NUTRITION_FIELDS.filter(({ key }) => draft.nutrition[key] !== undefined).map(({ key }) => (
-          <Button
-            key={key}
-            variant="text"
-            label={t('results.editNutrient', { name: capitalize(nutrientLabel(key, true)), value: draft.nutrition[key]! })}
-            onPress={() => onNavigate({ screen: 'value', field: key })}
-          />
-        ))}
-        {!session.stored && <Button label={t('reply.open')} variant="text" onPress={() => onNavigate({ screen: 'reply' })} />}
-        <Button label={t(session.label ? 'results.misread' : 'results.editText')} variant="text" onPress={() => onNavigate({ screen: 'text' })} />
+        {!photoLabel && (
+          <View style={styles.labelText}>
+            <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('product.text')}</Text>
+            <Text style={[typography.label, { color: colors.muted }]}>
+              {highlight(draft.ingredientsText.trim(), words.flat()).map((part, index) => (
+                <Text
+                  key={index}
+                  style={part.outcome && [styles.word, part.outcome === 'NOT_SUITABLE' ? { color: colors.danger, textDecorationLine: 'underline' }
+                    : { color: fixed.ink, backgroundColor: fixed.yellow }]}
+                >
+                  {part.text}
+                </Text>
+              ))}
+            </Text>
+          </View>
+        )}
+        <View style={[styles.links, { borderColor: colors.line }]}>
+          {[
+            ...(unfinished.length > 0 ? [{ label: t('results.unfinished', { names: unfinished.map(displayName).join(', ') }), to: { screen: 'family' } as Destination }] : []),
+            ...NUTRITION_FIELDS.filter(({ key }) => draft.nutrition[key] !== undefined).map(({ key }) => ({
+              label: t('results.editNutrient', { name: capitalize(nutrientLabel(key, true)), value: draft.nutrition[key]! }),
+              to: { screen: 'value', field: key } as Destination,
+            })),
+            ...(session.stored ? [] : [{ label: t('reply.open'), to: { screen: 'reply' } as Destination }]),
+            { label: t(session.label ? 'results.misread' : 'results.editText'), to: { screen: 'text' } as Destination },
+          ].map(({ label, to }, index) => (
+            <Pressable
+              key={label}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              onPress={() => onNavigate(to)}
+              style={({ pressed }) => [styles.link, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line }, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={[typography.body, styles.linkText, { color: colors.text }]}>{label}</Text>
+              <Icon name="forward" size={18} color={colors.muted} />
+            </Pressable>
+          ))}
+        </View>
         {disclaimer && <Text style={[muted, styles.center]}>{disclaimer}</Text>}
       </>
     );
@@ -537,19 +564,6 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     <View style={[styles.fill, { backgroundColor: colors.paper, paddingTop: insets.top }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <TopBar left={close} title={personName ?? t('results.title')} />
-      <ScrollView style={[styles.labelText, { maxHeight: height * 0.2 }]} contentContainerStyle={styles.labelContent}>
-        <Text style={[typography.label, { color: colors.muted }]}>
-          {highlight(draft.ingredientsText.trim(), words.flat()).map((part, index) => (
-            <Text
-              key={index}
-              style={part.outcome && [styles.word, { color: part.outcome === 'NOT_SUITABLE' ? fixed.white : fixed.ink,
-                backgroundColor: part.outcome === 'NOT_SUITABLE' ? colors.outcome.NOT_SUITABLE.background : fixed.yellow }]}
-            >
-              {part.text}
-            </Text>
-          ))}
-        </Text>
-      </ScrollView>
       {scroll}
     </View>
   );
@@ -568,7 +582,6 @@ const styles = StyleSheet.create({
   nextText: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
   overPhoto: { position: 'absolute', left: 14 },
   banner: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: spacing.md },
-  dashed: { borderWidth: 2, borderStyle: 'dashed' },
   pressed: { transform: [{ scale: 0.985 }] },
   verdict: { fontSize: 29, lineHeight: 34, fontWeight: '800', letterSpacing: -0.4 },
   row: { ...touchTarget, minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 10 },
@@ -579,13 +592,16 @@ const styles = StyleSheet.create({
   rowAction: { paddingLeft: 60, marginBottom: spacing.xs },
   action: { marginTop: spacing.xs },
   explanation: { gap: 4, paddingVertical: spacing.sm },
-  old: { fontWeight: '700', borderWidth: 2, borderRadius: 18, padding: spacing.md, marginBottom: spacing.sm },
-  unread: { borderWidth: 2, borderStyle: 'dashed', borderRadius: 18, padding: spacing.md, gap: 4, marginVertical: spacing.sm },
+  old: { fontWeight: '700', borderRadius: 16, padding: spacing.md, marginBottom: spacing.sm },
+  unread: { borderRadius: 16, padding: spacing.md, gap: 4, marginVertical: spacing.sm },
   unreadActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
   message: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, paddingTop: spacing.sm },
   messageTitle: { fontSize: 26, lineHeight: 31 },
   messageActions: { alignSelf: 'stretch', marginTop: spacing.sm },
-  labelText: { flexGrow: 0 },
-  labelContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  product: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: spacing.sm },
+  labelText: { gap: 4, marginTop: spacing.lg },
+  links: { marginTop: spacing.lg, marginBottom: spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, overflow: 'hidden' },
+  link: { ...touchTarget, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  linkText: { flex: 1, fontWeight: '600' },
   word: { fontWeight: '700' },
 });

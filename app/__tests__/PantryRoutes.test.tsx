@@ -128,7 +128,7 @@ it('opens a pantry of 60 products, scrolls to the last product and opens a senda
   }
   jest.spyOn(api, 'createAnalysis').mockImplementation(() => new Promise(() => {}));
   const home = await render(<Home />);
-  expect(screen.getByRole('header', { name: 'Dolap' })).toBeTruthy();
+  expect(screen.getByRole('header', { name: t('pantry.title') })).toBeTruthy();
   expect(screen.getByRole('button', { name: /^Ürün 59\./ })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Son ürün\./ })).toBeNull();
 
