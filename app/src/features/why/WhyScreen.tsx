@@ -15,6 +15,7 @@ import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
 import { useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useInsets, useTheme } from '../../theme';
+import { Ingredients } from '../results/Ingredients';
 import { ingredientsBoxes, nutrientRow, placeWords, resultWords } from '../results/marks';
 import { locate, usePhotoLabel } from '../results/photo';
 import { answerFor, resultConditionName, resultNotice, shortConditionName, sortResults } from '../results/resultsModel';
@@ -34,7 +35,7 @@ const noBoxes: never[] = [];
 
 export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, client = api }: WhyScreenProps) {
   const session = useSession();
-  const { analysis, catalog, selected, absent } = session;
+  const { analysis, catalog, selected, absent, record } = session;
   const { colors, isDark } = useTheme();
   const insets = useInsets();
   const { width, height, fontScale } = useWindowDimensions();
@@ -45,15 +46,17 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
   const view = viewFromWhy(analysis, conditionId, catalog);
   const field = view.status === 'content' ? view.neededField : null;
 
-  const { marks, focus } = useMemo(() => {
+  const words = useMemo(() => {
     const result = analysis?.results.find((row) => row.condition_id === conditionId);
-    if (!photoLabel || !analysis || !result) return { marks: noBoxes, focus: noBoxes };
-    const words = resultWords(result, analysis.mentions);
+    return analysis && result ? resultWords(result, analysis.mentions) : noBoxes;
+  }, [analysis, conditionId]);
+  const { marks, focus } = useMemo(() => {
+    if (!photoLabel) return { marks: noBoxes, focus: noBoxes };
     const place = (text: string) => locate(photoLabel, text);
     const first = words.map(({ raw }) => place(raw)).find((boxes) => boxes.length > 0);
     const row = field ? nutrientRow(photoLabel, field) : noBoxes;
     return { marks: placeWords(words, place), focus: first ?? (row.length > 0 ? row : ingredientsBoxes(photoLabel)) };
-  }, [analysis, conditionId, field, photoLabel]);
+  }, [field, photoLabel, words]);
 
   const body = [typography.body, { color: colors.text }];
   const muted = [typography.note, { color: colors.muted }];
@@ -162,21 +165,14 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
         )}
         {/* A word alone is already quoted in the reason; the steps are worth showing when they lead somewhere. */}
         {view.matched.some(leads) && <View style={styles.gap}>{view.matched.filter(leads).map(chain)}</View>}
-        {view.unknown.length > 0 && (
-          <View style={styles.gap}>
-            <Text accessibilityRole="header" style={muted}>{t('why.unknown')}</Text>
-            <View style={styles.chain}>
-              {view.unknown.map((text) => (
-                <Text key={text} style={[typography.label, styles.chip, { color: colors.text, backgroundColor: colors.soft }]}>{text}</Text>
-              ))}
-            </View>
-          </View>
-        )}
         {view.asking.length > 0 && (
           <View style={[styles.asking, { backgroundColor: colors.soft }]}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('ask.heading')}</Text>
             {view.asking.map((line) => <Text key={line} style={body}>{line}</Text>)}
           </View>
+        )}
+        {analysis && (!record || record.ingredients_text) && (
+          <Ingredients text={record?.ingredients_text ?? session.draft.ingredientsText} mentions={analysis.mentions} words={words} record={record} open={view.outcome === 'UNVERIFIED' && view.unknown.length > 0} />
         )}
         <View style={styles.items}>
           {view.sources.map(({ title, section: passage, teamDecision, url }, index) => {

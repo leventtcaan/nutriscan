@@ -5,13 +5,19 @@ import { MAX_CONDITIONS } from '../../api/http';
 import type { AnalysisResponse, ConditionResult, Outcome } from '../../api/types';
 import type { Person } from '../../state/people';
 import { type CitedWord, citedWords } from '../notebook/notebookModel';
+import { type MarkedWord, resultWords } from '../results/marks';
 import { OUTCOME_SEVERITY, shortReason, withUnreadLines } from '../results/outcomeExplanation';
 import { limitNote } from '../results/resultsModel';
 import { buildAnalysisRequest, nutrientLabel } from '../review/reviewModel';
 import type { Product } from './pantryStore';
 
 type Outcomes = Readonly<Record<string, Outcome>>;
-export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; words: CitedWord[]; reasons: Readonly<Record<string, { reason: string; amount: boolean }>>; disclaimer: string }>;
+/** The label's pieces and which of them decided a result, for the list of ingredients. */
+export interface ReadLabel {
+  mentions: AnalysisResponse['mentions'];
+  words: MarkedWord[];
+}
+export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; words: CitedWord[]; label: ReadLabel; reasons: Readonly<Record<string, { reason: string; amount: boolean }>>; disclaimer: string }>;
 
 /** The service takes 60 requests a minute; half stays free for what the user actually asks. */
 const PER_MINUTE = 30;
@@ -77,6 +83,7 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     failed.delete(product.id);
     publish(new Map(known).set(product.id, {
       key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }),
+      label: { mentions: answer.mentions, words: results.flatMap((result) => resultWords(result, answer.mentions)) },
       reasons: Object.fromEntries(results.map((result) => [
         result.condition_id,
         { reason: shortReason(result, answer.mentions, (field) => nutrientLabel(field, true)), amount: limitNote(result) !== null },
@@ -158,6 +165,10 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     words(product: Product, conditions: readonly string[]): readonly CitedWord[] {
       const entry = known.get(product.id);
       return entry?.key === keyOf(product, conditions) ? entry.words : [];
+    },
+    label(product: Product, conditions: readonly string[]): ReadLabel | undefined {
+      const entry = known.get(product.id);
+      return entry?.key === keyOf(product, conditions) ? entry.label : undefined;
     },
     /** Being asked right now. While the connection is down nothing is, and the product stays without an answer. */
     isPending: (id: string) => !paused && (current?.product.id === id || queue.has(id)),

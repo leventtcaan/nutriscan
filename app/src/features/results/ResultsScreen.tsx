@@ -33,7 +33,7 @@ import { tripProduct } from '../pantry/tripProduct';
 import { ingredientsBoxes, placeWords, resultWords } from './marks';
 import { withUnreadLines } from './outcomeExplanation';
 import { Misread, unreadWords, useWords, WordMeanings } from './WordHelp';
-import { LabelText } from './LabelText';
+import { Ingredients } from './Ingredients';
 import { PeopleStrip } from './PeopleStrip';
 import { ProductFacts, ProductHead, RecordNotice } from './ProductHead';
 import { adoptScan, locate, usePhotoLabel } from './photo';
@@ -324,6 +324,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     ? sortResults(analysis.results, selected).map((result) => (
       result.outcome === 'UNVERIFIED' ? [] : resultWords(result, analysis.mentions)
     )) : []), [analysis, selected]);
+  const marked = useMemo(() => words.flat(), [words]);
   const { marks, focus } = useMemo(() => {
     if (!photoLabel) return { marks: noBoxes, focus: noBoxes };
     const place = (text: string) => locate(photoLabel, text);
@@ -495,8 +496,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         {/* Known by its name alone: "0 katkı" would be a claim about a list nobody read. */}
         {analysis && (!session.record || session.record.ingredients_text) && <ProductFacts analysis={analysis} />}
         {session.record && <RecordNotice record={session.record} />}
-        {!photoLabel && (!session.record || session.record.ingredients_text) && (
-          <LabelText text={draft.ingredientsText} words={words.flat()} record={session.record} />
+        {analysis && (!session.record || session.record.ingredients_text) && (
+          <Ingredients text={session.record?.ingredients_text ?? draft.ingredientsText} mentions={analysis.mentions} words={marked} record={session.record} />
         )}
         {/* Said on the first look: the result would seem to hold for them too. */}
         {unfinished.length > 0 && (

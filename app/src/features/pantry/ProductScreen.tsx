@@ -18,7 +18,8 @@ import { NutritionCard } from '../nutrition/NutritionCard';
 import { RING_FIELDS, ringAllowed } from '../nutrition/ring';
 import { capitalize } from '../review/reviewModel';
 import { badge } from './badge';
-import { evaluator, useEvaluations } from './evaluations';
+import { Ingredients } from '../results/Ingredients';
+import { evaluator, type ReadLabel, useEvaluations } from './evaluations';
 import { getPantry, usePantry } from './pantry';
 import { ShelfNotice } from './ShelfNotice';
 import { daysSince, isOld, type Product, type Shelf } from './pantryStore';
@@ -33,6 +34,8 @@ function checkedText(time: number, now: number): string {
 
 /** Nothing is asked for here: a kept label is corrected on its result, where the answer changes with it. */
 const NOTHING_TO_ADD: ReadonlySet<string> = new Set(RING_FIELDS);
+
+const NOT_READ: ReadLabel = { mentions: [], words: [] };
 
 /** What the kept label means for each person now. A row opens the full result on that person. */
 function Answers({ product, client, onOpen }: { product: Product; client: ApiClient; onOpen: () => void }) {
@@ -99,6 +102,14 @@ interface ProductScreenProps {
   onBack: () => void;
   onResult: (product: Product) => void;
   onLookAgain: (id: string) => void;
+}
+
+/** Until the service has answered, the words of the label are all there is. */
+function Label({ product }: { product: Product }) {
+  const conditions = useAskedConditions();
+  useEvaluations();
+  const { mentions, words } = evaluator.label(product, conditions) ?? NOT_READ;
+  return <Ingredients text={product.ingredientsText} mentions={mentions} words={words} />;
 }
 
 export function ProductScreen({ id, client = api, onBack, onResult, onLookAgain }: ProductScreenProps) {
@@ -240,8 +251,7 @@ export function ProductScreen({ id, client = api, onBack, onResult, onLookAgain 
       </View>
       <Nutrition product={product} />
       <View style={[styles.label, { backgroundColor: colors.paper }]}>
-        <Text accessibilityRole="header" style={[typography.note, styles.strong, { color: colors.muted }]}>{t('product.text')}</Text>
-        <Text style={[typography.label, { color: colors.text }]}>{product.ingredientsText.trim()}</Text>
+        <Label product={product} />
         {!product.complete && <Text style={[typography.note, styles.strong, { color: colors.text }]}>{t('product.unread')}</Text>}
       </View>
       <ShelfNotice client={client} />
@@ -262,5 +272,5 @@ const styles = StyleSheet.create({
   segments: { flexDirection: 'row', borderRadius: 14, padding: 3, marginVertical: spacing.sm },
   shelf: { ...touchTarget, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 11, padding: spacing.xs },
   input: { ...touchTarget, borderRadius: 14, paddingHorizontal: spacing.md },
-  label: { borderRadius: 16, padding: spacing.md, gap: 4, marginTop: spacing.md },
+  label: { borderRadius: 16, paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: 4, marginTop: spacing.md },
 });
