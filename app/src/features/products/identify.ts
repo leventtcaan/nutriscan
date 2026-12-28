@@ -48,13 +48,18 @@ export async function byBarcode(barcode: string, client: ApiClient = api): Promi
   return record ? known(record) : null;
 }
 
+/** A name that promises something is missing: "Glutensiz", "Laktozsuz", "Gluten Free", "Şekersiz". */
+const FREE_FROM = /(gluten|laktoz|süt|şeker|yumurta|tuz)s[ıiuü]z|free/iu;
+
 /**
  * True when what we know already answers the question, so nobody has to turn the pack: the user looked at it before, or
  * its recorded ingredients hold something. A record without a finding settles nothing.
  */
-export async function answers({ found }: Recognised, client: ApiClient = api): Promise<boolean> {
+export async function answers({ name, found }: Recognised, client: ApiClient = api): Promise<boolean> {
   if (!found) return false;
   if (found.in !== 'record') return true;
+  // "Glutensiz yulaf" whose record says only "yulaf": the pack says more than the record, so the pack is read.
+  if (name && FREE_FROM.test(name)) return false;
   const conditions = askedConditions(getSession());
   if (conditions.length === 0) return false;
   const draft = { ...emptyDraft, ingredientsText: found.record.ingredients_text ?? '' };

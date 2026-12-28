@@ -14,7 +14,7 @@ export interface Draft {
   basis: Basis;
   /**
    * Typed by the user or read from the photo. No question is asked about a read number: no amount rule ever gives a
-   * positive result, so a misread one can only make the answer stricter, and the result screen shows it with a way to fix it.
+   * positive result, so compared with sending none a misread one cannot soften the answer. "Ayrıntılar" shows it with a way to fix it.
    */
   nutrition: Partial<Record<NutritionField, string>>;
 }

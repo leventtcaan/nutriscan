@@ -36,6 +36,9 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 Ürün ön yüzleri, raf fotoğrafı ve çizimler yapay zekâyla üretildi; kuruyemiş, gofret ve yoğurdun arka yüzleri ekibin fotoğraflarıdır.
 
 ## Prototipten sonra eklenenler
+- **Kendiliğinden okuma (28 Aralık):** kamera açıkken düğmeye basmak gerekmez. Barkodun kaydında bir bulgu varsa sonuç açılır, yoksa kamera içindekileri
+  görene kadar sessizce okur. Düğme ve galeri yedek yoldur. Adı "glutensiz" gibi bir şey söyleyen ürünün kaydı kendiliğinden açılmaz, paketi okunur.
+- **Sade sonuç (28 Aralık):** ekranda ürün, cevap ve tek işlem durur. Açıklama, sayılar ve kelimelerin anlamı "Ayrıntılar"ın altındadır. Okunan sayı için onay sorulmaz.
 - **Android kamera:** kamera ve galeri cihaz içi ML Kit okuyucusunu kullanır. Okuma tamamlandı iddiası verilmez; çekim, metin düzeltme ve elle yazma yolları korunur.
 - **Bugün baktıkların:** Dolap'ın en üstünde, Dolap'a konmamış taramalar. Kamerada "3 ürüne baktın" yazar.
 - **Besin tablosunu çek:** Eksik sayıyı paketin öteki yüzünden okur, "Tamam" denince sayılır.

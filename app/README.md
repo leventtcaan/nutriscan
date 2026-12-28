@@ -201,7 +201,10 @@ Görünüm ve akış [docs/prototip](../docs/prototip/README.md)'ten gelir. Aç�
 
 Yedi kural kodda tek yerde durur:
 
-- **Okunan sayı kendiliğinden gönderilmez.** Taslakta yalnız yazılan ya da onaylanan değer vardır (`src/state/session.ts`).
+- **Okunan sayı soru sorulmadan gönderilir** (`src/state/session.ts`). Miktar kuralları hiçbir zaman olumlu sonuç vermez: yanlış okunan sayı,
+  hiç sayı göndermemeye göre sonucu hafifletemez. Değer "Ayrıntılar"da görünür ve oradan düzeltilir.
+- **Kamera düğmesiz okur** (`src/features/scan/CameraScreen.tsx`): sessizce peş peşe çeker, etiketi bulunca sonucu açar. Barkodun kaydında bir
+  bulgu varsa arkası çevrilmeden sonuç açılır.
 - **Okunamayan satır varsa "Engel bulunmadı" görünmez.** Yanıt saklanmadan önce çevrilir (`withUnreadLines`), bütün ekranlar aynı şeyi okur.
 - **Fotoğraf ve işaret aynı dikdörtgenden çizilir** (`src/features/results/photoFrame.ts`).
 - **Aile için tek istek** (`src/state/people.ts`): herkesin durumları birleşip bir kez sorulur, yanıt telefonda kişiye bölünür. Ad gitmez.

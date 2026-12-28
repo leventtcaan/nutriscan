@@ -81,9 +81,13 @@ export function WordMeanings({ known }: Pick<Words, 'known'>) {
 export function Misread({ misread, fix }: Pick<Words, 'misread'> & { fix: { label: string; onPress: () => void } }) {
   const { colors } = useTheme();
   if (misread.length === 0) return null;
+  // One example is enough to look at the pack; the whole list would bury the answer.
+  const [first, ...rest] = misread;
+  const word = `“${first}”`;
+  const text = rest.length > 0 ? t('words.misreadMore', { word, count: rest.length }) : t('words.misread', { word });
   return (
     <View testID="misread" style={[styles.box, { backgroundColor: colors.soft }]}>
-      <Text style={[typography.body, { color: colors.text }]}>{t('words.misread', { words: misread.map((word) => `“${word}”`).join(', ') })}</Text>
+      <Text style={[typography.body, { color: colors.text }]}>{text}</Text>
       <Button variant="pill" align="start" label={fix.label} onPress={fix.onPress} />
     </View>
   );

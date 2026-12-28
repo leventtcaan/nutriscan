@@ -73,6 +73,8 @@ it('a record answers only when it holds a finding; what the user looked at alway
   const finding = { ...clean, results: clean.results.map((row) => ({ ...row, outcome: 'NOT_SUITABLE' as const })) };
   expect(await answers(known, { ...client(), createAnalysis: jest.fn().mockResolvedValue(finding) })).toBe(true);
   expect(await answers(known, { ...client(), createAnalysis: jest.fn().mockRejectedValue(new Error('x')) })).toBe(false);
+  const strict = { ...client(), createAnalysis: jest.fn().mockResolvedValue(finding) };
+  expect(await answers({ ...known, name: 'Glutensiz Yulaf Ezmesi' }, strict)).toBe(false);
   expect(await answers({ ...known, found: null }, client())).toBe(false);
   expect(await answers({ ...known, found: { in: 'trip', item: {} as never } }, client())).toBe(true);
 });
