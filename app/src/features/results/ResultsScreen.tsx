@@ -511,7 +511,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
               label: t('results.editNutrient', { name: capitalize(nutrientLabel(key, true)), value: draft.nutrition[key]! }),
               to: { screen: 'value', field: key } as Destination,
             })),
-            ...(session.stored ? [] : [{ label: t('reply.open'), to: { screen: 'reply' } as Destination }]),
+            ...(session.stored || session.record ? [] : [{ label: t('reply.open'), to: { screen: 'reply' } as Destination }]),
             { label: t(session.label ? 'results.misread' : 'results.editText'), to: { screen: 'text' } as Destination },
           ].map(({ label, to }, index) => (
             <Pressable
@@ -555,7 +555,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
                 onPress={() => onNavigate({ screen: session.stored ? 'update' : 'save' })}
               />}
             </View>
-            {!session.record && <NextButton onPress={() => onNavigate({ screen: 'new' })} />}
+            <NextButton onPress={() => onNavigate({ screen: 'new' })} />
           </View>
         ))}
       </View>

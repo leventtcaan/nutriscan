@@ -77,6 +77,8 @@ describe('a recorded product', () => {
     expect(screen.getByTestId('record')).toBeTruthy();
     expect(screen.getByText(t('record.source'))).toBeTruthy();
     expect(screen.queryByText(t('results.save'))).toBeNull();
+    expect(screen.queryByText(t('reply.open'))).toBeNull();
+    expect(screen.getByLabelText(t('results.newLabel'))).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByText(t('record.scan'))); });
     expect(onNavigate).toHaveBeenCalledWith({ screen: 'retake' });
   });
