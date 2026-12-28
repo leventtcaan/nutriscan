@@ -7,7 +7,7 @@ import { getSession, recordedDraft, startFromRecord } from '../../state/session'
 import { getTrip, type TripItem } from '../../state/trip';
 import { getPantry } from '../pantry/pantry';
 import { getMatcher } from './catalogueStore';
-import type { Product } from '../pantry/pantryStore';
+import { isOld, type Product } from '../pantry/pantryStore';
 import { shortReason } from '../results/outcomeExplanation';
 import { buildAnalysisRequest, nutrientLabel } from '../review/reviewModel';
 import { openFromTrip, openStored, openWithoutPhoto } from '../results/photo';
@@ -30,12 +30,12 @@ export interface Recognised {
 /** "076223000264" and "0076223000264" are the same code; scanners report either. */
 const bare = (barcode: string) => barcode.replace(/^0+/, '');
 
-/** What the user looked at before wins: it was read from the pack itself. */
+/** What the user looked at before wins: it was read from the pack itself. After two months the pack is looked at anew. */
 function onPhone(barcode: string): Recognised | null {
   const same = (other?: string | null) => Boolean(other) && bare(other!) === bare(barcode);
   const product = getPantry().get().products.find((kept) => same(kept.barcode));
   if (product) return { barcode, name: product.name, brand: null, picture: product.picture, found: { in: 'pantry', product } };
-  const item = getTrip().find(({ pack }) => same(pack?.barcode));
+  const item = getTrip().find((each) => same(each.pack?.barcode) && !isOld({ checkedAt: each.at }));
   return item ? { barcode, name: item.pack!.name, brand: null, picture: item.pack!.picture, found: item.record ? { in: 'record', record: item.record } : { in: 'trip', item } } : null;
 }
 

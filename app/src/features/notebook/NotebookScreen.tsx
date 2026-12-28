@@ -4,7 +4,6 @@ import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { displayName } from '../../components/Avatar';
-import { BottomBar, type Section } from '../../components/BottomBar';
 import { Button } from '../../components/Button';
 import { CardRow } from '../../components/Card';
 import { Icon } from '../../components/Icon';
@@ -24,12 +23,12 @@ import { useNotebook } from './useNotebook';
 interface NotebookScreenProps {
   client?: ApiClient;
   onWord: (conditionId: string, concept: string) => void;
-  onSection: (section: Section) => void;
+  onBack: () => void;
   onScan: () => void;
 }
 
 /** Under which names the things this home avoids were met on its own labels, one group for each condition. */
-export function NotebookScreen({ client = api, onWord, onSection, onScan }: NotebookScreenProps) {
+export function NotebookScreen({ client = api, onWord, onBack, onScan }: NotebookScreenProps) {
   const session = useSession();
   const { pages, waiting, error, retry } = useNotebook(client);
   const { colors } = useTheme();
@@ -78,7 +77,7 @@ export function NotebookScreen({ client = api, onWord, onSection, onScan }: Note
   const filled = sections.length > 0;
 
   return (
-    <Screen scroll={false} background={colors.canvas} bar={false} tabs={<BottomBar active="notebook" onSection={onSection} onScan={onScan} />}>
+    <Screen scroll={false} background={colors.canvas} onBack={onBack}>
       <SectionList
         sections={sections}
         keyExtractor={({ concept }) => concept}

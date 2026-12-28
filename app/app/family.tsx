@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { openSection } from '../src/components/sections';
 import { FamilyScreen } from '../src/features/family/FamilyScreen';
+import { scanNew } from '../src/features/results/startScan';
 import { unfinishedPeople } from '../src/state/people';
-import { getSession, replaceStored } from '../src/state/session';
+import { getSession } from '../src/state/session';
 
 export default function Family() {
   return (
@@ -17,10 +18,7 @@ export default function Family() {
       onAdd={() => router.push('/who?add=1')}
       onGuest={() => router.push('/guest')}
       onSection={openSection}
-      onScan={() => {
-        replaceStored(null);
-        router.push('/scan');
-      }}
+      onScan={scanNew}
     />
   );
 }

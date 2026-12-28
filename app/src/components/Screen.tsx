@@ -71,11 +71,13 @@ interface ScreenProps {
   /** The content handles its own scrolling. */
   scroll?: boolean;
   background?: ColorValue;
+  /** Cards reach nearer to the edge than text does, so the content keeps its own margins. */
+  wide?: boolean;
   bar?: boolean;
 }
 
 /** The plain page: back button, scrolling content, one main action at the bottom. */
-export function Screen({ children, title, progress, onBack, backDisabled, left, right, footer, tabs, scroll = true, background, bar = true }: ScreenProps) {
+export function Screen({ children, title, progress, onBack, backDisabled, left, right, footer, tabs, scroll = true, background, wide = false, bar = true }: ScreenProps) {
   const { colors, isDark } = useTheme();
   const insets = useInsets();
   return (
@@ -91,7 +93,7 @@ export function Screen({ children, title, progress, onBack, backDisabled, left, 
         right={right}
       />}
       {scroll
-        ? <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        ? <ScrollView style={styles.fill} contentContainerStyle={[styles.content, wide && styles.wide]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         : <View style={styles.fill}>{children}</View>}
       {footer && <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>{footer}</View>}
       {tabs}
@@ -103,6 +105,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   fill: { flex: 1 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.lg },
+  wide: { paddingHorizontal: 0, paddingBottom: 44 },
   footer: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: 10, gap: 4 },
   bar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm },
   side: { minWidth: 44, alignItems: 'flex-start' },

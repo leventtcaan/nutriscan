@@ -85,7 +85,7 @@ describe('the notebook\'s words', () => {
 });
 
 describe('Defter', () => {
-  const props = () => ({ client, onWord: jest.fn(), onSection: jest.fn(), onScan: jest.fn() });
+  const props = () => ({ client, onWord: jest.fn(), onBack: jest.fn(), onScan: jest.fn() });
 
   it('pastes the words of the stored labels and opens one', async () => {
     const handlers = props();
