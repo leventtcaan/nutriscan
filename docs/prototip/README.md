@@ -6,16 +6,17 @@
 ## Görünüm kuralları
 Kullanıcı bu tür uygulamaları zaten biliyor (Yuka, Fig, Olive, TaraGör). Alışkanlığını değiştirmeyiz, farkı içerikte kurarız.
 
-- **Alt menü:** Ürünler, İçerikler, ortada büyük **Tara**, Aile, Ayarlar. Yerleri değişmez.
+- **Alt menü:** Ana sayfa, Geçmiş, ortada büyük **Tara**, Aile, Profil. Yerleri değişmez. İçerikler ve Ayarlar Profil'in içindedir.
 - **Liste satırı:** solda sonuç simgesi, ortada ad, sonuç ve nedeni, sağda ok. Kırpılmış etiket fotoğrafı ürünü anlatmadığı için listede yoktur. Gri zemin üstünde beyaz gruplar.
 - **Sonuç ekranı sırası:** ürün, cevap, evdeki herkes için bir satır, içindekiler, işlemler.
-- **Renk:** yüzeyler nötr gri. Renk yalnız sonuçta, ana düğmede ve iki yerde lacivert zeminde: tanıtım ve boş ana ekrandaki büyük kart. Telefonun kendi yazı tipi kullanılır.
+- **Renk:** yüzeyler nötr gri. Renk yalnız sonuçta, ana düğmede ve iki yerde lacivert zeminde: tanıtım ve ana sayfadaki büyük kart. Telefonun kendi yazı tipi kullanılır.
 - **Tanıtım:** üç sayfa, her sayfada tek cümle ve bir canlandırma. "Geç" ile atlanır. Örnek paketin cevapları servisin o metne verdiği gerçek cevaplardır; kurallar değişirse yeniden bakılır.
 - **İlk kurulum:** bir ekranda bir soru, üstte ilerleme çubuğu. Yaş, kilo, boy gibi sonuca girmeyen şey sorulmaz.
-- **Rakiplerden bilerek almadığımız:** yeşil onay işareti, puan, tanıtımdan sonra çıkan ödeme ekranı. "Engel bulunmadı", "güvenli" demek değildir (docs/tasarim/07 §4).
+- **Rakiplerden bilerek almadığımız:** yeşil onay işareti, 0–100 puan, tanıtımdan sonra çıkan ödeme ekranı. "Engel bulunmadı", "güvenli" demek değildir (docs/tasarim/07 §4).
 
-> **29 Aralık 2026: sıradaki görünüm [v4](v4/README.md), Levent kabul etti.** Bir ekran v4'e geçene kadar aşağıdaki kurallar geçerlidir.
-> Geçince alt menü sırası, "puan yok" ve renk kuralının yerini v4 alır.
+- **Besin halkası:** cevabın altındadır, cevabın rengini kullanmaz, evdeki birine "Uygun değil" varsa çizilmez (Ö-24).
+
+> **29 Aralık 2026: uygulama [v4](v4/README.md) görünümüne geçti.** Ana sayfa, Geçmiş, Profil, karşılaştırma ve kayıtlı ürün sayfası için kaynak v4'tür.
 
 Uygulamanın görünüm ve akış için tek kaynağı. Tarayıcıda açılır, derleme gerektirmez:
 

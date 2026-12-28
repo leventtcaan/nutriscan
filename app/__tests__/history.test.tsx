@@ -11,8 +11,9 @@ import { ringValues } from '../src/features/nutrition/ring';
 import { evaluator } from '../src/features/pantry/evaluations';
 import { connectPantry, getPantry } from '../src/features/pantry/pantry';
 import { createPantry, type NewProduct } from '../src/features/pantry/pantryStore';
+import { ProductScreen } from '../src/features/pantry/ProductScreen';
 import { t } from '../src/i18n';
-import { resetSession, startManual, submitText, updateSession } from '../src/state/session';
+import { getSession, resetSession, startManual, submitText, updateSession } from '../src/state/session';
 import { changeSettings, DEFAULTS, getSettings } from '../src/state/settings';
 import { clearTrip, getTrip, rememberOpen } from '../src/state/trip';
 import { memoryFiles } from './memoryPantryFiles';
@@ -145,6 +146,43 @@ describe('"Geçmiş"', () => {
     await fireEvent.press((await screen.findAllByTestId('pantry-item')).find(({ props }) => props.accessibilityLabel.startsWith('Kraker'))!);
     await fireEvent.press(screen.getByRole('button', { name: t('compare.show') }));
     expect(onCompare).toHaveBeenCalledWith(id, other.id);
+  });
+});
+
+describe('the page of a kept product', () => {
+  const page = (id: string, onResult = no) => <ProductScreen id={id} client={client} onBack={no} onResult={onResult} onLookAgain={no} />;
+
+  it('has everyone\'s answer on it, and a row opens the result on that person', async () => {
+    const { id } = await getPantry().add({ ...base, ingredientsText: 'gluten' });
+    const onResult = jest.fn();
+    await render(page(id, onResult));
+    await screen.findByRole('button', { name: /^Ben\. Uygun değil/ });
+    await fireEvent.press(screen.getByRole('button', { name: /^Babam\. Doğrulanamadı/ }));
+    expect(getSession().personId).toBe('2');
+    expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ id }));
+  });
+
+  it('draws the ring only once everyone has an answer, and never beside a warning', async () => {
+    const good = await getPantry().add(base);
+    const warned = await getPantry().add({ ...base, name: 'Bisküvi', ingredientsText: 'gluten' });
+    let answer!: () => void;
+    const ask = jest.mocked(client.createAnalysis);
+    const real = ask.getMockImplementation()!;
+    ask.mockImplementationOnce(async (request) => {
+      await new Promise<void>((done) => { answer = done; });
+      return real(request);
+    });
+    const view = await render(page(good.id));
+    expect(screen.getByTestId('nutrition')).toBeTruthy();
+    expect(screen.queryByTestId('ring')).toBeNull();
+    expect(screen.queryByText(t('ring.hidden'))).toBeNull();
+    await act(async () => answer());
+    expect(await screen.findByTestId('ring')).toBeTruthy();
+    await view.unmount();
+
+    await render(page(warned.id));
+    expect(await screen.findByText(t('ring.hidden'))).toBeTruthy();
+    expect(screen.queryByTestId('ring')).toBeNull();
   });
 });
 
