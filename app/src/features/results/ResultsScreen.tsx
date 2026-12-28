@@ -469,7 +469,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           absent={absent}
           onAdd={(field) => onNavigate({ screen: 'value', field })}
         />
-        {analysis && <ProductFacts analysis={analysis} />}
+        {/* Known by its name alone: "0 katkı" would be a claim about a list nobody read. */}
+        {analysis && (!session.record || session.record.ingredients_text) && <ProductFacts analysis={analysis} />}
         {session.record && <RecordNotice record={session.record} />}
         {!photoLabel && (!session.record || session.record.ingredients_text) && (
           <LabelText text={draft.ingredientsText} words={words.flat()} record={session.record} />
