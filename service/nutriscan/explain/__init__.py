@@ -27,6 +27,7 @@ class Settings:
     outcome_synonyms: tuple[str, ...]
     short_form: str
     missing_names: dict[str, str]
+    word_banned: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -44,7 +45,8 @@ def load_settings(path=None) -> Settings:
     with open(path, "rb") as file:
         values = tomllib.load(file)
     return Settings(values["max_karakter"], tuple(values["yasakli"]),
-                    tuple(values["sonuc_esanlamlilari"]), values["kisa_bicim"], values["eksik_adlari"])
+                    tuple(values["sonuc_esanlamlilari"]), values["kisa_bicim"], values["eksik_adlari"],
+                    tuple(values.get("kelime_yasakli", ())))
 
 
 def _lower_tr(text: str) -> str:

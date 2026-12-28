@@ -21,10 +21,11 @@ from .. import config, kb, pipeline, text
 from .. import rules as rule_table
 from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
+from ..explain.words import WordHelper, WordHelpUnavailable, helper_from_env
 from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import alternatives_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .limits import TextTooComplex, bounded, check_text, client_key
-from .schemas import AlternativesRequest, AnalysisRequest, Problem
+from .schemas import AlternativesRequest, AnalysisRequest, Problem, WordsRequest
 from .settings import SettingsError, load
 from .versions import build_versions
 
@@ -38,10 +39,11 @@ _PROBLEM_TITLES = {
     429: "Çok fazla istek",
     422: "Geçersiz istek",
     500: "Sunucu hatası",
-    503: "Ürün verisi kullanılamıyor",
+    503: "Şu an kullanılamıyor",
 }
 _BODY_TOO_LARGE = "İstek gövdesi 65.536 baytı aşamaz."
 _NO_PRODUCT_DATA = "Benzer ürün önerisi şu an kullanılamıyor; analiz çalışmaya devam ediyor."
+_NO_WORD_HELP = "Kelime açıklaması şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _SERVER_ERROR = "İstek işlenirken bir sunucu hatası oluştu."
 _TOO_COMPLEX = "Metin bir içindekiler listesi olarak okunamayacak kadar uzun ya da karmaşık. Yalnız içindekiler bölümünü gönderin."
 _log = logging.getLogger("nutriscan.api")
@@ -66,6 +68,7 @@ _VALIDATION_MESSAGES = {
     "string_type": "Bir metin olmalıdır.",
     "string_unicode": "Geçerli bir Unicode metni olmalıdır.",
     "too_long": "En fazla 10 durum seçilebilir.",
+    "word_list": "En az 1, en çok 8 kelime; her biri en çok 60 karakter ve harf içermelidir.",
     "too_short": "En az bir durum seçilmelidir.",
 }
 
@@ -244,7 +247,8 @@ def _load_conditions(path, all_rows, active_rows):
 
 
 def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
-               llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER, catalog=None) -> FastAPI:
+               llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER, catalog=None,
+               word_helper: WordHelper | None = None) -> FastAPI:
     settings = load()
     if settings.is_server and (rules is not None or conditions_path is not None):
         # The demo passes draft rows as if they were reviewed. On a server only the validated product table counts.
@@ -278,8 +282,9 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
                                  settings=template_explainer.settings, vocabulary=terms)
     versions = build_versions(active_rows, llm_provider, drafts=dictionary.include_drafts)
     catalog = _catalog_from_env() if catalog is None else catalog
+    word_helper = helper_from_env() if word_helper is None else word_helper
     per_minute = settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute
-    limiters = {("POST", "/v1/analyses"): _RateLimiter(per_minute), ("POST", "/v1/alternatives"): _RateLimiter(per_minute)}
+    limiters = {("POST", path): _RateLimiter(per_minute) for path in ("/v1/analyses", "/v1/alternatives", "/v1/words")}
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"],
                   **({"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_server else {}))
@@ -338,6 +343,15 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
         unscreened = [condition_id for condition_id in payload.conditions if not can_screen(condition_id, active_rows)]
         return {"versions": versions, "category": payload.category, **alternatives_to_api(found, condition_names),
                 "unscreened_conditions": unscreened, "disclaimer": disclaimer}
+
+    @app.post("/v1/words", operation_id="explainWords")
+    def explain_words(payload: WordsRequest):
+        if word_helper is None:
+            return _problem(503, _NO_WORD_HELP)
+        try:
+            return {"words": word_helper.explain(payload.words)}
+        except WordHelpUnavailable:
+            return _problem(503, _NO_WORD_HELP)
 
     @app.get("/v1/conditions", operation_id="listConditions")
     def list_conditions():

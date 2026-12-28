@@ -66,3 +66,18 @@ döner ve servis tam çalışır.
 Kural *taslağı* hazırlarken LLM kullanılabilir. Kural: LLM'in önerdiği her satır `yazan` alanında insan adıyla,
 `not` alanında "LLM taslağı, kaynak elle doğrulandı" notuyla girer; kaynak bölümü insan tarafından açılıp okunmadan
 satır PR'a giremez. Bu, çalışma zamanından ayrı ve PR incelemesine tabi bir süreçtir.
+
+## 7. Tanınmayan kelimeyi anlatma (K11, 28 Aralık 2026)
+
+`POST /v1/words` ([openapi.yaml](openapi.yaml)), kod: `service/nutriscan/explain/words.py`. Kullanıcı "Ne olduğunu anlat"a
+basınca çalışır; kendiliğinden çağrılmaz.
+
+- **Giden:** en çok 8 kelime, her biri en çok 60 karakter. İstekte başka alan kabul edilmez. İstem: `prompts/kelime_v1.md`.
+- **Dönen:** kelime başına dil, Türkçe karşılık ve kısa tanım. Model emin değilse `known: false`.
+- **Denetim:** sağlık, alerji, uygunluk ya da "içermez" sözü geçen, istenmemiş bir sayı ya da bağlantı taşıyan metin atılır.
+  Liste: `data/config/aciklama.toml` (`kelime_yasakli`).
+- **Sınır:** cevap kural motoruna, sözlüğe ve sonuca girmez; "Doğrulanamadı" öyle kalır. Yeni bir yazımın sözlüğe girmesi ayrı
+  bir iştir ve kaynağı elle doğrulanır.
+- **Ayar:** `NUTRISCAN_WORDS_API_KEY` ve `NUTRISCAN_WORDS_MODEL`. Anahtar yoksa uç 503 döner, uygulamanın kalanı çalışır.
+- **Ölçüm (28 Aralık, 18 gerçek kelime):** `deepseek-flash`, düşünme kapalı: 1,4–2,6 sn. Örnek: *Magermilchpulver* → yağsız süt
+  tozu. Bozuk okunmuş kelimelere (*süt rinu*) "bilmiyorum" dedi. Bu küçük bir denemedir; doğruluk oranı ölçülmedi.

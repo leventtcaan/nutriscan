@@ -6,4 +6,5 @@ export type AnalysisRequest = components['schemas']['AnalysisRequest'];
 export type AnalysisResponse = components['schemas']['AnalysisResponse'];
 export type ConditionResult = components['schemas']['ConditionResult'];
 export type Outcome = components['schemas']['Outcome'];
+export type WordMeaning = components['schemas']['WordMeaning'];
 export type Problem = components['schemas']['Problem'];

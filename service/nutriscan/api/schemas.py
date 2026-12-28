@@ -63,6 +63,24 @@ class AlternativesRequest(BaseModel):
         return _unique(value)
 
 
+_WORD_LIMITS = (8, 60)       # words in one request, letters in one word
+
+
+class WordsRequest(BaseModel):
+    """Words only: whatever else a caller sends, such as a condition, is refused."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    words: list[str]
+
+    @field_validator("words")
+    @classmethod
+    def words_are_short(cls, value):
+        most, longest = _WORD_LIMITS
+        if not 1 <= len(value) <= most or any(len(word) > longest or not any(ch.isalpha() for ch in word) for word in value):
+            raise PydanticCustomError("word_list", "One to eight short words")
+        return value
+
+
 class Problem(BaseModel):
     type: str = "about:blank"
     title: str

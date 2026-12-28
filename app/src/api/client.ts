@@ -1,4 +1,4 @@
-import type { AnalysisRequest, AnalysisResponse, ConditionsResponse } from './types';
+import type { AnalysisRequest, AnalysisResponse, ConditionsResponse, WordMeaning } from './types';
 
 export interface ApiClient {
   /** True for the mock client: its answers are recorded examples, not an analysis of the text the user entered. */
@@ -7,4 +7,6 @@ export interface ApiClient {
   readonly testRules?: boolean;
   listConditions(): Promise<ConditionsResponse>;
   createAnalysis(body: AnalysisRequest): Promise<AnalysisResponse>;
+  /** What unread words mean. The request holds the words and nothing else. */
+  explainWords?(words: readonly string[]): Promise<WordMeaning[]>;
 }

@@ -30,6 +30,7 @@ import { tripProduct } from '../pantry/tripProduct';
 import { ConfirmReading } from './ConfirmReading';
 import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
 import { withUnreadLines } from './outcomeExplanation';
+import { unreadWords, WordHelp } from './WordHelp';
 import { PeopleStrip } from './PeopleStrip';
 import { adoptScan, locate, usePhotoLabel } from './photo';
 import { answerFor, conditionNames, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
@@ -448,7 +449,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             {refused && unreadNotice}
             {renderReadings(view.cards)}
             <View style={styles.action}>{renderAction(first)}</View>
-                {others.map((card, index) => (
+            {others.map((card, index) => (
               <View key={card.conditionId} style={index > 0 && { borderTopWidth: 1, borderColor: colors.line }}>
                 <ResultRow card={card} personName={null} note={noteFor(card)} onOpen={openWhy} />
                 <View style={styles.rowAction}>{renderAction(card)}</View>
@@ -456,6 +457,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             ))}
           </>
         )}
+        {answer && <WordHelp words={unreadWords(analysis ?? answer)} client={client} />}
         {view.explanation !== null && (
           <View style={styles.explanation}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('results.explanationTitle')}</Text>
