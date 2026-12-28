@@ -1,4 +1,3 @@
-import { Image } from 'react-native';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { KnownProduct } from '../../api/types';
@@ -13,55 +12,88 @@ const CLOSE_SHARE = 0.55;
 const PICTURE = 320;
 /** The service refuses more (openapi.yaml); then the whole photo has to do. */
 const MOST_CHARACTERS = 3_600_000;
+/** For everything together, the copies too. Nobody stands before a shelf looking at a screen that never answers. */
+const PATIENCE_MS = 30_000;
 
 export interface PackCopies {
   photos: string[];
   picture: string | null;
 }
 
-/** New, smaller JPEGs. They carry nothing of the original file: no place, no time, no phone. */
+/**
+ * New, smaller JPEGs. They carry nothing of the original file: no place, no time, no phone.
+ * The file is opened once and the copies are made one by one: six times at once blocked the image queue that every
+ * picture of the app goes through.
+ */
 export async function copiesOf(uri: string): Promise<PackCopies> {
   // Loaded here because the import itself throws in a build without the native part.
-  const { manipulateAsync, SaveFormat } = require('expo-image-manipulator') as typeof import('expo-image-manipulator');
+  const { ImageManipulator, SaveFormat } = require('expo-image-manipulator') as typeof import('expo-image-manipulator');
   const { File } = require('expo-file-system') as typeof import('expo-file-system');
-  const { width, height } = await Image.getSize(uri);
-  const wide = width >= height;
-  const copy = async (side: number, compress: number, crop?: { originX: number; originY: number; width: number; height: number }) => {
-    const longest = crop ? Math.max(crop.width, crop.height) : Math.max(width, height);
-    const small = longest > side ? [{ resize: wide ? { width: side } : { height: side } }] : [];
-    const made = await manipulateAsync(uri, [...(crop ? [{ crop }] : []), ...small], { compress, format: SaveFormat.JPEG, base64: true });
-    try {
-      new File(made.uri).delete();
-    } catch {
-      // The phone empties this folder by itself.
+  const file = ImageManipulator.manipulate(uri);
+  const original = await file.renderAsync();
+  try {
+    const { width, height } = original;
+    const wide = width >= height;
+    const copy = async (side: number, compress: number, crop?: { originX: number; originY: number; width: number; height: number }) => {
+      const context = ImageManipulator.manipulate(original);
+      if (crop) context.crop(crop);
+      if ((crop ? Math.max(crop.width, crop.height) : Math.max(width, height)) > side) context.resize(wide ? { width: side } : { height: side });
+      const image = await context.renderAsync();
+      const made = await image.saveAsync({ compress, format: SaveFormat.JPEG, base64: true });
+      context.release();
+      image.release();
+      try {
+        new File(made.uri).delete();
+      } catch {
+        // The phone empties this folder by itself.
+      }
+      return made.base64!;
+    };
+    const picture = `data:image/jpeg;base64,${await copy(PICTURE, 0.7)}`;
+    const photos = [await copy(WHOLE, 0.8)];
+    if (Math.max(width, height) > WHOLE) {
+      const part = { width: Math.floor(width * CLOSE_SHARE), height: Math.floor(height * CLOSE_SHARE) };
+      for (const [right, down] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        photos.push(await copy(CLOSE, 0.75, { ...part, originX: right * (width - part.width), originY: down * (height - part.height) }));
+      }
     }
-    return made.base64!;
-  };
-  const part = { width: Math.floor(width * CLOSE_SHARE), height: Math.floor(height * CLOSE_SHARE) };
-  const corners = Math.max(width, height) > WHOLE
-    ? [0, 1].flatMap((down) => [0, 1].map((right) => ({ ...part, originX: right * (width - part.width), originY: down * (height - part.height) }))) : [];
-  const [picture, whole, ...close] = await Promise.all([copy(PICTURE, 0.7), copy(WHOLE, 0.8), ...corners.map((corner) => copy(CLOSE, 0.75, corner))]);
-  const photos = [whole, ...close];
-  const fits = photos.reduce((sum, { length }) => sum + length, 0) <= MOST_CHARACTERS;
-  return { photos: fits ? photos : [whole], picture: `data:image/jpeg;base64,${picture}` };
+    const fits = photos.reduce((sum, { length }) => sum + length, 0) <= MOST_CHARACTERS;
+    return { photos: fits ? photos : photos.slice(0, 1), picture };
+  } finally {
+    // A photo of 12 megapixels is 48 MB in memory.
+    file.release();
+    original.release();
+  }
 }
 
 /**
  * A pack nobody knows, read by the language model behind our service. Only for a person who allowed it: the photo leaves
- * the phone. The best first; empty when nothing could be read, for whatever reason. Never rejects.
+ * the phone. The best first; empty when nothing could be read, for whatever reason, or not in time. Never rejects.
  */
 export async function readUnknown(uri: string, barcode: string | null, client: ApiClient = api, copies: typeof copiesOf = copiesOf): Promise<Recognised[]> {
+  let late = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const patience = new Promise<Recognised[]>((done) => { timer = setTimeout(() => { late = true; done([]); }, PATIENCE_MS); });
+  try {
+    return await Promise.race([read(uri, barcode, client, copies, () => late), patience]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function read(uri: string, barcode: string | null, client: ApiClient, copies: typeof copiesOf, late: () => boolean): Promise<Recognised[]> {
   try {
     if (!client.readPack) return [];
     const { photos, picture } = await copies(uri);
-    const read = await client.readPack({ photos, ...(barcode && { barcode }) });
-    if (!read) return [];
-    if (!read.ingredients_text && !barcode && read.name) {
+    if (late()) return [];
+    const pack = await client.readPack({ photos, ...(barcode && { barcode }) });
+    if (!pack) return [];
+    if (!pack.ingredients_text && !barcode && pack.name) {
       // It read a front the phone could not. Someone may have recorded that product with its ingredients.
-      const recorded = (await byFront([read.brand, read.name].filter(Boolean).join('\n'), client)).filter(({ found }) => found);
+      const recorded = (await byFront([pack.brand, pack.name].filter(Boolean).join('\n'), client)).filter(({ found }) => found);
       if (recorded.length > 0) return recorded;
     }
-    const record: KnownProduct = { ...read, barcode: read.barcode ?? '', photo: picture };
+    const record: KnownProduct = { ...pack, barcode: pack.barcode ?? '', photo: picture };
     return [{ barcode: record.barcode, name: record.name, brand: record.brand, picture, found: recordedDraft(record) ? { in: 'record', record } : null }];
   } catch {
     return [];

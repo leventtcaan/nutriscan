@@ -1,4 +1,3 @@
-import { Image } from 'react-native';
 import type { ApiClient } from '../src/api/client';
 import { createHttpClient } from '../src/api/http';
 import type { ReadPack } from '../src/api/types';
@@ -7,11 +6,31 @@ import { createPantry } from '../src/features/pantry/pantryStore';
 import { copiesOf, readUnknown } from '../src/features/products/readUnknown';
 import { memoryFiles } from './memoryPantryFiles';
 
-const mockManipulate = jest.fn(async (_uri: string, _steps: unknown[], _options: unknown) => ({ uri: 'file:///cache/x.jpg', base64: 'QUJD', width: 1, height: 1 }));
+const mockSteps: object[] = [];
+const mockOpened = jest.fn();
 const mockDelete = jest.fn();
-jest.mock('expo-image-manipulator', () => ({ manipulateAsync: (...all: [string, unknown[], unknown]) => mockManipulate(...all), SaveFormat: { JPEG: 'jpeg' } }));
+let mockSaved = 'QUJD';
+let mockSize = { width: 3000, height: 4000 };
+let mockBusy = 0;
+let mockMostBusy = 0;
+/** Like the phone: a file is opened by the image queue the whole app shares, a picture already in memory is not. */
+const mockContext = (source: unknown) => {
+  if (typeof source === 'string') mockOpened(source);
+  const context = {
+    crop: (crop: object) => { mockSteps.push({ crop }); return context; },
+    resize: (resize: object) => { mockSteps.push({ resize }); return context; },
+    renderAsync: async () => {
+      mockMostBusy = Math.max(mockMostBusy, ++mockBusy);
+      await Promise.resolve();
+      mockBusy--;
+      return { ...mockSize, saveAsync: async () => ({ uri: 'file:///cache/x.jpg', base64: mockSaved }), release: jest.fn() };
+    },
+    release: jest.fn(),
+  };
+  return context;
+};
+jest.mock('expo-image-manipulator', () => ({ ImageManipulator: { manipulate: (source: unknown) => mockContext(source) }, SaveFormat: { JPEG: 'jpeg' } }));
 jest.mock('expo-file-system', () => ({ File: jest.fn(() => ({ delete: mockDelete })) }));
-const mockSize = jest.spyOn(Image, 'getSize') as unknown as jest.Mock;
 
 const read: ReadPack = {
   barcode: null, name: 'Sütlü gofret', brand: 'Deneme', ingredients_text: 'Şeker, süt tozu.', from_photo: true, name_foods: 'gofret, süt',
@@ -22,6 +41,10 @@ const client = (over: Partial<ApiClient> = {}) => ({ readPack: jest.fn().mockRes
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSteps.length = 0;
+  mockMostBusy = 0;
+  mockSaved = 'QUJD';
+  mockSize = { width: 3000, height: 4000 };
   connectPantry(createPantry(memoryFiles().api));
 });
 
@@ -46,17 +69,38 @@ it('gives nothing when it is off, fails, or sees no product', async () => {
 });
 
 it('makes a whole and four close-ups of a large photo, one of a small one, and leaves no file behind', async () => {
-  mockSize.mockResolvedValue({ width: 3000, height: 4000 });
   expect((await copiesOf('file:///a.jpg')).photos).toHaveLength(5);
-  expect(mockManipulate.mock.calls.flatMap(([, steps]) => steps).filter((step) => 'crop' in (step as object))).toEqual([
+  expect(mockSteps.filter((step) => 'crop' in step)).toEqual([
     { crop: { originX: 0, originY: 0, width: 1650, height: 2200 } }, { crop: { originX: 1350, originY: 0, width: 1650, height: 2200 } },
     { crop: { originX: 0, originY: 1800, width: 1650, height: 2200 } }, { crop: { originX: 1350, originY: 1800, width: 1650, height: 2200 } }]);
   expect(mockDelete).toHaveBeenCalledTimes(6);
-  mockSize.mockResolvedValue({ width: 900, height: 700 });
+  mockSize = { width: 900, height: 700 };
   expect((await copiesOf('file:///a.jpg')).photos).toHaveLength(1);
-  mockSize.mockResolvedValue({ width: 3000, height: 4000 });
-  mockManipulate.mockResolvedValue({ uri: '', base64: 'a'.repeat(900_000), width: 1, height: 1 });
+  mockSize = { width: 3000, height: 4000 };
+  mockSaved = 'a'.repeat(900_000);
   expect((await copiesOf('file:///a.jpg')).photos).toHaveLength(1);
+});
+
+it('opens a large photo once and makes its copies one after the other', async () => {
+  await copiesOf('file:///a.jpg');
+  expect(mockOpened).toHaveBeenCalledTimes(1);
+  expect(mockMostBusy).toBe(1);
+});
+
+it('gives up when the phone never finishes the copies, and then sends nothing', async () => {
+  jest.useFakeTimers();
+  try {
+    const api = client();
+    let finish: (made: Awaited<ReturnType<typeof copies>>) => void = () => undefined;
+    const answer = readUnknown('file:///a.jpg', null, api, () => new Promise((done) => { finish = done; }));
+    await jest.advanceTimersByTimeAsync(31_000);
+    await expect(Promise.race([answer, Promise.resolve('still waiting')])).resolves.toEqual([]);
+    finish(await copies());
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(api.readPack).not.toHaveBeenCalled();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('accepts only an answer that fits the contract', async () => {
