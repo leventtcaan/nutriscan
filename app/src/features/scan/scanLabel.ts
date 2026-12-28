@@ -3,7 +3,7 @@ import { readNutrition } from './nutrition';
 import { parseReading } from './parseReading';
 import type { LabelNutrient, ScanLabel, ScannedLabel } from './types';
 
-/** Reads a photo on the phone. The photo is never uploaded. */
+/** Reads a photo on the phone. Nothing is uploaded here; see readUnknown.ts for the one case that is. */
 export const scanLabel: ScanLabel = async (photoUri) => {
   const reading = await readLabel(photoUri);
   if (__DEV__) console.log(`label read: ${reading.wholeMs} ms whole + ${reading.tilesMs} ms tiles, ${reading.lines.length} lines`);

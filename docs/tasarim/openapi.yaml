@@ -102,6 +102,32 @@ paths:
         '429': { $ref: '#/components/responses/Problem' }
         '500': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
+  /v1/packs:
+    post:
+      operationId: readPack
+      summary: Hiçbir yerde bulunamayan paketi fotoğrafından yapay zekâ okur (Ö-28)
+      description: |
+        Yalnız paketin fotoğrafları (JPEG, base64) ve varsa barkodu alınır; durum ve kişi bilgisi kabul edilmez. Fotoğraf
+        yapay zekâ hizmetine (DeepSeek) gider; bizim sunucumuz onu saklamaz ve loglamaz. Model yalnız basılı olanı yazıya
+        geçirir, sonuç üretmez: metin öteki etiketlerle aynı kurallardan geçer ve yalnız uyarı verebilir (`from_photo`).
+        Barkod verilmişse okunan ürün bilgisi, kimin sorduğu olmadan saklanır ve `/v1/products` cevabına girer.
+        Kapalıysa, günlük sınır dolduysa ya da sağlayıcı cevap vermezse 503 döner; diğer uçlar bundan etkilenmez.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PacksRequest' }
+      responses:
+        '200':
+          description: Okunan paket; fotoğrafta ürün yoksa null
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PacksResponse' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /v1/words:
     post:
       operationId: explainWords
@@ -481,11 +507,29 @@ components:
           items: { $ref: '#/components/schemas/KnownProduct' }
         notice_tr: { type: string, description: Kayıtlı içindekilerin yanında gösterilmesi zorunlu uyarı }
         attribution: { $ref: '#/components/schemas/DataAttribution' }
+    PacksRequest:
+      type: object
+      additionalProperties: false
+      required: [photos]
+      properties:
+        photos:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: { type: string, maxLength: 2000000, description: 'base64 JPEG; konum gibi ek bilgileri silinmiş olmalı' }
+        barcode: { type: string, pattern: '^[0-9]{8,14}$' }
+    PacksResponse:
+      type: object
+      required: [product]
+      properties:
+        product:
+          description: '`barcode`, istek barkodsuzsa null'
+          oneOf: [{ $ref: '#/components/schemas/KnownProduct' }, { type: 'null' }]
     KnownProduct:
       type: object
       required: [barcode, name, brand, ingredients_text, label]
       properties:
-        barcode: { type: string, pattern: '^[0-9]{8,14}$' }
+        barcode: { type: [string, 'null'], pattern: '^[0-9]{8,14}$', description: Yalnız `/v1/packs` cevabında null olabilir }
         name: { type: [string, 'null'] }
         brand: { type: [string, 'null'] }
         ingredients_text: { type: [string, 'null'], description: Kaynağın kaydettiği metin; yoksa null }
@@ -512,7 +556,7 @@ components:
           properties:
             seen_on: { type: string, format: date, description: Paketin kaynakta son görüldüğü gün }
             source: { type: string, description: data/kaynaklar.csv kaynak_id }
-            url: { type: string, format: uri, description: Kaynaktaki ürün sayfası }
+            url: { type: [string, 'null'], format: uri, description: Kaynaktaki ürün sayfası; paketi yapay zekâ okuduysa null }
     DataAttribution:
       type: object
       description: ODbL gereği ürün verisinin göründüğü yerde gösterilir

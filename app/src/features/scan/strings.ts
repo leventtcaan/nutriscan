@@ -3,7 +3,7 @@ import { t } from '../../i18n';
 /** Texts of the scan screens. They follow the same rules as i18n/tr.json (no claims about health). */
 export const strings = {
   askTitle: 'Paketi kameraya göster.',
-  askBody: 'Yazı telefonunda okunur. Fotoğraf hiçbir yere gitmez.',
+  askBody: 'Ürünü bulur, içindekileri okur.',
   askAllow: 'Kamerayı aç',
   writeInstead: 'Elle yazacağım',
   shelfPhoto: 'Markette elde tutulan bir paket',
@@ -42,6 +42,12 @@ export const strings = {
   blurryBody: 'Paketi düzleştirip tekrar tut.',
   otherSideTitle: 'İçindekiler burada görünmüyor',
   otherSideBody: 'Paketin diğer yüzünü çevir.',
+  unknownTitle: 'Yapay zekâ okusun mu?',
+  unknownBody: 'Bu paket listemizde yok. Fotoğrafı DeepSeek’e (Çin) gider, orada saklanabilir. Okunan ürün listemize eklenir. Adın ve ne yiyemediğin gitmez.',
+  unknownYes: 'Evet, okusun',
+  unknownNo: 'Hayır',
+  unknownReading: 'Yeni bir paket, okuyorum',
+  packRead: 'Yapay zekâ okudu',
   noValueTitle: 'Bu sayıyı tabloda bulamadım',
   noValueBody: 'Tabloyu düz tutup tekrar çek ya da sayıyı kendin yaz.',
   notListedTitle: 'Bu barkod kayıtlı değil',

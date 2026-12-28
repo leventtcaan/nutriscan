@@ -134,7 +134,9 @@ export function rememberOpen(): TripItem | null {
   if (stored?.opened || !draft.ingredientsText.trim()) return null;
   // The same label read twice is one product, not two rows.
   const before = items.find(({ id }) => id === tripId)
-    ?? items.find((other) => tripId === null && !stored && !other.stored && other.draft.ingredientsText.trim() === draft.ingredientsText.trim());
+    // Two products known by name alone can say the same food; their names tell them apart.
+    ?? items.find((other) => tripId === null && !stored && !other.stored && other.draft.ingredientsText.trim() === draft.ingredientsText.trim()
+      && !(pack?.name && other.pack?.name && pack.name !== other.pack.name));
   const item: TripItem = { draft, label, unread, textEdited, absent, stored, pack, record, id: before?.id ?? `trip-${now()}-${count++}`, at: before && tripId !== null ? before.at : now(), ...(before?.favourite && { favourite: true }) };
   publish(before ? (tripId === null ? [item, ...items.filter((other) => other !== before)] : items.map((other) => (other === before ? item : other))) : trim([item, ...items]));
   if (tripId !== item.id) updateSession({ tripId: item.id });

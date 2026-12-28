@@ -41,7 +41,7 @@ export interface PackId {
   picture?: string | null;
 }
 
-/** A photo that was read. It stays on the phone; only `ingredientsText` and confirmed nutrients go to the service. */
+/** A photo that was read. `ingredientsText` and confirmed nutrients go to the service, not the photo. */
 export interface ScannedLabel {
   photo: Photo;
   /** Reading order; the lines of the ingredients block stand together. */

@@ -107,7 +107,7 @@ const version = Constants.expoConfig?.version;
 export function SettingsScreen({ onBack, onGuide, onSources, onPrivacy, onTour, onAbout }: SettingsScreenProps) {
   const { colors } = useTheme();
   const settings = useSettings();
-  const { history } = settings;
+  const { history, readUnknown } = settings;
   const { erase } = useLocalPreferences();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -162,6 +162,13 @@ export function SettingsScreen({ onBack, onGuide, onSources, onPrivacy, onTour, 
       <Section title={t('settings.camera')}>
         <Toggle {...flag('autoRead')} label={t('settings.autoRead')} note={t('settings.autoReadNote')} />
         <Toggle {...flag('front')} label={t('settings.front')} note={t('settings.frontNote')} divided />
+        <Toggle
+          label={t('settings.readUnknown')}
+          note={t('settings.readUnknownNote')}
+          divided
+          value={readUnknown === 'yes'}
+          onChange={(value) => changeSettings({ readUnknown: value ? 'yes' : 'no' })}
+        />
         <Toggle {...flag('light')} label={t('settings.light')} divided />
         <Row icon="camera" label={t('settings.phone')} note={t('settings.phoneNote')} divided disabled={busy} onPress={() => void Linking.openSettings()} />
       </Section>

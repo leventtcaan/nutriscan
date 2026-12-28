@@ -3,7 +3,7 @@ import base64
 from itertools import chain
 
 from .. import codes, rules
-from ..products.find import name_foods
+from ..products.find import READ_SOURCE, RECORDED, from_reading, name_foods
 
 _API_NUTRIENTS = ("sugars_g", "salt_g", "sodium_g", "carbohydrate_g")   # request fields the rule table can read
 
@@ -129,26 +129,38 @@ def _why_tr(candidate, condition_names):
 
 
 def _recorded_nutrition(product):
-    values = {field: float(value) for field in _API_NUTRIENTS if (value := getattr(product, field)) is not None}
+    values = {field: float(value) for field in RECORDED if (value := getattr(product, field)) is not None}
     return {"basis": "per_100ml" if product.package_unit == "ml" else "per_100g", **values} if values else None
+
+
+def product_to_api(p, dictionary):
+    return {
+        "barcode": p.barcode,
+        "name": p.name,
+        "brand": p.brand,
+        "ingredients_text": p.ingredients_text,
+        "shown_text": p.shown_text,
+        # A list a machine read can miss a line, so the foods in the name still count beside it.
+        "name_foods": name_foods(p.name, dictionary) if p.from_photo or not p.ingredients_text else None,
+        "from_photo": p.from_photo,
+        "pack_statements": list(p.statements),
+        "nutrition": _recorded_nutrition(p),
+        "photo": f"data:image/jpeg;base64,{base64.b64encode(p.front_jpeg).decode()}" if p.front_jpeg else None,
+        "label": {"seen_on": p.seen_on.isoformat(), "source": p.source,
+                  "url": None if p.source == READ_SOURCE else f"{_ATTRIBUTION['url']}/product/{p.barcode}"},
+    }
+
+
+def read_pack_to_api(pack, barcode, today, dictionary):
+    """A pack read just now, in the shape of a known product."""
+    row = {**dict.fromkeys(RECORDED), **pack.nutrition, "barcode": barcode, "name": pack.name,
+           "brand": pack.brand, "read_on": today, "ingredients_text": pack.ingredients_text, "statements": pack.statements, "basis": pack.basis}
+    return product_to_api(from_reading(row), dictionary)
 
 
 def products_to_api(found, dictionary):
     return {
-        "products": [{
-            "barcode": p.barcode,
-            "name": p.name,
-            "brand": p.brand,
-            "ingredients_text": p.ingredients_text,
-            "shown_text": p.shown_text,
-            # A list a machine read can miss a line, so the foods in the name still count beside it.
-            "name_foods": name_foods(p.name, dictionary) if p.from_photo or not p.ingredients_text else None,
-            "from_photo": p.from_photo,
-            "pack_statements": list(p.statements),
-            "nutrition": _recorded_nutrition(p),
-            "photo": f"data:image/jpeg;base64,{base64.b64encode(p.front_jpeg).decode()}" if p.front_jpeg else None,
-            "label": {"seen_on": p.seen_on.isoformat(), "source": p.source, "url": f"{_ATTRIBUTION['url']}/product/{p.barcode}"},
-        } for p in found],
+        "products": [product_to_api(p, dictionary) for p in found],
         "notice_tr": _LABEL_WARNING,
         "attribution": _ATTRIBUTION,
     }

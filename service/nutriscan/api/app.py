@@ -7,6 +7,7 @@ import threading
 import time
 from collections import Counter, deque
 from dataclasses import asdict
+from datetime import date
 from http import HTTPStatus
 from uuid import uuid4
 
@@ -22,18 +23,21 @@ from .. import config, kb, pipeline, text
 from .. import rules as rule_table
 from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
+from ..explain.packs import PackReader, PackUnreadable, reader_from_env
 from ..explain.words import WordHelper, WordHelpUnavailable, helper_from_env
 from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import (
     alternatives_to_api, catalogue_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition,
-    products_to_api,
+    products_to_api, read_pack_to_api,
 )
 from .limits import TextTooComplex, bounded, check_text, client_key
-from .schemas import AlternativesRequest, AnalysisRequest, Problem, ProductsRequest, WordsRequest
+from .schemas import AlternativesRequest, AnalysisRequest, PacksRequest, Problem, ProductsRequest, WordsRequest
 from .settings import SettingsError, load
 from .versions import build_versions
 
 _MAX_BODY_BYTES = 65_536
+_MAX_BODY_BYTES_AT = {"/v1/packs": 4_000_000}      # photos
+_PACKS_PER_MINUTE = 12                              # each one is paid for; a person cannot photograph faster
 _DISCLAIMER = "Bu bilgi tıbbi tavsiye değildir; teşhis ya da tedavi amacı taşımaz."
 _PROBLEM_MEDIA_TYPE = "application/problem+json"
 _PROBLEM_TITLES = {
@@ -45,7 +49,7 @@ _PROBLEM_TITLES = {
     500: "Sunucu hatası",
     503: "Şu an kullanılamıyor",
 }
-_BODY_TOO_LARGE = "İstek gövdesi 65.536 baytı aşamaz."
+_NO_PACK_READING = "Paket okuma şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _NO_PRODUCT_DATA = "Benzer ürün önerisi şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _NO_PRODUCT_LOOKUP = "Ürün tanıma şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _NO_WORD_HELP = "Kelime açıklaması şu an kullanılamıyor; analiz çalışmaya devam ediyor."
@@ -73,9 +77,18 @@ _VALIDATION_MESSAGES = {
     "string_type": "Bir metin olmalıdır.",
     "string_unicode": "Geçerli bir Unicode metni olmalıdır.",
     "too_long": "En fazla 10 durum seçilebilir.",
+    "jpeg": "base64 ile yazılmış bir JPEG fotoğrafı olmalıdır.",
     "word_list": "En az 1, en çok 8 kelime; her biri en çok 60 karakter ve harf içermelidir.",
     "too_short": "En az bir durum seçilmelidir.",
 }
+
+
+def _body_limit(path):
+    return _MAX_BODY_BYTES_AT.get(path, _MAX_BODY_BYTES)
+
+
+def _too_large(path):
+    return f"İstek gövdesi {_body_limit(path):,} baytı aşamaz.".replace(",", ".")
 
 
 def _problem(status, detail, headers=None):
@@ -94,7 +107,7 @@ class _RequestBoundary:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
 
-        size = 0
+        size, most = 0, _body_limit(scope["path"])
         started = False
 
         async def receive_limited() -> Message:
@@ -102,7 +115,7 @@ class _RequestBoundary:
             message = await receive()
             if message["type"] == "http.request":
                 size += len(message.get("body", b""))
-                if size > _MAX_BODY_BYTES:
+                if size > most:
                     raise HTTPException(413)
             return message
 
@@ -115,9 +128,9 @@ class _RequestBoundary:
         try:
             length = Headers(scope=scope).get("content-length", "").strip().lstrip("0")
             if length.isascii() and length.isdecimal() and (
-                len(length) > len(str(_MAX_BODY_BYTES)) or int(length) > _MAX_BODY_BYTES
+                len(length) > len(str(most)) or int(length) > most
             ):
-                return await _problem(413, _BODY_TOO_LARGE)(scope, receive, send_tracked)
+                return await _problem(413, _too_large(scope["path"]))(scope, receive, send_tracked)
             await self.app(scope, receive_limited, send_tracked)
         except Exception as exc:
             # Keep internal exceptions out of both the response and the ASGI server's error log: a traceback can carry
@@ -159,10 +172,10 @@ async def _validation_problem(_request: Request, exc: RequestValidationError):
     return _problem(422, " ".join(details))
 
 
-async def _http_problem(_request: Request, exc: HTTPException):
+async def _http_problem(request: Request, exc: HTTPException):
     if exc.status_code == 400:
         return _problem(422, "body · Geçersiz JSON.")
-    detail = {413: _BODY_TOO_LARGE, 500: _SERVER_ERROR}.get(exc.status_code, "İstek işlenemedi.")
+    detail = {413: _too_large(request.url.path), 500: _SERVER_ERROR}.get(exc.status_code, "İstek işlenemedi.")
     return _problem(exc.status_code, detail, headers=exc.headers)
 
 
@@ -232,6 +245,17 @@ def _catalog_from_env():
     return catalog
 
 
+def _pack_store_from_env():
+    """Where read packages are kept: its own account, because the one that answers questions can only read."""
+    if not (dsn := os.environ.get("NUTRISCAN_PACKS_DSN", "").strip()):
+        return None
+    try:
+        from ..products.packs import PackStore
+    except ImportError:
+        raise RuntimeError("NUTRISCAN_PACKS_DSN needs the products extra: pip install -e 'service[products]'") from None
+    return PackStore(dsn)
+
+
 def _load_conditions(path, all_rows, active_rows):
     active_ids = {id(row) for row in active_rows}
     draft_counts = Counter(row["durum"] for row in all_rows          # pending review; retired rows are not drafts
@@ -255,7 +279,7 @@ def _load_conditions(path, all_rows, active_rows):
 
 def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
                llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER, catalog=None,
-               word_helper: WordHelper | None = None) -> FastAPI:
+               word_helper: WordHelper | None = None, pack_reader: PackReader | None = None, pack_store=None) -> FastAPI:
     settings = load()
     if settings.is_server and (rules is not None or conditions_path is not None):
         # The demo passes draft rows as if they were reviewed. On a server only the validated product table counts.
@@ -290,9 +314,12 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     versions = build_versions(active_rows, llm_provider, drafts=dictionary.include_drafts)
     catalog = _catalog_from_env() if catalog is None else catalog
     word_helper = helper_from_env() if word_helper is None else word_helper
+    pack_reader = reader_from_env() if pack_reader is None else pack_reader
+    pack_store = _pack_store_from_env() if pack_store is None else pack_store
     per_minute = settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute
     limiters = {("POST", path): _RateLimiter(per_minute) for path in ("/v1/analyses", "/v1/alternatives", "/v1/products", "/v1/words")}
     limiters["GET", "/v1/catalogue"] = _RateLimiter(per_minute)      # the largest answer of all
+    limiters["POST", "/v1/packs"] = _RateLimiter(min(per_minute, _PACKS_PER_MINUTE))
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"],
                   **({"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_server else {}))
@@ -372,6 +399,21 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
             return catalogue_to_api(catalog.listed())
         except Unavailable:
             return _problem(503, _NO_PRODUCT_LOOKUP)
+
+    @app.post("/v1/packs", operation_id="readPack")
+    def read_pack(payload: PacksRequest):
+        if pack_reader is None:
+            return _problem(503, _NO_PACK_READING)
+        try:
+            pack = pack_reader.read(payload.photos)
+        except PackUnreadable:
+            return _problem(503, _NO_PACK_READING)
+        if pack and payload.barcode and pack_store is not None:
+            try:
+                pack_store.save(payload.barcode, pack)
+            except Exception as exc:                          # the person in front of the shelf still gets the answer
+                _log.warning("pack not kept: %s", type(exc).__name__)
+        return {"product": pack and read_pack_to_api(pack, payload.barcode, date.today(), dictionary)}
 
     @app.post("/v1/words", operation_id="explainWords")
     def explain_words(payload: WordsRequest):

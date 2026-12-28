@@ -14,9 +14,11 @@ export interface Settings {
   ring: boolean;
   /** Whether looked-at products stay on the phone. `ask`: not answered yet, and treated as `night` until it is. */
   history: 'ask' | 'keep' | 'night';
+  /** May the photo of a pack nobody knows go to a language model? Asked once, when there is such a pack. */
+  readUnknown: 'ask' | 'yes' | 'no';
 }
 
-export const DEFAULTS: Settings = { theme: 'system', autoRead: true, front: true, light: false, ring: true, history: 'ask' };
+export const DEFAULTS: Settings = { theme: 'system', autoRead: true, front: true, light: false, ring: true, history: 'ask', readUnknown: 'ask' };
 
 /** Where they are kept on the phone. Read before the first screen is drawn, or the wrong theme would flash. */
 export interface SettingsFile {
@@ -40,6 +42,7 @@ function parse(text: string | null): Settings {
     theme: stored?.theme === 'light' || stored?.theme === 'dark' ? stored.theme : 'system',
     autoRead: flag(stored?.autoRead, DEFAULTS.autoRead), front: flag(stored?.front, DEFAULTS.front), light: flag(stored?.light, DEFAULTS.light),
     ring: flag(stored?.ring, DEFAULTS.ring),
+    readUnknown: stored?.readUnknown === 'yes' || stored?.readUnknown === 'no' ? stored.readUnknown : 'ask',
     history: stored?.history === 'keep' || stored?.history === 'night' ? stored.history : 'ask',
   };
 }

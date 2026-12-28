@@ -5,6 +5,7 @@ import { t } from '../../i18n';
 import { spacing, typography, useTheme } from '../../theme';
 import { PackPicture } from '../pantry/Pack';
 import { saysBrand } from '../products/identify';
+import { byLanguageModel } from '../products/readUnknown';
 import { productFacts } from './productFacts';
 
 /** The product as it stands on the shelf: its picture and its name, so one look says that this is the right one. */
@@ -25,13 +26,14 @@ export function ProductHead({ name, brand, picture }: { name: string; brand?: st
 export function RecordNotice({ record }: { record: KnownProduct }) {
   const { colors } = useTheme();
   const date = new Date(record.label.seen_on).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
-  const text = record.from_photo ? t('record.photoNote', { date }) : record.ingredients_text ? t('record.note', { date }) : t('record.nameNote');
+  const { url } = record.label;
+  const text = byLanguageModel(record) ? t('record.aiNote', { date }) : record.from_photo ? t('record.photoNote', { date }) : record.ingredients_text ? t('record.note', { date }) : t('record.nameNote');
   return (
     <View testID="record" style={styles.record}>
       <Text style={[typography.note, { color: colors.muted }]}>{text}</Text>
-      <Pressable accessibilityRole="link" hitSlop={10} onPress={() => void Linking.openURL(record.label.url)}>
+      {url && <Pressable accessibilityRole="link" hitSlop={10} onPress={() => void Linking.openURL(url)}>
         <Text style={[typography.note, styles.link, { color: colors.muted }]}>{t(record.photo ? 'record.sourcePhoto' : 'record.source')}</Text>
-      </Pressable>
+      </Pressable>}
     </View>
   );
 }

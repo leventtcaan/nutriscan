@@ -37,7 +37,7 @@ flowchart LR
   C[(Kurallar<br/>kaynağıyla)] -.-> R
 ```
 
-- Fotoğraf telefondan çıkmaz.
+- Etiket telefonda okunur. Yalnız listemizde olmayan paketin fotoğrafı, kullanıcı izin verdiyse, yapay zekâ hizmetine gider; bizde saklanmaz.
 - Sonucu yalnız **kural tablosu** belirler. Yapay zekâ sonuç vermez ve sonucu değiştiremez.
 - Tanınmayan bir madde, eksik bir değer ya da olmayan bir kural sonucu iyileştiremez, yalnız "Doğrulanamadı"ya çeker.
 
