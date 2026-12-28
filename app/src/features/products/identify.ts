@@ -20,6 +20,8 @@ export interface Recognised {
   picture?: string | null;
   /** Nearly its whole name stands on the front. */
   sure?: boolean;
+  /** What the language model read, not a product from the list. */
+  read?: boolean;
   found:
     | { in: 'pantry'; product: Product }
     | { in: 'trip'; item: TripItem }

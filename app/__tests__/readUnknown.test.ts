@@ -76,7 +76,7 @@ describe('a front that names a recorded product', () => {
     await loadCatalogue({ client: { getCatalogue: async () => ({ products: [['8690000000024', 'Sütlü gofret', 'Deneme'], ['8690000000031', 'Kakao', 'Başka']], foods: ['sutlu'] }) } as unknown as ApiClient });
     expect(await readUnknown('file:///a.jpg', {}, api(), copies)).toMatchObject([{ barcode: '8690000000024' }]);
     const more = client({ ...api(), readPack: jest.fn().mockResolvedValue({ ...read, name: 'Glutensiz sütlü gofret', ingredients_text: null }) });
-    expect(await readUnknown('file:///a.jpg', {}, more, copies)).toMatchObject([{ barcode: '8690000000024' }, { name: 'Glutensiz sütlü gofret' }]);
+    expect(await readUnknown('file:///a.jpg', {}, more, copies)).toMatchObject([{ barcode: '8690000000024' }, { name: 'Glutensiz sütlü gofret', read: true }]);
     connectCatalogue(null);
   });
 

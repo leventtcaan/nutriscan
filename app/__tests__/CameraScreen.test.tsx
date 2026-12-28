@@ -622,7 +622,7 @@ describe('a pack nobody knows', () => {
   it('goes on to the language model when none of the products is the one, and leaves them out there', async () => {
     changeSettings({ autoRead: false, readUnknown: 'yes' });
     const wrong: Recognised = { barcode: '8690000000017', name: 'Kakaolu gofret', brand: null, found: null };
-    jest.mocked(byFront).mockResolvedValue([wrong]);
+    jest.mocked(byFront).mockResolvedValue([{ ...wrong, sure: true }]);
     const other: Recognised = { ...wrong, barcode: '8690000000024', name: 'Tuzlu kraker' };
     jest.mocked(readUnknown).mockResolvedValue([other, read]);
     await open();
@@ -634,6 +634,28 @@ describe('a pack nobody knows', () => {
     await pressText(strings.none);
     expect(screen.getByText(strings.otherTitle)).toBeTruthy();
     expect(readUnknown).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the language model look before it asks about products the phone is not sure of', async () => {
+    changeSettings({ autoRead: false, readUnknown: 'yes' });
+    const unsure: Recognised = { barcode: '8690000000017', name: 'Kakaolu gofret', brand: null, found: null };
+    jest.mocked(byFront).mockResolvedValue([unsure]);
+    jest.mocked(readUnknown).mockResolvedValueOnce([read]).mockResolvedValueOnce([]);
+    const { unmount } = await open();
+    await press(strings.capture);
+    await waitFor(() => expect(onRecognised).toHaveBeenCalledWith(read));
+    await unmount();
+    // Without an answer the guesses of the phone are better than nothing.
+    await open();
+    await press(strings.capture);
+    await waitFor(() => expect(screen.getByText('Kakaolu gofret')).toBeTruthy());
+    // A sure one needs no language model.
+    await unmount();
+    jest.mocked(byFront).mockResolvedValue([{ ...unsure, name: 'Tuzlu kraker', sure: true }]);
+    await open();
+    await press(strings.capture);
+    await waitFor(() => expect(screen.getAllByText('Tuzlu kraker').length).toBeGreaterThan(0));
+    expect(readUnknown).toHaveBeenCalledTimes(2);
   });
 
   it('without a button: a product turned down is not offered again, and the language model reads at once', async () => {

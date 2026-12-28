@@ -119,13 +119,13 @@ async function read(uri: string, { barcode, front = false, not }: PackQuestion, 
     const pack = await client.readPack({ photos, ...(barcode && { barcode }) });
     if (!pack) return [];
     const record: KnownProduct = { ...pack, barcode: pack.barcode ?? '', photo: picture };
-    const own: Recognised = { barcode: record.barcode, name: record.name, brand: record.brand, picture, found: recordedDraft(record) ? { in: 'record', record } : null };
+    const own: Recognised = { barcode: record.barcode, name: record.name, brand: record.brand, picture, found: recordedDraft(record) ? { in: 'record', record } : null, read: true };
     if (pack.ingredients_text || barcode || !pack.name) return [own];
     // It read a front the phone could not. Someone may have recorded that product with its ingredients.
     const recorded = (await byFront([pack.brand, pack.name].filter(Boolean).join('\n'), client)).filter((each) => each.found && !not?.has(each.barcode));
-    const [first] = recorded;
-    const same = recorded.length === 1 && first.sure && !saysMore(pack.name, [first.brand, first.name].filter(Boolean).join(' '));
-    return same ? recorded : [...recorded, own];
+    // "Laktozsuz süt" was read: beside a record that says so too, "Süt" and "Laktozsuz kefir" are only noise.
+    const full = recorded.filter((each) => !saysMore(pack.name!, [each.brand, each.name].filter(Boolean).join(' ')));
+    return full.length === 1 && full[0].sure ? full : [...(full.length > 0 ? full : recorded), own];
   } catch {
     return [];
   }
