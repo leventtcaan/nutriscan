@@ -577,7 +577,7 @@
   "words.asking": "Kelimeler çevriliyor",
   "words.note": "Çeviri yapay zekâyla yapıldı.",
   "words.misreadTitle": "Net okunmayan yer var",
-  "words.misread": "{words} düzgün çıkmadı. Yakından çekersen sonucu yeniden hesaplarız.",
+  "words.misread": "{words} düzgün çıkmadı. Düzelince sonuç yeniden hesaplanır.",
   "ask.heading": "Cevabı ne netleştirir?",
   "ask.unread": "{words} netleşmeli. Altından {food} çıkarsa sonuç “{outcome}” olur.",
   "ask.unreadMany": "{words} netleşmeli. Birinden {food} çıkarsa sonuç “{outcome}” olur.",
