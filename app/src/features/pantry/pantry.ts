@@ -24,7 +24,7 @@ export function usePantry(): PantryState {
 /** What of the open product is kept. Numbers read from the photo but not confirmed are not in the draft, so not here. */
 export function openProductFields(): Omit<NewProduct, 'name' | 'shelf'> {
   const { draft, unread, label, pack } = getSession();
-  return { ...draft, complete: !unread, photoUri: label?.photo.uri, ...(pack && { barcode: pack.barcode }) };
+  return { ...draft, complete: !unread, photoUri: label?.photo.uri, ...(pack && { barcode: pack.barcode, ...(pack.picture && { picture: pack.picture }) }) };
 }
 
 /** Puts the open product in the place of the stored one it was opened from. */

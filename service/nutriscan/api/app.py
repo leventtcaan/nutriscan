@@ -223,7 +223,9 @@ def _catalog_from_env():
         from ..products.alternatives import ProductCatalog
     except ImportError:
         raise RuntimeError("NUTRISCAN_PRODUCTS_DSN needs the products extra: pip install -e 'service[products]'") from None
-    return ProductCatalog(dsn)
+    catalog = ProductCatalog(dsn)
+    catalog.warm()
+    return catalog
 
 
 def _load_conditions(path, all_rows, active_rows):

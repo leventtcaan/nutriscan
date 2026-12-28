@@ -18,6 +18,8 @@ export interface Product {
   photo: string | null;
   /** Opens it again when the camera sees the same pack. */
   barcode?: string;
+  /** The front of the pack from the product data, shown instead of the photographed label. */
+  picture?: string;
 }
 
 export type NewProduct = Omit<Product, 'id' | 'checkedAt' | 'photo'> & { photoUri?: string };
@@ -70,6 +72,7 @@ function isProduct(value: unknown): value is Product {
     && typeof value.ingredientsText === 'string' && (value.basis === 'per_100g' || value.basis === 'per_100ml')
     && isRecord(value.nutrition) && Object.values(value.nutrition).every((amount) => typeof amount === 'string')
     && typeof value.complete === 'boolean' && (value.barcode === undefined || typeof value.barcode === 'string')
+    && (value.picture === undefined || (typeof value.picture === 'string' && value.picture.startsWith('data:image/')))
     && (value.photo === null || (typeof value.photo === 'string' && /^[\w-]+\.jpg$/.test(value.photo)));
 }
 

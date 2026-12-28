@@ -27,6 +27,16 @@ export function worstFor({ conditions }: Pick<Person, 'conditions'>, outcomes?: 
   return conditions.map((id) => outcomes[id]).reduce((worst, next) => (OUTCOME_SEVERITY[next] < OUTCOME_SEVERITY[worst] ? next : worst));
 }
 
+/** Who has the strongest warning; null when nobody has one stronger than the person already shown. */
+export function warnedMost(people: readonly Person[], outcomes: Outcomes, shownId: string | null): Person | null {
+  const severity = (person: Person | undefined) => {
+    const found = (person?.conditions ?? []).map((id) => outcomes[id]).filter((outcome) => outcome === 'NOT_SUITABLE' || outcome === 'CAUTION');
+    return Math.min(...found.map((outcome) => OUTCOME_SEVERITY[outcome]));
+  };
+  const most = [...people].sort((a, b) => (severity(a) < severity(b) ? -1 : severity(a) > severity(b) ? 1 : 0)).at(0);
+  return most && severity(most) < severity(people.find(({ id }) => id === shownId)) ? most : null;
+}
+
 const keyOf = ({ ingredientsText, basis, nutrition, complete }: Product, conditions: readonly string[]) => (
   JSON.stringify([ingredientsText, basis, nutrition, complete, conditions])
 );

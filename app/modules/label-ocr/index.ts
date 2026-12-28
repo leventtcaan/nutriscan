@@ -26,6 +26,8 @@ export interface RawReading {
 interface LabelOcrModule {
   readLabel(photoUri: string, number: number): Promise<RawReading>;
   /** iPhone only; missing on Android. */
+  readQuick?(photoUri: string): Promise<RawReading>;
+  /** iPhone only; missing on Android. */
   readBarcode?(photoUri: string): Promise<string | null>;
   cancelReading(upTo: number): void;
   forgetPhoto(photoUri: string): void;
@@ -42,6 +44,11 @@ let readings = 0;
 export async function readLabel(photoUri: string): Promise<RawReading> {
   if (!module) throw new Error('Label reading is not available in this build.');
   return module.readLabel(photoUri, ++readings);
+}
+
+/** The large words on a photo, read much faster than the whole label. Null where the phone's module has no quick reading. */
+export async function readQuick(photoUri: string): Promise<RawReading | null> {
+  return await module?.readQuick?.(photoUri).catch(() => null) ?? null;
 }
 
 /** The barcode on a photo. Null without one, with several, or when this phone's module cannot look for it. */

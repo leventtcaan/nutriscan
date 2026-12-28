@@ -2,7 +2,7 @@ import { t } from '../../i18n';
 
 /** Texts of the scan screens. They follow the same rules as i18n/tr.json (no claims about health). */
 export const strings = {
-  askTitle: 'İçindekiler listesini kameraya göster.',
+  askTitle: 'Paketi kameraya göster.',
   askBody: 'Yazı telefonunda okunur. Fotoğraf hiçbir yere gitmez.',
   askAllow: 'Kamerayı aç',
   writeInstead: 'Elle yazacağım',
@@ -12,7 +12,7 @@ export const strings = {
   deniedBody: 'Telefon ayarlarından açabilirsin.',
   deniedSettings: 'Ayarları aç',
 
-  aim: 'Barkodu ya da içindekileri göster',
+  aim: 'Ön yüzü, barkodu ya da içindekileri göster',
   aimAgain: 'İçindekiler listesini göster',
   steady: 'Sabit tut, okuyorum',
   aimTable: 'Besin değerleri tablosunu göster',

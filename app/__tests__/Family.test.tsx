@@ -18,7 +18,7 @@ import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { t } from '../src/i18n';
 import { addPerson, choosePerson, loadPeople, PERSON_COLORS, showPerson } from '../src/state/people';
 import { deviceStorage, secureProfileStorage } from '../src/state/profileStorage';
-import { getSession, resetSession, startManual, submitText, updateSession } from '../src/state/session';
+import { getSession, setNutrient, resetSession, startManual, submitText, updateSession } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
 import { clearTrip, rememberOpen } from '../src/state/trip';
 
@@ -66,16 +66,22 @@ describe('the result for everyone', () => {
     expect(ask).toHaveBeenCalledTimes(1);
     expect(ask.mock.calls[0][0].conditions).toEqual(['colyak', 'diyabet', 'laktoz_intoleransi']);
     expect(JSON.stringify(ask.mock.calls)).not.toMatch(/Elif|Annem/);
-    // Annem is active: only her conditions.
-    expect(screen.getAllByTestId('result-card')).toHaveLength(2);
-    const said = () => screen.getAllByTestId('result-card').map(({ props }) => props.accessibilityLabel).join(' ');
-    expect(said()).not.toMatch(/Uygun değil/);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Elif, Uygun değil' }));
+    // Annem was looked at last, but this product says most about Elif: it opens on Elif, with only those conditions.
     expect(screen.getAllByTestId('result-card')).toHaveLength(1);
+    const said = () => screen.getAllByTestId('result-card').map(({ props }) => props.accessibilityLabel).join(' ');
     expect(said()).toMatch(/Uygun değil/);
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Annem, / }));
+    expect(screen.getAllByTestId('result-card')).toHaveLength(2);
+    expect(said()).not.toMatch(/Uygun değil/);
     expect(ask).toHaveBeenCalledTimes(1);
-    await waitFor(async () => expect((await deviceStorage.loadPeople()).activeId).toBe(getSession().people[0].id));
+    await waitFor(async () => expect((await deviceStorage.loadPeople()).activeId).toBe(getSession().people[1].id));
+
+    // A number typed for Annem asks again, and leaves her on the screen.
+    await act(async () => { setNutrient('sugars_g', '3', 'per_100g'); });
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    await screen.findAllByTestId('result-card');
+    expect(getSession().personName).toBe('Annem');
   });
 
   it('switching never loses someone who has no condition yet', async () => {

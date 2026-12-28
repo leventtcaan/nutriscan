@@ -9,6 +9,7 @@ from itertools import batched
 from .. import config, pipeline, text
 from ..matching import UNRECOGNISED_METHODS, Dictionary, lexical
 from .off_record import NUTRIENT_COLUMNS, SOURCE
+from .pack_text import read_pack
 
 BATCH = 500
 _LABEL_COLUMNS = ("product_id", "source", "source_version", "seen_on", "ingredients_text", "ingredients_lang", "package_unit",
@@ -50,6 +51,26 @@ def load(connection, records):
             products += len(accepted)
             labels += max(cursor.rowcount, 0) if accepted else 0
     return products, labels
+
+
+_UPSERT_PHOTO = """
+    INSERT INTO products.pack_photo (product_id, ingredients_text, statements, front_jpeg)
+    SELECT id, %s, %s, %s FROM products.product WHERE barcode = %s
+    ON CONFLICT (product_id) DO UPDATE SET ingredients_text = EXCLUDED.ingredients_text, statements = EXCLUDED.statements,
+                                           front_jpeg = EXCLUDED.front_jpeg"""
+
+
+def load_photos(connection, packs, dictionary=None):
+    """Rows written. `packs`: (barcode, words of each photo, small front picture or None); a product we lack is skipped."""
+    dictionary = dictionary or Dictionary()      # "8 porsiyon içerir" reads like a statement but names nothing we know
+    written = 0
+    for batch in batched(packs, BATCH):
+        rows = [(pack.ingredients_text, [each for each in pack.statements if read_label(dictionary, each).concepts], front, barcode)
+                for barcode, texts, front in batch for pack in (read_pack(texts),)]
+        with connection.transaction(), connection.cursor() as cursor:
+            cursor.executemany(_UPSERT_PHOTO, rows)
+            written += cursor.rowcount
+    return written
 
 
 @dataclass(frozen=True)

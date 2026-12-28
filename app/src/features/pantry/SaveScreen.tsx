@@ -110,7 +110,7 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
       )}
     >
       <View style={styles.product}>
-        <PackPicture name={name || fallback} uri={label?.photo.uri ?? null} size={180} />
+        <PackPicture name={name || fallback} uri={pack?.picture ?? label?.photo.uri ?? null} size={180} />
       </View>
       <Text style={[typography.body, styles.strong, { color: colors.text }]}>{t('save.nameLabel')}</Text>
       <TextInput

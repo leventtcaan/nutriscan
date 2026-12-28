@@ -42,8 +42,10 @@ _UNREAD_PHRASES = """
 _CATEGORIES = """
     SELECT category, array_agg(product_id) AS ids FROM products.product_category GROUP BY 1"""
 _LABELS = """
-    SELECT p.name, l.product_id, l.ingredients_text, l.sugars_g, l.carbohydrate_g, l.salt_g, l.sodium_g, l.declared_allergens, l.declared_traces
+    SELECT p.name, l.product_id, l.ingredients_text, l.sugars_g, l.carbohydrate_g, l.salt_g, l.sodium_g, l.declared_allergens, l.declared_traces,
+           coalesce(o.statements, '{}') AS statements
     FROM products.current_label l JOIN products.product p ON p.id = l.product_id
+    LEFT JOIN products.pack_photo o ON o.product_id = p.id
     JOIN products.label_reading r ON r.label_id = l.id
     WHERE l.ingredients_lang = 'tr' AND r.unread_count = 0 AND r.phrase_count > 0
           AND l.seen_on >= %(today)s::date - make_interval(months => %(months)s)"""

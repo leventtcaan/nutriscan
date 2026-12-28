@@ -4,8 +4,8 @@ Why not the API or the CSV: OFF asks clients that need more than a few hundred p
 API, and the full CSV is 1.6 GB. Parquet stores each column of each block ("row group", about 1,000 products) separately,
 so a few HTTP ranges per block are enough: `countries_tags` first (a few hundred bytes), and the other columns we keep only
 if that block holds a Türkiye product. Every finished block is written to disk, so an interrupted run continues where it
-stopped. A byte budget stops the run before it can download more than allowed. Output goes to a git-ignored folder; no
-photo is ever read.
+stopped. A byte budget stops the run before it can download more than allowed. Output goes to a git-ignored folder. The
+photos are another source: photo_source.py.
 """
 import http.client
 import io
@@ -23,6 +23,7 @@ COUNTRY_COLUMN = "countries_tags"
 COLUMNS = ("code", "product_name", "brands", "categories_tags", "ingredients_text", "nutriments.list.element.name",
            "nutriments.list.element.100g", "product_quantity_unit", "created_t", "last_image_t", "last_modified_t",
            "lang", "allergens_tags", "traces_tags", COUNTRY_COLUMN)
+IMAGE_COLUMNS = ("images.list.element.key", "images.list.element.imgid")
 DEFAULT_BUDGET = 480_000_000
 COVERAGE = "coverage.json"      # written last: a folder that has it can be loaded
 WORKERS = 10             # each block is a few small reads that mostly wait for the network
@@ -234,6 +235,37 @@ def fetch(folder, revision="main", budget=DEFAULT_BUDGET, client=None, report=pr
     _write(folder / COVERAGE, json.dumps(coverage).encode())
     report(f"{coverage['products_read']:,} of {coverage['products_found']:,} Türkiye products; {client.used / 1e6:.0f} MB read in this run")
     return folder
+
+
+def fetch_fronts(folder, budget=DEFAULT_BUDGET, client=None):
+    """{barcode: number of the photo that shows the front, or None} for the products of a finished fetch. The Turkish front
+    comes first. Kept in folder/fronts.json: these two columns are read apart, so an older download needs no repeat."""
+    import pyarrow.parquet as pq
+
+    folder = pathlib.Path(folder)
+    path = folder / "fronts.json"
+    if path.is_file():
+        return json.loads(path.read_text())
+    client = (client or RangeClient(DATASET.format(revision=folder.name), budget)).open()
+    tail = _footer(client, folder / "footer.bin")
+    metadata, local = pq.read_metadata(io.BytesIO(b"PAR1" + tail)), threading.local()
+
+    def read(block):
+        if not hasattr(local, "file"):
+            local.file = pq.ParquetFile(_RemoteFile(client, tail), metadata=metadata, pre_buffer=False)
+        positions = json.loads((folder / "found" / f"{block:05d}.json").read_text())
+        return local.file.read_row_group(block, columns=["code", *IMAGE_COLUMNS], use_threads=False).take(positions).to_pylist()
+
+    blocks = sorted(int(done.stem) for done in (folder / "blocks").glob("*.jsonl"))
+    with ThreadPoolExecutor(WORKERS) as pool:
+        fronts = {str(row["code"]): front_of(row["images"]) for rows in pool.map(read, blocks) for row in rows}
+    _write(path, json.dumps(fronts).encode())
+    return fronts
+
+
+def front_of(images):
+    fronts = {image["key"]: image["imgid"] for image in images or () if str(image["key"]).startswith("front_") and image["imgid"]}
+    return fronts.get("front_tr") or next(iter(fronts.values()), None)
 
 
 def records(folder):

@@ -1,4 +1,4 @@
-import { readLabel } from '../../../modules/label-ocr';
+import { readLabel, readQuick } from '../../../modules/label-ocr';
 import { readNutrition } from './nutrition';
 import { parseReading } from './parseReading';
 import type { LabelNutrient, ScanLabel, ScannedLabel } from './types';
@@ -9,6 +9,21 @@ export const scanLabel: ScanLabel = async (photoUri) => {
   if (__DEV__) console.log(`label read: ${reading.wholeMs} ms whole + ${reading.tilesMs} ms tiles, ${reading.lines.length} lines`);
   return parseReading(reading, photoUri);
 };
+
+/**
+ * More print than this is no front. Measured on real packs: nine fronts in ten have under 222 letters; the ingredient
+ * sides whose heading the quick reading missed, and which then looked like another product, all had over 470.
+ */
+const FRONT_LETTERS = 300;
+
+/** The large words on the front of a pack, before the slow reading. Null when this side can hold the ingredients. */
+export async function scanFront(photoUri: string): Promise<string | null> {
+  const reading = await readQuick(photoUri);
+  if (__DEV__ && reading) console.log(`front read: ${reading.wholeMs} ms`);
+  if (!reading || reading.lines.reduce((letters, { text }) => letters + text.length, 0) > FRONT_LETTERS) return null;
+  const result = parseReading(reading, photoUri);
+  return result.kind === 'no_ingredients' ? result.text : null;
+}
 
 export interface TableValue {
   value: string;

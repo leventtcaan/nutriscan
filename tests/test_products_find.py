@@ -1,11 +1,12 @@
 """POST /v1/products (Ö-23): naming a product from its barcode or the front of its package."""
 import unittest
 from datetime import date
+from unittest import mock
 
 from test_api_contract import response_schema, validator
 
 try:
-    from nutriscan.products import find
+    from nutriscan.products import alternatives, db, find, store
     from test_alternatives import ProductCase, app_client
     from test_products_store import row
 except ImportError:
@@ -48,6 +49,61 @@ class IdentifyTest(ProductCase):
             self.assertIsNone(product["ingredients_text"])
             self.assertEqual(product["name_foods"], foods, name)
 
+    def photographed(self, code, *texts, front=None):
+        with db.connect(self.dsn, autocommit=True) as connection:
+            store.load_photos(connection, [(code, list(texts), front)])
+
+    def test_a_list_read_from_the_photos_answers_for_a_product_without_one(self):
+        self.store(named("8690000000017", "Lor Peyniri", text=None))
+        self.photographed("8690000000017", "LOR", "İçindekiler: Peynir altı suyu, tuz. Eser miktarda yumurta içerebilir.")
+        [product] = self.ask(barcode="8690000000017")["products"]
+        self.assertEqual(product["ingredients_text"], "Peynir altı suyu, tuz. Eser miktarda yumurta içerebilir.")
+        self.assertTrue(product["from_photo"])
+        self.assertEqual(product["name_foods"], "peynir", "a machine can miss a line of the list")
+
+    def test_a_typed_list_stays_and_the_warning_it_leaves_out_is_added(self):
+        self.store(named("8690000000017", "Kakaolu Gofret", text="Buğday unu, şeker."))
+        self.photographed("8690000000017", "İçindekiler: Bugday unv.\nEser miktarda fındık içerebilir.")
+        [product] = self.ask(barcode="8690000000017")["products"]
+        self.assertEqual((product["ingredients_text"], product["from_photo"]), ("Buğday unu, şeker.", False))
+        self.assertEqual(product["pack_statements"], ["Eser miktarda fındık içerebilir."])
+
+    def test_a_slogan_that_names_nothing_we_know_is_not_kept(self):
+        self.store(named("8690000000017", "Kakaolu Gofret"))
+        self.photographed("8690000000017", "Bu paket 8 porsiyon içerir.\nEser miktarda süt içerebilir.")
+        self.assertEqual(self.ask(barcode="8690000000017")["products"][0]["pack_statements"], ["Eser miktarda süt içerebilir."])
+
+    def test_the_names_can_be_read_before_the_first_question(self):
+        self.store(named("8690000000017", "Kakaolu Gofret"))
+        catalog = alternatives.ProductCatalog(self.dsn)
+        catalog.warm()
+        with mock.patch.object(find, "NameIndex", side_effect=AssertionError("read again")):
+            self.assertEqual([p.name for p in catalog.identify(front_text="Örnek kakaolu gofret")], ["Kakaolu Gofret"])
+        alternatives.ProductCatalog("host=127.0.0.1 port=1 dbname=x").warm()
+
+    def test_of_two_equal_names_the_one_with_a_picture_comes_first(self):
+        self.store(named("8690000000017", "Kakaolu Gofret", "Deneme"), named("8690000000024", "Kakaolu Gofret", "Başka"))
+        self.photographed("8690000000017", "x", front=b"jpeg")
+        self.assertEqual(self.codes(front_text="Kakaolu gofret")[0], "8690000000017")
+
+    def test_the_small_front_picture_comes_inside_the_answer(self):
+        self.store(named("8690000000017", "Kakaolu Gofret"), named("8690000000024", "Tuzlu Kraker"))
+        self.photographed("8690000000017", front=b"\xff\xd8picture")
+        self.assertEqual(self.ask(barcode="8690000000017")["products"][0]["photo"], "data:image/jpeg;base64,/9hwaWN0dXJl")
+        self.assertIsNone(self.ask(barcode="8690000000024")["products"][0]["photo"])
+
+    def test_the_recorded_nutrition_says_its_unit(self):
+        self.store(named("8690000000017", "Kakaolu Gofret"), row("8690000000024", product_quantity_unit="ml"), row("8690000000031", nutriments=[]))
+        values = [self.ask(barcode=code)["products"][0]["nutrition"] for code in ("8690000000017", "8690000000024", "8690000000031")]
+        self.assertEqual(values, [{"basis": "per_100g", "sugars_g": 20.0, "salt_g": 0.3}, {"basis": "per_100ml", "sugars_g": 20.0, "salt_g": 0.3}, None])
+
+    def test_a_second_run_replaces_what_the_photos_said(self):
+        self.store(named("8690000000017", "Gofret", text=None))
+        self.photographed("8690000000017", "İçindekiler: Süt.")
+        self.photographed("8690000000017", "İçindekiler: Süt, tuz.")
+        self.photographed("8690000000099", "İçindekiler: Süt.")
+        self.assertEqual(self.ask(barcode="8690000000017")["products"][0]["ingredients_text"], "Süt, tuz.")
+
     def test_recorded_ingredients_are_not_mixed_with_the_name(self):
         self.store(named("8690000000017", "Lor Peyniri", text="Tuz."))
         self.assertIsNone(self.ask(barcode="8690000000017")["products"][0]["name_foods"])
@@ -63,6 +119,14 @@ class IdentifyTest(ProductCase):
     def test_the_front_is_recognised_among_slogans_and_with_a_misread_letter(self):
         self.store(named("8690000000017", "Kakaolu Gofret", "Deneme"), named("8690000000024", "Tuzlu Kraker", "Deneme"))
         self.assertEqual(self.codes(front_text="YENİ!\nDENEME\nKakaolu Gofnet\n%20 daha fazla 40 g"), ["8690000000017"])
+
+    def test_the_size_and_the_ending_of_a_word_do_not_hide_a_product(self):
+        self.store(named("8690000000017", "Tavuk Çeşni 60 Gr", "Nestlé"), named("8690000000024", "Tuzlu Kraker 60 Gr", "Deneme"))
+        self.assertEqual(self.codes(front_text="NESTLE\nTAVUK ÇEŞNİSİ\n60 gr"), ["8690000000017"])
+
+    def test_the_product_whose_whole_name_is_printed_comes_first(self):
+        self.store(named("8690000000017", "Kakaolu Gofret Fındıklı Bol Sütlü", "Deneme"), named("8690000000024", "Kakaolu Gofret", "Deneme"))
+        self.assertEqual(self.codes(front_text="Deneme\nKakaolu gofret")[0], "8690000000024")
 
     def test_a_front_that_names_no_product_finds_none(self):
         self.store(named("8690000000017", "Kakaolu Gofret", "Deneme"), named("8690000000024", "Süt", "Başka"))
@@ -97,7 +161,8 @@ class IndexTest(unittest.TestCase):
         rows, now = [], [0.0]
         finder = find.ProductFinder(lambda sql, _=(): [dict(r) for r in rows if "source" in r or sql == find.NAMES], clock=lambda: now[0])
         self.assertEqual(finder.by_front("kakaolu gofret"), [])
-        rows.append({"barcode": "8690000000017", "name": "Kakaolu Gofret", "brand": None, "seen_on": date(2024, 1, 1), "ingredients_text": None})
+        rows.append({"barcode": "8690000000017", "name": "Kakaolu Gofret", "brand": None, "seen_on": date(2024, 1, 1), "ingredients_text": None,
+                     "pictured": False})
         self.assertEqual(finder._names[1].search("kakaolu gofret"), [])
         self.assertEqual(find.NameIndex(rows).search("kakaolu gofret"), ["8690000000017"])
 

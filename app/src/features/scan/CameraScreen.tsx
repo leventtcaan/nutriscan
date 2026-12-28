@@ -3,15 +3,18 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { answers, byBarcode, byFront, type Recognised } from '../products/identify';
+import { answers, byBarcode, byFront, glance, saysBrand, type Glance, type Recognised } from '../products/identify';
 import { canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
 import { Icon } from '../../components/Icon';
 import { BARCODES, barcodeOn } from './barcode';
 import { camera as look, usePaper } from './look';
+import { OutcomeIcon } from '../../components/OutcomeIcon';
+import { t } from '../../i18n';
+import { PackPicture } from '../pantry/Pack';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
 import { nextSample } from './samples';
-import { scanLabel, scanTable, type TableValue } from './scanLabel';
+import { scanFront, scanLabel, scanTable, type TableValue } from './scanLabel';
 import { ScanLine } from './ScanLine';
 import { strings } from './strings';
 import type { LabelNutrient, PackId, Photo, ScanResult } from './types';
@@ -121,7 +124,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       const answered = product !== null && !stillThere && onRecognised !== undefined && await answers(product);
       if (lastCode.current !== data) return;
       if (answered && phaseRef.current === 'aiming') choose(product);
-      else setPack({ id: { barcode: data, name: product?.name ?? null }, product, asked: true });
+      else setPack({ id: { barcode: data, name: product?.name ?? null, picture: product?.picture }, product, asked: true });
     });
   }
 
@@ -133,7 +136,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     }
     lastCode.current = product.barcode;
     seenAt.current = Date.now();
-    setPack({ id: { barcode: product.barcode, name: product.name }, product, asked: true });
+    setPack({ id: { barcode: product.barcode, name: product.name, picture: product.picture }, product, asked: true });
     return aim();
   }
 
@@ -160,6 +163,18 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     let part: (ScanResult & { kind: 'label' }) | null = null;
     let front = '';
 
+    const offering = () => onRecognised !== undefined && !packRef.current;
+
+    /** Shows the product whose name stands on the front. Only offered: a name is no proof of which product it is. */
+    async function offer(words: string): Promise<boolean> {
+      if (!offering() || words === front) return false;
+      front = words;
+      const [product] = await byFront(words);
+      if (!on || !product || packRef.current) return false;
+      setPack({ id: { barcode: product.barcode, name: product.name, picture: product.picture }, product, asked: false });
+      return true;
+    }
+
     async function look(photo: string): Promise<boolean> {
       if (table) {
         const found = await scanTable(photo, table.field);
@@ -168,15 +183,15 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
         table.onRead(found);
         return true;
       }
+      const words = offering() ? await scanFront(photo) : null;
+      if (on && words && await offer(words)) {
+        forgetPhoto(photo);
+        return false;
+      }
       const result = await scanLabel(photo);
       if (!on || result.kind !== 'label') {
         forgetPhoto(photo);
-        if (on && result.kind === 'no_ingredients' && onRecognised && !packRef.current && result.text !== front) {
-          front = result.text;
-          const [product] = await byFront(result.text);
-          // Only offered: a name on a pack is no proof of which product it is.
-          if (on && product && !packRef.current) setPack({ id: { barcode: product.barcode, name: product.name }, product, asked: false });
-        }
+        if (on && result.kind === 'no_ingredients') await offer(result.text);
         return false;
       }
       // A line may be missing. One more photo often has it; after that the result screen says so.
@@ -242,7 +257,12 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
         drop();
         return table.onRead(found);
       }
-      const [result, code] = await Promise.all([scanLabel(photo), onRecognised ? barcodeOn(photo) : null]);
+      const code = onRecognised ? await barcodeOn(photo) : null;
+      const front = onRecognised && !code ? await scanFront(photo) : null;
+      const named = front ? await byFront(front) : [];
+      if (!current()) return;
+      if (named.length > 0) return setPhase({ is: 'which', found: named, photo });
+      const result = await scanLabel(photo);
       // The barcode counts also on a photo: it names a label that was read, and answers for one that was not.
       const product = code ? await byBarcode(code) : null;
       if (!current()) return;
@@ -258,7 +278,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       }
       if (result.kind === 'label') {
         held.current = null;
-        handOver(result, code ? { barcode: code, name: product?.name ?? null } : null);
+        handOver(result, code ? { barcode: code, name: product?.name ?? null, picture: product?.picture } : null);
       } else setPhase({ is: 'problem', problem: result.kind, photo });
     } catch (error) {
       if (__DEV__) console.warn('scan failed', error instanceof Error ? error.name : 'UnknownError');
@@ -353,7 +373,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
 
       {!stopped && (
         <View style={[styles.panel, { paddingBottom: insets.bottom + 16 }]}>
-          {phase.is === 'aiming' && pack && !pack.asked && pack.product && onRecognised && <View style={styles.card}><ProductRow product={pack.product} onPress={choose} /></View>}
+          {phase.is === 'aiming' && pack && !pack.asked && pack.product && onRecognised && <View style={styles.card}><ProductRow key={pack.id.barcode} product={pack.product} onPress={choose} /></View>}
           <Text accessibilityLiveRegion="polite" style={styles.hint}>{hint}</Text>
           {phase.is === 'reading' ? (
             <View style={styles.controls}><QuietAction label={strings.cancel} onPress={aim} onPhoto /></View>
@@ -393,21 +413,37 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   );
 }
 
+const line = ({ who, outcome, why }: Glance) => [who, t(`outcome.${outcome}`), why].filter(Boolean).join(' · ');
+
 /** A product by name, with what a tap shows. */
 function ProductRow({ product, onPress }: { product: Recognised; onPress: (product: Recognised) => void }) {
   const paper = usePaper();
+  const [seen, setSeen] = useState<Glance | null>(null);
+  // The product is there at once; what it says about the people at home follows.
+  useEffect(() => {
+    let shown = true;
+    void glance(product).then((found) => { if (shown) setSeen(found); });
+    return () => { shown = false; };
+  }, [product]);
   const { name, brand, found } = product;
   const more = found && (found.in === 'record' ? strings.packRecord : strings.packSeen);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[name ?? strings.packUnnamed, brand, more].filter(Boolean).join('. ')}
+      accessibilityLabel={[name ?? strings.packUnnamed, brand, seen ? line(seen) : more].filter(Boolean).join('. ')}
       onPress={() => onPress(product)}
       style={({ pressed }) => [styles.row, { backgroundColor: paper.paper, borderColor: paper.muted }, pressed && { opacity: 0.7 }]}
     >
-      <View style={{ flex: 1 }}>
+      <PackPicture name="" uri={product.picture ?? null} size={72} />
+      <View style={{ flex: 1, gap: 3 }}>
+        {brand && !saysBrand(name ?? '', brand) && <Text numberOfLines={1} style={[styles.rowNote, { color: paper.muted }]}>{brand}</Text>}
         <Text numberOfLines={2} style={[styles.rowName, { color: paper.text }]}>{name ?? strings.packUnnamed}</Text>
-        {(brand || more) && <Text numberOfLines={1} style={[styles.rowNote, { color: paper.muted }]}>{[brand, more].filter(Boolean).join(' · ')}</Text>}
+        {seen ? (
+          <View style={styles.seen}>
+            <OutcomeIcon outcome={seen.outcome} size={22} />
+            <Text numberOfLines={2} style={[styles.rowNote, styles.seenText, { color: paper.text }]}>{line(seen)}</Text>
+          </View>
+        ) : more && <Text numberOfLines={1} style={[styles.rowNote, { color: paper.muted }]}>{more}</Text>}
       </View>
       <Icon name="forward" size={20} color={paper.accent} />
     </Pressable>
@@ -434,8 +470,10 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: look.night, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -28, paddingTop: 16, gap: 14 },
   hint: { color: look.white, fontSize: 19, lineHeight: 25, fontWeight: '700', textAlign: 'center', paddingHorizontal: 20 },
   card: { paddingHorizontal: 16 },
-  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 8 },
+  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 12, marginBottom: 8 },
   rowName: { fontSize: 18, lineHeight: 23, fontWeight: '700' },
+  seen: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  seenText: { flex: 1, fontWeight: '700' },
   rowNote: { fontSize: 15, lineHeight: 20 },
   controls: { minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' },
   shutter: { width: 88, height: 88, borderRadius: 44, borderWidth: 4, borderColor: look.white, padding: 5 },

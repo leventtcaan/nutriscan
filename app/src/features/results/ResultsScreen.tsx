@@ -1,11 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
-import type { KnownProduct } from '../../api/types';
 import { displayName } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { ConditionImage } from '../../components/ConditionImage';
@@ -17,21 +16,21 @@ import { Sheet } from '../../components/Sheet';
 import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
 import {
-  getSession, type NutritionField, storedUnchanged, unreadLines, updateSession, useSession,
+  getSession, type NutritionField, type Session, storedUnchanged, unreadLines, updateSession, useSession,
 } from '../../state/session';
 import { rememberOpen } from '../../state/trip';
 import { askedConditions, dropUnsupported, readyPeople, unfinishedPeople } from '../../state/people';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
-import { Pack } from '../pantry/Pack';
-import { usePantry } from '../pantry/pantry';
-import { evaluator } from '../pantry/evaluations';
+import { getPantry, usePantry } from '../pantry/pantry';
+import { evaluator, outcomesOf, warnedMost } from '../pantry/evaluations';
 import { daysSince, isOld } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
 import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
 import { withUnreadLines } from './outcomeExplanation';
 import { Misread, unreadWords, useWords, WordMeanings } from './WordHelp';
 import { PeopleStrip } from './PeopleStrip';
+import { ProductFacts, ProductHead, RecordNotice } from './ProductHead';
 import { adoptScan, locate, usePhotoLabel } from './photo';
 import { answerFor, conditionNames, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
@@ -55,6 +54,18 @@ function shortLine(card: ResultCard): string {
 function spoken(card: ResultCard, note?: string, who?: string | null): string {
   return [who && `${who}.`, `${card.accessibilityLabel}.`, note ?? displaySentence(card.line.text), card.limitNote, card.missingNutrition?.text, card.scopeNote]
     .filter(Boolean).join(' ');
+}
+
+/** Which product this is, when anything but its ingredients says so. */
+function OpenProduct({ session: { record, stored, pack } }: { session: Session }) {
+  if (stored?.name) return <KeptProduct id={stored.id} />;
+  const name = record?.name || pack?.name || record?.brand;
+  return name ? <ProductHead name={name} brand={record?.brand} picture={record?.photo ?? pack?.picture ?? null} /> : null;
+}
+
+function KeptProduct({ id }: { id: string }) {
+  const product = usePantry().products.find((item) => item.id === id);
+  return product ? <ProductHead name={product.name} picture={product.picture ?? getPantry().photoUri(product)} /> : null;
 }
 
 interface CardProps {
@@ -125,35 +136,6 @@ const ResultRow = memo(function ResultRow({ card, note, onOpen }: CardProps) {
     </Pressable>
   );
 });
-
-/** Which kept product this result is about. */
-function StoredProduct({ id }: { id: string }) {
-  const { colors } = useTheme();
-  const product = usePantry().products.find((item) => item.id === id);
-  return product ? (
-    <View style={styles.product}>
-      <Pack product={product} size={64} />
-      <Text maxFontSizeMultiplier={1.6} numberOfLines={3} style={[typography.section, styles.fill, { color: colors.text }]}>{product.name}</Text>
-    </View>
-  ) : null;
-}
-
-/** Says that this is what somebody recorded for the product, not what stands on the pack in the hand. */
-function RecordNotice({ record }: { record: KnownProduct }) {
-  const { colors } = useTheme();
-  const date = new Date(record.label.seen_on).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
-  return (
-    <View testID="record" style={styles.record}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[typography.section, { color: colors.text }]}>
-        {[record.name, record.name?.toLocaleLowerCase('tr-TR').includes(record.brand?.toLocaleLowerCase('tr-TR') ?? '') ? null : record.brand].filter(Boolean).join(t('results.separator')) || record.barcode}
-      </Text>
-      <Text style={[typography.note, { color: colors.muted }]}>{record.ingredients_text ? t('record.note', { date }) : t('record.nameNote')}</Text>
-      <Pressable accessibilityRole="link" hitSlop={10} onPress={() => void Linking.openURL(record.label.url)}>
-        <Text style={[typography.note, { color: colors.muted, textDecorationLine: 'underline' }]}>{t('record.source')}</Text>
-      </Pressable>
-    </View>
-  );
-}
 
 /** Small, because keeping the product is the main action. */
 function NextButton({ onPress }: { onPress: () => void }) {
@@ -233,7 +215,12 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         if (active) {
           const response = unreadLines(current) ? withUnreadLines(received, current.record ? (current.record.ingredients_text ? 'record' : 'name') : 'photo') : received;
           const empty = response.results.length === 0;
-          updateSession({ analysis: empty ? null : response });
+          // A new product opens on the person it says most about. Later answers (a number typed for someone) stay with them.
+          const warned = current.tripId === null && !current.stored?.opened && warnedMost(readyPeople(current), outcomesOf(response.results), current.personId);
+          updateSession({
+            analysis: empty ? null : response,
+            ...(warned && { personId: warned.id, personName: warned.name, selected: warned.conditions }),
+          });
           setRequest({ status: empty ? 'empty' : 'answered' });
           const item = rememberOpen();
           if (item && !empty) evaluator.learn(tripProduct(item), body.conditions, received);
@@ -448,8 +435,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     );
     return (
       <>
-        {session.record && <RecordNotice record={session.record} />}
-        {session.stored?.name && <StoredProduct id={session.stored.id} />}
+        <OpenProduct session={session} />
         {removed.map((line) => <Text key={line} accessibilityLiveRegion="polite" style={[muted, styles.retired]}>{line}</Text>)}
         {old !== null && <Text accessibilityLiveRegion="polite" style={[body, styles.old, { backgroundColor: colors.soft }]}>{t('product.old', { count: old })}</Text>}
         {!refused && unreadNotice}
@@ -469,6 +455,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         )}
         {!refused && !unreadNotice && <Misread misread={unknown.misread} fix={photoLabel ? { label: t('unread.retake'), onPress: () => onNavigate({ screen: 'retake' }) }
           : { label: t('results.fixText'), onPress: () => onNavigate({ screen: 'text' }) }} />}
+        {analysis && <ProductFacts draft={draft} analysis={analysis} />}
+        {session.record && <RecordNotice record={session.record} />}
         {!photoLabel && (!session.record || session.record.ingredients_text) && (
           <View style={styles.labelText}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('product.text')}</Text>
@@ -664,8 +652,6 @@ const styles = StyleSheet.create({
   message: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, paddingTop: spacing.sm },
   messageTitle: { fontSize: 26, lineHeight: 31 },
   messageActions: { alignSelf: 'stretch', marginTop: spacing.sm },
-  product: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: spacing.sm },
-  record: { gap: 4, marginBottom: spacing.sm },
   labelText: { gap: 4, marginTop: spacing.lg },
   links: { marginTop: spacing.lg, marginBottom: spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, overflow: 'hidden' },
   link: { ...touchTarget, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },

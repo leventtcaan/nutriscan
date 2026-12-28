@@ -9,6 +9,7 @@ import type { Person } from '../../state/people';
 import { typography, useTheme } from '../../theme';
 import { OUTCOME_SEVERITY } from '../results/outcomeExplanation';
 import { evaluator, worstFor } from './evaluations';
+import { PackPicture } from './Pack';
 import type { Product } from './pantryStore';
 import { capitalize } from '../review/reviewModel';
 
@@ -63,10 +64,19 @@ export function spokenBadge({ outcome, people, status, clear, why }: Badge): str
   ];
 }
 
-/** The result at the start of a row, in the place where other lists have a picture: a cropped label says nothing there. */
-export function BadgeTile({ badge: { outcome, clear, status } }: { badge: Badge }) {
+/** The product at the start of a row, with the result on its corner. Without a picture of the front the result fills the
+ * place: a cropped piece of a label would say nothing there. */
+export function BadgeTile({ badge: { outcome, clear, status }, picture }: { badge: Badge; picture?: string }) {
   const { colors } = useTheme();
   const result = outcome ?? (clear ? 'NO_ISSUE_FOUND' : null);
+  if (picture) {
+    return (
+      <View testID={result ? `badge-${result}` : undefined} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <PackPicture name="" uri={picture} size={TILE} />
+        {result && <View style={[styles.corner, { backgroundColor: colors.paper }]}><OutcomeIcon outcome={result} size={26} /></View>}
+      </View>
+    );
+  }
   return (
     <View
       testID={result ? `badge-${result}` : undefined}
@@ -74,7 +84,7 @@ export function BadgeTile({ badge: { outcome, clear, status } }: { badge: Badge 
       importantForAccessibility="no-hide-descendants"
       style={[styles.tile, { backgroundColor: result ? colors.outcome[result].background : colors.soft }]}
     >
-      {result ? <OutcomeIcon outcome={result} size={30} onBanner /> : <Icon name={status === 'pending' ? 'retry' : 'cloud-off'} size={24} color={colors.muted} />}
+      {result ? <OutcomeIcon outcome={result} size={36} onBanner /> : <Icon name={status === 'pending' ? 'retry' : 'cloud-off'} size={24} color={colors.muted} />}
     </View>
   );
 }
@@ -99,8 +109,11 @@ export function BadgeLine({ badge: { outcome, people, shared, everyone, status, 
   );
 }
 
+const TILE = 72;
+
 const styles = StyleSheet.create({
-  tile: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tile: { width: TILE, height: TILE, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  corner: { position: 'absolute', right: -7, bottom: -7, borderRadius: 16, padding: 2 },
   lines: { gap: 2 },
   text: { ...typography.note, fontWeight: '700' },
 });
