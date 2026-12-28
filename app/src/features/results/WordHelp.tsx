@@ -12,11 +12,11 @@ const MAX_WORDS = 6;
 const MAX_LENGTH = 60;
 const UNREAD = new Set(['unknown', 'abstain', 'ambiguous']);
 
-/** The words that kept a result open, as printed. Numbers and long garbled lines are nothing anybody could explain. */
+/** The words nobody recognised, as printed, while a result is open. Numbers and long garbled lines cannot be explained. */
 export function unreadWords({ mentions, results }: AnalysisResponse): string[] {
-  const ids = new Set(results.flatMap(({ outcome, unknown_mentions = [] }) => (outcome === 'UNVERIFIED' ? unknown_mentions : [])));
-  return [...new Set(mentions.flatMap(({ id, raw, match }) => {
-    const word = ids.has(id) && UNREAD.has(match.method) ? displayText(raw.replace(/\s+/g, ' ').trim()) : null;
+  if (!results.some(({ outcome }) => outcome === 'UNVERIFIED')) return [];
+  return [...new Set(mentions.flatMap(({ raw, match }) => {
+    const word = UNREAD.has(match.method) ? displayText(raw.replace(/\s+/g, ' ').trim()) : null;
     return word && word.length <= MAX_LENGTH && /\p{L}{3}/u.test(word) ? [word] : [];
   }))].slice(0, MAX_WORDS);
 }

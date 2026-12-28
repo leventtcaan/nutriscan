@@ -43,13 +43,16 @@ it('is not there without unread words or without the service', async () => {
   expect(screen.queryByTestId('word-help')).toBeNull();
 });
 
-it('takes only the unread words of an unsettled result', () => {
+it('takes the unread words while a result is unsettled, whatever kept it open', () => {
   const mention = (id: string, raw: string, method: string) => ({ id, raw, match: { method } });
   const response = {
-    mentions: [mention('1', 'Weizenmehl', 'unknown'), mention('2', '12 %', 'unknown'), mention('3', 'sekr', 'fuzzy'), mention('4', 'Zucker', 'unknown')],
-    results: [{ outcome: 'UNVERIFIED', unknown_mentions: ['1', '2', '3'] }, { outcome: 'NOT_SUITABLE', unknown_mentions: ['4'] }],
+    mentions: [mention('1', 'Weizenmehl', 'unknown'), mention('2', '12 %', 'unknown'), mention('3', 'sekr', 'fuzzy')],
+    // The answer of the service for coeliac disease: the rule left it open, so no word is named as the cause.
+    results: [{ outcome: 'UNVERIFIED', unknown_mentions: [] }],
   } as unknown as AnalysisResponse;
   expect(unreadWords(response)).toEqual(['Weizenmehl']);
+  const settled = { ...response, results: [{ outcome: 'NOT_SUITABLE' }] } as unknown as AnalysisResponse;
+  expect(unreadWords(settled)).toEqual([]);
 });
 
 it('refuses an answer about other words', async () => {
