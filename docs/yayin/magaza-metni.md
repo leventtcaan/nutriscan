@@ -64,7 +64,7 @@ içindekiler,gluten,laktoz,alerjen,gıda,etiket,çölyak,şeker,tuz,katkı,ürü
 | Gizlilik politikası adresi | [..] | Zorunlu; metin [gizlilik-politikasi.md](gizlilik-politikasi.md) |
 
 ## Yayından hemen önce değişecekler
-- Açıklama, yalnız **iki kişinin onayladığı** kuralların durumlarını ima etmeli. Bugün etkin kural yok; bu metin bugün yayımlanırsa
+- Açıklama, yalnız **iki kişinin onayladığı** kuralların durumlarını ima etmeli. Bugün yalnız çölyak ve laktoz kuralları etkin; bu metin bugün yayımlanırsa
   uygulama her pakete "Doğrulanamadı" der ve metin doğru olmaz ([2.3: metin uygulamayı doğru anlatmalı](https://developer.apple.com/app-store/review/guidelines/)).
 - "çölyak, gluten, laktoz, şeker, tuz" anahtar kelimeleri de aynı koşula bağlı.
 - Dolap, aile, kart ve liste birleşip yayına girerse açıklamaya eklenir.

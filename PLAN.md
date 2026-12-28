@@ -25,8 +25,8 @@ denendi · ekranda kuralların ekip onayında olduğu yazıyor.
 
 ## Kural onayı (demoyla birlikte yürür)
 Bir kural satırı iki kişinin adı yazılmadan etkin olmaz (K6). Yazan kişi onaylayamaz. Bu adımı agent yapamaz.
-- [ ] CEL-01…04 ve LAK-01…03: ikinci inceleme (#30)
-- [ ] CEL-05 ve CEL-06: iki inceleme
+- [x] CEL-01…06 ve LAK-01…03: iki inceleme tamam, dokuz satır etkin (28 Aralık, #30)
+- [ ] Öteki durumların kuralları ve sözlük satırları
 
 ## Demodan sonra (sıra demoda alınan geri bildirimle belirlenir)
 Söz verilmiş iş değildir; konuşulacak adaylardır.

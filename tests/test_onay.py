@@ -81,6 +81,20 @@ class ApplyTest(OnayCase):
                 self.apply(person, self.answer("yazim", self.rows("yazim")[0]), identity=identity)
         self.assertEqual((self.data / onay.TABLES["yazim"].path).read_bytes(), before)
 
+    def test_a_team_member_may_report_a_decision_and_the_record_says_who_reported_it(self):
+        row = self.rows("yazim")[5]
+        given = {"kisi": OZAN, "kararlar": [self.answer("yazim", row, **{"not": "kaynağa baktım"})]}
+        onay.apply(given, HILAL, self.data, self.authors, "2027-01-02", reported=True)
+        self.assertEqual([(e["kisi"], e["not"]) for e in onay.read_log(self.data)], [(OZAN, "HilalHocaoglu bildirdi; kaynağa baktım")])
+        with self.assertRaises(onay.Refused):
+            onay.apply(given, None, self.data, self.authors, "2027-01-02", reported=True)
+
+    def test_a_reported_decision_is_still_not_an_approval_of_ones_own_row(self):
+        row = self.rows("yazim")[5]
+        given = {"kisi": LEVENT, "kararlar": [self.answer("yazim", row)]}
+        summary = onay.apply(given, HILAL, self.data, self.authors, "2027-01-02", reported=True)
+        self.assertEqual(summary["kaydedilen karar"], [])
+
     def test_an_objection_stops_and_reverses_activation_until_it_is_withdrawn(self):
         answer = self.answer("yazim", self.rows("yazim")[0])
         for person in (HILAL, OZAN):
@@ -238,8 +252,9 @@ class PageTest(OnayCase):
         summary, page = self.build()
         self.assertEqual(page.count("</script>"), 1, "label text cannot end the script")
         facts = json.loads(page.split("const V=", 1)[1].split(",$=i=>", 1)[0])
-        self.assertEqual(len(facts["kartlar"]), sum(r[t.status] != "emekli" for kind, t in onay.TABLES.items() for r in self.rows(kind)))
-        self.assertTrue(any("Yalnız CEL-01 çalışmazsa" in line for c in facts["kartlar"] for line in c["ayrinti"]))
+        self.assertEqual(len(facts["kartlar"]), sum(
+            r[t.status] != "emekli" and not onay.is_active(r, t) for t in onay.TABLES.values() for r in onay.read(DATA / t.path)))
+        self.assertTrue(any(" çalışmazsa geçerli" in line for c in facts["kartlar"] for line in c["ayrinti"]))
         self.assertGreater(facts["egri"][-1][1], facts["egri"][0][1])
         counts = [c["etiket"] or 0 for c in facts["kartlar"] if c["tur"] != "kural"]
         self.assertGreater(counts[0], 0)

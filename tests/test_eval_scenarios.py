@@ -7,6 +7,7 @@ import textwrap
 import unittest
 
 from eval.kod import scenarios
+from nutriscan.rules import load_rules
 from rule_fixture import fixture_rules
 
 SCENARIO = """\
@@ -103,7 +104,8 @@ class RunTest(unittest.TestCase):
         # The exam measures the product: draft rows do not count unless asked for (dry run).
         result = scenarios.run(self.scenarios)
         self.assertEqual(result["mode"], "product")
-        self.assertTrue(all(c["actual"] == "Doğrulanamadı" for c in result["cases"]))
+        self.assertEqual(result["rules_used"], load_rules())
+        self.assertTrue(all(row["durum_satir"] == "etkin" for row in result["rules_used"]))
         self.assertEqual(scenarios.run(self.scenarios, include_drafts=True)["mode"], "drafts (dry run)")
 
     def test_run_reports_what_was_used(self):
@@ -112,7 +114,7 @@ class RunTest(unittest.TestCase):
         self.assertRegex(result["scenarios_sha256"], r"^[0-9a-f]{64}$")
         self.assertEqual(result["rules_used"], reviewed())                       # supplied rows are used as given
         product = scenarios.run(self.scenarios)["rules_used"]
-        self.assertTrue(all(r["durum_satir"] == "etkin" for r in product))       # product: active rows only (none yet)
+        self.assertTrue(all(r["durum_satir"] == "etkin" for r in product))       # product: active rows only
         self.assertGreater(len(scenarios.run(self.scenarios, include_drafts=True)["rules_used"]), len(product))
 
     def test_report_name_carries_the_mode_and_hash_of_rules_used(self):

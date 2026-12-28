@@ -70,7 +70,7 @@ Bu yüzden rehber **eksiksiz liste gibi sunulmaz**; "aldığın paketi yine tara
         versions: {...}
 ```
 
-- Yalnız **etkin** satırlardan üretilir; bugün etkin satır olmadığı için boş döner.
+- Yalnız **etkin** satırlardan üretilir; bugün çölyak ve laktoz için satır var (28 Aralık).
 - Her kelime kural kimliğini ve kaynağını taşır. LLM kullanılmaz.
 - Muafiyetler (`muaf`) kelime listesine girmez: "buğday nişastası bazlı glikoz şurubu" gibi istisnalar taramaya bırakılır.
 
