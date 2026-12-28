@@ -111,7 +111,7 @@ Demo servisi yalnız okunan metni ve seçilen durumları işler; fotoğraf telef
 
 Telefonda **NutriScan → Başla → kişi ve durum seçimi → Tara → kamera izni → Fotoğraf çek** yolu kullanılır.
 Sonuç ekranındaki **“Yanlış mı okudum? Düzelt”** yolundan ayıklanan metin kontrol edilir. Gerçek telefon ölçüm
-protokolü ve şimdiki A/B/C durumu [ML Kit ölçüm notunda](../experiments/mlkit/README.md) tutulur.
+protokolü ve şimdiki A/B/C durumu [ML Kit ölçüm notunda](experiments/mlkit/README.md) tutulur.
 
 ## Gerçek servisle çalıştırma (simülatör)
 
@@ -178,7 +178,7 @@ src/api/            ApiClient arayüzü, HTTP istemcisi, sahte istemci, üretilm
 src/i18n/tr.json    bütün arayüz metinleri; forbidden.ts yasak sözcük taraması (kırmızı çizgi 2)
 src/features/       ekranlar ve görünüm modelleri
 src/state/          bellekteki oturum ve cihazdaki kişi ile ilk açılış onayı (expo-secure-store)
-modules/label-ocr/  Apple Vision ile etiket okuma (Swift); `scripts/read-label.sh` aynı kodu Mac'te fotoğraflara uygular
+modules/label-ocr/  cihaz içi etiket okuma: iOS Apple Vision (Swift), Android ML Kit (Kotlin)
 src/features/scan/  kamera, okunan satırların içindekiler metnine çevrilmesi, kelimenin fotoğraftaki yeri
 src/theme/          renk jetonları (açık/koyu), boşluk, yazı ölçeği
 __tests__/          Jest + React Native Testing Library

@@ -1,7 +1,9 @@
 """Behaviour of the analysis API (#17): docs/tasarim/03-api-sozlesmesi.md and openapi.yaml."""
 import logging
+import os
 import unittest
 import uuid
+from unittest.mock import patch
 
 from api_fixtures import CONDITIONS_ROWS, client, reviewed_rows
 
@@ -27,6 +29,20 @@ class ApiTestCase(unittest.TestCase):
         r = analyse(self.c, text, [condition], nutrition)
         self.assertEqual(r.status_code, 200, r.text)
         return r.json()["results"][0]
+
+
+class OnDeviceOcrTest(ApiTestCase):
+    def test_legacy_cloud_settings_do_not_enable_photo_upload(self):
+        with patch.dict(os.environ, {
+            "GOOGLE_CLOUD_VISION_API_KEY": "unused-test-key",
+            "NUTRISCAN_OCR_ALLOWED_NETWORK": "127.0.0.0/8",
+        }):
+            c, path = client(self.rules)
+            self.addCleanup(path.unlink)
+            self.addCleanup(c.close)
+            self.assertNotIn("/v1/ocr", c.get("/openapi.json").json()["paths"])
+            self.assertEqual(c.post("/v1/ocr", json={"image_base64": "unused"}).status_code, 404)
+            self.assertEqual(analyse(c, "İçindekiler: şeker.", ["colyak"]).status_code, 200)
 
 
 class ProductModeTest(ApiTestCase):

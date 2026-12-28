@@ -3,8 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { canReadLabels, cancelReading } from '../../../modules/label-ocr';
-import { forgetScanPhoto } from './scanFiles';
+import { canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
 import { camera as look } from './look';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
@@ -67,7 +66,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   }, []);
 
   function drop() {
-    if (held.current) forgetScanPhoto(held.current);
+    if (held.current) forgetPhoto(held.current);
     held.current = null;
   }
 
@@ -79,7 +78,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
     try {
       const chosen = await choose();
       photo = typeof chosen === 'string' ? chosen : chosen?.uri ?? null;
-      if (!current()) return void (photo && forgetScanPhoto(photo));
+      if (!current()) return void (photo && forgetPhoto(photo));
       if (!photo) return setPhase({ is: 'aiming' });
       held.current = photo;
       setLight(false);

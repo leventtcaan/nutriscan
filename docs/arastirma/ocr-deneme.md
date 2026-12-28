@@ -25,8 +25,8 @@ iOS okuyucusu, kurallar, sözlük, karar belgesi ve OpenAPI sözleşmesi bu öl�
 `app/modules/label-ocr/android/` altına Kotlin okuyucusu eklendi. Latin modelini uygulamanın içinde taşıyan
 `com.google.mlkit:text-recognition:16.0.1` sürümü [resmî Android kılavuzundan](https://developers.google.com/ml-kit/vision/text-recognition/v2/android)
 doğrulandı. Bütün/parçalı okuma, EXIF dönüşümü, normalize kelime kutuları, sıraya alınan okumaların iptali ve yalnız
-uygulamanın fotoğraf önbelleğinin temizlenmesi uygulanıyor. Varsayılan Android okuma seçeneği A/B/C kararına kadar kapalı;
-28 Aralık'taki kullanıcı isteğiyle aşağıdaki açık kamera denemesi ayrıca eklendi.
+uygulamanın fotoğraf önbelleğinin temizlenmesi uygulanıyor. İlk hazırlıkta varsayılan Android okuma seçeneği kapalıydı;
+28 Aralık'taki kullanıcı isteğiyle aşağıda kaydedilen ana uygulama entegrasyonu yapıldı. A/B/C kararı bekliyor.
 
 ML Kit'in [çıktı sözleşmesi](https://developers.google.com/android/reference/com/google/mlkit/vision/text/Text) tanınan metin
 hiyerarşisini sunuyor; bu uygulamada ayrı algılanmış fakat okunamamış bölge alınamıyor. Ham sonuçta `unread: []` yanında
@@ -120,7 +120,29 @@ Ana uygulamanın ARM64 debug APK'sı **225 Gradle göreviyle başarıyla derlend
 açılış isteği verildi; telefon kilitli olduğundan kamera-sonuç e2e adımı ve yeni ekrandaki açılış gözlemi bekliyor.
 TSC ve **42 paket / 696 uygulama testi** geçti. Metro ve mevcut demo analiz servisi USB yönlendirmesiyle çalışır;
 servis sağlık kontrolü HTTP 200'dü. Fotoğraf cihazda okunur, analize yalnız metin ve seçilen durumlar gider.
-[Kurulum ve adımlar](../../app/README.md#androidde-cihaz-ici-ml-kit).
+[Kurulum ve adımlar](../../app/README.md).
+
+### 28 Aralık 2026 — PR öncesi Cloud Vision temizliği
+
+`ozan/36-mlkit-olcum`, #127'nin dalından açıldığı için kamera akışı ML Kit'e geçtikten sonra bulut servisinin
+ekleri dalda kalmıştı. Kullanıcının onayıyla `POST /v1/ocr`, Cloud Vision istemcisi, anahtar/ağ ayarları, OCR API
+modelleri, OpenAPI ekleri, üretilmiş mobil tipleri, eski kırpma metinleri ve bulut testleri kaldırıldı. Servis dosyaları,
+bağımlılık tanımı ve API sözleşmesi GitHub'dan alınan `main` sürümüne döndürüldü. Fotoğraf temizliği iki platformda
+da yerel modülün `forgetPhoto` yöntemini kullanır; Android'de Camera/ImagePicker dışındaki dosyaları silmez.
+
+Dal, kontrol edilen `origin/main` (`e5f8efe`) sürümünü zaten içeriyor; ayrıca merge gerekmiyor. #127 açık ve
+birleştirilmemiş olarak bırakıldı. Hazırlanacak ML Kit PR'ı `main`'i hedefleyip #127'nin yerine geçtiğini açıklamalı;
+bu temizlik #36'nın kabul edildiği veya insan referansının tamamlandığı anlamına gelmez. Tarihsel Vision deney
+kayıtları karşılaştırma için korunur; çalışan uygulamada/serviste bulut OCR yolu bulunmaz.
+
+Regresyon testi, eski bulut ortam ayarları verilse bile API şemasında `/v1/ocr` olmadığını, fotoğraf isteğinin
+404 döndüğünü ve metin analizinin 200 döndüğünü doğrular. Test temizlikten önce başarısız, sonra başarılı oldu.
+
+Doğrulama: TSC ve **42 paket / 696 uygulama testi** geçti. Python tam pakette **698 test, 2 hata, 4 atlanan**:
+önceki `test_onay.ApplyTest.test_a_rule_the_validator_rejects_stays_a_draft` hatası sürüyor. Diğer hata, geçici Git
+deposu kuran `test_onay.AuthorTest` içinde eksik `GIT_CONFIG_VALUE_0` ortam ayarıydı; yalnız bu test sürecinde
+`GIT_CONFIG_COUNT=0` verilerek yeniden çalıştırıldığında geçti. Kural onayı kodu ve testi `main` ile aynı;
+bu temizliğin dışında bırakıldı. `git diff --check` geçti. Servis ve OpenAPI/API tiplerinin `origin/main` ile farkı yok.
 
 > **Güncelleme, 27 Aralık 2026:** iPhone'da Apple Vision ilk kez denendi ve demo için o seçildi (Ö-19). Fotoğraf telefonda kalır,
 > K10'daki "cihazda okuma" kararı değişmez. Aşağıdaki Cloud Vision kaydı deney geçmişi olarak durur.

@@ -1,5 +1,4 @@
 """FastAPI application and request boundaries for stateless analysis."""
-import base64
 import csv
 import logging
 import math
@@ -11,7 +10,7 @@ from dataclasses import asdict
 from http import HTTPStatus
 from uuid import uuid4
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
@@ -25,8 +24,7 @@ from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provi
 from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import alternatives_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
 from .limits import TextTooComplex, bounded, check_text, client_key
-from .ocr import MAX_OCR_BODY_BYTES, OCR_PATH, OcrSettings, VisionError, recognize_label
-from .schemas import AlternativesRequest, AnalysisRequest, OcrRequest, OcrResponse, Problem
+from .schemas import AlternativesRequest, AnalysisRequest, Problem
 from .settings import SettingsError, load
 from .versions import build_versions
 
@@ -43,7 +41,6 @@ _PROBLEM_TITLES = {
     503: "Ürün verisi kullanılamıyor",
 }
 _BODY_TOO_LARGE = "İstek gövdesi 65.536 baytı aşamaz."
-_OCR_BODY_TOO_LARGE = "Fotoğraf isteği 8.000.000 baytı aşamaz."
 _NO_PRODUCT_DATA = "Benzer ürün önerisi şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _SERVER_ERROR = "İstek işlenirken bir sunucu hatası oluştu."
 _TOO_COMPLEX = "Metin bir içindekiler listesi olarak okunamayacak kadar uzun ya da karmaşık. Yalnız içindekiler bölümünü gönderin."
@@ -89,9 +86,6 @@ class _RequestBoundary:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
 
-        is_ocr = (scope["method"], scope["path"]) == ("POST", OCR_PATH)
-        max_bytes = MAX_OCR_BODY_BYTES if is_ocr else _MAX_BODY_BYTES
-        too_large = _OCR_BODY_TOO_LARGE if is_ocr else _BODY_TOO_LARGE
         size = 0
         started = False
 
@@ -100,7 +94,7 @@ class _RequestBoundary:
             message = await receive()
             if message["type"] == "http.request":
                 size += len(message.get("body", b""))
-                if size > max_bytes:
+                if size > _MAX_BODY_BYTES:
                     raise HTTPException(413)
             return message
 
@@ -113,9 +107,9 @@ class _RequestBoundary:
         try:
             length = Headers(scope=scope).get("content-length", "").strip().lstrip("0")
             if length.isascii() and length.isdecimal() and (
-                len(length) > len(str(max_bytes)) or int(length) > max_bytes
+                len(length) > len(str(_MAX_BODY_BYTES)) or int(length) > _MAX_BODY_BYTES
             ):
-                return await _problem(413, too_large)(scope, receive, send_tracked)
+                return await _problem(413, _BODY_TOO_LARGE)(scope, receive, send_tracked)
             await self.app(scope, receive_limited, send_tracked)
         except Exception as exc:
             # Keep internal exceptions out of both the response and the ASGI server's error log: a traceback can carry
@@ -144,22 +138,6 @@ class _AnalysisQuota:
         await self.app(scope, receive, send)
 
 
-class _OcrAccess:
-    def __init__(self, app: ASGIApp, settings: OcrSettings | None):
-        self.app, self.settings = app, settings
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send):
-        if scope["type"] == "http" and (scope["method"], scope["path"]) == ("POST", OCR_PATH):
-            if self.settings is None:
-                return await _problem(503, "Metin okuma bu ortamda etkin değil.")(scope, receive, send)
-            client = (scope.get("client") or ("", 0))[0]
-            if scope["scheme"] != "https" or not self.settings.permits(client):
-                return await _problem(403, "Metin okuma yalnızca izinli özel ağda HTTPS üzerinden kullanılabilir.")(
-                    scope, receive, send,
-                )
-        await self.app(scope, receive, send)
-
-
 async def _validation_problem(_request: Request, exc: RequestValidationError):
     details = []
     for error in exc.errors():
@@ -176,8 +154,7 @@ async def _validation_problem(_request: Request, exc: RequestValidationError):
 async def _http_problem(_request: Request, exc: HTTPException):
     if exc.status_code == 400:
         return _problem(422, "body · Geçersiz JSON.")
-    body_limit_detail = _OCR_BODY_TOO_LARGE if _request.url.path == OCR_PATH else _BODY_TOO_LARGE
-    detail = {413: body_limit_detail, 500: _SERVER_ERROR}.get(exc.status_code, "İstek işlenemedi.")
+    detail = {413: _BODY_TOO_LARGE, 500: _SERVER_ERROR}.get(exc.status_code, "İstek işlenemedi.")
     return _problem(exc.status_code, detail, headers=exc.headers)
 
 
@@ -267,8 +244,7 @@ def _load_conditions(path, all_rows, active_rows):
 
 
 def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
-               llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER, catalog=None,
-               ocr_settings: OcrSettings | None = None) -> FastAPI:
+               llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER, catalog=None) -> FastAPI:
     settings = load()
     if settings.is_server and (rules is not None or conditions_path is not None):
         # The demo passes draft rows as if they were reviewed. On a server only the validated product table counts.
@@ -305,39 +281,12 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     per_minute = settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute
     limiters = {("POST", "/v1/analyses"): _RateLimiter(per_minute), ("POST", "/v1/alternatives"): _RateLimiter(per_minute)}
 
-    ocr_settings = None if settings.is_server else (ocr_settings or OcrSettings.from_env())
-    if ocr_settings:
-        limiters[("POST", OCR_PATH)] = _RateLimiter(ocr_settings.rate_limit_per_minute)
-
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"],
                   **({"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_server else {}))
     app.add_middleware(_RequestBoundary)
-    app.add_middleware(_AnalysisQuota, limiters=limiters)
-    app.add_middleware(_OcrAccess, settings=ocr_settings)          # reject before counting or reading the body
+    app.add_middleware(_AnalysisQuota, limiters=limiters)            # added last = runs first
     app.add_exception_handler(RequestValidationError, _validation_problem)
     app.add_exception_handler(HTTPException, _http_problem)
-
-    @app.post(OCR_PATH, operation_id="recognizeLabel", response_model=OcrResponse)
-    async def ocr_label(payload: OcrRequest, response: Response):
-        if ocr_settings is None:
-            return _problem(503, "Metin okuma bu ortamda etkin değil.")
-        try:
-            jpeg = base64.b64decode(payload.image_base64, validate=True).startswith(b"\xff\xd8\xff")
-        except ValueError:
-            jpeg = False
-        if not jpeg:
-            return _problem(422, "Base64 biçiminde bir JPEG fotoğrafı gönderin.")
-        try:
-            recognized = await recognize_label(payload.image_base64, ocr_settings.api_key)
-        except VisionError as error:
-            message = {
-                429: "Metin okuma kotası aşıldı.",
-                502: "Metin okuma hizmetine ulaşılamadı.",
-                504: "Metin okuma zaman aşımına uğradı.",
-            }
-            return _problem(error.status, message[error.status])
-        response.headers["Cache-Control"] = "no-store"
-        return recognized
 
     @app.post("/v1/analyses", operation_id="createAnalysis", responses={
         status: {"description": _PROBLEM_TITLES[status], "content": {_PROBLEM_MEDIA_TYPE: {
