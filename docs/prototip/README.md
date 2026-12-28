@@ -14,6 +14,9 @@ Kullanıcı bu tür uygulamaları zaten biliyor (Yuka, Fig, Olive, TaraGör). Al
 - **İlk kurulum:** bir ekranda bir soru, üstte ilerleme çubuğu. Yaş, kilo, boy gibi sonuca girmeyen şey sorulmaz.
 - **Rakiplerden bilerek almadığımız:** yeşil onay işareti, puan, tanıtımdan sonra çıkan ödeme ekranı. "Engel bulunmadı", "güvenli" demek değildir (docs/tasarim/07 §4).
 
+> **29 Aralık 2026: sıradaki görünüm [v4](v4/README.md), Levent kabul etti.** Bir ekran v4'e geçene kadar aşağıdaki kurallar geçerlidir.
+> Geçince alt menü sırası, "puan yok" ve renk kuralının yerini v4 alır.
+
 Uygulamanın görünüm ve akış için tek kaynağı. Tarayıcıda açılır, derleme gerektirmez:
 
 ```bash
