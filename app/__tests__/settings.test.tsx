@@ -34,7 +34,7 @@ describe('settings', () => {
     expect(colorScheme).toHaveBeenLastCalledWith(null);
     connectSettings({ read: () => '{"theme":"light","autoRead":false}', write: no });
     expect(colorScheme).toHaveBeenLastCalledWith('light');
-    expect(getSettings()).toEqual({ theme: 'light', autoRead: false, front: true, light: false });
+    expect(getSettings()).toEqual({ theme: 'light', autoRead: false, front: true, light: false, ring: true });
     expect(stored).toContain('"theme"');
   });
 

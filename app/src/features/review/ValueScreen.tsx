@@ -61,7 +61,7 @@ export function ValueScreen({ field: requested, read, onPhoto, onDone, onBack }:
   const [basis, setBasis] = useState<Basis>(read ? read.basis : !hasValues && label ? label.basis : draft.basis);
   const [value, setValue] = useState(read?.value ?? draft.nutrition[field] ?? '');
   const [error, setError] = useState<string | null>(null);
-  const drawing = field === 'salt_g' || field === 'sodium_g' ? 'hipertansiyon' : 'diyabet';
+  const drawing = field === 'salt_g' || field === 'sodium_g' ? 'hipertansiyon' : field === 'fat_g' || field === 'saturated_fat_g' ? null : 'diyabet';
   const dropsOthers = basis !== draft.basis && Object.keys(draft.nutrition).some((key) => key !== field && key !== other);
 
   const onKey = useCallback((key: typeof keys[number]) => {
@@ -92,7 +92,7 @@ export function ValueScreen({ field: requested, read, onPhoto, onDone, onBack }:
       )}
     >
       <View style={styles.head}>
-        <ConditionImage conditionId={drawing} size={92} />
+        {drawing && <ConditionImage conditionId={drawing} size={92} />}
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.question, { color: colors.text }]}>
           {t(`value.question.${basis}`, { name: nutrientLabel(field, true) })}
         </Text>

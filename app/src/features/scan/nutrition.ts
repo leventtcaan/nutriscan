@@ -7,6 +7,9 @@ const LABELS: [LabelNutrient, RegExp][] = [
   ['carbohydrate_g', /karb\p{L}{0,3}h\p{L}{0,2}d?r/u],
   ['sugars_g', /[sş]eker|sekar|sugars/],
   ['salt_g', /\btuz\b|\bsalt\b/],
+  // "Yağ / Doymuş yağ (g) 12 / 3" names both before the first number, so neither pattern takes such a row.
+  ['fat_g', /(?<![\p{L}/]\s*)(?:toplam yag|yag|fat)\b(?!\s*asit)(?!\D*(?:doymu|satur|trans))/u],
+  ['saturated_fat_g', /(?<!(?:yag|fat)\b[^\d\p{L}]*)(?:\bdoymu\p{L}\b|\bsaturate[sd]\b)/u],
 ];
 const PER_100 = /\b100\s*(g|gr|ml)\b/;
 /** The header names another amount next to 100 g, so a row holds a number for each and we cannot tell which is which. */
@@ -18,7 +21,10 @@ interface Cell {
   box: Box;
 }
 
-/** Sugar, salt and carbohydrate per 100 g or ml. A number we are not sure about is left out; the user can type it. */
+/** A name that wraps: the "yağ" on the next line belongs to it and is not the total fat. */
+const OPEN_NAME = /(?:\bdoymu\p{L}|\bdoymami\p{L}|\btrans|\bsaturated)\W*$/u;
+
+/** Sugar, salt, carbohydrate and fat per 100 g or ml. A number we are not sure about is left out; the user can type it. */
 export function readNutrition(lines: RawLine[]): Pick<ScannedLabel, 'nutrition' | 'basis'> {
   const headers = lines.flatMap((line) => {
     const text = fold(line.text);
@@ -35,9 +41,9 @@ export function readNutrition(lines: RawLine[]): Pick<ScannedLabel, 'nutrition' 
   const cells = lines.flatMap(numberCell);
   const nutrition: ScannedLabel['nutrition'] = {};
   for (const [nutrient, name] of LABELS) {
-    for (const line of lines) {
+    for (const [index, line] of lines.entries()) {
       const at = name.exec(fold(line.text));
-      if (!at) continue;
+      if (!at || (nutrient === 'fat_g' && index > 0 && OPEN_NAME.test(fold(lines[index - 1].text)))) continue;
       const value = inlineValue(line, at.index, title?.line.box, mixed) ?? (title ? cellValue(line, cells, title.line.box, slope) : null);
       if (value) {
         nutrition[nutrient] = value;
@@ -45,10 +51,12 @@ export function readNutrition(lines: RawLine[]): Pick<ScannedLabel, 'nutrition' 
       }
     }
   }
-  const { sugars_g: sugars, carbohydrate_g: carbohydrate } = nutrition;
-  if (sugars && carbohydrate && toNumber(sugars) > toNumber(carbohydrate)) {
-    delete nutrition.sugars_g;
-    delete nutrition.carbohydrate_g;
+  for (const [part, whole] of [['sugars_g', 'carbohydrate_g'], ['saturated_fat_g', 'fat_g']] as const) {
+    const [less, more] = [nutrition[part], nutrition[whole]];
+    if (less && more && toNumber(less) > toNumber(more)) {
+      delete nutrition[part];
+      delete nutrition[whole];
+    }
   }
   return { nutrition, basis };
 }
