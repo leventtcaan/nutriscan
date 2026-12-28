@@ -2,7 +2,7 @@
 
 ## 27 Aralık 2026 — Android ML Kit yeniden ölçüm hazırlığı
 
-**Durum: gerçek telefonda 40 ham okuma alındı; insan referansı ve uyarı doğruluğu karşılaştırması bekleniyor. A/B/C kararı verilmedi.**
+**Durum: gerçek telefonda 40 ham okuma alındı ve karşılaştırıldı. Ön karar B (sınırda); insan referansının kontrolü bekleniyor.**
 K10 gereği okuma telefonda yapılır, fotoğraf telefondan çıkmaz. #127 açık kalır; bu çalışma sırasında yeni Cloud Vision
 çağrısı yapılmaz. Aşağıdaki tarihsel Cloud Vision seçimi bu çalışma için kabul ölçütü değildir.
 
@@ -83,7 +83,31 @@ ML Kit okunamayan yazı bölgelerini ayrıca bildirmiyorsa bu sınır raporlanı
 olur. Döndürme, kırpma, satır sırası veya birleştirme kod hatası bulunursa düzeltilir, 20 fotoğrafın tamamı yeniden
 ölçülür ve iki ölçüm de saklanır; tek fotoğrafa göre ayar yapılmaz.
 
-Karar: [..] · Kaçan uyarı: [..] · Sessiz kaçırma: [..] · Ortalama süre: [..]
+**Karar (ön): B — sınırda.** Kaçan uyarı 5/12 (%42) · Sessiz kaçırma 0 · Ortalama süre 1547 ms (bütün + parçalı).
+Karar "ön"dür: referans bir model taslağıdır. Uyarı içeren yedi fotoğraf ikinci kez fotoğraftan kontrol edildi ve taslakla aynı çıktı,
+ama bu da insan kontrolü değildir. Ozan'ın kontrolü sonucu değiştirirse tablo yeniden hesaplanır.
+
+Referansa göre uyarı beklenen yedi fotoğraf; gluten için çölyak, süt için laktoz intoleransı sonucuna bakıldı:
+
+| Fotoğraf | Beklenen uyarı | Bütün | Bütün + parçalı | Vision (yalnız karşılaştırma) |
+|---|---|---|---|---|
+| resim_2 | gluten, süt | ikisi de | ikisi de | ikisi de |
+| resim_3 | gluten, süt | ikisi de | ikisi de | ikisi de |
+| resim_9 | gluten, süt | **ikisi de kaçtı** | **ikisi de kaçtı** | ikisi de |
+| resim_11 | gluten, süt | ikisi de | ikisi de | ikisi de |
+| resim_14 | gluten | var | var | var |
+| resim_16 | gluten, süt | **ikisi de kaçtı** | **ikisi de kaçtı** | ikisi de |
+| resim_20 | süt | **kaçtı** | **kaçtı** | var |
+| **Kaçan** | 12 | **5** | **5** | **0** |
+
+- Üç fotoğrafta da neden aynı: "İçindekiler" başlığı bulunamadı. Uygulama sonuç göstermedi, yeniden çekmeyi ya da elle yazmayı önerdi.
+- resim_16 (parlak, buruşuk ambalaj) taslakta "kısmen okunuyor". Sayılmazsa kaçan 3/10 olur; karar yine B'dir.
+- Bu kümede parçalı okuma yalnız bütün okumadan daha fazla uyarı yakalamadı. Fotoğraflar küçüktür (en uzun kenar 1600 piksel);
+  telefonun kendi kamerasından gelen büyük fotoğraf için bir şey söylemez.
+
+**Ölçümden sonra yapılan düzeltme:** resim_9'da metin iyi okunmuş, yalnız başlık "lcindeliler" çıkmış ve iki nokta düşmüştü. Ayıklama artık
+başlıkta iki yanlış harfi iki nokta olmadan da kabul ediyor. Aynı ham kayıtlarla kaçan 3/12'ye iner. Bu sayı düzeltmenin görüldüğü
+fotoğrafı içerdiği için **karar olarak kullanılmaz**; 20 fotoğrafın kalan 19'unda ve kayıtlı Apple okumalarının (11 test örneği, 20 geliştirme fotoğrafı) hiçbirinde çıktı değişmedi.
 
 ### İlk ham koşu — OPPO CPH2067 / Android 11
 
@@ -99,7 +123,7 @@ Süreler ham kayıttaki `wholeMs + tilesMs`; çözme ve başlatma maliyetleri da
 Sabit sıra (önce bütün, sonra bütün + parçalı), ilk model başlatması ve tek koşu nedeniyle hız üstünlüğü iddiası yapılmaz.
 40 kayıt da uygulamanın kendi ayıklamasından `eval/kod/parse_reading.mjs` ile geçirildi: 22 `label`, 18 `no_ingredients`;
 hiçbiri `complete: true` üretmedi. Bu kategoriler insan referansına göre doğruluk ölçümü değildir.
-Demo servisi ve Vision karşılaştırması ile kaçan/sessiz uyarı sayıları henüz hesaplanmadı.
+Demo servisi ve Vision karşılaştırması ile kaçan/sessiz uyarı sayıları bu koşudan sonra hesaplandı (yukarıdaki karar tablosu).
 
 Sınırlar: 20 fotoğraf, tek telefon ve tek koşu; insan referansı kontrol edilmediği için doğruluk kararı yok.
 Bu kayıt alındığında uygulamaya bağlama ve Vision yolunu kaldırma adımları bekliyordu; A/B/C kararı için insan referansı gereklidir.

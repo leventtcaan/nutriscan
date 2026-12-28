@@ -72,7 +72,7 @@ function findHeading(lines: RawLine[], fromLine: number, fromChar = 0): Position
       if (i === fromLine && start < fromChar) continue;
       const wrong = Math.abs(word.length - 11) <= 3 ? mistakes(word, 'icindekiler') : 99;
       const colon = /^\s*[:;.]/.test(text.slice(end)) || end === text.length;
-      if (wrong <= 1 || (wrong <= 3 && colon)) {
+      if (wrong <= 2 || (wrong <= 3 && colon)) {
         // "İçindekiler / Ingredients:" is one heading in two languages.
         const rest = /^\s*[/|]\s*\p{L}+/u.exec(text.slice(end));
         const next = end + (rest ? rest[0].length : 0);
