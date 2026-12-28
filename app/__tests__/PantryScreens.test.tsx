@@ -45,7 +45,7 @@ describe('Dolap', () => {
   it('waits for its first product and offers both ways to add one', async () => {
     const props = pantryProps();
     await render(<PantryScreen {...props} />);
-    expect(await screen.findByText(t('pantry.emptyTitle'))).toBeTruthy();
+    expect(await screen.findByText(t('home.heroTitle'))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t('pantry.first') }));
     await fireEvent.press(screen.getByRole('button', { name: t('pantry.scan') }));
     expect(props.onScan).toHaveBeenCalledTimes(2);

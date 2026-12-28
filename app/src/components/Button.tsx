@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { Text } from './Text';
-import { spacing, touchTarget, typography, useTheme } from '../theme';
+import { fixed, spacing, touchTarget, typography, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 
 interface ButtonProps {
@@ -12,17 +12,19 @@ interface ButtonProps {
   expanded?: boolean;
   /** `primary`: the one main action. `text`: a way out or a detail. `pill`: a small action inside content. */
   variant?: 'primary' | 'text' | 'pill' | 'soft';
+  /** On the brand colour: white with brand letters. */
+  onBrand?: boolean;
   align?: 'center' | 'start';
   icon?: IconName;
 }
 
 export function Button({
   label, accessibilityLabel, accessibilityRole = 'button', onPress, disabled = false, expanded, variant = 'primary',
-  align = 'center', icon,
+  align = 'center', icon, onBrand = false,
 }: ButtonProps) {
   const { colors } = useTheme();
   const filled = variant === 'primary' || variant === 'pill';
-  const textColor = disabled ? colors.muted : filled ? colors.onAccent : colors.accent;
+  const textColor = onBrand ? (filled ? fixed.brand : fixed.white) : disabled ? colors.muted : filled ? colors.onAccent : colors.accent;
 
   return (
     <Pressable
@@ -35,7 +37,7 @@ export function Button({
         styles.button,
         styles[variant],
         align === 'start' && styles.start,
-        variant !== 'text' && { backgroundColor: disabled || !filled ? colors.soft : colors.accent },
+        variant !== 'text' && { backgroundColor: onBrand ? fixed.white : disabled || !filled ? colors.soft : colors.accent },
         pressed && (filled ? styles.pressed : styles.dimmed),
       ]}
     >

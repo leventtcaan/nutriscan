@@ -17,11 +17,13 @@ interface ProfileScreenProps {
   storage?: ProfileStorage;
   /** Whose conditions these are; without it the active person's. */
   personId?: string;
+  /** The second question of the first launch. */
+  setup?: boolean;
   onContinue: () => void;
   onBack?: () => void;
 }
 
-export function ProfileScreen({ client, personId, storage: given, onContinue, onBack }: ProfileScreenProps) {
+export function ProfileScreen({ client, personId, storage: given, setup = false, onContinue, onBack }: ProfileScreenProps) {
   const session = useSession();
   const { catalog } = session;
   const person = session.people.find(({ id }) => id === personId);
@@ -107,6 +109,7 @@ export function ProfileScreen({ client, personId, storage: given, onContinue, on
   return (
     <ConditionListScreen
       title={personName ? t('profile.titleFor', { name: personName }) : t('profile.titleSelf')}
+      progress={setup ? 1 : undefined}
       onBack={onBack}
       backDisabled={saving}
       client={client}

@@ -3,12 +3,11 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { Button } from '../../components/Button';
-import { PhotoStage, type Mark } from '../../components/PhotoStage';
 import { Screen } from '../../components/Screen';
-import { Sheet } from '../../components/Sheet';
 import { t } from '../../i18n';
 import { useLocalPreferences } from '../../state/localPreferences';
 import { fixed, spacing, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
+import { FamilyScene, ScanScene, WordScene } from './welcomeScenes';
 
 export function PreferencesStartup() {
   const { status, retry, resolvePrevious } = useLocalPreferences();
@@ -46,27 +45,26 @@ export function PreferencesStartup() {
   );
 }
 
-// The example pack of the prototype. Its boxes were measured on this picture.
-const source = require('../../../assets/photos/biscuit.jpg');
-const photo = { uri: 'welcome', width: 1024, height: 2216 };
-const box = (x: number, y: number, width: number, height: number) => ({
-  x: x / photo.width, y: y / photo.height, width: width / photo.width, height: height / photo.height,
-});
-const marks: Mark[] = [
-  { box: box(394, 584, 232, 58), outcome: 'NOT_SUITABLE', tag: t('mark.colyak') },
-  { box: box(344, 750, 64, 52), outcome: 'CAUTION', tag: t('mark.laktoz_intoleransi') },
-];
-const focus = [box(196, 584, 656, 222)];
+const pages = [
+  { title: 'welcome.title1', body: 'welcome.body1', Scene: ScanScene },
+  { title: 'welcome.title2', body: 'welcome.body2', Scene: FamilyScene },
+  { title: 'welcome.title3', body: 'welcome.body3', Scene: WordScene },
+] as const;
 
+/** Three pages, one sentence each, before the first question. Swiped or stepped through, and skippable at any point. */
 export function WelcomeScreen() {
-  const { colors } = useTheme();
   const { accept } = useLocalPreferences();
   const insets = useInsets();
+  const reduceMotion = useReducedMotion();
   const { width, height, fontScale } = useWindowDimensions();
+  const pager = useRef<ScrollView>(null);
   const working = useRef(false);
+  const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const sheetHeight = Math.round(Math.min(height * 0.72, (356 + insets.bottom) * Math.max(1, fontScale)));
+  const last = page === pages.length - 1;
+  // Large text needs the room more than the picture does.
+  const sceneHeight = Math.round((height - insets.top - insets.bottom) * (fontScale > 1.3 ? 0.36 : 0.52));
 
   async function start() {
     if (working.current) return;
@@ -82,32 +80,49 @@ export function WelcomeScreen() {
     }
   }
 
+  function show(next: number) {
+    pager.current?.scrollTo({ x: next * width, animated: !reduceMotion });
+    setPage(next);
+  }
+
   return (
-    <View style={[styles.fill, { backgroundColor: fixed.night }]}>
+    <View style={[styles.fill, { backgroundColor: fixed.brand, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
       <StatusBar style="light" />
-      <PhotoStage
-        photo={photo}
-        source={source}
-        width={width}
-        height={height - sheetHeight + 28}
-        top={insets.top}
-        bottom={28}
-        focus={focus}
-        marks={marks}
-        lineHeight={400}
-        accessibilityLabel={t('welcome.photo')}
-      />
-      <Sheet height={sheetHeight}>
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{t('welcome.title')}</Text>
-          <Text style={[typography.body, { color: colors.muted }]}>{t('welcome.body')}</Text>
-          <View style={styles.actions}>
-            {error && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.danger }]}>{t('welcome.saveError')}</Text>}
-            <Button label={t('welcome.start')} disabled={busy} onPress={() => void start()} />
-            <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t('information.disclaimer')}</Text>
-          </View>
-        </ScrollView>
-      </Sheet>
+      <View style={styles.top}>
+        {!last && <Button variant="text" onBrand label={t('welcome.skip')} disabled={busy} onPress={() => void start()} />}
+      </View>
+      <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        style={styles.fill}
+        onMomentumScrollEnd={({ nativeEvent }) => setPage(Math.min(pages.length - 1, Math.max(0, Math.round(nativeEvent.contentOffset.x / width))))}
+      >
+        {pages.map(({ title, body, Scene }, index) => (
+          <ScrollView
+            key={title}
+            accessibilityElementsHidden={index !== page}
+            importantForAccessibility={index === page ? 'auto' : 'no-hide-descendants'}
+            style={{ width }}
+            contentContainerStyle={styles.page}
+          >
+            <View style={[styles.scene, { height: fontScale > 1.3 && index > 0 ? undefined : sceneHeight }]}>
+              <Scene width={Math.min(width, 640) - 2 * spacing.lg} height={sceneHeight} active={index === page} />
+            </View>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[typography.display, styles.white]}>{t(title)}</Text>
+            <Text style={[typography.body, styles.soft]}>{t(body)}</Text>
+          </ScrollView>
+        ))}
+      </ScrollView>
+      <View style={styles.actions}>
+        <View accessible accessibilityLabel={t('welcome.page', { page: page + 1, count: pages.length })} style={styles.dots}>
+          {pages.map(({ title }, index) => <View key={title} style={[styles.dot, index === page && styles.dotOn]} />)}
+        </View>
+        {error && <Text accessibilityLiveRegion="polite" style={[typography.note, styles.center, styles.white]}>{t('welcome.saveError')}</Text>}
+        <Button onBrand label={t(last ? 'welcome.start' : 'common.continue')} disabled={busy} onPress={() => { if (last) void start(); else show(page + 1); }} />
+        <Text style={[typography.note, styles.center, styles.soft]}>{t('information.disclaimer')}</Text>
+      </View>
     </View>
   );
 }
@@ -116,6 +131,13 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   startup: { alignItems: 'center', gap: spacing.lg, paddingTop: 120 },
   center: { textAlign: 'center' },
-  content: { flexGrow: 1, paddingHorizontal: 24, paddingTop: spacing.sm, gap: spacing.sm },
-  actions: { gap: spacing.sm },
+  white: { color: fixed.white },
+  soft: { color: fixed.onBrandMuted },
+  top: { minHeight: 52, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: spacing.lg },
+  page: { flexGrow: 1, width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
+  scene: { marginBottom: spacing.sm },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF59' },
+  dotOn: { width: 26, backgroundColor: fixed.white },
+  actions: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
 });

@@ -54,13 +54,15 @@ export const colors = {
 
 /** Colors that sit on the photo or on a coloured surface and are the same in both themes. */
 export const fixed = {
-  yellow, ink, white: '#FFFFFF', mark: '#E5341A', night: '#0D0E11', overPhoto: '#0D0E1199',
+  yellow, ink, brand: '#2438B8', onBrandMuted: '#D5DAF8', white: '#FFFFFF', mark: '#E5341A', night: '#0D0E11', overPhoto: '#0D0E1199',
 } as const;
 
 export const spacing = { xs: 8, sm: 12, md: 16, lg: 20, xl: 28 };
 export const touchTarget = { minHeight: 44, minWidth: 44 } as const;
 
 export const typography = {
+  /** The one sentence of a page that introduces the app. */
+  display: { fontSize: 38, lineHeight: 42, fontWeight: '800', letterSpacing: -1 },
   title: { fontSize: 31, lineHeight: 35, fontWeight: '800', letterSpacing: -0.5 },
   heading: { fontSize: 18, lineHeight: 23, fontWeight: '700' },
   body: { fontSize: 17, lineHeight: 23 },

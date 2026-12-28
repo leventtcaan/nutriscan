@@ -47,6 +47,7 @@ export function WhoScreen({ adding = false, onDone, onBack }: WhoScreenProps) {
   return (
     <Screen
       onBack={onBack}
+      progress={adding ? undefined : 0.5}
       footer={(
         <>
           {error && <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={[typography.note, styles.strong, { color: colors.danger }]}>{error}</Text>}
@@ -59,9 +60,9 @@ export function WhoScreen({ adding = false, onDone, onBack }: WhoScreenProps) {
         accessibilityRole="button"
         accessibilityLabel={t('who.self')}
         onPress={() => void choose(null)}
-        style={({ pressed }) => [styles.row, styles.first, { borderColor: colors.line }, pressed && styles.dimmed]}
+        style={({ pressed }) => [styles.row, styles.first, { backgroundColor: colors.soft }, pressed && styles.dimmed]}
       >
-        <Icon name="person" size={30} color={colors.text} />
+        <Icon name="person" size={30} color={colors.accent} />
         <Text style={[styles.rowText, { color: colors.text }]}>{t('who.self')}</Text>
         <Icon name="forward" color={colors.text} />
       </Pressable>}
@@ -71,7 +72,7 @@ export function WhoScreen({ adding = false, onDone, onBack }: WhoScreenProps) {
         onPress={() => input.current?.focus()}
         style={({ pressed }) => [styles.row, pressed && styles.dimmed]}
       >
-        <Icon name="plus" size={30} color={colors.text} />
+        <Icon name="plus" size={30} color={colors.accent} />
         <Text style={[styles.rowText, { color: colors.text }]}>{t('who.other')}</Text>
       </Pressable>
       <View style={styles.indent}>
@@ -117,11 +118,11 @@ export function WhoScreen({ adding = false, onDone, onBack }: WhoScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  first: { marginTop: 22, borderBottomWidth: 1.5 },
-  row: { ...touchTarget, minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  first: { marginTop: 22, marginBottom: spacing.sm, borderRadius: 20 },
+  row: { ...touchTarget, minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md },
   rowText: { flex: 1, fontSize: 21, lineHeight: 27, fontWeight: '700' },
   dimmed: { opacity: 0.6 },
-  indent: { paddingLeft: 46, gap: 6 },
+  indent: { paddingHorizontal: spacing.md, gap: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
   chip: { ...touchTarget, justifyContent: 'center', borderRadius: 22, paddingHorizontal: spacing.md },
   input: { ...touchTarget, minHeight: 54, borderWidth: 2, borderRadius: 14, paddingHorizontal: spacing.md, fontWeight: '500' },

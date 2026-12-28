@@ -13,7 +13,8 @@ import { t } from '../../i18n';
 import { type Person, readyPeople, showPerson, useAskedConditions } from '../../state/people';
 import { type TripItem, useTrip } from '../../state/trip';
 import { getSession, updateSession, useSession } from '../../state/session';
-import { spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
+import { fixed, spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
+import { conditionNames } from '../results/resultsModel';
 import { BadgeLine, badge, spokenBadge } from './badge';
 import { evaluator, useEvaluations } from './evaluations';
 import { Pack } from './Pack';
@@ -141,13 +142,35 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onOpenTrip,
       <Button label={t('common.retry')} variant="text" onPress={() => void getPantry().load()} />
     </View>
   ) : looked ? <Button label={t('home.type')} variant="text" onPress={onType} /> : (
-    <View style={styles.empty}>
-      <View style={[styles.emptyIcon, { backgroundColor: colors.paper }]}><Icon name="scan" size={52} color={colors.accent} /></View>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.emptyTitle, { color: colors.text }]}>{t('pantry.emptyTitle')}</Text>
-      <Text style={[typography.body, styles.center, { color: colors.muted }]}>{t('pantry.emptyBody')}</Text>
-      <View style={styles.emptyActions}>
-        <Button label={t('pantry.first')} onPress={onScan} />
-        <Button label={t('home.type')} variant="text" onPress={onType} />
+    <View style={styles.first}>
+      <View style={[styles.hero, { backgroundColor: fixed.brand }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[typography.display, styles.onBrand]}>{t('home.heroTitle')}</Text>
+        <Text style={[typography.body, styles.softOnBrand]}>{t('home.heroBody')}</Text>
+        <Button onBrand icon="scan" label={t('pantry.first')} onPress={onScan} />
+      </View>
+      <Button label={t('home.type')} variant="text" onPress={onType} />
+      <Text accessibilityRole="header" style={[typography.section, styles.lookingFor, { color: colors.text }]}>{t('home.lookingFor')}</Text>
+      <View>
+        {everyone.map((person, index) => {
+          const about = conditionNames(person.conditions, session.catalog).join(', ');
+          return (
+            <CardRow key={person.id} first={index === 0} last={index === everyone.length - 1}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('home.edit', { name: displayName(person), conditions: about })}
+                onPress={() => onSection('family')}
+                style={({ pressed }) => [styles.item, styles.personRow, pressed && styles.dimmed]}
+              >
+                <Avatar person={person} size={44} />
+                <View style={styles.fill}>
+                  <Text style={[typography.heading, { color: colors.text }]}>{displayName(person)}</Text>
+                  <Text maxFontSizeMultiplier={1.4} style={[typography.note, { color: colors.muted }]}>{about}</Text>
+                </View>
+                <Icon name="forward" size={18} color={colors.muted} />
+              </Pressable>
+            </CardRow>
+          );
+        })}
       </View>
     </View>
   );
@@ -209,8 +232,11 @@ const styles = StyleSheet.create({
   item: { ...touchTarget, minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
   loading: { marginTop: 80 },
   empty: { alignItems: 'center', gap: spacing.xs, paddingTop: 72, paddingHorizontal: spacing.lg },
-  emptyIcon: { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center' },
-  emptyTitle: { ...typography.title, textAlign: 'center', marginTop: spacing.md },
   center: { textAlign: 'center', maxWidth: 320 },
-  emptyActions: { alignSelf: 'stretch', marginTop: spacing.md },
+  first: { paddingTop: spacing.md, gap: 4 },
+  hero: { marginHorizontal: spacing.md, borderRadius: 28, padding: 24, gap: spacing.md },
+  onBrand: { color: fixed.white },
+  softOnBrand: { color: fixed.onBrandMuted },
+  lookingFor: { paddingHorizontal: spacing.lg, marginTop: spacing.sm, marginBottom: spacing.xs },
+  personRow: { minHeight: 68 },
 });

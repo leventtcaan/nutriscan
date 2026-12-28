@@ -9,8 +9,10 @@ Kullanıcı bu tür uygulamaları zaten biliyor (Yuka, Fig, Olive, TaraGör). Al
 - **Alt menü:** Ürünler, İçerikler, ortada büyük **Tara**, Aile, Ayarlar. Yerleri değişmez.
 - **Liste satırı:** solda küçük fotoğraf, ortada ad ve sonuç, sağda ok. Gri zemin üstünde beyaz gruplar.
 - **Sonuç ekranı sırası:** ürün, cevap, evdeki herkes için bir satır, içindekiler, işlemler.
-- **Renk:** yüzeyler nötr gri. Renk yalnız sonuçta ve ana düğmede. Telefonun kendi yazı tipi kullanılır.
-- **Rakiplerden bilerek almadığımız:** yeşil onay işareti ve puan. "Engel bulunmadı", "güvenli" demek değildir (docs/tasarim/07 §4).
+- **Renk:** yüzeyler nötr gri. Renk yalnız sonuçta, ana düğmede ve iki yerde lacivert zeminde: tanıtım ve boş ana ekrandaki büyük kart. Telefonun kendi yazı tipi kullanılır.
+- **Tanıtım:** üç sayfa, her sayfada tek cümle ve bir canlandırma. "Geç" ile atlanır. Örnek paketin cevapları servisin o metne verdiği gerçek cevaplardır; kurallar değişirse yeniden bakılır.
+- **İlk kurulum:** bir ekranda bir soru, üstte ilerleme çubuğu. Yaş, kilo, boy gibi sonuca girmeyen şey sorulmaz.
+- **Rakiplerden bilerek almadığımız:** yeşil onay işareti, puan, tanıtımdan sonra çıkan ödeme ekranı. "Engel bulunmadı", "güvenli" demek değildir (docs/tasarim/07 §4).
 
 Uygulamanın görünüm ve akış için tek kaynağı. Tarayıcıda açılır, derleme gerektirmez:
 
@@ -45,3 +47,4 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 - **Misafir ekle:** Aile'de. Kamera ya da resimden okur, eklemeden önce sorar, süre dolunca siler. Eski kod yenisinin yerine geçmez; tanınmayan hassasiyet varsa eklemez.
 - **Cevabı ne netleştirir?:** Neden? ekranında, sonuç "Doğrulanamadı" ise. Satırlarını motor hesaplar, kullanıcıya iş vermez.
 - **Fotoğrafı atana cevap yaz:** sonuç ekranında. En ağır sonuca göre yazar, "Alıyoruz" rafından öneri koyar, kullanıcı değiştirip yollar.
+- **Ne olduğunu anlat:** sonuç "Doğrulanamadı" ise ve tanınmayan kelime varsa. Yapay zekâ kelimeyi Türkçe anlatır, sonuç değişmez (K11).

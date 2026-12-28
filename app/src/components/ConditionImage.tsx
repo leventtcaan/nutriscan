@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Image, View, type ImageSourcePropType } from 'react-native';
 import { fixed, useTheme } from '../theme';
 
 const label = require('../../assets/conditions/label.png');
@@ -17,19 +17,13 @@ const drawings: Record<string, ImageSourcePropType> = {
 export const ConditionImage = memo(function ConditionImage({ conditionId, size, plain = false }: {
   conditionId: string;
   size: number;
-  /** On a light surface in either theme: no white tile behind the drawing. */
+  /** On a surface that stays light in both themes. */
   plain?: boolean;
 }) {
-  const { isDark } = useTheme();
+  const { colors } = useTheme();
   return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[styles.box, isDark && !plain && { backgroundColor: fixed.white, borderRadius: size * 0.22 }]}
-    >
-      <Image accessible={false} fadeDuration={0} source={drawings[conditionId] ?? label} style={{ width: size, height: size }} />
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image accessible={false} fadeDuration={0} source={drawings[conditionId] ?? label} style={{ width: size, height: size, tintColor: plain ? fixed.brand : colors.accent }} />
     </View>
   );
 });
-
-const styles = StyleSheet.create({ box: { overflow: 'hidden' } });
