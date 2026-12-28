@@ -69,8 +69,9 @@ satır PR'a giremez. Bu, çalışma zamanından ayrı ve PR incelemesine tabi bi
 
 ## 7. Tanınmayan kelimeyi anlatma (K11, 28 Aralık 2026)
 
-`POST /v1/words` ([openapi.yaml](openapi.yaml)), kod: `service/nutriscan/explain/words.py`. Kullanıcı "Ne olduğunu anlat"a
-basınca çalışır; kendiliğinden çağrılmaz.
+`POST /v1/words` ([openapi.yaml](openapi.yaml)), kod: `service/nutriscan/explain/words.py`. Sonuç açık
+kaldıysa ve tanınmayan kelime varsa kendiliğinden çalışır. Anlamı bulunamayan kelime yanlış okunmuştur: uygulama "bilmiyorum"
+demez, yeniden çekmeyi önerir.
 
 - **Giden:** en çok 8 kelime, her biri en çok 60 karakter. İstekte başka alan kabul edilmez. İstem: `prompts/kelime_v1.md`.
 - **Dönen:** kelime başına dil, Türkçe karşılık ve kısa tanım. Model emin değilse `known: false`.

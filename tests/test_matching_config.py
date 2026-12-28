@@ -119,9 +119,11 @@ class SourceScanTest(unittest.TestCase):
         with config.patterns_path().open("rb") as f:
             values = tomllib.load(f)
         values.pop("noise_extra_letters")
-        phrases = [p for v in values.values() for p in (v if isinstance(v, list) else sum(v.values(), []))]
+        foreign = [p for table in values.pop("foreign").values() for v in table.values() for p in v]
+        phrases = foreign + [p for v in values.values() for p in (v if isinstance(v, list) else sum(v.values(), []))]
         vocabulary = {w for p in phrases for w in re.findall(r"[^\W\d_]+", text.normalize(p)) if len(w) > 2}
         vocabulary -= {w for key in values for w in key.split("_")}     # "may_contain_verbs" is a field name, not a pattern
+        vocabulary -= {"and", "non"}               # the error messages are English
         self.assertIn("veya", vocabulary)
         for path in C3_C4_SOURCES:
             for node, owner in _constants(path):

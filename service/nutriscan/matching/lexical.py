@@ -1,5 +1,6 @@
 """Mention → concept: (1) E-number, (2) exact alias, (3) Turkish plural, (4) fuzzy alias; otherwise unknown.
 Semantic candidate search (Qdrant) is a separate step for unknown mentions (docs/tasarim/05-esleme-hatti.md §4)."""
+import copy
 import csv
 import difflib
 import re
@@ -97,6 +98,16 @@ class Dictionary:
         self.spelling = {}    # folded form → the spelling to show: a Turkish one with its letters, else the first
         for alias in [key for key in self.keys_tr if _plain(key) != key] + self.keys_all:
             self.spelling.setdefault(_plain(alias), alias)
+        # Names on imported packs. Asked last, spelling for spelling and never by similarity, so they cannot change how a
+        # Turkish or English word is read.
+        self.foreign, self.foreign_folded = {}, {}
+        path = config.foreign_aliases_path(data_dir)
+        for r in _read_csv(path) if path.exists() else []:
+            norm = normalize(r["metin"])
+            if r["kavram_id"] in self.concepts and norm not in self.index:
+                self.foreign.setdefault(norm, []).append((r["dil"], r["kavram_id"]))
+                self.foreign_folded.setdefault(_plain(norm), []).append((r["dil"], r["kavram_id"]))
+        self.languages = frozenset(language for names in self.foreign.values() for language, _ in names)
         self.closest_tr, self.closest_all, self.closest_folded = (
             ClosestAlias([key for key in keys if len(key) >= config.FUZZY_MIN_LETTERS], self.fuzzy_cutoff)
             for keys in (self.keys_tr, self.keys_all, map(_plain, self.keys_tr)))
@@ -154,6 +165,39 @@ class Dictionary:
             return Match(method="ambiguous", alias=alias, candidates=candidates)
         return Match(candidates[0], method, score, alias)
 
+    def for_label(self, norms: list[str]) -> "Dictionary":
+        """This dictionary with only the foreign languages the label is written in. A single foreign name on a Turkish label
+        is chance: "Son tüketim tarihi" is not the French "son" (bran). So a language counts when two different names of it
+        are on the label, or when the label has no Turkish or English name at all."""
+        counts, known = {}, False
+        for norm in set(norms):
+            if norm in self.index:
+                known = True
+            for language in {language for language, _ in self.foreign.get(norm, [])}:
+                counts[language] = counts.get(language, 0) + 1
+        found = frozenset(language for language, count in counts.items() if count > 1 or not known)
+        if found == self.languages:
+            return self
+        narrowed = copy.copy(self)
+        narrowed.languages = found
+        return narrowed
+
+    def _foreign(self, index, alias: str) -> list[str]:
+        return [concept_id for language, concept_id in index.get(alias, []) if language in self.languages]
+
+    def _match_foreign(self, alias: str, method: str, index) -> Match:
+        """One spelling can name two foods in two languages, or a food and its own kind ("Milch": milk, cow's milk). When
+        one of them is above all the others, the word says at least that much. The source also lists some additives twice, as
+        an E-number and as a food; then the one that the English name means here is taken."""
+        candidates = sorted(set(self._foreign(index, alias)))
+        if len(candidates) > 1:
+            meant = {found for c in candidates for found in self.index.get(normalize(self.concepts[c]["ad_en"] or ""), [])}
+            candidates = sorted(meant.intersection(candidates)) if len(meant.intersection(candidates)) == 1 else candidates
+        shared = [c for c in candidates if all(c == other or c in self.ancestors(other) for other in candidates)]
+        if len(candidates) > 1 and not shared:
+            return Match(method="ambiguous", alias=alias, candidates=candidates)
+        return Match(shared[0], method, 1.0, alias)
+
     def match(self, norm: str) -> Match:
         patterns = load_patterns()
         if patterns.noise.fullmatch(norm):
@@ -184,6 +228,18 @@ class Dictionary:
         for form in (folded, patterns.plural_suffix.sub("", folded)):
             if form in self.folded:
                 return self._match_alias(form, "fuzzy", 1.0, self.folded)
+        if self._foreign(self.foreign, norm):
+            return self._match_foreign(norm, "exact", self.foreign)
+        if self._foreign(self.foreign_folded, folded):
+            return self._match_foreign(folded, "fuzzy", self.foreign_folded)
+        if self._foreign(self.foreign, single := patterns.foreign_plural.sub("", norm)):
+            return self._match_foreign(single, "plural", self.foreign)
+        kind, _, substance = norm.partition(" ")         # "emulgator lecithine": the class, then the substance
+        if substance and self.languages and any(self.concepts[c]["tur"] == config.CLASS_CONCEPT_TYPE
+                             for name in (kind, patterns.foreign_plural.sub("", kind))
+                             for c in [*self.index.get(name, []), *self._foreign(self.foreign, name)]):
+            if (found := self.match(substance)).concept_id and not found.is_guess:
+                return found
         searches = [(norm, self.closest_tr, self.index), (norm, self.closest_all, self.index)]
         if fold(norm) == norm:    # only a text without Turkish letters: folding "sütü" would bring it closer to "suyu"
             searches.append((folded, self.closest_folded, self.folded))

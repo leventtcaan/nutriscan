@@ -987,14 +987,6 @@
     1.0
    ],
    [
-    "7",
-    "7",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "hindiba kökü lifi",
     "hindiba kökü lifi",
     "ingredient",
@@ -1276,28 +1268,12 @@
     1.0
    ],
    [
-    "7",
-    "7",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "yağı azaltılmış kakao tozu",
     "yağı azaltılmış kakao tozu",
     "ingredient",
     "en:fat-reduced-cocoa-powder",
     "exact",
     1.0
-   ],
-   [
-    "4",
-    "4",
-    "ingredient",
-    "",
-    "noise",
-    0.0
    ],
    [
     "emülgatör",
@@ -1462,14 +1438,6 @@
     1.0
    ],
    [
-    "9",
-    "9",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "hindiba kökü lifi",
     "hindiba kökü lifi",
     "ingredient",
@@ -1621,7 +1589,7 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       5
+       4
       ]
      }
     ]
@@ -2157,14 +2125,6 @@
     1.0
    ],
    [
-    "6",
-    "6",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "trikalsiyum fosfat",
     "trikalsiyum fosfat",
     "ingredient",
@@ -2290,7 +2250,7 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       6
+       5
       ]
      }
     ]
@@ -2327,8 +2287,8 @@
       "dogrulama": "",
       "ifadeler": [
        2,
-       7,
-       15
+       6,
+       14
       ]
      }
     ]
@@ -2365,8 +2325,8 @@
       "dogrulama": "",
       "ifadeler": [
        2,
-       7,
-       15
+       6,
+       14
       ]
      }
     ]
@@ -2423,28 +2383,12 @@
     1.0
    ],
    [
-    "7",
-    "7",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "yağı azaltılmış kakao tozu",
     "yağı azaltılmış kakao tozu",
     "ingredient",
     "en:fat-reduced-cocoa-powder",
     "exact",
     1.0
-   ],
-   [
-    "4",
-    "4",
-    "ingredient",
-    "",
-    "noise",
-    0.0
    ],
    [
     "emülgatör",
@@ -2768,14 +2712,6 @@
     0.0
    ],
    [
-    "5",
-    "5",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "bitter çikolata %20",
     "bitter çikolata",
     "ingredient",
@@ -2987,7 +2923,7 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
-       13
+       12
       ]
      }
     ]
@@ -3024,8 +2960,8 @@
       "dogrulama": "",
       "ifadeler": [
        0,
-       25,
-       26
+       24,
+       25
       ]
      }
     ]
@@ -3053,8 +2989,8 @@
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       14,
-       19
+       13,
+       18
       ]
      }
     ]
@@ -3091,8 +3027,8 @@
       "dogrulama": "",
       "ifadeler": [
        0,
-       25,
-       26
+       24,
+       25
       ]
      }
     ]
@@ -3281,14 +3217,6 @@
     1.0
    ],
    [
-    "5",
-    "5",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "emülgatörler",
     "emülgatörler",
     "ingredient",
@@ -3424,7 +3352,7 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       12
+       11
       ]
      },
      {
@@ -3460,7 +3388,7 @@
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       13
+       12
       ]
      }
     ]
@@ -3743,14 +3671,6 @@
     1.0
    ],
    [
-    "3",
-    "3",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "hindistan cevizi kreması",
     "hindistan cevizi kreması",
     "ingredient",
@@ -3781,14 +3701,6 @@
     "en:almond",
     "exact",
     1.0
-   ],
-   [
-    "1",
-    "1",
-    "ingredient",
-    "",
-    "noise",
-    0.0
    ],
    [
     "trikalsiyum fosfat",
@@ -3996,8 +3908,8 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       8,
-       18
+       6,
+       16
       ]
      }
     ]
@@ -4033,8 +3945,8 @@
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       3,
-       25
+       2,
+       23
       ]
      }
     ]
@@ -4070,8 +3982,8 @@
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       3,
-       25
+       2,
+       23
       ]
      }
     ]
@@ -4128,14 +4040,6 @@
     1.0
    ],
    [
-    "6",
-    "6",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "bitkisel yağlar",
     "bitkisel yağlar",
     "ingredient",
@@ -4165,14 +4069,6 @@
     "ingredient",
     "",
     "unknown",
-    0.0
-   ],
-   [
-    "4",
-    "4",
-    "ingredient",
-    "",
-    "noise",
     0.0
    ],
    [
@@ -4307,7 +4203,7 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
-       11
+       9
       ]
      }
     ]
@@ -4362,9 +4258,9 @@
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
        1,
-       13,
-       14,
-       15
+       11,
+       12,
+       13
       ]
      }
     ]
@@ -4400,8 +4296,8 @@
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       9,
-       24
+       8,
+       22
       ]
      }
     ]
@@ -5227,14 +5123,6 @@
     1.0
    ],
    [
-    "6",
-    "6",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "*buğday kepeği*",
     "buğday kepeği",
     "ingredient",
@@ -5416,10 +5304,10 @@
       "ifadeler": [
        0,
        21,
-       23,
-       26,
-       28,
-       29
+       22,
+       25,
+       27,
+       28
       ]
      }
     ]
@@ -5455,8 +5343,8 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       32,
-       38
+       31,
+       37
       ]
      }
     ]
@@ -5514,7 +5402,7 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12",
       "ifadeler": [
-       43
+       42
       ]
      }
     ]
@@ -6325,14 +6213,6 @@
     1.0
    ],
    [
-    "2",
-    "2",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "un işlem maddesi",
     "un işlem maddesi",
     "ingredient",
@@ -6485,14 +6365,6 @@
     1.0
    ],
    [
-    "0",
-    "0",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "flour treatment agent",
     "flour treatment agent",
     "ingredient",
@@ -6507,30 +6379,6 @@
     "E223",
     "exact",
     1.0
-   ],
-   [
-    "May contain traces of egg",
-    "may contain traces of egg",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
-   ],
-   [
-    "soy",
-    "soy",
-    "ingredient",
-    "en:soya",
-    "exact",
-    1.0
-   ],
-   [
-    "sesame and hazelnuts Bir paket yaklaşık 5 porsiyondur./ One pack is about 5 portions",
-    "sesame and hazelnuts bir paket yaklaşık 5 porsiyondur./ one pack is about 5 portions",
-    "ingredient",
-    "",
-    "unknown",
-    0.0
    ],
    [
     "Tuz Se Lif Pro",
@@ -6571,6 +6419,38 @@
     "en:hazelnut",
     "exact",
     1.0
+   ],
+   [
+    "egg",
+    "egg",
+    "may_contain",
+    "en:egg",
+    "exact",
+    1.0
+   ],
+   [
+    "soy",
+    "soy",
+    "may_contain",
+    "en:soya",
+    "exact",
+    1.0
+   ],
+   [
+    "sesame",
+    "sesame",
+    "may_contain",
+    "en:sesame",
+    "exact",
+    1.0
+   ],
+   [
+    "hazelnuts Bir paket yaklaşık 5 porsiyondur./ One pack is about 5 portions",
+    "hazelnuts bir paket yaklaşık 5 porsiyondur./ one pack is about 5 portions",
+    "may_contain",
+    "",
+    "unknown",
+    0.0
    ]
   ],
   "results": {
@@ -6585,7 +6465,7 @@
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
        0,
-       20
+       19
       ]
      }
     ]
@@ -6622,7 +6502,7 @@
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
        6,
-       26
+       25
       ]
      }
     ]
@@ -6653,8 +6533,8 @@
        7,
        12,
        13,
-       27,
-       33
+       26,
+       32
       ]
      }
     ]
@@ -6682,8 +6562,8 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12",
       "ifadeler": [
-       17,
-       37
+       16,
+       35
       ]
      }
     ]
@@ -6700,19 +6580,11 @@
   },
   "mentions": [
    [
-    "Kakaolu Krema %66",
+    "Kakaolu Krema %66,2",
     "kakaolu krema",
     "ingredient",
     "",
     "unknown",
-    0.0
-   ],
-   [
-    "2",
-    "2",
-    "ingredient",
-    "",
-    "noise",
     0.0
    ],
    [
@@ -6772,20 +6644,12 @@
     1.0
    ],
    [
-    "Yağı Azaltılmış Kakao Tozu %8",
+    "Yağı Azaltılmış Kakao Tozu %8,6",
     "yağı azaltılmış kakao tozu",
     "ingredient",
     "en:fat-reduced-cocoa-powder",
     "exact",
     1.0
-   ],
-   [
-    "6",
-    "6",
-    "ingredient",
-    "",
-    "noise",
-    0.0
    ],
    [
     "Peynir Altı Suyu Tozu",
@@ -6852,20 +6716,12 @@
     1.0
    ],
    [
-    "Bitter Çikolata %26",
+    "Bitter Çikolata %26,4",
     "bitter çikolata",
     "ingredient",
     "en:dark-chocolate",
     "exact",
     1.0
-   ],
-   [
-    "4",
-    "4",
-    "ingredient",
-    "",
-    "noise",
-    0.0
    ],
    [
     "Kakao Kitlesi",
@@ -6980,19 +6836,11 @@
     1.0
    ],
    [
-    "Gofret Yaprağı %7",
+    "Gofret Yaprağı %7,4",
     "gofret yaprağı",
     "ingredient",
     "",
     "unknown",
-    0.0
-   ],
-   [
-    "4",
-    "4",
-    "ingredient",
-    "",
-    "noise",
     0.0
    ],
    [
@@ -7095,8 +6943,8 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
-       37,
-       38
+       33,
+       34
       ]
      }
     ]
@@ -7132,7 +6980,7 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       46
+       42
       ]
      }
     ]
@@ -7160,10 +7008,10 @@
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       8,
-       11,
-       12,
-       26
+       7,
+       9,
+       10,
+       23
       ]
      }
     ]
@@ -7195,12 +7043,12 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Kakaolu Krema %66, Gofret Yaprağı %7",
+      "neden": "tanınmayan içerik: Kakaolu Krema %66,2, Gofret Yaprağı %7,4",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        0,
-       35
+       32
       ]
      }
     ]
@@ -10208,14 +10056,6 @@
     1.0
    ],
    [
-    "12",
-    "12",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "dereotu",
     "dereotu",
     "ingredient",
@@ -10307,7 +10147,7 @@
       "kaynak": "ekip-karari",
       "dogrulama": "AB metni doğrulandı; 'içerebilir' yorumu ekip kararı. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1; ekip kararı (belirsizlik riski artırır)",
       "ifadeler": [
-       33
+       32
       ]
      }
     ]
@@ -10410,7 +10250,7 @@
       "dogrulama": "",
       "ifadeler": [
        6,
-       30
+       29
       ]
      }
     ]
@@ -11729,7 +11569,7 @@
     0.0
    ],
    [
-    "portakal suyu %9",
+    "portakal suyu %9,2",
     "portakal suyu",
     "ingredient",
     "en:orange-juice",
@@ -11737,15 +11577,7 @@
     1.0
    ],
    [
-    "2",
-    "2",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
-    "mandalina suyu %1",
+    "mandalina suyu %1,1",
     "mandalina suyu",
     "ingredient",
     "",
@@ -11753,15 +11585,7 @@
     0.0
    ],
    [
-    "1",
-    "1",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
-    "ananas suyu %0",
+    "ananas suyu %0,6",
     "ananas suyu",
     "ingredient",
     "en:pineapple-juice",
@@ -11769,28 +11593,12 @@
     1.0
    ],
    [
-    "6",
-    "6",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
-    "limon suyu %0",
+    "limon suyu %0,1",
     "limon suyu",
     "ingredient",
     "en:lemon-juice",
     "exact",
     1.0
-   ],
-   [
-    "1",
-    "1",
-    "ingredient",
-    "",
-    "noise",
-    0.0
    ],
    [
     "şeker",
@@ -11890,14 +11698,14 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: konsantreden elde edilen meyve suyu %11, mandalina suyu %1, doğal aroma verici maddeler, Meyve suyu oranı en az %11",
+      "neden": "tanınmayan içerik: konsantreden elde edilen meyve suyu %11, mandalina suyu %1,1, doğal aroma verici maddeler, Meyve suyu oranı en az %11",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
-       4,
-       15,
-       16
+       3,
+       11,
+       12
       ]
      }
     ]
@@ -11929,14 +11737,14 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: konsantreden elde edilen meyve suyu %11, mandalina suyu %1, doğal aroma verici maddeler, Meyve suyu oranı en az %11",
+      "neden": "tanınmayan içerik: konsantreden elde edilen meyve suyu %11, mandalina suyu %1,1, doğal aroma verici maddeler, Meyve suyu oranı en az %11",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
-       4,
-       15,
-       16
+       3,
+       11,
+       12
       ]
      }
     ]
@@ -11968,14 +11776,14 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: konsantreden elde edilen meyve suyu %11, mandalina suyu %1, doğal aroma verici maddeler, Meyve suyu oranı en az %11",
+      "neden": "tanınmayan içerik: konsantreden elde edilen meyve suyu %11, mandalina suyu %1,1, doğal aroma verici maddeler, Meyve suyu oranı en az %11",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        1,
-       4,
-       15,
-       16
+       3,
+       11,
+       12
       ]
      }
     ]
@@ -13912,14 +13720,6 @@
     1.0
    ],
    [
-    "5",
-    "5",
-    "ingredient",
-    "",
-    "noise",
-    0.0
-   ],
-   [
     "modifiye nişasta",
     "modifiye nişasta",
     "ingredient",
@@ -14107,7 +13907,7 @@
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       17
+       16
       ]
      }
     ]
@@ -14124,20 +13924,12 @@
   },
   "mentions": [
    [
-    "_Fındık_ kreması %73",
+    "_Fındık_ kreması %73,1",
     "fındık kreması",
     "ingredient",
     "en:hazelnut",
     "exact",
     1.0
-   ],
-   [
-    "1",
-    "1",
-    "ingredient",
-    "",
-    "noise",
-    0.0
    ],
    [
     "şeker",
@@ -14180,20 +13972,12 @@
     1.0
    ],
    [
-    "_fındık_ %8",
+    "_fındık_ %8,7",
     "fındık",
     "ingredient",
     "en:hazelnut",
     "exact",
     1.0
-   ],
-   [
-    "7",
-    "7",
-    "ingredient",
-    "",
-    "noise",
-    0.0
    ],
    [
     "kakao",
@@ -14252,19 +14036,11 @@
     1.0
    ],
    [
-    "gofret yaprağı %26",
+    "gofret yaprağı %26,9",
     "gofret yaprağı",
     "ingredient",
     "",
     "unknown",
-    0.0
-   ],
-   [
-    "9",
-    "9",
-    "ingredient",
-    "",
-    "noise",
     0.0
    ],
    [
@@ -14383,8 +14159,8 @@
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
-       18,
-       19
+       15,
+       16
       ]
      }
     ]
@@ -14420,7 +14196,7 @@
       "kaynak": "kdigo-2024",
       "dogrulama": "Kaynak bekliyor — doğrulanana kadar yalnız bilgi. Önceki kaynak kaydı: [kaynak doğrulanacak: böbrek beslenme kılavuzlarında fosfat katkıları]. kdigo-2024 inceleme adayıdır. Bu ürün kuralını destekleyen bölüm doğrulanmadı",
       "ifadeler": [
-       28
+       25
       ]
      }
     ]
@@ -14448,9 +14224,9 @@
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       5,
-       10,
-       11
+       4,
+       8,
+       9
       ]
      }
     ]
@@ -14482,11 +14258,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: gofret yaprağı %26",
+      "neden": "tanınmayan içerik: gofret yaprağı %26,9",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       16
+       14
       ]
      }
     ]

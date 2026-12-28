@@ -9,6 +9,7 @@ _REPO_DATA = pathlib.Path(__file__).resolve().parents[2] / "data"
 _DEFAULT_RULES_FILE = "kurallar.csv"
 CONCEPTS_FILE = "sozluk/kavram.csv"
 ALIASES_FILE = "sozluk/esanlamli.csv"
+FOREIGN_ALIASES_FILE = "sozluk/yabanci_esanlamli.csv"
 TEAM_ALIASES_FILE = "sozluk/ekip_esanlamli.csv"
 TEAM_NAMES_FILE = "sozluk/ekip_ad.csv"
 TEAM_PARENTS_FILE = "sozluk/ekip_ust_kavram.csv"
@@ -20,6 +21,7 @@ MATCH_SCORE_DECIMALS = 3          # digits kept in a score shown in the response
 MAX_REPORTED_CANDIDATES = 5
 TEAM_SOURCE_PREFIX = "ekip"        # kavram.csv kaynak of a row the team added; that table has no review columns yet
 ACTIVE_ALIAS_STATUS = "etkin"
+CLASS_CONCEPT_TYPE = "katki_sinifi"               # kavram.csv tur of a job such as "emulsifier", not a substance
 SINGLE_SUBSTANCE_CONCEPT_TYPE = "katki_maddesi"   # kavram.csv tur of one named substance (E-number)
 QDRANT_UPSERT_BATCH = 256
 COLLECTION_MODEL_PATTERN = r"[a-z0-9-]+"
@@ -71,6 +73,10 @@ def concepts_path(data_dir=None) -> pathlib.Path:
 
 def aliases_path(data_dir=None) -> pathlib.Path:
     return _data_path(ALIASES_FILE, data_dir)
+
+
+def foreign_aliases_path(data_dir=None) -> pathlib.Path:
+    return _data_path(FOREIGN_ALIASES_FILE, data_dir)
 
 
 def team_aliases_path(data_dir=None) -> pathlib.Path:

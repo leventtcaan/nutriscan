@@ -21,7 +21,7 @@ kaynağı ve kapsamıyla birlikte gösterilir.
 | Sözlük + bulanık eşleşme; eşleşmeyenler için Qdrant'ta anlamsal aday arama | Adayı LLM'e onaylatma | K5; K7'nin açık işi için öneri Ö-02 |
 | Kural tablosundan deterministik sonuç | LLM ya da benzerlik puanının sonuç vermesi | K5, K13 |
 | LLM ile sade Türkçe açıklama (sonucu değiştirmeden), şablon yedeği | Sohbet asistanı, diyet planı | K11 |
-| Sözlükte olmayan kelimeyi istek üzerine yapay zekânın anlatması (sonuç değişmez) | Yapay zekânın bir kelimeyi sözlüğe ya da kurala eklemesi | K11 (28 Ara) |
+| Sözlükte olmayan kelimeyi yapay zekânın çevirip anlatması (sonuç değişmez) | Yapay zekânın bir kelimeyi sözlüğe ya da kurala eklemesi | K11 (28 Ara) |
 | 14 alerjen grubunu bilgi alanı olarak gösterme | Alerjen gruplarını ana hedef yapma | K2 (26 Eki) |
 | Mobil uygulama (Expo) | Web arayüzü, admin paneli | K10 |
 

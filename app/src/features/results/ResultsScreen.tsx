@@ -457,7 +457,12 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             ))}
           </>
         )}
-        {answer && <WordHelp words={unreadWords(analysis ?? answer)} client={client} />}
+        {answer && <WordHelp
+            words={unreadWords(analysis ?? answer)}
+            client={client}
+            fix={photoLabel ? { label: t('unread.retake'), onPress: () => onNavigate({ screen: 'retake' }) }
+              : { label: t('results.fixText'), onPress: () => onNavigate({ screen: 'text' }) }}
+          />}
         {view.explanation !== null && (
           <View style={styles.explanation}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('results.explanationTitle')}</Text>
