@@ -88,6 +88,8 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
     );
   }
 
+  const leads = ({ concept, allergenGroup }: WhyMention) => Boolean(concept || allergenGroup);
+
   function chain({ id, text, concept, allergenGroup }: WhyMention) {
     return (
       <View key={id} style={styles.chain}>
@@ -158,7 +160,8 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
         {field && editLabel && onEditNutrient && (
           <View style={styles.gap}><Button variant="pill" align="start" label={editLabel} onPress={() => onEditNutrient(field)} /></View>
         )}
-        {view.matched.length > 0 && <View style={styles.gap}>{view.matched.map(chain)}</View>}
+        {/* A word alone is already quoted in the reason; the steps are worth showing when they lead somewhere. */}
+        {view.matched.some(leads) && <View style={styles.gap}>{view.matched.filter(leads).map(chain)}</View>}
         {view.unknown.length > 0 && (
           <View style={styles.gap}>
             <Text accessibilityRole="header" style={muted}>{t('why.unknown')}</Text>

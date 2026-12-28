@@ -9,6 +9,7 @@ import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { confirmReplacement, getPantry, openProductFields } from './pantry';
 import type { Shelf } from './pantryStore';
 import { PackPicture } from './Pack';
+import { titleFrom } from './title';
 
 interface SaveScreenProps {
   onSaved: () => void;
@@ -19,7 +20,8 @@ interface SaveScreenProps {
 }
 
 export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: SaveScreenProps) {
-  const { label, pack } = useSession();
+  const { label, pack, draft } = useSession();
+  const fallback = titleFrom(draft.ingredientsText);
   const { colors } = useTheme();
   const [name, setName] = useState(pack?.name?.slice(0, 40).trim() ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -53,9 +55,9 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
       const foldName = (text: string) => text.normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('tr-TR');
       const trimmed = name.trim();
       const usedNames = new Set(products.map((product) => foldName(product.name)));
-      let title = trimmed || t('save.unnamed');
+      let title = trimmed || fallback;
       for (let count = 2; !trimmed && usedNames.has(foldName(title)); count += 1) {
-        title = t('save.unnamedNumbered', { count });
+        title = `${fallback} ${count}`;
       }
       const duplicate = !decision && products.find((product) => product.id !== keepSeparateFrom && (
         (trimmed && foldName(product.name) === foldName(trimmed))
@@ -108,14 +110,14 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
       )}
     >
       <View style={styles.product}>
-        <PackPicture name={name} uri={label?.photo.uri ?? null} size={180} />
+        <PackPicture name={name || fallback} uri={label?.photo.uri ?? null} size={180} />
       </View>
       <Text style={[typography.body, styles.strong, { color: colors.text }]}>{t('save.nameLabel')}</Text>
       <TextInput
         accessibilityLabel={t('save.nameLabel')}
         autoCapitalize="sentences"
         maxLength={40}
-        placeholder={t('save.placeholder')}
+        placeholder={fallback}
         placeholderTextColor={colors.muted}
         returnKeyType="done"
         value={name}

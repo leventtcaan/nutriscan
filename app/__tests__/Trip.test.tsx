@@ -78,7 +78,9 @@ describe('several products in one shopping trip', () => {
     expect(forgotten()).toEqual([]);
 
     await press(t('results.close'));
-    expect(await screen.findAllByTestId('trip-item')).toHaveLength(6);
+    expect(await screen.findAllByTestId('trip-item')).toHaveLength(4);
+    await press(t('trip.all', { count: 6 }));
+    expect(screen.getAllByTestId('trip-item')).toHaveLength(6);
     // One question per product: the shelf uses the answers the result screen already had.
     const ask = jest.spyOn(api, 'createAnalysis');
     await fireEvent.press(screen.getAllByTestId('trip-item')[5]);
@@ -106,6 +108,7 @@ describe('several products in one shopping trip', () => {
   it('gives a corrected product and a second photo of the same pack their old place', async () => {
     await start();
     await scan('a', 'a unu', false);
+    await press(t('results.details'));
     await press(t('unread.retake'));
     await scan('a2', 'a unu, süt');
     expect(texts()).toEqual(['a unu, süt']);

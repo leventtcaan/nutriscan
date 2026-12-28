@@ -197,7 +197,7 @@ Görünüm ve akış [docs/prototip](../docs/prototip/README.md)'ten gelir. Aç�
 | `/` · `/pantry/[id]` · `/save` | Dolap (ana ekran), dolaptaki ürün, "Hangi rafa?" |
 | `/scan` · `/review` | Kamera, okunan metin ya da elle yazma (`/review?new=1` boş başlar) |
 | `/results` · `/results/[conditionId]` · `/value/[field]` | Sonuç, Neden?, eksik sayı |
-| `/settings` · `/privacy` · `/about` | Ayarlar, verilerim, hakkında |
+| `/settings` · `/outcomes` · `/sources` · `/privacy` · `/about` | Ayarlar, sonuçların anlamı, kaynaklar, verilerim, hakkında |
 
 Yedi kural kodda tek yerde durur:
 

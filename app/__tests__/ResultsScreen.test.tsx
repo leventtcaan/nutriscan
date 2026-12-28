@@ -24,6 +24,10 @@ const plain: Record<string, string> = {
   diyabet: `Şekerler 48 g / 100 g (5 g sınırının üstünde). ${t('results.limitNote')}`,
   laktoz_intoleransi: `Süt görünmüyor. Bu, laktoz olmadığını kanıtlamaz. ${t('results.noIssueScope')}`,
 };
+/** Conditions without a finding share one line; this opens it. */
+async function openRest() {
+  await fireEvent.press(within(await screen.findByTestId('open-results')).getAllByRole('button')[0]);
+}
 const reviewedCardLabel = (id: string, badge: string) => `${names[id]}, ${badge}. ${plain[id]}`;
 
 beforeEach(() => {
@@ -59,23 +63,39 @@ function failingOnce(error: ApiError): ApiClient & { calls: number } {
 }
 
 describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
-  it('loading, then one card per condition with all four labels, sorted by severity', async () => {
+  it('loading, then the findings by severity, and the open conditions behind one line', async () => {
     await render(<ResultsScreen client={createMockClient({ delayMs: 100, mode: 'reviewed' })} onNavigate={jest.fn()} />);
     expect(screen.getByLabelText(t('results.loading'))).toBeTruthy();
     const cards = await screen.findAllByTestId('result-card');
-    expect(cards).toHaveLength(allIds.length);
-    for (const label of ['Uygun değil', 'Dikkat', 'Engel bulunmadı', 'Doğrulanamadı']) {
+    for (const label of ['Uygun değil', 'Dikkat', 'Engel bulunmadı']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
     const order = cards.map((card) => card.props.accessibilityLabel as string);
     expect(order[0]).toBe(reviewedCardLabel('colyak', 'Uygun değil'));
     expect(order[1]).toBe(reviewedCardLabel('diyabet', 'Dikkat'));
     expect(order.at(-1)).toBe(reviewedCardLabel('laktoz_intoleransi', 'Engel bulunmadı'));
+    const open = reviewedFixture.results.filter(({ outcome }) => outcome === 'UNVERIFIED');
+    expect(cards).toHaveLength(allIds.length - open.length);
+    expect(screen.getByRole('button', { name: new RegExp(`^${t('results.open', { count: open.length })}\\..*Doğrulanamadı\\.$`) })).toBeTruthy();
+    await openRest();
+    expect(screen.getAllByTestId('result-card')).toHaveLength(allIds.length);
+    expect(screen.getAllByText('Doğrulanamadı').length).toBe(open.length);
+  });
+
+  it('never puts "Engel bulunmadı" above a condition that is still open', async () => {
+    const mixed = reviewedFixture.results.filter(({ outcome }) => outcome === 'UNVERIFIED' || outcome === 'NO_ISSUE_FOUND');
+    updateSession({ selected: mixed.map(({ condition_id }) => condition_id) });
+    const client = { listConditions: jest.fn(), createAnalysis: jest.fn(async () => ({ ...reviewedFixture, results: mixed }) as AnalysisResponse) };
+    await render(<ResultsScreen client={client as unknown as ApiClient} onNavigate={jest.fn()} />);
+    const cards = await screen.findAllByTestId('result-card');
+    expect(cards[0].props.accessibilityLabel).toMatch(/, Doğrulanamadı\./);
+    expect(cards.at(-1)!.props.accessibilityLabel).toMatch(/, Engel bulunmadı\./);
   });
 
   it('each result keeps its coverage in Why, including "Engel bulunmadı", outside the result card', async () => {
     const client = createMockClient({ delayMs: 0, mode: 'reviewed' });
     const results = await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
+    await openRest();
     const cards = await screen.findAllByTestId('result-card');
     for (const result of reviewedFixture.results) {
       const card = cards.find((entry) => entry.props.accessibilityLabel.startsWith(`${names[result.condition_id]},`))!;
@@ -132,6 +152,7 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
   it('missing sodium gets a salt message and a button that opens the salt entry', async () => {
     const onNavigate = jest.fn();
     await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={onNavigate} />);
+    await openRest();
     expect(await screen.findByText('Sonuç için tuz (ya da sodyum) değeri gerekiyor.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Tuz değerini ekle' }));
     expect(onNavigate).toHaveBeenCalledWith({ screen: 'value', field: 'salt_g' });
@@ -209,7 +230,7 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     await fireEvent.press(screen.getByRole('button', { name: t('results.checkText') }));
     expect(onNavigate).toHaveBeenCalledWith({ screen: 'text' });
     await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
-    expect(await screen.findAllByTestId('result-card')).toHaveLength(allIds.length);
+    expect(await screen.findAllByTestId('result-card')).not.toHaveLength(0);
     expect(client.calls).toBe(2);
     announce.mockRestore();
   });
@@ -397,6 +418,9 @@ describe('ResultsScreen with a photo', () => {
     await render(<ResultsScreen client={reviewed()} onNavigate={onNavigate} />);
     await screen.findAllByTestId('result-card');
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/Engel bulunmadı/);
+    // The refusal stands without them, so they wait under the details.
+    expect(screen.queryByText(t('unread.title'))).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t('results.details') }));
     expect(screen.getByText(t('unread.title'))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t('unread.retake') }));
     expect(onNavigate).toHaveBeenLastCalledWith({ screen: 'retake' });

@@ -19,6 +19,12 @@ MIN_MISREAD_LETTERS = 5         # from this length on, one misread letter is all
 MIN_FOOD_TEXTS = 3              # a word on this many ingredient lists is a food, not a name
 INDEX_SECONDS = 3_600           # names are read again after this, so a new load shows up without a restart
 _WORD = re.compile(r"[^\W\d_]{2,}")
+_WITH = re.compile(r"(?<=\w\w)[lL][ıiuü]$")                                             # "fındıklı": with hazelnuts
+# A name with one of these promises that something is missing, or names a taste and not a food.
+_NOT_SAID = re.compile(r"\b(?:gluten|laktoz|süt|şeker|yumurta|tuz)s[ıiuü]z|\b(?:free|vegan|bitkisel|plant|aroma\w*|tad\w*|lezzet\w*)\b")
+_OF = ((re.compile(r"(?<=\w\w[aeıioöuü])s[ıiuü]$"), ""), (re.compile(r"ğ[ıiuü]$"), "k"), (re.compile(r"(?<=\w\w)[ıiuü]$"), ""))   # "peyniri", "balığı"
+# "Portakal kremalı" is a filling, a "cream" can be for the skin, and a "latte mix" can be made with coconut.
+_FILLINGS = frozenset({"krema", "kaplama", "sos", "dolgu", "latte", "cream"})
 
 _FIELDS = """p.barcode, p.name, p.brand, l.source, l.seen_on, l.ingredients_text"""
 _LATEST = """CROSS JOIN LATERAL (SELECT * FROM products.product_label
@@ -51,6 +57,38 @@ def _words(text):
 def _shortened(word):
     """The word with any one letter left out. Two words that differ by one letter share one of these."""
     return {word, *(word[:i] + word[i + 1:] for i in range(len(word)))}
+
+
+def _certain(dictionary, phrase):
+    match = dictionary.match(phrase)
+    return match.method in ("exact", "plural") or (match.method == "fuzzy" and match.score == 1.0)
+
+
+def name_foods(name, dictionary):
+    """The foods a product's name says it is or has, as ingredient text; None when it says none for certain.
+
+    Turkish puts what a thing is at the end ("yağsız taze LOR PEYNİRİ") and what it has in "-lı" ("FINDIKlı gofret"). It
+    is for warnings alone: a name never says what is not in the package. Checked against records that have both:
+    docs/arastirma/urun-verisi.md."""
+    text = normalize(name or "")
+    if _NOT_SAID.search(text):
+        return None
+    words = _WORD.findall(text)
+    found = [next((phrase for start in range(len(words)) if _certain(dictionary, phrase := " ".join(words[start:]))), None)]
+    if not found[0] and words:
+        # "Lor peyniri" is a cheese. But "pirinç sütü" is made of the rice before it, and is no milk: then that food counts.
+        kind = next((stem for ending, end in _OF if (stem := ending.sub(end, words[-1])) != words[-1] and _certain(dictionary, stem)), None)
+        found = [words[-2] if kind and len(words) > 1 and _certain(dictionary, words[-2]) else kind]
+    if found[0] in _FILLINGS:
+        found = [None]
+    for before, word in zip(["", *words], words):
+        food = _WITH.sub("", word)
+        # "Hindistan cevizli" is no walnut: together the two words are the name of something else.
+        if food == word or food in _FILLINGS or (before and any(known.startswith(f"{before} {food}") for known in dictionary.index)):
+            continue
+        if _certain(dictionary, food):
+            found.append(food)
+    return ", ".join(dict.fromkeys(filter(None, found))) or None
 
 
 class NameIndex:

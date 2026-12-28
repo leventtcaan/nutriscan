@@ -22,6 +22,7 @@ import { connectScan, createMemoryScan } from '../src/features/results/photo';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { TextScreen } from '../src/features/review/TextScreen';
 import { ValueScreen } from '../src/features/review/ValueScreen';
+import { OutcomeGuideScreen, SourcesScreen } from '../src/features/settings/GuideScreens';
 import { AboutScreen, PrivacyScreen, SettingsScreen } from '../src/features/settings/SettingsScreen';
 import { WelcomeScreen } from '../src/features/settings/WelcomeScreen';
 import { CardScreen } from '../src/features/share/CardScreen';
@@ -162,7 +163,9 @@ describe('every screen on an iPhone SE at the largest text size', () => {
     expect(screen.UNSAFE_getByType(ScrollView).findByProps({ accessibilityRole: 'header' })).toBeTruthy();
   });
   it('Liste', () => audit(<ListScreen personId="1" client={client()} onClose={no} onPantry={no} />));
-  it('Ayarlar', () => audit(<SettingsScreen onSection={no} onScan={no} onPrivacy={no} onAbout={no} />));
+  it('Ayarlar', () => audit(<SettingsScreen onSection={no} onScan={no} onGuide={no} onSources={no} onPrivacy={no} onAbout={no} />));
+  it('Sonuçlar ne demek', () => audit(<OutcomeGuideScreen onBack={no} />));
+  it('Kaynaklar', () => audit(<SourcesScreen onBack={no} />));
   it('Verilerim', () => audit(<PrivacyScreen onBack={no} />));
   it('Hakkında', () => audit(<AboutScreen onBack={no} />));
 });

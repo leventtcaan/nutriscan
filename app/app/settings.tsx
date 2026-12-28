@@ -16,6 +16,8 @@ export default function Settings() {
         replaceStored(null);
         router.push('/scan');
       }}
+      onGuide={() => router.push('/outcomes')}
+      onSources={() => router.push('/sources')}
       onPrivacy={() => router.push('/privacy')}
       onAbout={() => router.push('/about')}
     />

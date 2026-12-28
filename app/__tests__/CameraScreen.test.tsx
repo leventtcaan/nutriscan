@@ -4,6 +4,7 @@ import { AppState, Linking } from 'react-native';
 import { answers, byBarcode, byFront, type Recognised } from '../src/features/products/identify';
 import * as LabelOcr from '../modules/label-ocr';
 import { CameraScreen } from '../src/features/scan/CameraScreen';
+import { barcodeOn } from '../src/features/scan/barcode';
 import { scanLabel, scanTable } from '../src/features/scan/scanLabel';
 import { clearScan, getScan, setScan } from '../src/features/scan/scanStore';
 import { strings } from '../src/features/scan/strings';
@@ -32,6 +33,7 @@ jest.mock('expo-camera', () => {
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true, cancelReading: jest.fn(), forgetPhoto: jest.fn(), readLabel: jest.fn() }));
+jest.mock('../src/features/scan/barcode', () => ({ BARCODES: ['ean13'], barcodeOn: jest.fn() }));
 jest.mock('../src/features/products/identify', () => ({ answers: jest.fn(), byBarcode: jest.fn(), byFront: jest.fn() }));
 jest.mock('../src/features/scan/scanLabel', () => ({ scanLabel: jest.fn(), scanTable: jest.fn() }));
 
@@ -57,6 +59,7 @@ beforeEach(() => {
   Object.assign(mockPermission, { granted: true, canAskAgain: true });
   mockTakePicture.mockResolvedValue({ uri: 'file:///a.jpg' });
   scan.mockResolvedValue(label);
+  jest.mocked(barcodeOn).mockResolvedValue(null);
   jest.mocked(byBarcode).mockResolvedValue(null);
   jest.mocked(byFront).mockResolvedValue([]);
   jest.mocked(answers).mockResolvedValue(false);
@@ -90,6 +93,42 @@ describe('CameraScreen', () => {
     expect(onRead).toHaveBeenCalledWith({ value: '1,2', basis: 'per_100g' });
     expect(LabelOcr.forgetPhoto).toHaveBeenCalledWith('file:///a.jpg');
     expect(handlers.onScanned).not.toHaveBeenCalled();
+  });
+
+  describe('a barcode on a chosen photo', () => {
+    const lor = { barcode: '8698666741195', name: 'Lor Peyniri', brand: null, found: { in: 'record', record: {} } } as never;
+    async function choosePhoto(onRecognised = jest.fn()) {
+      pick.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///a.jpg', width: 1, height: 1 }] } as never);
+      jest.mocked(barcodeOn).mockResolvedValue('8698666741195');
+      await render(<CameraScreen {...handlers} onRecognised={onRecognised} />);
+      await press(strings.gallery);
+      return onRecognised;
+    }
+
+    it('opens the product when the photo shows no ingredients', async () => {
+      scan.mockResolvedValueOnce({ kind: 'unreadable' });
+      jest.mocked(byBarcode).mockResolvedValue(lor);
+      const onRecognised = await choosePhoto();
+      await waitFor(() => expect(onRecognised).toHaveBeenCalledWith(lor));
+    });
+
+    it('says that nobody recorded it, not that the photo is blurred', async () => {
+      scan.mockResolvedValueOnce({ kind: 'unreadable' });
+      const onRecognised = await choosePhoto();
+      expect(await screen.findByText(strings.notListedTitle)).toBeTruthy();
+      expect(screen.queryByText(strings.blurryTitle)).toBeNull();
+      expect(onRecognised).not.toHaveBeenCalled();
+    });
+
+    it('gives a label that was read its name, and the label decides', async () => {
+      scan.mockResolvedValueOnce(label);
+      jest.mocked(byBarcode).mockResolvedValue(lor);
+      const onRecognised = await choosePhoto();
+      await waitFor(() => expect(handlers.onScanned).toHaveBeenCalledWith({
+        ...label, label: { ...(label as { label: object }).label, pack: { barcode: '8698666741195', name: 'Lor Peyniri' } },
+      }));
+      expect(onRecognised).not.toHaveBeenCalled();
+    });
   });
 
   it('stays on the camera when the library is closed without a choice', async () => {

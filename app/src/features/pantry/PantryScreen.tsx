@@ -15,9 +15,8 @@ import { type TripItem, useTrip } from '../../state/trip';
 import { getSession, updateSession, useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
 import { conditionNames } from '../results/resultsModel';
-import { BadgeLine, badge, spokenBadge } from './badge';
+import { BadgeLine, BadgeTile, badge, spokenBadge } from './badge';
 import { evaluator, useEvaluations } from './evaluations';
-import { Pack } from './Pack';
 import { getPantry, usePantry } from './pantry';
 import { daysSince, isOld, type Product, type Shelf } from './pantryStore';
 import { ShelfNotice } from './ShelfNotice';
@@ -68,9 +67,9 @@ const ProductRow = memo(function ProductRow({ product, first, last, people, onOp
         onPress={() => onOpen(product.id)}
         style={({ pressed }) => [styles.item, pressed && styles.dimmed]}
       >
-        <Pack product={product} size={64} />
+        <BadgeTile badge={shown} />
         <View style={styles.fill}>
-          <Text maxFontSizeMultiplier={1.6} numberOfLines={3} style={[typography.heading, { color: colors.text }]}>{product.name}</Text>
+          <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[typography.heading, { color: colors.text }]}>{product.name}</Text>
           <BadgeLine badge={shown} />
           {old && <Text maxFontSizeMultiplier={1.6} style={[typography.note, { color: colors.muted }]}>{t('pantry.age', { count })}</Text>}
         </View>

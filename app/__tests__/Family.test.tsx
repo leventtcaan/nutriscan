@@ -138,12 +138,12 @@ describe('Dolap for a family', () => {
     const api = client();
     const ask = jest.spyOn(api, 'createAnalysis');
     await render(<PantryScreen {...props(api)} />);
-    expect(await screen.findByRole('button', { name: 'Bisküvi. Alıyoruz. Elif için uygun değil.' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Bisküvi\. Alıyoruz\. Elif için uygun değil\. \S/ })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Annem' }));
-    expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz. Annem için Dikkat.' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Bisküvi\. Alıyoruz\. Annem için Dikkat\. \S/ })).toBeTruthy();
     expect(getSession().personName).toBe('Annem');
     await fireEvent.press(screen.getByRole('button', { name: 'Hepimiz' }));
-    expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz. Elif için uygun değil.' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Bisküvi\. Alıyoruz\. Elif için uygun değil\. \S/ })).toBeTruthy();
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
@@ -151,11 +151,11 @@ describe('Dolap for a family', () => {
     await family();
     await getPantry().add(product);
     await render(<PantryScreen {...props(client())} />);
-    await screen.findByRole('button', { name: 'Bisküvi. Alıyoruz. Elif için uygun değil.' });
+    await screen.findByRole('button', { name: /^Bisküvi\. Alıyoruz\. Elif için uygun değil\. \S/ });
     await fireEvent.press(screen.getByRole('button', { name: 'Elif' }));
     await act(async () => showPerson(getSession().people[1]));
     expect(screen.getByRole('button', { name: 'Annem' }).props.accessibilityState.selected).toBe(true);
-    expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz. Annem için Dikkat.' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Bisküvi\. Alıyoruz\. Annem için Dikkat\. \S/ })).toBeTruthy();
   });
 
   it('says that the badges are examples or on trial rules', async () => {
@@ -183,7 +183,7 @@ describe('Dolap for a family', () => {
       expect(screen.queryByTestId('badge-pending', { includeHiddenElements: true })).toBeNull();
       expect(screen.getByTestId('badge-NO_ISSUE_FOUND', { includeHiddenElements: true })).toBeTruthy();
     } else {
-      expect(await screen.findByRole('button', { name: `Bisküvi. Alıyoruz. Annem için ${t(`outcome.${outcome}`)}.` })).toBeTruthy();
+      expect(await screen.findByRole('button', { name: new RegExp(`^Bisküvi\\. Alıyoruz\\. Annem için ${t(`outcome.${outcome}`)}\\.`) })).toBeTruthy();
       expect(screen.getByTestId(`badge-${outcome}`, { includeHiddenElements: true })).toBeTruthy();
     }
   });

@@ -387,6 +387,8 @@ export interface components {
             brand: string | null;
             /** @description Kaynağın kaydettiği metin; yoksa null */
             ingredients_text: string | null;
+            /** @description İçindekiler kayıtlı değilse ürünün adından kesin okunan gıdalar ("lor peyniri"). Yalnız uyarı içindir, olumlu sonuç vermez */
+            name_foods?: string | null;
             label: {
                 /**
                  * Format: date

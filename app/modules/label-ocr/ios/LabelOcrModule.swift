@@ -25,6 +25,9 @@ public class LabelOcrModule: Module {
       Self.removePhoto(url)
     }
 
+    AsyncFunction("readBarcode") { (url: URL) -> String? in try LabelReader.readBarcode(url: url) }
+      .runOnQueue(Self.queue)
+
     AsyncFunction("readLabel") { (url: URL, number: Int) -> [String: Any] in
       let reading = try LabelReader.read(url: url) { self.lock.withLock { self.cancelledUpTo >= number } }
       return [

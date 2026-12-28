@@ -205,7 +205,7 @@ def evaluate(dictionary, matched, may_matched, full_text, nutrition, liquid, con
     guessed += [(position, mention) for position, (mention, match) in enumerate(may_matched, start=len(matched)) if match.is_guess]
     pending = [(position, mention) for position, (mention, match) in enumerate([*matched, *may_matched])
                if match.concept_id and not match.is_guess and dictionary.link_pending(match.concept_id)]
-    has_recognised_ingredient = any(x.concept_id and x.method != SEMANTIC_METHOD for _, x in matched)
+    has_recognised_ingredient = any(x.concept_id and x.method != SEMANTIC_METHOD and not x.is_guess for _, x in matched)
     results = {}
     for cond in conditions:
         condition_rules = sorted((r for r in rules if r["durum"] == cond), key=lambda r: r["kural_id"])

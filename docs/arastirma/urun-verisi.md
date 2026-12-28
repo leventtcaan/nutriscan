@@ -102,6 +102,18 @@ PostgreSQL 18.6, yerel, veri bellekte; `EXPLAIN ANALYZE`, 9 koşunun ortancası 
 - **Asıl süre veritabanında değil:** iki durum seçiliyken ucun tamamı atıştırmalıkta 99 ms, bisküvide 27 ms. Kalanı kural motorudur.
 - 10 bin üründe kazanç milisaniyedir; index bugün zorunlu değil, veri büyüdükçe fark açılır.
 
+## İçindekisi olmayan üründe ad ne söyler?
+
+868/869 ile başlayan 8.579 ürünün çoğunda ad var, içindekiler yok. "Yağsız Taze Lor Peyniri" adı sütü zaten söylüyor. `products/find.py` `name_foods` addaki
+gıdayı bulur; sonuç yalnız uyarı olabilir, "Engel bulunmadı" olamaz.
+
+Ölçüm (28 Aralık 2026, yedi durum: çölyak ve altı alerji): içindekisi Türkçe kayıtlı ürünlerde addan çıkan 320 uyarının 305'ini içindekiler de verdi. Kalan 15'ine
+tek tek bakıldı: 4'ünde içindekiler alanında besin tablosu ya da "Unknown" yazıyor, çoğunda içindekiler okunuşu ya da kaydı eksik. Gerçek yanılma örneği "Peynirli
+Mısır Çerezi" (peynir aromalı çeşni). İçindekisi olmayan 947 üründe artık addan uyarı çıkıyor. Yanılma yönü bilerek uyarıdan yanadır; ekran ada göre bakıldığını yazar
+ve paketin arkasını ister.
+
+"Glutensiz", "laktozsuz", "vegan", "aromalı" gibi bir şey geçen addan hiçbir şey çıkarılmaz. Kremalı ve soslu gibi dolgular da sayılmaz.
+
 ## Sonraki adım için öneri
 
 1. Ürün adayı yerine önce [alışveriş rehberi](alisveris-rehberi.md) gösterilsin.

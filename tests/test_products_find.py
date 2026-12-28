@@ -38,6 +38,20 @@ class IdentifyTest(ProductCase):
         self.assertIn("Open Food Facts", answer["attribution"]["text_tr"])
         self.assertNotIn("results", product, "a recorded label is never a result")
 
+    def test_a_product_without_ingredients_says_the_foods_its_name_names(self):
+        names = {"Yağsız Taze Örgü Peyniri": "peynir", "Yarım Yağlı UHT İçme Sütü": "süt", "Pirinç Sütü": "pirinç", "Ton Balığı": "ton balığı", "Fındıklı Gofret": "gofret, fındık",
+                 "Hindistan Cevizli Bar": None, "Portakal Kremalı Gofret": "gofret", "Laktozsuz Süt": None, "Badem Sütü": "badem sütü",
+                 "Süt Aromalı Şeker": None, "Lezzet Topları": None}
+        self.store(*(named(f"869000000{i:04d}", name, text=None) for i, name in enumerate(names)))
+        for i, (name, foods) in enumerate(names.items()):
+            [product] = self.ask(barcode=f"869000000{i:04d}")["products"]
+            self.assertIsNone(product["ingredients_text"])
+            self.assertEqual(product["name_foods"], foods, name)
+
+    def test_recorded_ingredients_are_not_mixed_with_the_name(self):
+        self.store(named("8690000000017", "Lor Peyniri", text="Tuz."))
+        self.assertIsNone(self.ask(barcode="8690000000017")["products"][0]["name_foods"])
+
     def test_an_unknown_barcode_is_an_empty_list(self):
         self.assertEqual(self.codes(barcode="8690000000017"), [])
 

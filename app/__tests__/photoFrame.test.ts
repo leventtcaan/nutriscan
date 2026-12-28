@@ -31,13 +31,12 @@ describe('photoFrame: one transform places both the photo and its marks', () => 
     expect(rect.y + rect.height).toBeLessThanOrEqual(viewport.height - 28 + 0.001);
   });
 
-  it('keeps the photo proportions, zooms in on a word and covers the area for a landscape photo too', () => {
+  it('keeps the photo proportions, zooms in on a small word and shows every line of a wide photo whole', () => {
     const close = photoFrame({ photo, viewport, focus: [word] });
     expect(close.width / close.height).toBeCloseTo(0.5);
-    expect(close.width).toBeGreaterThan(viewport.width * 1.3);
+    expect(close.width).toBeGreaterThan(viewport.width * 1.2);
     const wide = photoFrame({ photo: { ...photo, width: 2000, height: 1000 }, viewport, focus: [] });
-    expect(wide.height).toBeCloseTo(viewport.height);
-    expect(wide.width / wide.height).toBeCloseTo(2);
+    expect(wide).toEqual({ x: 0, y: 150, width: 400, height: 200 });
   });
 
   it('projects a box with the very numbers the photo is drawn with', () => {

@@ -119,10 +119,12 @@ export function rememberOpen(): TripItem | null {
   const { draft, label, unread, textEdited, absent, tripId, stored, pack, record } = getSession();
   // A product shown from "Dolap" already has a place; a new look at its label has none until the user says "Değiştir".
   if (stored?.opened || !draft.ingredientsText.trim()) return null;
-  const before = items.find(({ id }) => id === tripId);
+  // The same label read twice is one product, not two rows.
+  const before = items.find(({ id }) => id === tripId)
+    ?? items.find((other) => tripId === null && !stored && !other.stored && other.draft.ingredientsText.trim() === draft.ingredientsText.trim());
   const item: TripItem = { draft, label, unread, textEdited, absent, stored, pack, record, id: before?.id ?? `trip-${now()}-${count++}`, at: before?.at ?? now() };
-  publish(before ? items.map((other) => (other === before ? item : other)) : [item, ...items.slice(0, LIMIT - 1)]);
-  if (!before) updateSession({ tripId: item.id });
+  publish(before ? (tripId === null ? [item, ...items.filter((other) => other !== before)] : items.map((other) => (other === before ? item : other))) : [item, ...items.slice(0, LIMIT - 1)]);
+  if (tripId !== item.id) updateSession({ tripId: item.id });
   return item;
 }
 

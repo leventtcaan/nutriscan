@@ -72,6 +72,20 @@ enum LabelReader {
     )
   }
 
+  /// The code printed on a food pack. Nil when there is none, or when two packs are in the photo.
+  static func readBarcode(url: URL) throws -> String? {
+    let (image, _, _) = try load(url)
+    let request = VNDetectBarcodesRequest()
+    #if targetEnvironment(simulator)
+      // The newer revisions find nothing in the simulator.
+      request.revision = VNDetectBarcodesRequestRevision1
+    #endif
+    request.symbologies = [.ean13, .ean8]
+    try VNImageRequestHandler(cgImage: image).perform([request])
+    let codes = Set((request.results ?? []).compactMap(\.payloadStringValue))
+    return codes.count == 1 ? codes.first : nil
+  }
+
   // MARK: Photo
 
   /// ImageIO decodes straight to the smaller size and applies the EXIF rotation, so the full bitmap is never in memory.

@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useMemo } from 'react';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
+import { displayName } from '../../components/Avatar';
 import { BottomBar, type Section } from '../../components/BottomBar';
 import { Button } from '../../components/Button';
 import { CardRow } from '../../components/Card';
@@ -10,10 +11,13 @@ import { Icon } from '../../components/Icon';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
+import { readyPeople } from '../../state/people';
 import { useSession } from '../../state/session';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { conditionNames } from '../results/resultsModel';
 import { ShelfNotice } from '../pantry/ShelfNotice';
+import { OUTCOME_SEVERITY } from '../results/outcomeExplanation';
+import { capitalize } from '../review/reviewModel';
 import type { NotebookWord } from './notebookModel';
 import { useNotebook } from './useNotebook';
 
@@ -24,33 +28,39 @@ interface NotebookScreenProps {
   onScan: () => void;
 }
 
-/** Under which names the things this home avoids were met on its own labels. */
+/** Under which names the things this home avoids were met on its own labels, one group for each condition. */
 export function NotebookScreen({ client = api, onWord, onSection, onScan }: NotebookScreenProps) {
-  const { catalog } = useSession();
-  const { pages: all, waiting, error, retry } = useNotebook(client);
-  // Rules about amounts cite no word, so their page would always be empty.
-  const pages = all.filter(({ words }) => words.length > 0);
+  const session = useSession();
+  const { pages, waiting, error, retry } = useNotebook(client);
   const { colors } = useTheme();
-  const [chosen, setChosen] = useState<string | null>(null);
-  const page = pages.find(({ conditionId }) => conditionId === chosen) ?? pages[0];
-  const names = conditionNames(pages.map(({ conditionId }) => conditionId), catalog);
-  const conditionId = page?.conditionId;
-  const count = page?.words.length ?? 0;
+  const sections = useMemo(() => {
+    const people = readyPeople(session);
+    return pages
+      // Rules about amounts cite no word, so their group would always be empty.
+      .filter(({ words }) => words.length > 0)
+      .map(({ conditionId, words }) => ({
+        conditionId,
+        title: conditionNames([conditionId], session.catalog)[0],
+        who: people.length > 1 ? people.filter(({ conditions }) => conditions.includes(conditionId)).map(displayName).join(', ') : null,
+        data: words,
+      }))
+      .sort((a, b) => Math.min(...a.data.map(({ outcome }) => OUTCOME_SEVERITY[outcome])) - Math.min(...b.data.map(({ outcome }) => OUTCOME_SEVERITY[outcome])));
+  }, [pages, session.catalog, session.people]);
 
-  const renderWord = useCallback(({ item, index }: { item: NotebookWord; index: number }) => {
+  const renderWord = useCallback(({ item, index, section }: { item: NotebookWord; index: number; section: { conditionId: string; data: readonly NotebookWord[] } }) => {
     const where = item.products.length > 1 ? t('notebook.count', { count: item.products.length }) : item.products[0].name;
     return (
-      <CardRow first={index === 0} last={index === count - 1}>
+      <CardRow first={index === 0} last={index === section.data.length - 1}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={[item.name, item.traceOnly && t('notebook.trace'), where].filter(Boolean).join('. ')}
-          onPress={() => { if (conditionId) onWord(conditionId, item.concept); }}
+          onPress={() => onWord(section.conditionId, item.concept)}
           style={({ pressed }) => [styles.word, pressed && styles.dimmed]}
         >
           <OutcomeIcon outcome={item.outcome} size={26} />
           <View style={styles.fill}>
-            <Text maxFontSizeMultiplier={2} style={[typography.heading, { color: colors.text }]}>{item.name}</Text>
-            <Text maxFontSizeMultiplier={2} style={[typography.note, { color: colors.muted }]}>
+            <Text maxFontSizeMultiplier={2} style={[typography.heading, { color: colors.text }]}>{capitalize(item.name)}</Text>
+            <Text maxFontSizeMultiplier={2} numberOfLines={2} style={[typography.note, { color: colors.muted }]}>
               {[item.traceOnly && t('notebook.trace'), where].filter(Boolean).join(t('results.separator'))}
             </Text>
           </View>
@@ -58,42 +68,33 @@ export function NotebookScreen({ client = api, onWord, onSection, onScan }: Note
         </Pressable>
       </CardRow>
     );
-  }, [colors.muted, colors.text, conditionId, count, onWord]);
+  }, [colors.muted, colors.text, onWord]);
+  const renderHead = useCallback(({ section: { title, who } }: { section: { title: string; who: string | null } }) => (
+    <View style={styles.head}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.section, { color: colors.text }]}>{title}</Text>
+      {who && <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{who}</Text>}
+    </View>
+  ), [colors.muted, colors.text]);
+  const filled = sections.length > 0;
 
   return (
     <Screen scroll={false} background={colors.canvas} bar={false} tabs={<BottomBar active="notebook" onSection={onSection} onScan={onScan} />}>
-      <FlatList
-        data={page?.words ?? []}
+      <SectionList
+        sections={sections}
         keyExtractor={({ concept }) => concept}
         renderItem={renderWord}
+        renderSectionHeader={renderHead}
+        stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.list}
-        ListFooterComponent={page ? <ShelfNotice client={client} /> : null}
+        ListFooterComponent={filled ? <ShelfNotice client={client} /> : null}
         ListHeaderComponent={(
           <>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.largeTitle, styles.title, { color: colors.text }]}>{t('section.notebook')}</Text>
-            {pages.length > 1 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('notebook.conditions')} style={styles.tabs} contentContainerStyle={styles.tabsContent}>
-                {pages.map((item, index) => {
-                  const active = item === page;
-                  return (
-                    <Pressable
-                      key={item.conditionId}
-                      accessibilityRole="button"
-                      accessibilityLabel={names[index]}
-                      accessibilityState={{ selected: active }}
-                      onPress={() => setChosen(item.conditionId)}
-                      style={[styles.tab, { backgroundColor: active ? colors.text : colors.paper }]}
-                    >
-                      <Text style={[typography.body, styles.strong, { color: active ? colors.paper : colors.text }]}>{names[index]}</Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            )}
             <Text accessibilityLiveRegion="polite" style={[typography.body, styles.note, { color: colors.muted }]}>
-              {error ? t(error) : page ? t('notebook.seen', { count: page.words.length }) : t(waiting ? 'notebook.waiting' : 'notebook.empty')}
+              {t(error ?? (filled ? 'notebook.seen' : waiting ? 'notebook.waiting' : 'notebook.empty'))}
             </Text>
             {error && <Button label={t('common.retry')} variant="text" onPress={retry} />}
+            {!error && !filled && !waiting && <View style={styles.first}><Button icon="scan" label={t('pantry.scan')} onPress={onScan} /></View>}
           </>
         )}
       />
@@ -102,14 +103,12 @@ export function NotebookScreen({ client = api, onWord, onSection, onScan }: Note
 }
 
 const styles = StyleSheet.create({
-  strong: { fontWeight: '700' },
   dimmed: { opacity: 0.6 },
   fill: { flex: 1 },
   list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: 44 },
   title: { paddingHorizontal: spacing.lg, paddingTop: 4 },
-  tabs: { flexGrow: 0, marginTop: 10 },
-  tabsContent: { gap: spacing.xs, paddingHorizontal: spacing.md },
-  tab: { ...touchTarget, justifyContent: 'center', borderRadius: 22, paddingHorizontal: 16 },
-  note: { paddingHorizontal: spacing.lg, marginTop: spacing.md, marginBottom: spacing.sm },
+  head: { paddingHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: 10 },
+  first: { paddingHorizontal: spacing.lg, marginTop: spacing.md },
+  note: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   word: { ...touchTarget, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
 });

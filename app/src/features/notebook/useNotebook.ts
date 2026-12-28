@@ -3,11 +3,15 @@ import type { ApiClient } from '../../api/client';
 import { useAskedConditions } from '../../state/people';
 import { evaluator, useEvaluations } from '../pantry/evaluations';
 import { getPantry, usePantry } from '../pantry/pantry';
+import { tripProduct } from '../pantry/tripProduct';
+import { useTrip } from '../../state/trip';
 import { buildNotebook } from './notebookModel';
 
-/** Asks for the stored labels that have no answer yet; the pages fill as the answers come. */
+/** Kept products and the ones looked at today. Asks for the labels that have no answer yet; the pages fill as the answers come. */
 export function useNotebook(client: ApiClient) {
-  const { products, status } = usePantry();
+  const { products: kept, status } = usePantry();
+  const looked = useTrip();
+  const products = useMemo(() => [...looked.map(tripProduct), ...kept], [kept, looked]);
   const conditions = useAskedConditions();
   const answers = useEvaluations();
 
