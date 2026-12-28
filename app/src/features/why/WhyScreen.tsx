@@ -27,6 +27,7 @@ interface WhyScreenProps {
   onBack: () => void;
   onSelect?: (conditionId: string) => void;
   onEditNutrient?: (field: string) => void;
+  onAsk?: () => void;
   /** A confirmed reading changes the request; the result screen shows the new answer. */
   onConfirmed?: () => void;
   client?: ApiClient;
@@ -34,7 +35,7 @@ interface WhyScreenProps {
 
 const noBoxes: never[] = [];
 
-export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onConfirmed = onBack, client = api }: WhyScreenProps) {
+export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onAsk, onConfirmed = onBack, client = api }: WhyScreenProps) {
   const session = useSession();
   const { analysis, catalog, selected, absent } = session;
   const { colors, isDark } = useTheme();
@@ -181,6 +182,13 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
             </View>
           </View>
         )}
+        {view.asking && (
+          <View style={[styles.asking, { backgroundColor: colors.soft }]}>
+            <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('ask.heading')}</Text>
+            {(view.asking.length > 0 ? view.asking : [t('ask.label')]).map((line) => <Text key={line} style={body}>{line}</Text>)}
+            {onAsk && <Button variant="pill" align="start" label={t('ask.open')} onPress={onAsk} />}
+          </View>
+        )}
         <View style={styles.items}>
           {view.sources.map(({ title, section: passage, teamDecision, url }, index) => {
             // The section of a team decision is an internal reference; it stays in "Kural özeti".
@@ -304,6 +312,7 @@ const styles = StyleSheet.create({
   chain: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%' },
   chip: { fontSize: 19, lineHeight: 25, borderRadius: 12, overflow: 'hidden', paddingHorizontal: 13, paddingVertical: 8, flexShrink: 1 },
+  asking: { gap: spacing.xs, borderRadius: 18, padding: spacing.md, marginTop: spacing.lg },
   items: { marginTop: spacing.lg },
   item: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: 1 },
   disclosure: { borderTopWidth: 1, paddingVertical: spacing.xs, marginTop: spacing.xs },

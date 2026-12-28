@@ -25,6 +25,7 @@ class AnalysisResult:
     matched: list          # [(Mention, Match)] for ingredient mentions, sub-ingredients included
     may_matched: list      # [(Mention, Match)] for "may contain" mentions
     results: dict          # condition id → {"sonuc": ..., "kurallar": [...]}
+    full_text: str = ""    # the whole label, normalised: what the claim rules read
 
 
 def _instruction_only(m: Mention, x: Match) -> bool:
@@ -141,4 +142,4 @@ def analyze(ingredients_text: str, nutrition: dict, liquid: bool, conditions: li
                            liquid, conditions, rules)
         results = {cond: results[cond] if SEVERITY[results[cond]["sonuc"]] >= SEVERITY[lexical[cond]["sonuc"]]
                    else lexical[cond] for cond in results}
-    return AnalysisResult(matched, may_matched, results)
+    return AnalysisResult(matched, may_matched, results, full)
