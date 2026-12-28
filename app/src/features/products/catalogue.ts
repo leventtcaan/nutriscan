@@ -14,7 +14,7 @@ export interface Named {
   barcode: string;
   name: string | null;
   brand: string | null;
-  /** Nearly the whole name stands on the package. */
+  /** Nearly the whole name stands on the package, and the package promises nothing more ("laktozsuz"). */
   sure: boolean;
 }
 
@@ -32,7 +32,11 @@ const ENDING = 0.85;
 const UNSAID = 0.5;
 const UNNAMED = 0.5;
 const MIN_BRAND_PRODUCTS = 2;
+const PROMISED = /^(?:gluten|laktoz|sut|seker|yumurta|tuz)s[iu]z$/u;
 const NOT_A_NAME = new Set(['gr', 'kg', 'ml', 'lt', 'cl', 'li', 'lu', 'adet', 'paket', 'pet', 'net', 've', 'ile', 'the']);
+
+/** "sekersiz" is no ending of "sekerli". */
+const PROMISE = /s[iu]z$/u;
 
 /** Lower case without Turkish letters or accents: "IŞIL Nestlé" → "isil nestle". */
 function words(text: string | null): Set<string> {
@@ -64,6 +68,13 @@ function push<Key, Item>(lists: Map<Key, Item[]>, key: Key, item: Item): void {
   const list = lists.get(key);
   if (list) list.push(item);
   else lists.set(key, [item]);
+}
+
+/** True when `name` holds a word that `record` lacks: "Laktozsuz süt" is another product than "Süt". */
+export function saysMore(name: string, record: string): boolean {
+  const known = [...words(record)];
+  return [...words(name)].some((word) => !known.some((other) => other === word || oneLetterOff(other, word)
+    || (word.length >= MIN_STEM && other.slice(0, MIN_STEM) === word.slice(0, MIN_STEM) && Math.abs(other.length - word.length) <= MAX_ENDING && !PROMISE.test(word) && !PROMISE.test(other))));
 }
 
 export type Matcher = (text: string) => Named[];
@@ -115,6 +126,7 @@ export function createMatcher({ products, foods: foodWords }: Catalogue): Matche
     const found = onPackage(printed);
     const large = [...words(lines.slice(0, BIG_LINES).join('\n'))].filter((word) => weight.has(word));
     const otherBrands = [...printed].filter((word) => brands.has(word));
+    const promised = [...printed].filter((word) => PROMISED.test(word));
     const best: { score: number; row: typeof rows[number]; sure: boolean }[] = [];
     const shared = new Map<number, string[]>();
     for (const word of found.keys()) for (const index of on.get(word) ?? []) push(shared, index, word);
@@ -126,7 +138,7 @@ export function createMatcher({ products, foods: foodWords }: Catalogue): Matche
       const { whole } = row;
       if (matched < MIN_NAME_SHARE * whole) continue;
       const score = matched - UNSAID * (whole - matched) - UNNAMED * sum(large.filter((word) => !row.all.has(word)), weigh);
-      best.push({ score: Math.round(score * 1e6), row, sure: matched >= SURE_NAME_SHARE * whole });
+      best.push({ score: Math.round(score * 1e6), row, sure: matched >= SURE_NAME_SHARE * whole && promised.every((word) => row.all.has(word)) });
     }
     return best.sort((a, b) => b.score - a.score || (a.row.barcode < b.row.barcode ? 1 : -1)).slice(0, MAX_FOUND)
       .map(({ row: { barcode, name, brand }, sure }) => ({ barcode, name, brand, sure }));

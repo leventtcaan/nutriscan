@@ -3,6 +3,7 @@ import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { KnownProduct } from '../../api/types';
 import { recordedDraft } from '../../state/session';
+import { saysMore } from './catalogue';
 import { byFront, type Recognised } from './identify';
 
 /**
@@ -122,7 +123,9 @@ async function read(uri: string, { barcode, front = false, not }: PackQuestion, 
     if (pack.ingredients_text || barcode || !pack.name) return [own];
     // It read a front the phone could not. Someone may have recorded that product with its ingredients.
     const recorded = (await byFront([pack.brand, pack.name].filter(Boolean).join('\n'), client)).filter((each) => each.found && !not?.has(each.barcode));
-    return recorded.length === 1 && recorded[0].sure ? recorded : [...recorded, own];
+    const [first] = recorded;
+    const same = recorded.length === 1 && first.sure && !saysMore(pack.name, [first.brand, first.name].filter(Boolean).join(' '));
+    return same ? recorded : [...recorded, own];
   } catch {
     return [];
   }

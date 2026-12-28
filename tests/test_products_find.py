@@ -28,7 +28,7 @@ SHELF = [("Kakaolu Gofret", "Deneme"), ("Tuzlu Kraker 60 Gr", "Deneme"), ("Kakao
          ("Tam Yağlı Süt", None), ("Çilekli %12 Yoğurt", "Işıl"), ("Kaymaksız Yoğurt", "Başka"), ("Kaymaksız Yoğurt", "Işıl"), (None, "Başka")]
 FRONTS = ["DENEME\nKAKAOLU GOFRET", "Deneme\nKakaolu Gofnet\n%20 daha fazla", "NESTLE\nTAVUK ÇEŞNİSİ\n60 gr", "Nestlé\nDana Kavurma", "Dana Kavurma",
           "IŞIL\nince öğütülmüs\nYULAF EZMESİ\n350 g", "Tam yağlı süt", "Kaymaksız Yoğurt", "BAŞKA\nKaymaksız yoğurt", "Başka\nyoğrut\nkaymaksız", "",
-          "Kakaolu", "Fındıklı\nSütlü\nGofret\nBol\nKakaolu", *["\n".join([*["yeni lezzet"] * 12, "Deneme", "Kakaolu Gofret"])]]
+          "Kakaolu", "Fındıklı\nSütlü\nGofret\nBol\nKakaolu", "DENEME\nLaktozsuz\nKakaolu Gofret", *["\n".join([*["yeni lezzet"] * 12, "Deneme", "Kakaolu Gofret"])]]
 
 
 def golden():

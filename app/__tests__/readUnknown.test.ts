@@ -3,6 +3,8 @@ import { createHttpClient } from '../src/api/http';
 import type { ReadPack } from '../src/api/types';
 import { connectPantry } from '../src/features/pantry/pantry';
 import { createPantry } from '../src/features/pantry/pantryStore';
+import { saysMore } from '../src/features/products/catalogue';
+import { connectCatalogue, loadCatalogue } from '../src/features/products/catalogueStore';
 import { copiesOf, readUnknown } from '../src/features/products/readUnknown';
 import { memoryFiles } from './memoryPantryFiles';
 
@@ -64,6 +66,18 @@ describe('a front that names a recorded product', () => {
 
   it('gives it first, and what was read as the last choice', async () => {
     expect(await readUnknown('file:///a.jpg', {}, api(), copies)).toMatchObject([{ barcode: '8690000000024' }, { barcode: '', name: 'Sütlü gofret' }]);
+  });
+
+  it('opens a sure one by itself only when the pack says nothing more than its record', async () => {
+    expect(saysMore('Laktozsuz Süt', 'Sütaş Süt')).toBe(true);
+    expect(saysMore('Şekersiz bisküvi', 'Şekerli bisküvi')).toBe(true);
+    expect(saysMore('Yoğurt ve Mevsim Yeşillikli', "Lay's Yoğurtlu Mevsim Yeşillikleri")).toBe(false);
+    connectCatalogue(null);
+    await loadCatalogue({ client: { getCatalogue: async () => ({ products: [['8690000000024', 'Sütlü gofret', 'Deneme'], ['8690000000031', 'Kakao', 'Başka']], foods: ['sutlu'] }) } as unknown as ApiClient });
+    expect(await readUnknown('file:///a.jpg', {}, api(), copies)).toMatchObject([{ barcode: '8690000000024' }]);
+    const more = client({ ...api(), readPack: jest.fn().mockResolvedValue({ ...read, name: 'Glutensiz sütlü gofret', ingredients_text: null }) });
+    expect(await readUnknown('file:///a.jpg', {}, more, copies)).toMatchObject([{ barcode: '8690000000024' }, { name: 'Glutensiz sütlü gofret' }]);
+    connectCatalogue(null);
   });
 
   it('leaves out what the user turned down', async () => {

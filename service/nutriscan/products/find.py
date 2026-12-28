@@ -33,6 +33,9 @@ INDEX_SECONDS = 3_600           # names are read again after this, so a new load
 _WORD = re.compile(r"[^\W\d_]{2,}")
 # The size and the kind of package are on every shelf; as rare "words" they would decide which product it is.
 _NOT_A_NAME = frozenset({"gr", "kg", "ml", "lt", "cl", "li", "lu", "adet", "paket", "pet", "net", "ve", "ile", "the"})
+# "Laktozsuz" in print and not in the name we know: perhaps another product, and the difference is what people look for.
+# It stays a candidate: slogans say such words too (leaving it out lost 4 right products of 240, and no wrong one).
+_PROMISED = re.compile(r"(?:gluten|laktoz|sut|seker|yumurta|tuz)s[iu]z")
 _WITH = re.compile(r"(?<=\w\w)[lL][ıiuü]$")                                             # "fındıklı": with hazelnuts
 # A name with one of these promises that something is missing, or names a taste and not a food.
 _NOT_SAID = re.compile(r"\b(?:gluten|laktoz|süt|şeker|yumurta|tuz)s[ıiuü]z|\b(?:free|vegan|bitkisel|plant|aroma\w*|tad\w*|lezzet\w*)\b")
@@ -201,6 +204,7 @@ class NameIndex:
         lines = text.split("\n")[:FRONT_LINES]
         package, printed = self._on_package("\n".join(lines)), _words("\n".join(lines))
         large = _words("\n".join(lines[:BIG_LINES])) & self.weight.keys()
+        promised = {word for word in printed if _PROMISED.fullmatch(word)}
         found = []
         for row, words, brand in self.rows:
             common = words & package.keys()
@@ -214,7 +218,7 @@ class NameIndex:
             if matched < MIN_NAME_SHARE * whole:
                 continue
             score = matched - UNSAID * (whole - matched) - UNNAMED * sum(self.weight[word] for word in large - words)
-            found.append((round(score, 6), row["barcode"], matched >= SURE_NAME_SHARE * whole))
+            found.append((round(score, 6), row["barcode"], matched >= SURE_NAME_SHARE * whole and promised <= words))
         return [Named(barcode, sure) for _, barcode, sure in sorted(found, reverse=True)[:MAX_FOUND]]
 
     def listed(self):
