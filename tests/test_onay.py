@@ -254,7 +254,7 @@ class PageTest(OnayCase):
         facts = json.loads(page.split("const V=", 1)[1].split(",$=i=>", 1)[0])
         self.assertEqual(len(facts["kartlar"]), sum(
             r[t.status] != "emekli" and not onay.is_active(r, t) for t in onay.TABLES.values() for r in onay.read(DATA / t.path)))
-        self.assertTrue(any("Yalnız CEL-01 çalışmazsa" in line for c in facts["kartlar"] for line in c["ayrinti"]))
+        self.assertTrue(any(" çalışmazsa geçerli" in line for c in facts["kartlar"] for line in c["ayrinti"]))
         self.assertGreater(facts["egri"][-1][1], facts["egri"][0][1])
         counts = [c["etiket"] or 0 for c in facts["kartlar"] if c["tur"] != "kural"]
         self.assertGreater(counts[0], 0)
