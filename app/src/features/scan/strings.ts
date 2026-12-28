@@ -43,7 +43,7 @@ export const strings = {
   otherSideTitle: 'İçindekiler burada görünmüyor',
   otherSideBody: 'Paketin diğer yüzünü çevir.',
   unknownTitle: 'Yapay zekâ okusun mu?',
-  unknownBody: 'Bu paket listemizde yok. İzin verirsen böyle paketlerin fotoğrafı okunması için DeepSeek’e (Çin) gider; orada saklanabilir. Okunan ürünü listemize ekleriz. Adın ve ne yiyemediğin gitmez.',
+  unknownBody: 'Bu paket listemizde yok. Fotoğrafı DeepSeek’e (Çin) gider, orada saklanabilir. Okunan ürün listemize eklenir. Adın ve ne yiyemediğin gitmez.',
   unknownYes: 'Evet, okusun',
   unknownNo: 'Hayır',
   unknownReading: 'Yeni bir paket, okuyorum',
