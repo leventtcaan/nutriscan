@@ -1,23 +1,25 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { Avatar, displayName } from '../../components/Avatar';
 import { BottomBar, type Section } from '../../components/BottomBar';
 import { Button } from '../../components/Button';
+import { CardRow } from '../../components/Card';
+import { Icon } from '../../components/Icon';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { type Person, readyPeople, showPerson, useAskedConditions } from '../../state/people';
 import { type TripItem, useTrip } from '../../state/trip';
 import { getSession, updateSession, useSession } from '../../state/session';
-import { fixed, spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
-import { Badges, badge, spokenBadge } from './badge';
+import { spacing, touchTarget, typography, useReducedMotion, useTheme } from '../../theme';
+import { BadgeLine, badge, spokenBadge } from './badge';
 import { evaluator, useEvaluations } from './evaluations';
+import { Pack } from './Pack';
 import { getPantry, usePantry } from './pantry';
 import { daysSince, isOld, type Product, type Shelf } from './pantryStore';
 import { ShelfNotice } from './ShelfNotice';
-import { Board, Pack, Tape } from './Shelf';
 import { TripShelf } from './TripShelf';
 
 interface PantryScreenProps {
@@ -30,70 +32,50 @@ interface PantryScreenProps {
   onSend: (personId?: string) => void;
 }
 
-interface ShelfRowProps {
-  products: Product[];
-  columns: number;
-  /** Whose badges to show: everyone, or one person. */
+interface ProductRowProps {
+  product: Product;
+  first: boolean;
+  last: boolean;
+  /** Whose results to show: everyone, or one person. */
   people: readonly Person[];
   onOpen: (id: string) => void;
   client: ApiClient;
 }
 
-const ShelfRow = memo(function ShelfRow({ products, columns, people, onOpen, client }: ShelfRowProps) {
+const ProductRow = memo(function ProductRow({ product, first, last, people, onOpen, client }: ProductRowProps) {
   const { colors } = useTheme();
   const conditions = useAskedConditions();
   useEvaluations();
   useEffect(() => {
     // Rows mount as they come near the screen, so only those are asked for.
-    evaluator.want(products, conditions, client);
-  }, [client, conditions, products]);
-  const width = `${100 / columns}%` as const;
+    evaluator.want([product], conditions, client);
+  }, [client, conditions, product]);
+  const now = Date.now();
+  const count = daysSince(product.checkedAt, now);
+  const old = isOld(product, now);
+  const shelf = t(`pantry.${product.shelf}`);
+  const shown = badge(product, people, conditions);
   return (
-    <View style={styles.row}>
-      <View style={styles.items}>
-        {products.map((product) => {
-          const now = Date.now();
-          const count = daysSince(product.checkedAt, now);
-          const old = isOld(product, now);
-          const shelf = t(`pantry.${product.shelf}`);
-          const shown = badge(product, people, conditions);
-          const label = [
-            old ? t('pantry.itemOld', { name: product.name, shelf, count }) : t('pantry.itemLabel', { name: product.name, shelf }),
-            ...spokenBadge(shown),
-          ].join(' ');
-          return (
-            <Pressable
-              key={product.id}
-              testID="pantry-item"
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              onPress={() => onOpen(product.id)}
-              style={({ pressed }) => [styles.item, { width }, pressed && styles.lifted]}
-            >
-              <View>
-                <Pack product={product} height={132} />
-                <Badges badge={shown} />
-              </View>
-              {old && (
-                <View style={styles.age}>
-                  <Text allowFontScaling={false} style={[typography.handwriting, { color: fixed.ink }]}>{t('pantry.age', { count })}</Text>
-                </View>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
-      {/* Read out with the pack above. */}
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Board>
-          <View style={styles.names}>
-            {products.map(({ id, name }) => (
-              <Text key={id} maxFontSizeMultiplier={1.6} numberOfLines={3} style={[styles.name, { width, color: colors.shelf.text }]}>{name}</Text>
-            ))}
-          </View>
-        </Board>
-      </View>
-    </View>
+    <CardRow first={first} last={last}>
+      <Pressable
+        testID="pantry-item"
+        accessibilityRole="button"
+        accessibilityLabel={[
+          old ? t('pantry.itemOld', { name: product.name, shelf, count }) : t('pantry.itemLabel', { name: product.name, shelf }),
+          ...spokenBadge(shown),
+        ].join(' ')}
+        onPress={() => onOpen(product.id)}
+        style={({ pressed }) => [styles.item, pressed && styles.dimmed]}
+      >
+        <Pack product={product} size={64} />
+        <View style={styles.fill}>
+          <Text maxFontSizeMultiplier={1.6} numberOfLines={3} style={[typography.heading, { color: colors.text }]}>{product.name}</Text>
+          <BadgeLine badge={shown} />
+          {old && <Text maxFontSizeMultiplier={1.6} style={[typography.note, { color: colors.muted }]}>{t('pantry.age', { count })}</Text>}
+        </View>
+        <Icon name="forward" size={18} color={colors.muted} />
+      </Pressable>
+    </CardRow>
   );
 });
 
@@ -107,23 +89,21 @@ function FilterChip({ label, person, active, onPress }: { label: string; person?
       onPress={onPress}
       style={[styles.chip, person && styles.personChip, { backgroundColor: active ? colors.text : colors.paper }]}
     >
-      {person && <Avatar person={person} size={30} />}
+      {person && <Avatar person={person} size={28} />}
       <Text style={[typography.body, styles.chipText, { color: active ? colors.paper : colors.text }]}>{label}</Text>
     </Pressable>
   );
 }
 
-/** The app's home: what this home buys and what it does not. */
+/** The app's home: what was scanned, what this home buys and what it does not. */
 export function PantryScreen({ client = api, onScan, onType, onOpen, onOpenTrip, onSection, onSend }: PantryScreenProps) {
   const session = useSession();
   const { status, products } = usePantry();
   const looked = useTrip().length > 0;
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const { width, fontScale } = useWindowDimensions();
-  const columns = fontScale > 1.4 ? 2 : Math.max(3, Math.floor(Math.min(width, 640) / 140));
   const everyone = readyPeople(session);
-  // The filter is on the active person, so the shelf and an opened result always speak about the same one.
+  // The filter is on the active person, so the list and an opened result always speak about the same one.
   const [filtered, setFiltered] = useState(false);
   const chosen = filtered ? everyone.find(({ id }) => id === session.personId) : undefined;
   const shown = useMemo(() => {
@@ -143,14 +123,15 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onOpenTrip,
   }, [client]);
 
   const sections = useMemo(() => (['buy', 'avoid'] as const).flatMap((shelf) => {
-    const items = products.filter((product) => product.shelf === shelf);
-    const rows = Array.from({ length: Math.ceil(items.length / columns) }, (_, row) => items.slice(row * columns, (row + 1) * columns));
-    return items.length > 0 ? [{ shelf, data: rows }] : [];
-  }), [columns, products]);
-  const renderItem = useCallback(({ item }: { item: Product[] }) => <ShelfRow products={item} columns={columns} people={shown} onOpen={onOpen} client={client} />, [client, columns, onOpen, shown]);
+    const data = products.filter((product) => product.shelf === shelf);
+    return data.length > 0 ? [{ shelf, data }] : [];
+  }), [products]);
+  const renderItem = useCallback(({ item, index, section }: { item: Product; index: number; section: { data: readonly Product[] } }) => (
+    <ProductRow product={item} first={index === 0} last={index === section.data.length - 1} people={shown} onOpen={onOpen} client={client} />
+  ), [client, onOpen, shown]);
   const renderHeader = useCallback(({ section }: { section: { shelf: Shelf } }) => (
-    <View accessibilityRole="header" accessible accessibilityLabel={t(`pantry.${section.shelf}`)} style={styles.tape}><Tape shelf={section.shelf} /></View>
-  ), []);
+    <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>{t(`pantry.${section.shelf}`)}</Text>
+  ), [colors.text]);
 
   const empty = status === 'loading' ? (
     <ActivityIndicator accessibilityRole="progressbar" accessibilityLabel={t('startup.loading')} color={colors.accent} animating={!reduceMotion} hidesWhenStopped={false} style={styles.loading} />
@@ -161,14 +142,7 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onOpenTrip,
     </View>
   ) : looked ? <Button label={t('home.type')} variant="text" onPress={onType} /> : (
     <View style={styles.empty}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyShelf}>
-        <View style={styles.ghosts}>
-          {[[70, 96], [58, 112], [80, 84]].map(([ghostWidth, ghostHeight]) => (
-            <View key={ghostWidth} style={[styles.ghost, { width: ghostWidth, height: ghostHeight, borderColor: colors.shelf.edge }]} />
-          ))}
-        </View>
-        <Board />
-      </View>
+      <View style={[styles.emptyIcon, { backgroundColor: colors.paper }]}><Icon name="scan" size={52} color={colors.accent} /></View>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.emptyTitle, { color: colors.text }]}>{t('pantry.emptyTitle')}</Text>
       <Text style={[typography.body, styles.center, { color: colors.muted }]}>{t('pantry.emptyBody')}</Text>
       <View style={styles.emptyActions}>
@@ -179,15 +153,10 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onOpenTrip,
   );
 
   return (
-    <Screen
-      scroll={false}
-      background={colors.shelf.room}
-      bar={false}
-      footer={<BottomBar active="pantry" onSection={onSection} onScan={onScan} />}
-    >
+    <Screen scroll={false} background={colors.canvas} bar={false} tabs={<BottomBar active="pantry" onSection={onSection} onScan={onScan} />}>
       <SectionList
         sections={sections}
-        keyExtractor={(row) => row[0].id}
+        keyExtractor={({ id }) => id}
         renderItem={renderItem}
         renderSectionHeader={renderHeader}
         stickySectionHeadersEnabled={false}
@@ -195,7 +164,7 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onOpenTrip,
         ListHeaderComponent={(
           <>
             <View style={styles.head}>
-              <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('pantry.title')}</Text>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.largeTitle, styles.title, { color: colors.text }]}>{t('pantry.title')}</Text>
               {products.length > 0 && <RoundButton icon="share" label={t('list.screen')} onPress={() => onSend(chosen?.id)} />}
             </View>
             {everyone.length > 1 && (products.length > 0 || looked) && (
@@ -226,27 +195,22 @@ export function PantryScreen({ client = api, onScan, onType, onOpen, onOpenTrip,
 }
 
 const styles = StyleSheet.create({
-  list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: spacing.lg },
+  fill: { flex: 1, gap: 3 },
+  dimmed: { opacity: 0.6 },
+  // The scan button stands above the bar, so the last row needs room under it.
+  list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: 44 },
   head: { flexDirection: 'row', alignItems: 'center', paddingRight: spacing.sm },
-  title: { flex: 1, fontSize: 38, lineHeight: 44, fontWeight: '800', letterSpacing: -0.6, paddingHorizontal: spacing.lg, paddingTop: 4 },
-  filter: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingTop: 10 },
-  chip: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 22, paddingHorizontal: 14 },
-  personChip: { paddingLeft: 7 },
-  chipText: { fontWeight: '700' },
-  tape: { paddingHorizontal: spacing.lg, marginTop: spacing.lg },
-  row: { marginBottom: spacing.sm },
-  items: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 156, paddingHorizontal: spacing.xs, paddingTop: 22 },
-  item: { ...touchTarget, alignItems: 'center', justifyContent: 'flex-end' },
-  lifted: { transform: [{ translateY: -6 }] },
-  age: { position: 'absolute', top: -16, backgroundColor: fixed.white, paddingHorizontal: 9, transform: [{ rotate: '3deg' }], borderRadius: 2 },
-  names: { flexDirection: 'row' },
-  name: { fontSize: 14, lineHeight: 18, fontWeight: '700', textAlign: 'center', paddingHorizontal: 4 },
+  title: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: 4 },
+  filter: { gap: spacing.xs, paddingHorizontal: spacing.md, paddingTop: 10 },
+  chip: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 22, paddingHorizontal: 16 },
+  personChip: { paddingLeft: 8 },
+  chipText: { fontWeight: '600' },
+  section: { ...typography.section, paddingHorizontal: spacing.lg, marginTop: spacing.xl, marginBottom: 10 },
+  item: { ...touchTarget, minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
   loading: { marginTop: 80 },
-  empty: { alignItems: 'center', gap: spacing.xs, paddingTop: spacing.xl },
-  emptyShelf: { alignSelf: 'stretch' },
-  ghosts: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' },
-  ghost: { borderWidth: 2.5, borderStyle: 'dashed', borderRadius: 10 },
-  emptyTitle: { fontSize: 27, lineHeight: 33, fontWeight: '800', textAlign: 'center', marginTop: spacing.lg, paddingHorizontal: spacing.lg },
+  empty: { alignItems: 'center', gap: spacing.xs, paddingTop: 72, paddingHorizontal: spacing.lg },
+  emptyIcon: { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { ...typography.title, textAlign: 'center', marginTop: spacing.md },
   center: { textAlign: 'center', maxWidth: 320 },
-  emptyActions: { alignSelf: 'stretch', paddingHorizontal: spacing.lg, marginTop: spacing.md },
+  emptyActions: { alignSelf: 'stretch', marginTop: spacing.md },
 });

@@ -1,7 +1,7 @@
 import type { AnalysisResponse, ConditionInfo, ConditionResult, Outcome } from '../../api/types';
 import { hasTranslation, t } from '../../i18n';
 import { displaySentence, displayText } from '../../i18n/displayText';
-import { canAsk, openLines } from '../ask/askText';
+import { openLines } from './openLines';
 import { nutrientLabel } from '../review/reviewModel';
 import { additionalMissingNutrition, cardLine, fullReason, mentionName, plainReason, uncertaintyLines } from '../results/outcomeExplanation';
 import { coverageNoteText, limitNote, resultConditionName } from '../results/resultsModel';
@@ -50,8 +50,8 @@ export type WhyView = { status: 'missing' } | {
   sources: WhySource[];
   matched: WhyMention[];
   unknown: string[];
-  /** What would settle an unverified result; null when nobody could be asked. */
-  asking: string[] | null;
+  /** What would settle an unverified result. */
+  asking: string[];
   coverageNote: string;
   research: WhyResearch[];
 };
@@ -183,7 +183,7 @@ export function viewFromWhy(
     sources: ruleSources(result.reasons),
     matched,
     unknown,
-    asking: canAsk(result) ? openLines(result, response.mentions) : null,
+    asking: openLines(result, response.mentions),
     coverageNote: coverageNoteText(result.coverage.note_tr || condition?.coverage_note_tr || ''),
     research: (result.evidence ?? []).map((record) => ({
       source: displayText(record.source),

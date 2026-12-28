@@ -4,10 +4,10 @@ import { Text, TextInput } from '../../components/Text';
 import { Button } from '../../components/Button';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
-import { fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
+import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { getPantry, usePantry } from './pantry';
 import { daysSince, isOld, type Product, type Shelf } from './pantryStore';
-import { Board, Pack } from './Shelf';
+import { Pack } from './Pack';
 
 function checkedText(time: number, now: number): string {
   const date = new Date(time);
@@ -58,7 +58,7 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
 
   if (!product) {
     return (
-      <Screen background={colors.shelf.room} onBack={onBack}>
+      <Screen background={colors.canvas} onBack={onBack}>
         {status !== 'loading' && <Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.text }]}>{t('product.missing')}</Text>}
       </Screen>
     );
@@ -101,7 +101,7 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
 
   return (
     <Screen
-      background={colors.shelf.room}
+      background={colors.canvas}
       onBack={onBack}
       right={<RoundButton icon="trash" label={t('product.remove')} onPress={() => confirmRemove(product.name)} />}
       footer={(
@@ -114,9 +114,8 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
       )}
     >
       <View accessible accessibilityRole="image" accessibilityLabel={t('product.photo', { name: product.name })} style={styles.product}>
-        <Pack product={product} height={230} />
+        <Pack product={product} size={200} />
       </View>
-      <View style={styles.board}><Board /></View>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.center, { color: colors.text }]}>{product.name}</Text>
       {name === null ? (
         <Button label={t('product.rename')} variant="text" onPress={() => setName(product.name)} />
@@ -139,11 +138,9 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
           </View>
         </>
       )}
-      <View style={styles.shelves}>
+      <View style={[styles.segments, { backgroundColor: colors.line }]}>
         {(['buy', 'avoid'] as const).map((shelf) => {
           const chosen = product.shelf === shelf;
-          const [background, text] = !chosen ? [colors.paper, colors.text]
-            : shelf === 'buy' ? [fixed.yellow, fixed.ink] : ['#C4301C', fixed.white];
           return (
             <Pressable
               key={shelf}
@@ -151,9 +148,9 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
               accessibilityLabel={t(`pantry.${shelf}`)}
               accessibilityState={{ checked: chosen }}
               onPress={() => { if (!chosen) void move(shelf); }}
-              style={[styles.shelf, { backgroundColor: background }]}
+              style={[styles.shelf, chosen && { backgroundColor: colors.paper }]}
             >
-              <Text style={[typography.body, styles.strong, { color: text }]}>{t(`pantry.${shelf}`)}</Text>
+              <Text style={[typography.body, styles.strong, { color: chosen ? colors.text : colors.muted }]}>{t(`pantry.${shelf}`)}</Text>
             </Pressable>
           );
         })}
@@ -172,12 +169,12 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
 }
 
 const styles = StyleSheet.create({
-  product: { alignItems: 'center' },
-  board: { marginHorizontal: -spacing.lg, marginBottom: spacing.md },
+  product: { alignItems: 'center', marginBottom: spacing.md },
   center: { textAlign: 'center' },
   strong: { fontWeight: '700' },
   shelves: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, marginVertical: spacing.sm },
-  shelf: { ...touchTarget, justifyContent: 'center', borderRadius: 22, paddingHorizontal: 18, paddingVertical: spacing.xs },
+  segments: { flexDirection: 'row', borderRadius: 14, padding: 3, marginVertical: spacing.sm },
+  shelf: { ...touchTarget, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 11, padding: spacing.xs },
   input: { ...touchTarget, borderRadius: 14, paddingHorizontal: spacing.md },
-  label: { borderRadius: 14, padding: spacing.md, gap: 4, marginTop: spacing.md },
+  label: { borderRadius: 16, padding: spacing.md, gap: 4, marginTop: spacing.md },
 });

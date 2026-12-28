@@ -16,7 +16,6 @@ export default function Family() {
       }}
       onAdd={() => router.push('/who?add=1')}
       onGuest={() => router.push('/guest')}
-      onSettings={() => router.push('/settings')}
       onSection={openSection}
       onScan={() => {
         replaceStored(null);

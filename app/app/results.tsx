@@ -21,8 +21,6 @@ function open(to: Destination) {
       return getSession().people.length > 1 ? router.push('/family') : router.push({ pathname: '/profile', params: { from: 'results' } });
     case 'reply':
       return router.push('/reply');
-    case 'ask':
-      return router.push('/ask');
     case 'family':
       return router.push('/family');
     case 'home':

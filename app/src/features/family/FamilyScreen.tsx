@@ -7,7 +7,8 @@ import { Avatar, displayName } from '../../components/Avatar';
 import { BottomBar, type Section } from '../../components/BottomBar';
 import { Icon } from '../../components/Icon';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
-import { RoundButton, Screen } from '../../components/Screen';
+import { CardRow } from '../../components/Card';
+import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { type Person, useAskedConditions } from '../../state/people';
 import { useSession } from '../../state/session';
@@ -23,12 +24,11 @@ interface FamilyScreenProps {
   onPerson: (id: string) => void;
   onAdd: () => void;
   onGuest: () => void;
-  onSettings: () => void;
   onSection: (section: Section) => void;
   onScan: () => void;
 }
 
-export function FamilyScreen({ client = api, onPerson, onAdd, onGuest, onSettings, onSection, onScan }: FamilyScreenProps) {
+export function FamilyScreen({ client = api, onPerson, onAdd, onGuest, onSection, onScan }: FamilyScreenProps) {
   const { people, catalog, conditionNames: remembered } = useSession();
   const { products } = usePantry();
   useEvaluations();
@@ -42,7 +42,7 @@ export function FamilyScreen({ client = api, onPerson, onAdd, onGuest, onSetting
     evaluator.want(products, asked, client);
   }, [asked, client, products]);
 
-  function renderPerson({ item: person }: { item: Person }) {
+  function renderPerson({ item: person, index }: { item: Person; index: number }) {
     const outcomes = products.map((product) => worstFor(person, evaluator.outcomes(product, asked)));
     // A count over only some of the products would read as the whole, so it waits for all of them.
     const count = outcomes.every(Boolean) ? outcomes.filter((outcome) => outcome === 'NOT_SUITABLE').length : 0;
@@ -50,54 +50,63 @@ export function FamilyScreen({ client = api, onPerson, onAdd, onGuest, onSetting
     const visit = person.guest ? t('guest.until', { until: untilText(person.guest.until) }) : null;
     const warning = count > 0 ? t('family.notSuitable', { count }) : null;
     return (
+      <CardRow first={index === 0} last={index === people.length - 1}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[displayName(person), visit, detail, warning].filter(Boolean).join('. ')}
         onPress={() => onPerson(person.id)}
-        style={({ pressed }) => [styles.person, { borderColor: colors.line }, pressed && styles.dimmed]}
+        style={({ pressed }) => [styles.person, pressed && styles.dimmed]}
       >
-        <Avatar person={person} size={64} />
+        <Avatar person={person} size={52} />
         <View style={styles.fill}>
           <Text style={[styles.name, { color: colors.text }]}>{displayName(person)}</Text>
-          {visit && <Text maxFontSizeMultiplier={1.85} style={[typography.note, styles.strong, { color: colors.accent }]}>{visit}</Text>}
-          <Text maxFontSizeMultiplier={1.85} style={[typography.note, { color: colors.muted }]}>{detail}</Text>
+          {visit && <Text maxFontSizeMultiplier={1.75} style={[typography.note, styles.strong, { color: colors.accent }]}>{visit}</Text>}
+          <Text maxFontSizeMultiplier={1.75} style={[typography.note, { color: colors.muted }]}>{detail}</Text>
           {warning && (
             <View style={styles.warning}>
               <OutcomeIcon outcome="NOT_SUITABLE" size={18} />
-              <Text maxFontSizeMultiplier={1.85} style={[typography.note, styles.strong, styles.shrink, { color: colors.text }]}>{warning}</Text>
+              <Text maxFontSizeMultiplier={1.75} style={[typography.note, styles.strong, styles.shrink, { color: colors.text }]}>{warning}</Text>
             </View>
           )}
         </View>
-        <Icon name="forward" size={18} color={colors.text} />
+        <Icon name="forward" size={18} color={colors.muted} />
       </Pressable>
+      </CardRow>
     );
   }
 
   return (
     <Screen
       scroll={false}
-      right={<RoundButton icon="settings" label={t('settings.title')} onPress={onSettings} />}
-      footer={<BottomBar active="family" onSection={onSection} onScan={onScan} />}
+      bar={false}
+      background={colors.canvas}
+      tabs={<BottomBar active="family" onSection={onSection} onScan={onScan} />}
     >
       <FlatList
         data={people}
         keyExtractor={({ id }) => id}
         renderItem={renderPerson}
         contentContainerStyle={styles.list}
-        ListHeaderComponent={<Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[styles.title, { color: colors.text }]}>{t('section.family')}</Text>}
+        ListHeaderComponent={<Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.largeTitle, styles.title, { color: colors.text }]}>{t('section.family')}</Text>}
         ListFooterComponent={(
           <>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('family.add')} onPress={onAdd} style={({ pressed }) => [styles.add, pressed && styles.dimmed]}>
-            <View style={styles.plus}><Icon name="plus" size={30} color={colors.text} /></View>
-            <Text style={[typography.button, { color: colors.text }]}>{t('family.add')}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('guest.add')} accessibilityHint={t('guest.addNote')} onPress={onGuest} style={({ pressed }) => [styles.add, pressed && styles.dimmed]}>
-            <View style={styles.plus}><Icon name="scan" size={28} color={colors.text} /></View>
-            <View style={styles.fill}>
-              <Text style={[typography.button, { color: colors.text }]}>{t('guest.add')}</Text>
-              <Text style={[typography.note, { color: colors.muted }]}>{t('guest.addNote')}</Text>
-            </View>
-          </Pressable>
+          <View style={styles.adding}>
+            <CardRow first last={false}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('family.add')} onPress={onAdd} style={({ pressed }) => [styles.add, pressed && styles.dimmed]}>
+                <View style={styles.plus}><Icon name="plus" size={26} color={colors.accent} /></View>
+                <Text style={[typography.heading, styles.fill, { color: colors.accent }]}>{t('family.add')}</Text>
+              </Pressable>
+            </CardRow>
+            <CardRow first={false} last>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('guest.add')} accessibilityHint={t('guest.addNote')} onPress={onGuest} style={({ pressed }) => [styles.add, pressed && styles.dimmed]}>
+                <View style={styles.plus}><Icon name="scan" size={24} color={colors.accent} /></View>
+                <View style={styles.fill}>
+                  <Text style={[typography.heading, { color: colors.accent }]}>{t('guest.add')}</Text>
+                  <Text style={[typography.note, { color: colors.muted }]}>{t('guest.addNote')}</Text>
+                </View>
+              </Pressable>
+            </CardRow>
+          </View>
           {products.length > 0 && <ShelfNotice client={client} />}
           </>
         )}
@@ -110,12 +119,13 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   shrink: { flexShrink: 1 },
   strong: { fontWeight: '700' },
-  list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
-  title: { fontSize: 38, lineHeight: 44, fontWeight: '800', letterSpacing: -0.6 },
-  person: { ...touchTarget, minHeight: 104, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderBottomWidth: 1, paddingVertical: spacing.sm },
-  name: { fontSize: 23, lineHeight: 29, fontWeight: '700' },
+  list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: 44 },
+  title: { paddingHorizontal: spacing.lg, paddingTop: 4, marginBottom: spacing.md },
+  person: { ...touchTarget, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
+  name: { ...typography.heading },
   warning: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  add: { ...touchTarget, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  plus: { width: 64, alignItems: 'center' },
+  adding: { marginTop: spacing.lg },
+  add: { ...touchTarget, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
+  plus: { width: 52, alignItems: 'center' },
   dimmed: { opacity: 0.6 },
 });

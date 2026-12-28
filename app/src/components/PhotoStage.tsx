@@ -4,20 +4,14 @@ import { Text } from './Text';
 import type { Outcome } from '../api/types';
 import { photoFrame, type Rect } from '../features/results/photoFrame';
 import type { Box, Photo } from '../features/scan/types';
-import { fixed, typography, useReducedMotion } from '../theme';
+import { fixed, useReducedMotion } from '../theme';
 
 export interface Mark {
   box: Box;
   outcome: Outcome;
-  /** Short handwritten note such as "gluten". */
+  /** Short note such as "gluten". */
   tag: string | null;
 }
-
-const pens = [
-  { ratio: 2, source: require('../../assets/icons/pen-short.png') },
-  { ratio: 3.6, source: require('../../assets/icons/pen-medium.png') },
-  { ratio: 6, source: require('../../assets/icons/pen-long.png') },
-];
 
 function MarkView({ mark, frame, delay, reduceMotion }: { mark: Mark; frame: Rect; delay: number; reduceMotion: boolean }) {
   const progress = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
@@ -27,40 +21,31 @@ function MarkView({ mark, frame, delay, reduceMotion }: { mark: Mark; frame: Rec
       return undefined;
     }
     const animation = Animated.timing(progress, {
-      toValue: 1, duration: 550, delay, easing: Easing.out(Easing.quad), useNativeDriver: true,
+      toValue: 1, duration: 260, delay, easing: Easing.out(Easing.quad), useNativeDriver: true,
     });
     animation.start();
     return () => animation.stop();
   }, [delay, progress, reduceMotion]);
 
   const { box, outcome, tag } = mark;
-  const word = { width: box.width * frame.width, height: box.height * frame.height };
-  const pen = outcome === 'NOT_SUITABLE';
-  const reach = pen ? { x: 14 + word.width * 0.03, y: 8 + word.height * 0.18 } : { x: 5, y: 3 };
-  const width = word.width + 2 * reach.x;
-  const height = word.height + 2 * reach.y;
-  const source = pens.reduce((best, item) => (
-    Math.abs(item.ratio - width / height) < Math.abs(best.ratio - width / height) ? item : best
-  )).source;
-  const slide = progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] });
-  const counter = progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] });
+  const refused = outcome === 'NOT_SUITABLE';
+  const reach = refused ? 6 : 4;
+  const width = box.width * frame.width + 2 * reach;
+  const height = box.height * frame.height + 2 * reach;
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [1.25, 1] });
 
   return (
-    <View testID={`mark-${outcome}`} style={[styles.mark, { left: box.x * frame.width - reach.x, top: box.y * frame.height - reach.y, width, height }]}>
-      {/* Two opposite moves uncover the mark from left to right, the way a pen would draw it. */}
-      <Animated.View style={[styles.clip, { transform: [{ translateX: slide }] }]}>
-        <Animated.View style={{ width, height, transform: [{ translateX: counter }] }}>
-          {pen && <Image fadeDuration={0} source={source} resizeMode="stretch" style={{ width, height }} />}
-          {outcome === 'CAUTION' && <View style={[styles.fill, styles.highlight]} />}
-          {outcome === 'UNVERIFIED' && <View style={[styles.fill, styles.dashed]} />}
-        </Animated.View>
-      </Animated.View>
+    <Animated.View
+      testID={`mark-${outcome}`}
+      style={[styles.mark, { left: box.x * frame.width - reach, top: box.y * frame.height - reach, width, height, opacity: progress, transform: [{ scale }] }]}
+    >
+      <View style={[styles.fill, refused ? styles.refused : outcome === 'CAUTION' ? styles.caution : styles.open]} />
       {tag && (
-        <Animated.View style={[styles.tag, pen ? styles.penTag : styles.highlightTag, { opacity: progress }]}>
-          <Text allowFontScaling={false} style={[typography.handwriting, { color: pen ? fixed.white : fixed.ink }]}>{tag}</Text>
-        </Animated.View>
+        <View style={[styles.tag, { backgroundColor: refused ? fixed.mark : fixed.yellow }]}>
+          <Text allowFontScaling={false} style={[styles.tagText, { color: refused ? fixed.white : fixed.ink }]}>{tag}</Text>
+        </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -156,11 +141,10 @@ const styles = StyleSheet.create({
   stage: { position: 'absolute', left: 0, top: 0, overflow: 'hidden', backgroundColor: fixed.night },
   shade: { position: 'absolute', left: 0, right: 0, top: 0, experimental_backgroundImage: 'linear-gradient(#000000A6, #00000000)' },
   mark: { position: 'absolute' },
-  clip: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden' },
-  fill: { flex: 1, borderRadius: 5 },
-  highlight: { backgroundColor: '#FFE22E', opacity: 0.48 },
-  dashed: { borderWidth: 2.5, borderStyle: 'dashed', borderColor: fixed.violet },
-  tag: { position: 'absolute', bottom: '100%', alignSelf: 'center', paddingHorizontal: 9, borderRadius: 3, marginBottom: -7 },
-  penTag: { backgroundColor: fixed.pen, transform: [{ rotate: '-4deg' }] },
-  highlightTag: { backgroundColor: fixed.yellow, transform: [{ rotate: '-3deg' }], marginBottom: 1 },
+  fill: { flex: 1, borderRadius: 8 },
+  refused: { borderWidth: 3, borderColor: fixed.mark, backgroundColor: '#E5341A26' },
+  caution: { borderWidth: 3, borderColor: fixed.yellow, backgroundColor: '#FFD84A4D' },
+  open: { borderWidth: 3, borderColor: '#868B96' },
+  tag: { position: 'absolute', bottom: '100%', alignSelf: 'center', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 8, marginBottom: 3 },
+  tagText: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
 });

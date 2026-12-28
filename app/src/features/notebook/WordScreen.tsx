@@ -12,10 +12,10 @@ import { displayText } from '../../i18n/displayText';
 import { useSession } from '../../state/session';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { ShelfNotice } from '../pantry/ShelfNotice';
-import { Pack } from '../pantry/Shelf';
+import { Pack } from '../pantry/Pack';
 import { conditionNames } from '../results/resultsModel';
 import { sourceTitle, webUrl } from '../why/whyModel';
-import { Clipping } from './Clipping';
+import { LabelQuote } from './LabelQuote';
 import { useNotebook } from './useNotebook';
 
 interface WordScreenProps {
@@ -68,7 +68,7 @@ export function WordScreen({ conditionId, word: concept, client = api, onBack, o
             onPress={() => onProduct(item.id)}
             style={({ pressed }) => [styles.product, { borderColor: colors.line }, pressed && styles.dimmed]}
           >
-            <Pack product={item} height={72} />
+            <Pack product={item} size={60} />
             <Text maxFontSizeMultiplier={1.8} style={[typography.heading, styles.fill, { color: colors.text }]}>{item.name}</Text>
             <Icon name="forward" size={18} color={colors.text} />
           </Pressable>
@@ -76,7 +76,6 @@ export function WordScreen({ conditionId, word: concept, client = api, onBack, o
         ListFooterComponent={<ShelfNotice client={client} />}
         ListHeaderComponent={(
           <>
-            <View style={styles.clipping}><Clipping word={word} large /></View>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{word.name}</Text>
             <View accessible style={styles.outcome}>
               <OutcomeIcon outcome={word.outcome} size={24} />
@@ -86,6 +85,7 @@ export function WordScreen({ conditionId, word: concept, client = api, onBack, o
                 })}
               </Text>
             </View>
+            <LabelQuote word={word} />
             {word.spellings.length > 0 && (
               <Text style={[typography.body, styles.gap, { color: colors.muted }]}>{t('notebook.spellings', { words: word.spellings.map((item) => `“${item}”`).join(', ') })}</Text>
             )}
@@ -114,7 +114,6 @@ const styles = StyleSheet.create({
   gap: { marginTop: spacing.xs },
   dimmed: { opacity: 0.6 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
-  clipping: { marginTop: spacing.md, marginBottom: spacing.xl, transform: [{ rotate: '-1.5deg' }] },
   outcome: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: spacing.xs },
   source: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: 1, borderBottomWidth: 1, paddingVertical: 14, marginTop: spacing.md },
   inPantry: { marginTop: spacing.lg },

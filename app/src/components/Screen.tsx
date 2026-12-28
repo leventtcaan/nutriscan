@@ -54,6 +54,8 @@ interface ScreenProps {
   right?: ReactNode;
   /** Stays in reach of the thumb while the content scrolls. */
   footer?: ReactNode;
+  /** The bar with the app's sections; takes the footer's place, from edge to edge. */
+  tabs?: ReactNode;
   /** The content handles its own scrolling. */
   scroll?: boolean;
   background?: ColorValue;
@@ -61,7 +63,7 @@ interface ScreenProps {
 }
 
 /** The plain page: back button, scrolling content, one main action at the bottom. */
-export function Screen({ children, title, onBack, backDisabled, left, right, footer, scroll = true, background, bar = true }: ScreenProps) {
+export function Screen({ children, title, onBack, backDisabled, left, right, footer, tabs, scroll = true, background, bar = true }: ScreenProps) {
   const { colors, isDark } = useTheme();
   const insets = useInsets();
   return (
@@ -79,6 +81,7 @@ export function Screen({ children, title, onBack, backDisabled, left, right, foo
         ? <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         : <View style={styles.fill}>{children}</View>}
       {footer && <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>{footer}</View>}
+      {tabs}
     </KeyboardAvoidingView>
   );
 }
