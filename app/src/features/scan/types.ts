@@ -28,10 +28,10 @@ export interface Photo {
   height: number;
 }
 
-export type LabelNutrient = 'sugars_g' | 'salt_g' | 'carbohydrate_g';
+export type LabelNutrient = 'sugars_g' | 'salt_g' | 'carbohydrate_g' | 'fat_g' | 'saturated_fat_g';
 
 /** The numbers the phone can find in a nutrition table. */
-export const TABLE_FIELDS: readonly LabelNutrient[] = ['sugars_g', 'salt_g', 'carbohydrate_g'];
+export const TABLE_FIELDS: readonly LabelNutrient[] = ['sugars_g', 'salt_g', 'carbohydrate_g', 'fat_g', 'saturated_fat_g'];
 
 /** Which product a photo belongs to, when its barcode or its front said so. */
 export interface PackId {

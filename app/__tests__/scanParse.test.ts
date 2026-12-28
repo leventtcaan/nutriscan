@@ -215,6 +215,36 @@ describe('nutrition table', () => {
     expect(label(table(['100 g', 0.3, 0.5, 0.1], ['Tuz (g) <0,01', 0.33, 0.1, 0.5])).nutrition).toEqual({});
   });
 
+  describe('fat', () => {
+    const at100 = (...cells: [string, number, number, number][]) => label(table(['100 g', 0.3, 0.5, 0.1], ...cells)).nutrition;
+
+    it('reads the total and the saturated part from their own rows', () => {
+      expect(at100(
+        ['Yağ (g)', 0.33, 0.1, 0.2], ['12', 0.33, 0.5, 0.1], ['- Doymuş yağ (g)', 0.36, 0.1, 0.3], ['4,5', 0.36, 0.5, 0.1],
+        ['Trans yağ (g)', 0.39, 0.1, 0.3], ['0', 0.39, 0.5, 0.1],
+      )).toEqual({ fat_g: '12', saturated_fat_g: '4,5' });
+      expect(at100(['Fat', 0.33, 0.1, 0.2], ['9', 0.33, 0.5, 0.1], ['of which saturates', 0.36, 0.1, 0.3], ['2', 0.36, 0.5, 0.1]))
+        .toEqual({ fat_g: '9', saturated_fat_g: '2' });
+    });
+
+    it.each(['Doymuş yağ (g)', 'Trans yağ (g)', 'Tekli doymamış yağ (g)', 'Yağsız (g)', 'Yağ asitleri (g)', 'Yağ / Doymuş yağ (g)', 'Saturated fat (g)'])(
+      'does not take %p for the total', (name) => {
+        expect(at100([name, 0.33, 0.1, 0.3], ['7', 0.33, 0.5, 0.1]).fat_g).toBeUndefined();
+      });
+
+    it.each(['Yağ / Doymuş yağ (g)', 'Doymamış yağ (g)', 'Polyunsaturated (g)'])('does not take %p for the saturated part', (name) => {
+      expect(at100([name, 0.33, 0.1, 0.3], ['7', 0.33, 0.5, 0.1]).saturated_fat_g).toBeUndefined();
+    });
+
+    it('leaves a wrapped "Doymuş / yağ" alone', () => {
+      expect(at100(['- Doymuş', 0.33, 0.1, 0.2], ['yağ (g)', 0.36, 0.1, 0.2], ['4', 0.36, 0.5, 0.1]).fat_g).toBeUndefined();
+    });
+
+    it('drops both when the part is more than the whole', () => {
+      expect(at100(['Yağ (g)', 0.33, 0.1, 0.2], ['2', 0.33, 0.5, 0.1], ['Doymuş yağ (g)', 0.36, 0.1, 0.3], ['9', 0.36, 0.5, 0.1])).toEqual({});
+    });
+  });
+
   it('drops impossible pairs instead of choosing one', () => {
     expect(label(table(
       ['100 g', 0.3, 0.5, 0.1], ['Karbonhidrat (g)', 0.33, 0.1, 0.3], ['10', 0.33, 0.5, 0.1],
@@ -257,7 +287,7 @@ describe('recorded photos', () => {
   it('biskuvi: block and table', () => {
     const scanned = label(recorded('biskuvi'));
     expect(scanned.ingredientsText).toMatch(/Eser\nmiktarda süt içerebilir\.$/);
-    expect(scanned.nutrition).toEqual({ carbohydrate_g: '72', sugars_g: '48', salt_g: '0,3' });
+    expect(scanned.nutrition).toEqual({ carbohydrate_g: '72', sugars_g: '48', salt_g: '0,3', fat_g: '24' });
     expect(scanned.complete).toBe(true);
   });
 
@@ -265,7 +295,7 @@ describe('recorded photos', () => {
     const scanned = label(recorded('yogurt'));
     expect(scanned.ingredientsText).toMatch(/yoğurt/);
     expect(scanned.complete).toBe(false);
-    expect(scanned.nutrition).toEqual({ carbohydrate_g: '6,0', sugars_g: '6,0', salt_g: '0,1' });
+    expect(scanned.nutrition).toEqual({ carbohydrate_g: '6,0', sugars_g: '6,0', salt_g: '0,1', fat_g: '3,8', saturated_fat_g: '2,7' });
   });
 
   it('resim_9: warning before the storage text', () => {

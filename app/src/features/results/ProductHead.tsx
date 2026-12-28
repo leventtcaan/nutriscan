@@ -2,7 +2,6 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import type { AnalysisResponse, KnownProduct } from '../../api/types';
 import { Text } from '../../components/Text';
 import { t } from '../../i18n';
-import type { Draft } from '../../state/session';
 import { spacing, typography, useTheme } from '../../theme';
 import { PackPicture } from '../pantry/Pack';
 import { saysBrand } from '../products/identify';
@@ -38,24 +37,18 @@ export function RecordNotice({ record }: { record: KnownProduct }) {
 }
 
 /** What the label says about the product itself, whoever eats it. Numbers only: none of them is a judgement. */
-export function ProductFacts({ draft, analysis }: { draft: Draft; analysis: Pick<AnalysisResponse, 'mentions'> }) {
+export function ProductFacts({ analysis }: { analysis: Pick<AnalysisResponse, 'mentions'> }) {
   const { colors } = useTheme();
-  const facts = productFacts(draft, analysis);
+  const facts = productFacts(analysis);
   if (facts.length === 0) return null;
   return (
     <View testID="product-facts" style={styles.facts}>
       <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('facts.title')}</Text>
       <View style={styles.tiles}>
-        {facts.map(({ key, value, label, note, share }) => (
-          <View key={key} accessible accessibilityLabel={`${label}: ${value}${note ? `, ${note}` : ''}`} style={[styles.tile, { backgroundColor: colors.soft }]}>
+        {facts.map(({ key, value, label }) => (
+          <View key={key} accessible accessibilityLabel={`${label}: ${value}`} style={[styles.tile, { backgroundColor: colors.soft }]}>
             <Text maxFontSizeMultiplier={1.4} style={[styles.value, { color: colors.text }]}>{value}</Text>
             <Text maxFontSizeMultiplier={1.4} style={[typography.body, styles.label, { color: colors.text }]}>{label}</Text>
-            {note && <Text maxFontSizeMultiplier={1.4} style={[typography.note, { color: colors.muted }]}>{note}</Text>}
-            {share !== null && (
-              <View style={[styles.track, { backgroundColor: colors.line }]}>
-                <View style={[styles.bar, { width: `${share}%`, backgroundColor: colors.text }]} />
-              </View>
-            )}
           </View>
         ))}
       </View>
@@ -73,6 +66,4 @@ const styles = StyleSheet.create({
   tile: { flexGrow: 1, flexBasis: '45%', borderRadius: 18, padding: spacing.md, gap: 1 },
   value: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.4 },
   label: { fontWeight: '600' },
-  track: { height: 6, borderRadius: 3, marginTop: spacing.xs, overflow: 'hidden' },
-  bar: { height: 6, borderRadius: 3 },
 });

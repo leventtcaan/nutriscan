@@ -53,7 +53,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Toggle({ name, label, note, divided = false }: { name: 'autoRead' | 'front' | 'light'; label: string; note?: string; divided?: boolean }) {
+function Toggle({ name, label, note, divided = false }: { name: 'autoRead' | 'front' | 'light' | 'ring'; label: string; note?: string; divided?: boolean }) {
   const { colors } = useTheme();
   const on = useSettings()[name];
   return (
@@ -148,7 +148,8 @@ export function SettingsScreen({ onSection, onScan, onGuide, onSources, onPrivac
         <Row icon="camera" label={t('settings.phone')} note={t('settings.phoneNote')} divided disabled={busy} onPress={() => void Linking.openSettings()} />
       </Section>
       <Section title={t('settings.products')}>
-        <Row icon="retry" label={t('settings.catalogue')} note={catalogueNote} disabled={busy || status === 'loading'} onPress={() => void loadCatalogue({ force: true })} />
+        <Toggle name="ring" label={t('settings.ring')} note={t('settings.ringNote')} />
+        <Row icon="retry" label={t('settings.catalogue')} note={catalogueNote} divided disabled={busy || status === 'loading'} onPress={() => void loadCatalogue({ force: true })} />
       </Section>
       <Section title={t('settings.help')}>
         <Row icon="eye" label={t('settings.guide')} note={t('settings.guideNote')} disabled={busy} onPress={onGuide} />

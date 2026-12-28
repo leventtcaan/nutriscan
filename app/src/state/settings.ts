@@ -10,9 +10,11 @@ export interface Settings {
   front: boolean;
   /** The camera's light is on when it opens. */
   light: boolean;
+  /** The nutrition ring is drawn. */
+  ring: boolean;
 }
 
-export const DEFAULTS: Settings = { theme: 'system', autoRead: true, front: true, light: false };
+export const DEFAULTS: Settings = { theme: 'system', autoRead: true, front: true, light: false, ring: true };
 
 /** Where they are kept on the phone. Read before the first screen is drawn, or the wrong theme would flash. */
 export interface SettingsFile {
@@ -35,6 +37,7 @@ function parse(text: string | null): Settings {
   return {
     theme: stored?.theme === 'light' || stored?.theme === 'dark' ? stored.theme : 'system',
     autoRead: flag(stored?.autoRead, DEFAULTS.autoRead), front: flag(stored?.front, DEFAULTS.front), light: flag(stored?.light, DEFAULTS.light),
+    ring: flag(stored?.ring, DEFAULTS.ring),
   };
 }
 

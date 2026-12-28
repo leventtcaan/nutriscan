@@ -20,6 +20,8 @@ export const colors = {
     soft: '#F0F1F5',
     line: '#E1E3E9',
     control: '#868B96',
+    /** The quarters of the ring that are not filled. */
+    ringRest: '#C3C7D1',
     text: ink,
     muted: '#5C616C',
     accent: '#2438B8',
@@ -38,6 +40,7 @@ export const colors = {
     soft: '#292B32',
     line: '#373A43',
     control: '#868B96',
+    ringRest: '#575B67',
     text: '#F2F3F5',
     muted: '#A9AEB9',
     accent: '#8E9DFF',

@@ -18,10 +18,13 @@ import { displaySentence } from '../../i18n/displayText';
 import {
   getSession, type NutritionField, type Session, storedUnchanged, unreadLines, updateSession, useSession,
 } from '../../state/session';
+import { useSettings } from '../../state/settings';
 import { rememberOpen } from '../../state/trip';
 import { askedConditions, dropUnsupported, readyPeople, unfinishedPeople } from '../../state/people';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
+import { NutritionCard } from '../nutrition/NutritionCard';
+import { ringAllowed, shownAmount } from '../nutrition/ring';
 import { getPantry, usePantry } from '../pantry/pantry';
 import { evaluator, outcomesOf, warnedMost } from '../pantry/evaluations';
 import { daysSince, isOld } from '../pantry/pantryStore';
@@ -169,6 +172,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const [openShown, setOpenShown] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const session = useSession();
+  const { ring: ringOn } = useSettings();
   const { revision, analysis: answer, draft, personName, selected, absent, catalog, personId } = session;
   // One answer holds everyone; changing the person only shows another part of it.
   const analysis = useMemo(() => answer && answerFor(answer, selected), [answer, selected]);
@@ -459,7 +463,13 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         )}
         {!refused && !unreadNotice && <Misread misread={unknown.misread} fix={photoLabel ? { label: t('unread.retake'), onPress: () => onNavigate({ screen: 'retake' }) }
           : { label: t('results.fixText'), onPress: () => onNavigate({ screen: 'text' }) }} />}
-        {analysis && <ProductFacts draft={draft} analysis={analysis} />}
+        <NutritionCard
+          draft={draft}
+          ring={!ringOn ? 'off' : answer && ringAllowed(answer.results.map(({ outcome }) => outcome)) ? 'shown' : 'hidden'}
+          absent={absent}
+          onAdd={(field) => onNavigate({ screen: 'value', field })}
+        />
+        {analysis && <ProductFacts analysis={analysis} />}
         {session.record && <RecordNotice record={session.record} />}
         {!photoLabel && (!session.record || session.record.ingredients_text) && (
           <LabelText text={draft.ingredientsText} words={words.flat()} record={session.record} />
@@ -524,7 +534,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         <View style={[styles.links, { borderColor: colors.line }]}>
           {[
             ...NUTRITION_FIELDS.filter(({ key }) => draft.nutrition[key] !== undefined).map(({ key }) => ({
-              label: t('results.editNutrient', { name: capitalize(nutrientLabel(key, true)), value: draft.nutrition[key]! }),
+              label: t('results.editNutrient', { name: capitalize(nutrientLabel(key, true)), value: shownAmount(draft.nutrition[key]!) }),
               to: { screen: 'value', field: key } as Destination,
             })),
             ...(session.stored || session.record ? [] : [{ label: t('reply.open'), to: { screen: 'reply' } as Destination }]),

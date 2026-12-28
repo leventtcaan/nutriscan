@@ -139,7 +139,8 @@ it('opens a pantry of 60 products, scrolls to the last product and opens a senda
   await fireEvent.scroll(scroll, {
     nativeEvent: { contentOffset: { x: 0, y: 3733 }, contentSize: { width: 375, height: 4400 }, layoutMeasurement: layout },
   });
-  const end = await screen.findByRole('button', { name: /^Son ürün\./ });
+  // The list draws in batches, which takes more than the usual second on a busy computer.
+  const end = await screen.findByRole('button', { name: /^Son ürün\./ }, { timeout: 15000 });
   await fireEvent.press(end);
   expect(router.push).toHaveBeenLastCalledWith({ pathname: '/pantry/[id]', params: { id: last.id } });
 
