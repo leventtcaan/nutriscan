@@ -1,0 +1,189 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import type { ApiClient } from '../src/api/client';
+import type { AnalysisResponse } from '../src/api/types';
+import { CompareScreen } from '../src/features/compare/CompareScreen';
+import { compareRows } from '../src/features/compare/compare';
+import { daysAgo, periodOf } from '../src/features/history/history';
+import { HistoryScreen } from '../src/features/history/HistoryScreen';
+import { HomeScreen } from '../src/features/home/HomeScreen';
+import { ringValues } from '../src/features/nutrition/ring';
+import { evaluator } from '../src/features/pantry/evaluations';
+import { connectPantry, getPantry } from '../src/features/pantry/pantry';
+import { createPantry, type NewProduct } from '../src/features/pantry/pantryStore';
+import { t } from '../src/i18n';
+import { resetSession, startManual, submitText, updateSession } from '../src/state/session';
+import { changeSettings, DEFAULTS, getSettings } from '../src/state/settings';
+import { clearTrip, getTrip, rememberOpen } from '../src/state/trip';
+import { memoryFiles } from './memoryPantryFiles';
+
+const no = jest.fn();
+const people = [
+  { id: '1', name: 'Ben', color: '#FFD84A', conditions: ['colyak'] },
+  { id: '2', name: 'Babam', color: '#F2A58E', conditions: ['diyabet'] },
+];
+/** "gluten" does not suit Ben; everything else is without a finding. */
+const client = {
+  listConditions: jest.fn().mockResolvedValue({ conditions: [] }),
+  createAnalysis: jest.fn(async ({ ingredients_text }: { ingredients_text: string }) => ({
+    request_id: 'r', versions: {}, mentions: [], disclaimer: 'x',
+    results: ['colyak', 'diyabet'].map((condition_id) => ({
+      condition_id, condition_name_tr: condition_id, outcome_label_tr: '', reasons: [], coverage: { note_tr: '', active_rules: 1 },
+      outcome: condition_id === 'colyak' && ingredients_text.includes('gluten') ? 'NOT_SUITABLE' : 'UNVERIFIED',
+    })),
+  }) as unknown as AnalysisResponse),
+} as unknown as ApiClient;
+const low = { fat_g: '1', saturated_fat_g: '0,5', sugars_g: '2', salt_g: '0,1' };
+const base: NewProduct = { name: 'Pirinç patlağı', shelf: 'seen', ingredientsText: 'Pirinç', basis: 'per_100g', nutrition: low, complete: true };
+const day = 86_400_000;
+let clock = Date.now();
+
+const history = (props: object = {}) => (
+  <HistoryScreen client={client} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onSend={no} onCompare={no} {...props} />
+);
+const names = () => screen.queryAllByTestId(/^(trip|pantry)-item$/).map(({ props }) => props.accessibilityLabel.split('.')[0]);
+const look = (text: string) => {
+  startManual();
+  submitText(text);
+  rememberOpen();
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetSession();
+  clearTrip();
+  evaluator.forget();
+  changeSettings(DEFAULTS);
+  clock = Date.now();
+  connectPantry(createPantry(memoryFiles().api, () => clock));
+  updateSession({ people, personId: '1', personName: 'Ben', selected: ['colyak'] });
+});
+afterEach(() => jest.restoreAllMocks());
+
+it('counts days by the calendar', () => {
+  const midnight = new Date(2026, 11, 29).getTime();
+  expect(daysAgo(midnight - 600_000, midnight + 600_000)).toBe(1);
+  expect([0, 1, 3, 6, 7].map((days) => periodOf(midnight - days * day, midnight + 1))).toEqual(['today', 'yesterday', 'week', 'week', 'older']);
+});
+
+describe('"Geçmiş"', () => {
+  it('groups by day, finds by name and by ingredient, and says when nothing fits', async () => {
+    clock = Date.now() - 20 * day;
+    await getPantry().add({ ...base, name: 'Eski kraker', ingredientsText: 'Mısır' });
+    clock = Date.now();
+    await getPantry().add(base);
+    await render(history());
+    expect(await screen.findByRole('header', { name: t('history.today') })).toBeTruthy();
+    expect(screen.getByRole('header', { name: t('history.older') })).toBeTruthy();
+    const search = screen.getByLabelText(t('history.search'));
+    await fireEvent.changeText(search, 'MISIR');
+    expect(names()).toEqual(['Eski kraker']);
+    await fireEvent.changeText(search, 'yok böyle');
+    expect(screen.getByText(t('history.noMatch'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t('history.showAll') }));
+    expect(names()).toHaveLength(2);
+  });
+
+  it('filters by outcome and by good values, and never calls a warned product good', async () => {
+    await getPantry().add(base);
+    await getPantry().add({ ...base, name: 'Bisküvi', ingredientsText: 'gluten' });
+    await getPantry().add({ ...base, name: 'Yarım', nutrition: { sugars_g: '1' } });
+    await render(history());
+    await fireEvent.press(await screen.findByRole('button', { name: t('history.filter.NOT_SUITABLE') }));
+    await waitFor(() => expect(names()).toEqual(['Bisküvi']));
+    await fireEvent.press(screen.getByRole('button', { name: t('history.filter.good') }));
+    await waitFor(() => expect(names()).toEqual(['Pirinç patlağı']));
+  });
+
+  it('shows the filter another page asked for right after "Hepsi"', async () => {
+    await getPantry().add(base);
+    await render(history({ filter: 'UNVERIFIED' }));
+    const chips = await screen.findAllByRole('button', { name: /^(Hepsi|Favoriler|Doğrulanamadı)$/ });
+    expect(chips.map(({ props }) => props.accessibilityLabel)).toEqual(['Hepsi', 'Doğrulanamadı', 'Favoriler']);
+    expect(chips[1].props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('draws no ring beside a warning for anyone at home, also when the list is filtered to somebody else', async () => {
+    await getPantry().add({ ...base, name: 'Bisküvi', ingredientsText: 'gluten' });
+    await render(history());
+    await screen.findByRole('button', { name: /^Bisküvi.*Ben için uygun değil/ });
+    expect(screen.queryByTestId('ring')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Babam' }));
+    expect(screen.queryByTestId('ring')).toBeNull();
+  });
+
+  it('puts a heart on a product and takes it away again, wherever it is kept', async () => {
+    await getPantry().add(base);
+    look('Yulaf');
+    await render(history());
+    for (const name of ['Pirinç patlağı', 'Yulaf']) {
+      await fireEvent.press(await screen.findByRole('button', { name: t('history.favourite', { name }) }));
+      expect(await screen.findByRole('button', { name: t('history.unfavourite', { name }) })).toBeTruthy();
+    }
+    expect(getPantry().get().products[0].shelf).toBe('buy');
+    expect(getTrip()[0].favourite).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: t('history.unfavourite', { name: 'Pirinç patlağı' }) }));
+    await waitFor(() => expect(getPantry().get().products[0].shelf).toBe('seen'));
+  });
+
+  it('deletes only after a confirmation', async () => {
+    look('Yulaf');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(history());
+    await fireEvent.press(await screen.findByRole('button', { name: t('history.deleteLabel', { name: 'Yulaf' }) }));
+    expect(getTrip()).toHaveLength(1);
+    await act(async () => { alert.mock.lastCall![2]!.find(({ text }) => text === t('history.delete'))!.onPress!(); });
+    expect(getTrip()).toHaveLength(0);
+  });
+
+  it('starts a comparison with the product another page sent', async () => {
+    const { id } = await getPantry().add(base);
+    const other = await getPantry().add({ ...base, name: 'Kraker' });
+    const onCompare = jest.fn();
+    await render(history({ compareWith: id, onCompare }));
+    await screen.findByText(t('compare.pick'));
+    await fireEvent.press((await screen.findAllByTestId('pantry-item')).find(({ props }) => props.accessibilityLabel.startsWith('Kraker'))!);
+    await fireEvent.press(screen.getByRole('button', { name: t('compare.show') }));
+    expect(onCompare).toHaveBeenCalledWith(id, other.id);
+  });
+});
+
+describe('the question about the history', () => {
+  const home = <HomeScreen client={client} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onHistory={no} />;
+
+  it('waits for the first product, and is asked once', async () => {
+    const view = await render(home);
+    expect(screen.queryByTestId('history-question')).toBeNull();
+    await act(async () => look('Yulaf'));
+    await fireEvent.press(await screen.findByRole('button', { name: t('history.keep') }));
+    expect(getSettings().history).toBe('keep');
+    expect(screen.queryByTestId('history-question')).toBeNull();
+    await view.unmount();
+    await render(home);
+    expect(screen.queryByTestId('history-question')).toBeNull();
+  });
+});
+
+describe('comparing', () => {
+  it('names the lower side only when both numbers are known and measured alike', () => {
+    const values = (nutrition: object) => ringValues({ basis: 'per_100g', nutrition });
+    const rows = (alike: boolean) => compareRows(values({ fat_g: '1', sugars_g: '10', salt_g: '1' }), values({ fat_g: '2', sugars_g: '9,5', salt_g: '1,0' }), alike).map(({ less }) => less);
+    expect(rows(true)).toEqual(['first', null, 'second', null]);
+    expect(rows(false)).toEqual([null, null, null, null]);
+  });
+
+  it('puts a warning before any number', async () => {
+    const good = await getPantry().add({ ...base, nutrition: { fat_g: '20' } });
+    const warned = await getPantry().add({ ...base, name: 'Bisküvi', ingredientsText: 'gluten' });
+    await render(<CompareScreen client={client} first={good.id} second={warned.id} onOpen={no} onBack={no} />);
+    expect(await screen.findByRole('header', { name: t('compare.refused', { name: 'Bisküvi' }) })).toBeTruthy();
+    expect(screen.queryByText(/daha düşük/)).toBeNull();
+  });
+
+  it('does not set a drink against a food', async () => {
+    const food = await getPantry().add(base);
+    const drink = await getPantry().add({ ...base, name: 'Ayran', basis: 'per_100ml', nutrition: { sugars_g: '1' } });
+    await render(<CompareScreen client={client} first={food.id} second={drink.id} onOpen={no} onBack={no} />);
+    expect(await screen.findByRole('header', { name: t('compare.unlike') })).toBeTruthy();
+  });
+});

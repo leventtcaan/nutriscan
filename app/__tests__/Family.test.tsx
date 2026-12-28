@@ -11,7 +11,7 @@ import { FamilyScreen } from '../src/features/family/FamilyScreen';
 import { PersonScreen } from '../src/features/family/PersonScreen';
 import { createEvaluator, evaluator, worstFor } from '../src/features/pantry/evaluations';
 import { connectPantry, getPantry } from '../src/features/pantry/pantry';
-import { PantryScreen } from '../src/features/pantry/PantryScreen';
+import { HistoryScreen } from '../src/features/history/HistoryScreen';
 import { createPantry, type NewProduct, type Product } from '../src/features/pantry/pantryStore';
 import { WhoScreen } from '../src/features/profile/WhoScreen';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
@@ -136,38 +136,38 @@ describe('the result for everyone', () => {
 });
 
 describe('Dolap for a family', () => {
-  const props = (api: ApiClient) => ({ client: api, onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onOpenTrip: jest.fn(), onSection: jest.fn(), onSend: jest.fn() });
+  const props = (api: ApiClient) => ({ client: api, onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onOpenTrip: jest.fn(), onSection: jest.fn(), onSend: jest.fn(), onCompare: jest.fn() });
 
   it('marks who a product does not suit, then one person\'s own result', async () => {
     await family();
     await getPantry().add(product);
     const api = client();
     const ask = jest.spyOn(api, 'createAnalysis');
-    await render(<PantryScreen {...props(api)} />);
-    expect(await screen.findByRole('button', { name: /^Bisküvi\. Alıyoruz\. Elif için uygun değil\. \S/ })).toBeTruthy();
+    await render(<HistoryScreen {...props(api)} />);
+    expect(await screen.findByRole('button', { name: /^Bisküvi\. Favoriler\. Elif için uygun değil\. \S/ })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Annem' }));
-    expect(screen.getByRole('button', { name: /^Bisküvi\. Alıyoruz\. Annem için Dikkat\. \S/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Bisküvi\. Favoriler\. Annem için Dikkat\. \S/ })).toBeTruthy();
     expect(getSession().personName).toBe('Annem');
     await fireEvent.press(screen.getByRole('button', { name: 'Hepimiz' }));
-    expect(screen.getByRole('button', { name: /^Bisküvi\. Alıyoruz\. Elif için uygun değil\. \S/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Bisküvi\. Favoriler\. Elif için uygun değil\. \S/ })).toBeTruthy();
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
   it('follows the person who was chosen on a result meanwhile', async () => {
     await family();
     await getPantry().add(product);
-    await render(<PantryScreen {...props(client())} />);
-    await screen.findByRole('button', { name: /^Bisküvi\. Alıyoruz\. Elif için uygun değil\. \S/ });
+    await render(<HistoryScreen {...props(client())} />);
+    await screen.findByRole('button', { name: /^Bisküvi\. Favoriler\. Elif için uygun değil\. \S/ });
     await fireEvent.press(screen.getByRole('button', { name: 'Elif' }));
     await act(async () => showPerson(getSession().people[1]));
     expect(screen.getByRole('button', { name: 'Annem' }).props.accessibilityState.selected).toBe(true);
-    expect(screen.getByRole('button', { name: /^Bisküvi\. Alıyoruz\. Annem için Dikkat\. \S/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Bisküvi\. Favoriler\. Annem için Dikkat\. \S/ })).toBeTruthy();
   });
 
   it('says that the badges are examples or on trial rules', async () => {
     await family();
     await getPantry().add(product);
-    await render(<PantryScreen {...props({ ...client(), testRules: true })} />);
+    await render(<HistoryScreen {...props({ ...client(), testRules: true })} />);
     expect(await screen.findByText(/Kurallar ekip onayında.*Örnek sonuç/)).toBeTruthy();
   });
 
@@ -183,13 +183,13 @@ describe('Dolap for a family', () => {
         })),
       }) as AnalysisResponse),
     };
-    await render(<PantryScreen {...props(api)} />);
+    await render(<HistoryScreen {...props(api)} />);
     if (outcome === 'NO_ISSUE_FOUND') {
-      await waitFor(() => expect(screen.getByRole('button', { name: `Bisküvi. Alıyoruz. ${t('outcome.NO_ISSUE_FOUND')}.` })).toBeTruthy());
+      await waitFor(() => expect(screen.getByRole('button', { name: new RegExp(`^Bisküvi\\. Favoriler\\. ${t('outcome.NO_ISSUE_FOUND')}\\.`) })).toBeTruthy());
       expect(screen.queryByTestId('badge-pending', { includeHiddenElements: true })).toBeNull();
       expect(screen.getByTestId('badge-NO_ISSUE_FOUND', { includeHiddenElements: true })).toBeTruthy();
     } else {
-      expect(await screen.findByRole('button', { name: new RegExp(`^Bisküvi\\. Alıyoruz\\. Annem için ${t(`outcome.${outcome}`)}\\.`) })).toBeTruthy();
+      expect(await screen.findByRole('button', { name: new RegExp(`^Bisküvi\\. Favoriler\\. Annem için ${t(`outcome.${outcome}`)}\\.`) })).toBeTruthy();
       expect(screen.getByTestId(`badge-${outcome}`, { includeHiddenElements: true })).toBeTruthy();
     }
   });
@@ -208,12 +208,12 @@ describe('Dolap for a family', () => {
     };
     jest.useFakeTimers();
     try {
-      const view = await render(<PantryScreen {...props(api)} />);
+      const view = await render(<HistoryScreen {...props(api)} />);
       expect(screen.getAllByTestId('badge-pending', { includeHiddenElements: true })).toHaveLength(2);
       expect(screen.getByTestId('trip-item')).toHaveProp('accessibilityLabel', expect.stringContaining('Cevap bekleniyor'));
       await act(async () => { reject(new ApiError('network', 'x')); });
       expect(screen.getAllByTestId('badge-unavailable', { includeHiddenElements: true })).toHaveLength(2);
-      expect(screen.getByRole('button', { name: 'Bisküvi. Alıyoruz. Cevap alınamadı.' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Bisküvi. Favoriler. Cevap alınamadı.' })).toBeTruthy();
       await view.unmount();
     } finally {
       evaluator.forget();

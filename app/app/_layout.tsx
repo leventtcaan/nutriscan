@@ -35,8 +35,11 @@ function Navigation() {
     >
       <Stack.Protected guard={accepted}>
         <Stack.Screen name="index" />
-        {/* The sections swap in place, like tabs; settings, further down, is one of them. */}
-        <Stack.Screen name="notebook/index" options={{ animation: 'none' }} />
+        {/* The sections swap in place, like tabs. */}
+        <Stack.Screen name="history" options={{ animation: 'none' }} />
+        <Stack.Screen name="me" options={{ animation: 'none' }} />
+        <Stack.Screen name="compare" />
+        <Stack.Screen name="notebook/index" />
         <Stack.Screen name="notebook/[word]" />
         <Stack.Screen name="family" options={{ animation: 'none' }} />
         <Stack.Screen name="person/[id]" />
@@ -55,7 +58,7 @@ function Navigation() {
         <Stack.Screen name="reply" />
         <Stack.Screen name="save" />
         <Stack.Screen name="pantry/[id]" />
-        <Stack.Screen name="settings" options={{ animation: 'none' }} />
+        <Stack.Screen name="settings" />
         <Stack.Screen name="privacy" />
         <Stack.Screen name="about" />
         <Stack.Screen name="outcomes" />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { api } from '../../api';
@@ -10,6 +10,7 @@ import { t } from '../../i18n';
 import { readyPeople, useAskedConditions } from '../../state/people';
 import { useSession } from '../../state/session';
 import { colors as palettes, fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
+import { useFavourites } from '../history/useEntries';
 import { evaluator, useEvaluations } from '../pantry/evaluations';
 import { getPantry, usePantry } from '../pantry/pantry';
 import { Pack } from '../pantry/Pack';
@@ -31,9 +32,9 @@ function Lines({ items, named, names }: LinesProps) {
     <View key={item.product.id} style={styles.line}>
       <Pack product={item.product} size={56} />
       <View style={styles.fill}>
-        <Text style={[typography.heading, { color: paper.text }]}>{item.product.name}</Text>
-        <Text style={[typography.note, { color: paper.muted }]}>{itemDetails(item)}</Text>
-        {reasonLines(item, named, names).map((line) => <Text key={line} style={[typography.note, { color: paper.text }]}>{line}</Text>)}
+        <Text maxFontSizeMultiplier={1.8} style={[typography.heading, { color: paper.text }]}>{item.product.name}</Text>
+        <Text maxFontSizeMultiplier={1.8} style={[typography.note, { color: paper.muted }]}>{itemDetails(item)}</Text>
+        {reasonLines(item, named, names).map((line) => <Text key={line} maxFontSizeMultiplier={1.8} style={[typography.note, { color: paper.text }]}>{line}</Text>)}
       </View>
     </View>
   ));
@@ -51,7 +52,7 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
   const people = readyPeople(session);
   const [chosen, setChosen] = useState(personId ?? null);
   const person = people.find(({ id }) => id === chosen) ?? (people.length === 1 ? people[0] : undefined);
-  const { products, status } = usePantry();
+  const { status } = usePantry();
   useEvaluations();
   const conditions = useAskedConditions();
   const { colors } = useTheme();
@@ -59,7 +60,7 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
   const [failed, setFailed] = useState(false);
   const view = useRef<View>(null);
   const sending = useRef(false);
-  const shelf = useMemo(() => products.filter((product) => product.shelf === 'buy'), [products]);
+  const shelf = useFavourites();
 
   useEffect(() => {
     void getPantry().load();
@@ -137,14 +138,14 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
             <View ref={view} collapsable={false} testID="list-paper" style={styles.paper}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={styles.title}>{title}</Text>
               <Lines items={list.buy} named={named} names={names} />
-              {list.careful.length > 0 && <Text style={[styles.group, styles.careful]}>{t('list.careful')}</Text>}
+              {list.careful.length > 0 && <Text maxFontSizeMultiplier={1.8} style={[styles.group, styles.careful]}>{t('list.careful')}</Text>}
               <Lines items={list.careful} named={named} names={names} />
-              {list.check.length > 0 && <Text style={[styles.group, styles.check]}>{t('list.check')}</Text>}
+              {list.check.length > 0 && <Text maxFontSizeMultiplier={1.8} style={[styles.group, styles.check]}>{t('list.check')}</Text>}
               <Lines items={list.check} named={named} names={names} />
-              {hasAmount(list) && <Text style={[typography.note, styles.reminder, { color: paper.muted }]}>{t('results.limitNote')}</Text>}
-              <Text style={[typography.note, styles.reminder, { color: paper.text }]}>{t('list.reminder')}</Text>
-              {pinned && <Text style={[typography.note, { color: paper.muted }]}>{pinned}</Text>}
-              <Text style={[typography.note, { color: paper.muted }]}>{`NutriScan${t('results.separator')}${shortDate(now)}`}</Text>
+              {hasAmount(list) && <Text maxFontSizeMultiplier={1.8} style={[typography.note, styles.reminder, { color: paper.muted }]}>{t('results.limitNote')}</Text>}
+              <Text maxFontSizeMultiplier={1.8} style={[typography.note, styles.reminder, { color: paper.text }]}>{t('list.reminder')}</Text>
+              {pinned && <Text maxFontSizeMultiplier={1.8} style={[typography.note, { color: paper.muted }]}>{pinned}</Text>}
+              <Text maxFontSizeMultiplier={1.8} style={[typography.note, { color: paper.muted }]}>{`NutriScan${t('results.separator')}${shortDate(now)}`}</Text>
             </View>
             {list.leftOut > 0 && <Text style={[typography.note, styles.center, { color: colors.text }]}>{t('list.leftOut', { count: list.leftOut })}</Text>}
             {!hidden && person?.name && <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t('list.privacy')}</Text>}

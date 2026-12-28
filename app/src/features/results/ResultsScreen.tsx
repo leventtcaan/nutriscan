@@ -19,10 +19,11 @@ import {
   getSession, type NutritionField, type Session, storedUnchanged, unreadLines, updateSession, useSession,
 } from '../../state/session';
 import { useSettings } from '../../state/settings';
-import { rememberOpen } from '../../state/trip';
+import { rememberOpen, useTrip } from '../../state/trip';
 import { askedConditions, dropUnsupported, readyPeople, unfinishedPeople } from '../../state/people';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
+import { setFavourite } from '../history/actions';
 import { NutritionCard } from '../nutrition/NutritionCard';
 import { ringAllowed, shownAmount } from '../nutrition/ring';
 import { getPantry, usePantry } from '../pantry/pantry';
@@ -39,7 +40,7 @@ import { adoptScan, locate, usePhotoLabel } from './photo';
 import { answerFor, conditionNames, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
 export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
-  | { screen: 'retake' } | { screen: 'family' } | { screen: 'reply' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
+  | { screen: 'retake' } | { screen: 'family' } | { screen: 'reply' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'compare'; id: string } | { screen: 'why'; conditionId: string };
 
 interface ResultsScreenProps {
   client?: ApiClient;
@@ -73,6 +74,24 @@ function OpenProduct({ session: { record, stored, pack } }: { session: Session }
 function KeptProduct({ id }: { id: string }) {
   const product = usePantry().products.find((item) => item.id === id);
   return product ? <ProductHead name={product.name} picture={product.picture ?? getPantry().photoUri(product)} /> : null;
+}
+
+function Heart({ target, on, overPhoto = false }: { target: Parameters<typeof setFavourite>[0]; on: boolean; overPhoto?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <RoundButton
+      icon={on ? 'heart-full' : 'heart'}
+      label={t(on ? 'results.unfavourite' : 'results.favourite')}
+      overPhoto={overPhoto}
+      color={on ? colors.accent : colors.text}
+      onPress={() => setFavourite(target, !on)}
+    />
+  );
+}
+
+function KeptHeart({ id }: { id: string }) {
+  const product = usePantry().products.find((item) => item.id === id);
+  return product ? <Heart target={{ id }} on={product.shelf === 'buy'} /> : null;
 }
 
 interface CardProps {
@@ -185,8 +204,12 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const who = people.length > 1 ? activeName : null;
   // Said out loud, or the result would look as if it held for everyone at home.
   const unfinished = unfinishedPeople(session);
-  const old = storedUnchanged(session) && session.stored?.checkedAt !== undefined && isOld({ checkedAt: session.stored.checkedAt })
-    ? daysSince(session.stored.checkedAt) : null;
+  // Its place among the products looked at, for the heart and the comparison.
+  const looked = useTrip().find(({ id }) => id === session.tripId);
+  const keptId = storedUnchanged(session) ? session.stored?.id : undefined;
+  const placeId = looked?.id ?? keptId;
+  const checkedAt = looked?.at ?? (storedUnchanged(session) ? session.stored?.checkedAt : undefined);
+  const old = checkedAt !== undefined && isOld({ checkedAt }) ? daysSince(checkedAt) : null;
   const asked = askedConditions(session).join();
   const photoLabel = usePhotoLabel();
   const { colors, isDark } = useTheme();
@@ -538,6 +561,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
               label: t('results.editNutrient', { name: capitalize(nutrientLabel(key, true)), value: shownAmount(draft.nutrition[key]!) }),
               to: { screen: 'value', field: key } as Destination,
             })),
+            ...(placeId ? [{ label: t('compare.other'), to: { screen: 'compare', id: placeId } as Destination }] : []),
             ...(session.stored || session.record ? [] : [{ label: t('reply.open'), to: { screen: 'reply' } as Destination }]),
             { label: t(session.label ? 'results.misread' : 'results.editText'), to: { screen: 'text' } as Destination },
           ].map(({ label, to }, index) => (
@@ -590,6 +614,9 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   );
   const close = <RoundButton icon="close" label={t('results.close')} overPhoto={photoLabel !== null} onPress={() => onNavigate({ screen: 'home' })} />;
 
+  const heart = view.status !== 'content' ? null : looked ? <Heart target={{ id: looked.id, item: looked }} on={Boolean(looked.favourite)} overPhoto={photoLabel !== null} />
+    : keptId ? <KeptHeart id={keptId} /> : null;
+
   if (photoLabel) {
     return (
       <View style={[styles.fill, { backgroundColor: fixed.night }]}>
@@ -608,6 +635,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             : t('results.photo')}
         />
         <View style={[styles.overPhoto, { top: insets.top + 4 }]}>{close}</View>
+        {heart && <View style={[styles.overPhotoRight, { top: insets.top + 4 }]}>{heart}</View>}
         <Sheet height={sheetHeight}>{scroll}</Sheet>
       </View>
     );
@@ -616,7 +644,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   return (
     <View style={[styles.fill, { backgroundColor: colors.paper, paddingTop: insets.top }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <TopBar left={close} title={personName ?? t('results.title')} />
+      <TopBar left={close} title={personName ?? t('results.title')} right={heart} />
       {scroll}
     </View>
   );
@@ -634,6 +662,7 @@ const styles = StyleSheet.create({
   next: { ...touchTarget, minWidth: 86, borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 4 },
   nextText: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
   overPhoto: { position: 'absolute', left: 14 },
+  overPhotoRight: { position: 'absolute', right: 14 },
   banner: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: spacing.md },
   pressed: { transform: [{ scale: 0.985 }] },
   verdict: { fontSize: 29, lineHeight: 34, fontWeight: '800', letterSpacing: -0.4 },

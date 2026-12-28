@@ -1,6 +1,7 @@
 import type { Basis, Draft } from '../../state/session';
 
-export type Shelf = 'buy' | 'avoid';
+/** `buy` is shown as "Favoriler"; `seen` was kept once and is on neither list any more. */
+export type Shelf = 'buy' | 'avoid' | 'seen';
 
 /** What the user chose to keep. No result: rules and the person's conditions change, so opening one asks again. */
 export interface Product {
@@ -67,7 +68,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isProduct(value: unknown): value is Product {
   return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string'
-    && (value.shelf === 'buy' || value.shelf === 'avoid')
+    && (value.shelf === 'buy' || value.shelf === 'avoid' || value.shelf === 'seen')
     && typeof value.checkedAt === 'number' && Number.isFinite(value.checkedAt)
     && typeof value.ingredientsText === 'string' && (value.basis === 'per_100g' || value.basis === 'per_100ml')
     && isRecord(value.nutrition) && Object.values(value.nutrition).every((amount) => typeof amount === 'string')

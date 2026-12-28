@@ -11,7 +11,7 @@ import { memoryFiles } from './memoryPantryFiles';
 jest.mock('../src/state/localPreferences', () => ({ useLocalPreferences: () => ({ status: 'accepted', erase: jest.fn() }) }));
 
 const no = () => {};
-const show = () => render(<SettingsScreen onSection={no} onScan={no} onGuide={no} onSources={no} onPrivacy={no} onTour={no} onAbout={no} />);
+const show = () => render(<SettingsScreen onBack={no} onGuide={no} onSources={no} onPrivacy={no} onTour={no} onAbout={no} />);
 const colorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
 
 beforeEach(() => {
@@ -34,7 +34,7 @@ describe('settings', () => {
     expect(colorScheme).toHaveBeenLastCalledWith(null);
     connectSettings({ read: () => '{"theme":"light","autoRead":false}', write: no });
     expect(colorScheme).toHaveBeenLastCalledWith('light');
-    expect(getSettings()).toEqual({ theme: 'light', autoRead: false, front: true, light: false, ring: true, readUnknown: 'ask' });
+    expect(getSettings()).toEqual({ theme: 'light', autoRead: false, front: true, light: false, ring: true, history: 'ask', readUnknown: 'ask' });
     expect(stored).toContain('"theme"');
   });
 

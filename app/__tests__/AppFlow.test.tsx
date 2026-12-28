@@ -3,7 +3,10 @@ import * as SecureStore from 'expo-secure-store';
 import { Alert, Platform, StyleSheet } from 'react-native';
 import RootLayout from '../app/_layout';
 import Family from '../app/family';
+import Compare from '../app/compare';
+import History from '../app/history';
 import Home from '../app/index';
+import Me from '../app/me';
 import OnePerson from '../app/person/[id]';
 import StoredProduct from '../app/pantry/[id]';
 import Save from '../app/save';
@@ -61,7 +64,7 @@ jest.mock('../src/api', () => ({
 }));
 
 const routes = {
-  _layout: RootLayout, index: Home, onboarding: Onboarding, who: Who, profile: Profile, review: Review, 'value/[field]': Value,
+  _layout: RootLayout, index: Home, history: History, me: Me, compare: Compare, onboarding: Onboarding, who: Who, profile: Profile, review: Review, 'value/[field]': Value,
   results: Results, 'results/[conditionId]': Why, 'pantry/[id]': StoredProduct, family: Family, 'notebook/index': Notebook, 'notebook/[word]': Word, 'person/[id]': OnePerson, save: Save, settings: Settings, privacy: Privacy, about: About,
   scan: Scan,
 };
@@ -369,7 +372,8 @@ it('keeps a product, opens it later with a fresh answer, and deletes it with eve
   await press(t('results.close'));
   await fireEvent.press(await screen.findByRole('tab', { name: t('section.family') }));
   expectCleanScreen();
-  await fireEvent.press(await screen.findByRole('tab', { name: t('section.settings') }));
+  await fireEvent.press(await screen.findByRole('tab', { name: t('section.me') }));
+  await press(t('section.settings'));
   await press(t('settings.delete'));
   await answerAlert(alert, t('settings.deleteConfirm'));
   await waitFor(() => expect(navigation.getPathname()).toBe('/onboarding'));
@@ -398,15 +402,47 @@ it('adds a second person from "Aile" and comes back to the family', async () => 
   expectCleanScreen();
 });
 
-it('moves between the sections and keeps "Dolap" underneath', async () => {
+it('moves between the sections and keeps home underneath', async () => {
   localValues.set(INFORMATION_KEY, '1');
   localValues.set(PROFILE_KEY, '["colyak"]');
   const navigation = await renderRouter(routes);
-  for (const [name, path] of [['notebook', '/notebook'], ['family', '/family'], ['settings', '/settings'], ['notebook', '/notebook'], ['pantry', '/']] as const) {
+  for (const [name, path] of [['history', '/history'], ['family', '/family'], ['me', '/me'], ['history', '/history'], ['home', '/']] as const) {
     await fireEvent.press(await screen.findByRole('tab', { name: t(`section.${name}`) }));
     expect(navigation.getPathname()).toBe(path);
     expectCleanScreen();
   }
+});
+
+it('reaches the words and the settings from the profile, and comes back to it', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PROFILE_KEY, '["colyak"]');
+  const navigation = await renderRouter(routes, { initialUrl: '/' });
+  await fireEvent.press(await screen.findByRole('tab', { name: t('section.me') }));
+  for (const [name, path] of [['notebook', '/notebook'], ['settings', '/settings']] as const) {
+    await press(t(`section.${name}`));
+    expect(navigation.getPathname()).toBe(path);
+    expectCleanScreen();
+    await press(t('common.back'));
+    expect(navigation.getPathname()).toBe('/me');
+  }
+});
+
+it('compares two products from the history and opens one of them', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PROFILE_KEY, '["colyak"]');
+  await getPantry().load();
+  const biscuit = { shelf: 'buy', basis: 'per_100g', complete: true } as const;
+  await getPantry().add({ ...biscuit, name: 'Bir', ingredientsText: 'Pirinç unu', nutrition: { sugars_g: '2' } });
+  await getPantry().add({ ...biscuit, name: 'İki', ingredientsText: 'Mısır', nutrition: { sugars_g: '9' } });
+  const navigation = await renderRouter(routes, { initialUrl: '/history' });
+  await press(t('compare.start'));
+  for (const row of await screen.findAllByTestId('pantry-item')) await fireEvent.press(row);
+  await press(t('compare.show'));
+  await waitFor(() => expect(navigation.getPathname()).toBe('/compare'));
+  expectCleanScreen();
+  await fireEvent.press((await screen.findAllByTestId('compare-product'))[0]);
+  expect(navigation.getPathname()).toMatch(/^\/pantry\//);
+  await getPantry().erase();
 });
 
 it('adds a person with "Dolap" underneath without touching anyone else', async () => {
@@ -478,7 +514,8 @@ it('remembers the names of chosen conditions for a start without a connection, a
   list.mockRejectedValue(new Error('offline'));
   await renderRouter(routes, { initialUrl: '/family' });
   expect(await screen.findByRole('button', { name: 'Elif. Kivi alerjisi' })).toBeTruthy();
-  await fireEvent.press(await screen.findByRole('tab', { name: t('section.settings') }));
+  await fireEvent.press(await screen.findByRole('tab', { name: t('section.me') }));
+  await press(t('section.settings'));
   await press(t('settings.delete'));
   await answerAlert(alert, t('settings.deleteConfirm'));
   await waitFor(() => expect(localValues.size).toBe(0));

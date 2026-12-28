@@ -3,7 +3,7 @@ import { Alert, AppState, StyleSheet } from 'react-native';
 import { createMockClient } from '../src/api/mock';
 import reviewedFixture from '../src/api/mock/analysis-reviewed.json';
 import { connectPantry, getPantry, updateStored } from '../src/features/pantry/pantry';
-import { PantryScreen } from '../src/features/pantry/PantryScreen';
+import { HistoryScreen } from '../src/features/history/HistoryScreen';
 import { createPantry, type NewProduct } from '../src/features/pantry/pantryStore';
 import { ProductScreen } from '../src/features/pantry/ProductScreen';
 import { SaveScreen } from '../src/features/pantry/SaveScreen';
@@ -39,13 +39,13 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-const pantryProps = () => ({ client: client(), onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onOpenTrip: jest.fn(), onSection: jest.fn(), onSend: jest.fn() });
+const pantryProps = () => ({ client: client(), onScan: jest.fn(), onType: jest.fn(), onOpen: jest.fn(), onOpenTrip: jest.fn(), onSection: jest.fn(), onSend: jest.fn(), onCompare: jest.fn() });
 
 describe('Dolap', () => {
   it('waits for its first product and offers both ways to add one', async () => {
     const props = pantryProps();
-    await render(<PantryScreen {...props} />);
-    expect(await screen.findByText(t('home.heroTitle'))).toBeTruthy();
+    await render(<HistoryScreen {...props} />);
+    expect(await screen.findByText(t('history.emptyTitle'))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t('pantry.first') }));
     await fireEvent.press(screen.getByRole('button', { name: t('pantry.scan') }));
     expect(props.onScan).toHaveBeenCalledTimes(2);
@@ -53,20 +53,21 @@ describe('Dolap', () => {
     expect(props.onType).toHaveBeenCalled();
   });
 
-  it('shows two shelves, and says how many days ago an old label was checked', async () => {
+  it('shows what was kept by day, and says how many days ago an old label was checked', async () => {
     clock = Date.now() - 95 * day;
     await getPantry().add({ ...product, name: 'Yoğurt' });
     clock = Date.now();
     await getPantry().add(product);
     await getPantry().add({ ...product, name: 'Kuruyemiş', shelf: 'avoid' });
     const props = pantryProps();
-    await render(<PantryScreen {...props} />);
+    await render(<HistoryScreen {...props} />);
     expect(await screen.findAllByTestId('pantry-item')).toHaveLength(3);
-    expect(screen.getByRole('header', { name: 'Alıyoruz' })).toBeTruthy();
-    expect(screen.getByRole('header', { name: 'Almıyoruz' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Yoğurt. Alıyoruz. Etikete 95 gün önce bakıldı.' })).toBeTruthy();
-    expect(screen.queryByText(/Uygun değil|Dikkat|Engel bulunmadı|Doğrulanamadı/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Kakaolu gofret. Alıyoruz.' }));
+    expect(screen.getByRole('header', { name: t('history.today') })).toBeTruthy();
+    expect(screen.getByRole('header', { name: t('history.older') })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kuruyemiş. Almıyoruz.' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Yoğurt. Favoriler. Etikete 95 gün önce bakıldı.' })).toBeTruthy();
+    expect(screen.queryByTestId(/^badge-(NOT|CAU|NO_|UNV)/, { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Kakaolu gofret. Favoriler.' }));
     expect(props.onOpen).toHaveBeenCalledWith(getPantry().get().products.find(({ name }) => name === 'Kakaolu gofret')!.id);
     for (const button of screen.getAllByRole('button')) {
       expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(44);
@@ -76,7 +77,7 @@ describe('Dolap', () => {
   it('stays usable when the list cannot be opened', async () => {
     memory.files.set('pantry.json', '{"version":2,"products":[]}');
     const props = pantryProps();
-    await render(<PantryScreen {...props} />);
+    await render(<HistoryScreen {...props} />);
     expect(await screen.findByText(t('pantry.loadError'))).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t('pantry.scan') }));
     expect(props.onScan).toHaveBeenCalled();
@@ -103,7 +104,7 @@ describe('"Hangi rafa?"', () => {
     const onSaved = jest.fn();
     const first = await render(<SaveScreen onSaved={onSaved} onCancel={jest.fn()} />);
     expect(screen.getByLabelText(t('save.nameLabel')).props.autoFocus).toBeFalsy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Alıyoruz' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Favoriler' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     await first.unmount();
 
@@ -149,7 +150,7 @@ describe('"Hangi rafa?"', () => {
     const onSaving = jest.fn();
     const view = await render(<SaveScreen onSaved={onSaved} onSaving={onSaving} onCancel={jest.fn()} />);
     await fireEvent.changeText(screen.getByLabelText(t('save.nameLabel')), 'Bisküvi');
-    await fireEvent.press(screen.getByRole('button', { name: 'Alıyoruz' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Favoriler' }));
     await waitFor(() => expect(onSaving).toHaveBeenLastCalledWith(true));
     expect(screen.getByRole('button', { name: t('save.cancel') }).props.accessibilityState.disabled).toBe(true);
     expect(screen.getByText(t('save.saving'))).toBeTruthy();
@@ -165,7 +166,7 @@ describe('"Hangi rafa?"', () => {
     const onSaved = jest.fn();
     await render(<SaveScreen onSaved={onSaved} onCancel={jest.fn()} />);
     await fireEvent.changeText(screen.getByLabelText(t('save.nameLabel')), 'Bisküvi');
-    await fireEvent.press(screen.getByRole('button', { name: 'Alıyoruz' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Favoriler' }));
     expect(await screen.findByText(t('save.error'))).toBeTruthy();
     expect(onSaved).not.toHaveBeenCalled();
   });

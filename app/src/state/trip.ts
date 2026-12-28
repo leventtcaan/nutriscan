@@ -2,19 +2,23 @@ import { useSyncExternalStore } from 'react';
 import type { PantryFiles } from '../features/pantry/pantryStore';
 import type { ScannedLabel } from '../features/scan/types';
 import { getSession, type Session, updateSession } from './session';
+import { getSettings } from './settings';
 
 /** What it takes to open a product again exactly as it was left, corrections included. */
 type Open = Pick<Session, 'draft' | 'label' | 'unread' | 'textEdited' | 'absent' | 'stored'> & Partial<Pick<Session, 'pack' | 'record'>>;
 
 export interface TripItem extends Open {
   id: string;
-  /** When it was first looked at. */
+  /** When it was last looked at. */
   at: number;
+  /** Stays whatever happens to the rest. */
+  favourite?: boolean;
 }
 
 /**
- * Everything looked at today and not put into "Dolap" yet, newest first. People scan several packs in a row and decide
- * afterwards, and the phone may close the app in between, so it is kept on the phone until midnight and never sent.
+ * Everything looked at and not put into "Dolap", newest first. People scan several packs in a row and decide afterwards,
+ * and the phone may close the app in between, so it is kept on the phone and never sent: until midnight, or until the
+ * user deletes it when they chose to keep their history.
  */
 let items: readonly TripItem[] = [];
 let count = 0;
@@ -25,12 +29,21 @@ let forget: (photoUri: string) => void = () => {};
 let copies = new WeakMap<ScannedLabel, string>();
 let writing: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
-const LIMIT = 30;
+/** Favourites do not count. */
+const LIMIT = { keep: 100, night: 30 };
 const VERSION = 1;
 const FILE = 'trip.json';
 const NEXT = 'trip.next.json';
 
 const isToday = ({ at }: Pick<TripItem, 'at'>) => new Date(at).toDateString() === new Date(now()).toDateString();
+
+const stays = (item: TripItem) => item.favourite || getSettings().history === 'keep' || isToday(item);
+
+function trim(all: readonly TripItem[]): readonly TripItem[] {
+  const limit = getSettings().history === 'keep' ? LIMIT.keep : LIMIT.night;
+  let count = 0;
+  return all.filter(({ favourite }) => favourite || ++count <= limit);
+}
 
 function publish(next: readonly TripItem[]) {
   const gone = items.filter((item) => !next.includes(item));
@@ -78,13 +91,13 @@ async function store() {
   present.filter((name) => name !== FILE && name !== NEXT && !used.has(name)).forEach((name) => device.remove(name));
 }
 
-/** Brings back today's products after the app was closed. Anything from another day is deleted. Never rejects. */
+/** Brings back the products after the app was closed. What should not have outlived its day is deleted. Never rejects. */
 export async function loadTrip(): Promise<void> {
   const device = files;
   if (!device) return;
   try {
     const stored = JSON.parse(await device.read(FILE) ?? await device.read(NEXT) ?? 'null') as { version: number; items: (TripItem & { photo: string | null; absent: string[] })[] } | null;
-    const found = stored?.version === VERSION ? stored.items.filter(isToday).map(({ photo, absent, ...item }): TripItem => {
+    const found = stored?.version === VERSION ? stored.items.filter(stays).map(({ photo, absent, ...item }): TripItem => {
       const label = item.label && photo ? { ...item.label, photo: { ...item.label.photo, uri: device.uri(photo) } } : null;
       if (label && photo) copies.set(label, photo);
       return { ...item, label, absent: new Set(absent) };
@@ -96,9 +109,9 @@ export async function loadTrip(): Promise<void> {
   }
 }
 
-/** For a day that ends while the app is open. */
+/** For a day that ends while the app is open, and for a history that is switched off. */
 export function dropYesterday(): void {
-  if (!items.every(isToday)) publish(items.filter(isToday));
+  if (!items.every(stays)) publish(items.filter(stays));
 }
 
 /** For "Her şeyi sil": also when the list could not be read. Rejects when something stays on the phone. */
@@ -121,15 +134,27 @@ export function rememberOpen(): TripItem | null {
   if (stored?.opened || !draft.ingredientsText.trim()) return null;
   // The same label read twice is one product, not two rows.
   const before = items.find(({ id }) => id === tripId)
-    ?? items.find((other) => tripId === null && !stored && !other.stored && other.draft.ingredientsText.trim() === draft.ingredientsText.trim());
-  const item: TripItem = { draft, label, unread, textEdited, absent, stored, pack, record, id: before?.id ?? `trip-${now()}-${count++}`, at: before?.at ?? now() };
-  publish(before ? (tripId === null ? [item, ...items.filter((other) => other !== before)] : items.map((other) => (other === before ? item : other))) : [item, ...items.slice(0, LIMIT - 1)]);
+    // Two products known by name alone can say the same food; their names tell them apart.
+    ?? items.find((other) => tripId === null && !stored && !other.stored && other.draft.ingredientsText.trim() === draft.ingredientsText.trim()
+      && !(pack?.name && other.pack?.name && pack.name !== other.pack.name));
+  const item: TripItem = { draft, label, unread, textEdited, absent, stored, pack, record, id: before?.id ?? `trip-${now()}-${count++}`, at: before && tripId !== null ? before.at : now(), ...(before?.favourite && { favourite: true }) };
+  publish(before ? (tripId === null ? [item, ...items.filter((other) => other !== before)] : items.map((other) => (other === before ? item : other))) : trim([item, ...items]));
   if (tripId !== item.id) updateSession({ tripId: item.id });
   return item;
 }
 
+export function setTripFavourite(id: string, favourite: boolean): void {
+  // With the history off, one from another day leaves at the next clean-up, not under the finger: a slip can be taken back.
+  publish(items.map((item) => (item.id === id ? { ...item, favourite } : item)));
+}
+
 export function removeFromTrip(id: string | null): void {
   if (items.some((item) => item.id === id)) publish(items.filter((item) => item.id !== id));
+}
+
+/** Favourites stay. */
+export function clearLooked(): void {
+  publish(items.filter(({ favourite }) => favourite));
 }
 
 export function clearTrip(): void {

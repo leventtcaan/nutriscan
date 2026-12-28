@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, ScrollView } from 'react-native';
-import Home from '../app/index';
+import History from '../app/history';
 import List from '../app/list';
 import Word from '../app/notebook/[word]';
 import StoredProduct from '../app/pantry/[id]';
@@ -87,8 +87,9 @@ it.each(['Vazgeç', 'Yeni ürün olarak koy', 'Değiştir'])('protects a rescann
 });
 
 it('uses the chosen Dolap filter in the list and lets Hepimiz open the choice', async () => {
+  jest.mocked(useLocalSearchParams).mockReturnValue({});
   await getPantry().add(product);
-  const home = await render(<Home />);
+  const home = await render(<History />);
   await fireEvent.press(screen.getByRole('button', { name: 'Annem' }));
   await fireEvent.press(screen.getByRole('button', { name: t('list.screen') }));
   const destination = jest.mocked(router.push).mock.lastCall![0];
@@ -127,8 +128,9 @@ it('opens a pantry of 60 products, scrolls to the last product and opens a senda
     await getPantry().add({ ...product, name: `Ürün ${index}` });
   }
   jest.spyOn(api, 'createAnalysis').mockImplementation(() => new Promise(() => {}));
-  const home = await render(<Home />);
-  expect(screen.getByRole('header', { name: t('pantry.title') })).toBeTruthy();
+  jest.mocked(useLocalSearchParams).mockReturnValue({});
+  const home = await render(<History />);
+  expect(screen.getByRole('header', { name: t('section.history') })).toBeTruthy();
   expect(screen.getByRole('button', { name: /^Ürün 59\./ })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Son ürün\./ })).toBeNull();
 

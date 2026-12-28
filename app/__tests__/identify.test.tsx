@@ -178,6 +178,14 @@ describe('a recorded product', () => {
     expect(getTrip()).toHaveLength(1);
   });
 
+  it('keeps two products apart whose names say the same food', () => {
+    for (const name of ['A fıstık ezmesi', 'B fıstık ezmesi', 'B fıstık ezmesi']) {
+      startFromRecord({ ...record, barcode: '', name, ingredients_text: null, name_foods: 'fıstık ezmesi' });
+      rememberOpen();
+    }
+    expect(getTrip().map(({ pack }) => pack?.name)).toEqual(['B fıstık ezmesi', 'A fıstık ezmesi']);
+  });
+
   it('counts no additives for a product it knows by its name alone', async () => {
     const sugar = { id: 'm1', raw: 'gofret', kind: 'ingredient', parent_id: null, match: { concept_id: 'en:wafers', method: 'exact' } };
     const api = { ...client(), createAnalysis: jest.fn().mockResolvedValue({ ...clean, mentions: [sugar] }) };

@@ -12,7 +12,10 @@ import { NotebookScreen } from '../src/features/notebook/NotebookScreen';
 import { WordScreen } from '../src/features/notebook/WordScreen';
 import { evaluator } from '../src/features/pantry/evaluations';
 import { connectPantry, getPantry } from '../src/features/pantry/pantry';
-import { PantryScreen } from '../src/features/pantry/PantryScreen';
+import { CompareScreen } from '../src/features/compare/CompareScreen';
+import { HomeScreen } from '../src/features/home/HomeScreen';
+import { MeScreen } from '../src/features/me/MeScreen';
+import { HistoryScreen } from '../src/features/history/HistoryScreen';
 import { createPantry } from '../src/features/pantry/pantryStore';
 import { ProductScreen } from '../src/features/pantry/ProductScreen';
 import { SaveScreen } from '../src/features/pantry/SaveScreen';
@@ -113,10 +116,20 @@ describe('every screen on an iPhone SE at the largest text size', () => {
     <ProfileScreen client={client()} storage={createMemoryProfileStorage(people[0].conditions)} onContinue={no} />,
     async () => { await fireEvent.press(screen.getByRole('button', { name: 'Gıda alerjisi' })); },
   ));
-  it('Dolap', () => audit(<PantryScreen client={client()} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onSend={no} />));
+  it('Dolap', () => audit(<HistoryScreen client={client()} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onSend={no} onCompare={no} />));
   it('Dolap, boş', async () => {
     connectPantry(createPantry(memoryFiles().api));
-    await audit(<PantryScreen client={client()} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onSend={no} />);
+    await audit(<HistoryScreen client={client()} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onSend={no} onCompare={no} />);
+  });
+  it('Ana sayfa', () => audit(<HomeScreen client={client()} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onHistory={no} />));
+  it('Ana sayfa, ilk gün', async () => {
+    connectPantry(createPantry(memoryFiles().api));
+    await audit(<HomeScreen client={client()} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onHistory={no} />);
+  });
+  it('Profil', () => audit(<MeScreen client={client()} onSection={no} onScan={no} onPerson={no} onHistory={no} onWords={no} onSettings={no} onOutcomes={no} />));
+  it('Karşılaştırma', () => {
+    const [first, second] = getPantry().get().products;
+    return audit(<CompareScreen client={client()} first={first.id} second={second.id} onOpen={no} onBack={no} />);
   });
   it('Ürün', () => audit(<ProductScreen id={id} onBack={no} onResult={no} onLookAgain={no} />));
   it('Hangi rafa', () => audit(<SaveScreen onSaved={no} onCancel={no} />));
@@ -151,7 +164,7 @@ describe('every screen on an iPhone SE at the largest text size', () => {
   });
   it('Metin', () => audit(<TextScreen onSubmit={no} onBack={no} />));
   it('Eksik sayı', () => audit(<ValueScreen field="carbohydrate_g" onDone={no} onBack={no} />));
-  it('Defter', () => audit(<NotebookScreen client={client()} onWord={no} onSection={no} onScan={no} />));
+  it('Defter', () => audit(<NotebookScreen client={client()} onWord={no} onBack={no} onScan={no} />));
   it('Kelime', () => audit(<WordScreen conditionId="colyak" word="en:wheat-flour" client={client()} onBack={no} onProduct={no} />));
   it.each(['1', '2'])('Kart, %s', (person) => audit(<CardScreen id={person} onClose={no} />));
   it('lets a single-condition card sentence grow and keeps it inside the scroll area', async () => {
@@ -162,8 +175,11 @@ describe('every screen on an iPhone SE at the largest text size', () => {
     expect(sentence.props.numberOfLines).toBeUndefined();
     expect(screen.UNSAFE_getByType(ScrollView).findByProps({ accessibilityRole: 'header' })).toBeTruthy();
   });
-  it('Liste', () => audit(<ListScreen personId="1" client={client()} onClose={no} onPantry={no} />));
-  it('Ayarlar', () => audit(<SettingsScreen onSection={no} onScan={no} onGuide={no} onSources={no} onPrivacy={no} onTour={no} onAbout={no} />));
+  it('Liste', () => audit(
+    <ListScreen personId="1" client={client()} onClose={no} onPantry={no} />,
+    async () => { await screen.findByTestId('list-paper'); },
+  ));
+  it('Ayarlar', () => audit(<SettingsScreen onBack={no} onGuide={no} onSources={no} onPrivacy={no} onTour={no} onAbout={no} />));
   it('Sonuçlar ne demek', () => audit(<OutcomeGuideScreen onBack={no} />));
   it('Kaynaklar', () => audit(<SourcesScreen onBack={no} />));
   it('Verilerim', () => audit(<PrivacyScreen onBack={no} />));

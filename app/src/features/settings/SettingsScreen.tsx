@@ -2,11 +2,12 @@ import Constants from 'expo-constants';
 import { type ReactNode, useRef, useState } from 'react';
 import { Alert, Image, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../../components/Text';
-import { BottomBar, type Section } from '../../components/BottomBar';
 import { Icon, type IconName } from '../../components/Icon';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { useLocalPreferences } from '../../state/localPreferences';
+import { dropYesterday, getTrip } from '../../state/trip';
+import { daysAgo } from '../history/history';
 import { changeSettings, type Settings, useSettings } from '../../state/settings';
 import { loadCatalogue, useCatalogue } from '../products/catalogueStore';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
@@ -53,17 +54,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Toggle({ name, label, note, divided = false }: { name: 'autoRead' | 'front' | 'light' | 'ring' | 'readUnknown'; label: string; note?: string; divided?: boolean }) {
+function Toggle({ label, note, divided = false, value, onChange }: { label: string; note?: string; divided?: boolean; value: boolean; onChange: (value: boolean) => void }) {
   const { colors } = useTheme();
-  const stored = useSettings()[name];
-  const on = stored === true || stored === 'yes';
   return (
     <View style={[styles.row, divided && { borderTopWidth: 1, borderColor: colors.line }]}>
       <View style={styles.fill}>
         <Text style={[typography.button, { color: colors.text }]}>{label}</Text>
         {note && <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{note}</Text>}
       </View>
-      <Switch accessibilityLabel={label} accessibilityHint={note} value={on} trackColor={{ true: colors.accent }} onValueChange={(value) => changeSettings({ [name]: name === 'readUnknown' ? (value ? 'yes' : 'no') : value })} />
+      <Switch accessibilityLabel={label} accessibilityHint={note} value={value} trackColor={{ true: colors.accent }} onValueChange={onChange} />
     </View>
   );
 }
@@ -95,8 +94,7 @@ function ThemeChoice() {
 }
 
 interface SettingsScreenProps {
-  onSection: (section: Section) => void;
-  onScan: () => void;
+  onBack: () => void;
   onGuide: () => void;
   onSources: () => void;
   onPrivacy: () => void;
@@ -106,8 +104,10 @@ interface SettingsScreenProps {
 
 const version = Constants.expoConfig?.version;
 
-export function SettingsScreen({ onSection, onScan, onGuide, onSources, onPrivacy, onTour, onAbout }: SettingsScreenProps) {
+export function SettingsScreen({ onBack, onGuide, onSources, onPrivacy, onTour, onAbout }: SettingsScreenProps) {
   const { colors } = useTheme();
+  const settings = useSettings();
+  const { history, readUnknown } = settings;
   const { erase } = useLocalPreferences();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -131,6 +131,23 @@ export function SettingsScreen({ onSection, onScan, onGuide, onSources, onPrivac
     }
   }
 
+  const flag = (name: 'autoRead' | 'front' | 'light' | 'ring') => ({ value: settings[name], onChange: (value: boolean) => changeSettings({ [name]: value }) });
+
+  function changeHistory(keep: boolean) {
+    if (keep || getTrip().every(({ at, favourite }) => favourite || daysAgo(at) === 0)) {
+      changeSettings({ history: keep ? 'keep' : 'night' });
+      return;
+    }
+    // Switching it off takes away what is already there, so it is said first.
+    Alert.alert(t('settings.historyTitle'), t('settings.historyBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('settings.historyConfirm'), style: 'destructive', onPress: () => {
+        changeSettings({ history: 'night' });
+        dropYesterday();
+      } },
+    ]);
+  }
+
   function confirmErase() {
     Alert.alert(t('settings.deleteTitle'), t('settings.deleteBody'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -139,18 +156,32 @@ export function SettingsScreen({ onSection, onScan, onGuide, onSources, onPrivac
   }
 
   return (
-    <Screen bar={false} background={colors.canvas} tabs={<BottomBar active="settings" disabled={busy} onSection={onSection} onScan={onScan} />}>
+    <Screen onBack={onBack} backDisabled={busy} background={colors.canvas}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.largeTitle, { color: colors.text }]}>{t('settings.title')}</Text>
       <Section title={t('settings.look')}><ThemeChoice /></Section>
       <Section title={t('settings.camera')}>
-        <Toggle name="autoRead" label={t('settings.autoRead')} note={t('settings.autoReadNote')} />
-        <Toggle name="front" label={t('settings.front')} note={t('settings.frontNote')} divided />
-        <Toggle name="readUnknown" label={t('settings.readUnknown')} note={t('settings.readUnknownNote')} divided />
-        <Toggle name="light" label={t('settings.light')} divided />
+        <Toggle {...flag('autoRead')} label={t('settings.autoRead')} note={t('settings.autoReadNote')} />
+        <Toggle {...flag('front')} label={t('settings.front')} note={t('settings.frontNote')} divided />
+        <Toggle
+          label={t('settings.readUnknown')}
+          note={t('settings.readUnknownNote')}
+          divided
+          value={readUnknown === 'yes'}
+          onChange={(value) => changeSettings({ readUnknown: value ? 'yes' : 'no' })}
+        />
+        <Toggle {...flag('light')} label={t('settings.light')} divided />
         <Row icon="camera" label={t('settings.phone')} note={t('settings.phoneNote')} divided disabled={busy} onPress={() => void Linking.openSettings()} />
       </Section>
+      <Section title={t('section.history')}>
+        <Toggle
+          label={t('settings.history')}
+          note={t(history === 'keep' ? 'settings.historyOn' : 'settings.historyOff')}
+          value={history === 'keep'}
+          onChange={changeHistory}
+        />
+      </Section>
       <Section title={t('settings.products')}>
-        <Toggle name="ring" label={t('settings.ring')} note={t('settings.ringNote')} />
+        <Toggle {...flag('ring')} label={t('settings.ring')} note={t('settings.ringNote')} />
         <Row icon="retry" label={t('settings.catalogue')} note={catalogueNote} divided disabled={busy || status === 'loading'} onPress={() => void loadCatalogue({ force: true })} />
       </Section>
       <Section title={t('settings.help')}>
