@@ -163,7 +163,7 @@ describe('every screen on an iPhone SE at the largest text size', () => {
     expect(screen.UNSAFE_getByType(ScrollView).findByProps({ accessibilityRole: 'header' })).toBeTruthy();
   });
   it('Liste', () => audit(<ListScreen personId="1" client={client()} onClose={no} onPantry={no} />));
-  it('Ayarlar', () => audit(<SettingsScreen onSection={no} onScan={no} onGuide={no} onSources={no} onPrivacy={no} onAbout={no} />));
+  it('Ayarlar', () => audit(<SettingsScreen onSection={no} onScan={no} onGuide={no} onSources={no} onPrivacy={no} onTour={no} onAbout={no} />));
   it('Sonuçlar ne demek', () => audit(<OutcomeGuideScreen onBack={no} />));
   it('Kaynaklar', () => audit(<SourcesScreen onBack={no} />));
   it('Verilerim', () => audit(<PrivacyScreen onBack={no} />));

@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import type { SettingsFile } from '../../state/settings';
 import type { PantryFiles } from './pantryStore';
 
 /** A label photo is several megabytes; the shelf needs a fraction of that. */
@@ -43,3 +44,12 @@ export const deviceFiles = filesIn(() => new Directory(Paths.document, 'pantry')
 
 /** Today's scans. The cache folder is not part of the phone's backup. Larger photos: the words are marked on them again. */
 export const tripFiles = filesIn(() => new Directory(Paths.cache, 'trip'), 1400);
+
+/** The list of product names; the phone may drop it, it is downloaded again. */
+export const catalogueFiles = filesIn(() => new Directory(Paths.cache, 'catalogue'), 0);
+
+const settings = () => new File(Paths.document, 'settings.json');
+export const settingsFile: SettingsFile = {
+  read: () => (settings().exists ? settings().textSync() : null),
+  write: (text) => settings().write(text),
+};

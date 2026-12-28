@@ -6,6 +6,7 @@ import { askedConditions, readyPeople } from '../../state/people';
 import { getSession, recordedDraft, startFromRecord } from '../../state/session';
 import { getTrip, type TripItem } from '../../state/trip';
 import { getPantry } from '../pantry/pantry';
+import { getMatcher } from './catalogueStore';
 import type { Product } from '../pantry/pantryStore';
 import { shortReason } from '../results/outcomeExplanation';
 import { buildAnalysisRequest, nutrientLabel } from '../review/reviewModel';
@@ -46,9 +47,11 @@ const known = (record: KnownProduct): Recognised => onPhone(record.barcode) ?? {
 export async function byBarcode(barcode: string, client: ApiClient = api): Promise<Recognised | null> {
   await getPantry().load();
   const mine = onPhone(barcode);
-  if (mine) return mine;
+  // A record seen earlier today can have been corrected since; what was read from a pack stays as it was read.
+  if (mine && mine.found?.in !== 'record') return mine;
   const [record] = await client.findProducts?.({ barcode }).catch(() => []) ?? [];
-  return record ? known(record) : null;
+  if (mine && record && recordedDraft(record)) return { ...mine, picture: record.photo, found: { in: 'record', record } };
+  return mine ?? (record ? known(record) : null);
 }
 
 /** A name that promises something is missing: "Glutensiz", "Laktozsuz", "Gluten Free", "Şekersiz". */
@@ -92,10 +95,31 @@ export async function answers(product: Recognised, client: ApiClient = api): Pro
   return product.found.in !== 'record' || await glance(product, client) !== null;
 }
 
-/** The few products whose names stand on the front of the pack. Only the words go out, never the photo. */
+/**
+ * The product whose name stands almost whole on the front, at once and without the network; what is recorded about it
+ * follows with `byBarcode`. Null when no name is that clear, undefined while there is no list on the phone.
+ */
+export function sureOnFront(text: string): Recognised | null | undefined {
+  const matcher = getMatcher();
+  if (!matcher) return undefined;
+  const [first] = matcher(text);
+  return first?.sure ? onPhone(first.barcode) ?? { barcode: first.barcode, name: first.name, brand: first.brand, found: null } : null;
+}
+
+/**
+ * The few products whose names stand on the front of the pack. With the list on the phone nothing that was read leaves
+ * it; without the list the words go out, never the photo.
+ */
 export async function byFront(text: string, client: ApiClient = api): Promise<Recognised[]> {
   if (text.trim().length < 2) return [];
   await getPantry().load();
+  const matcher = getMatcher();
+  if (matcher) {
+    const found = matcher(text);
+    // Beside a name that stands there whole, the half matches are only noise.
+    const sure = found.filter((each) => each.sure);
+    return Promise.all((sure.length > 0 ? sure : found).map(async ({ barcode, name, brand }) => await byBarcode(barcode, client) ?? { barcode, name, brand, found: null }));
+  }
   return (await client.findProducts?.({ front_text: text.trim().slice(0, 2000) }).catch(() => []) ?? []).map(known);
 }
 

@@ -134,20 +134,29 @@ fotoğrafın üstündeki yazıyı da yayımlıyor; içindekiler listesini ve ale
 
 ## Ön yüzden tanıma ne kadar tutuyor?
 
-Ölçüm 29 Aralık 2026: telefonun kendi okuma kodu, gerçek boy ön yüz fotoğrafları, iki ayrı 120'lik rastgele küme. Ayar yalnız birinci
-kümeye bakılarak yapıldı; ikinci küme sonra, tek kez ölçüldü. Bütün ürünler listemizde olduğu için bu sayılar listede olmayan ürünü göstermez.
+Ölçüm 29 Aralık 2026: telefonun kendi okuma kodu, gerçek boy ön yüz fotoğrafları. Ayar ilk 240 pakete bakılarak yapıldı; aşağıdaki
+sayılar sonradan, tek kez bakılan **başka 240 paketin**. "Aynı seri": markası aynı, adı yakın başka ürün ya da boy.
 
-| | Eski eşleştirme, 1. küme | Yeni eşleştirme, 2. küme (görülmemiş) |
-|---|---|---|
-| Doğru ürün ilk sırada | 34 | 57 |
-| Doğru ürün ilk üçte | 41 | 71 |
-| Başka bir ürün önerildi | 16 | 25 |
-| Hiç öneri yok | 63 | 24 |
+| 240 paket | Önceki kural | Yeni: kendiliğinden çıkan kart | Yeni: düğmeyle açılan liste |
+|---|---|---|---|
+| Doğru ürün ilk sırada | 118 | 84 | 111 |
+| Aynı seriden başka ürün | 34 | 19 | 27 |
+| Bambaşka ürün | 43 | **10** | 31 |
+| Öneri yok | 45 | 127 | 71 |
+| Ürün listemizde **olmasaydı** bambaşka ürün | 82 | **19** | 49 |
 
-- **Yanlış öneri azalmadı, arttı.** "Başka ürün" sayılanların bir kısmı aynı ürünün başka boyu ya da başka yazılmış adı, ama hepsi değil. Bu yüzden
-  kart kendiliğinden açılmaz ve ürünün resmini gösterir.
-- **Hızlı okuma içindekiler yüzünü ön yüz sanabilir.** 60 gerçek etiketin 9'unda başlığı kaçırdı, 6'sında bir ürün önerdi. Bunların biri gerçekten ön yüzdü;
-  kalan beşinde 470'ten çok harf vardı. Ön yüzlerin onda dokuzu 222 harfin altında. Bu yüzden 300 harften çok yazı varsa kısayol kullanılmaz.
+- **Neden susmayı seçtik:** listemizde olmayan ürün markette sıradandır. Önceki kural o durumda 240 paketin 174'ünde bir ürün öneriyordu.
+- **Kural:** kart için adın %80'i (seyrek kelime daha ağır), liste için %60'ı pakette olmalı. Pakette başka bir marka yazıyorsa ürün elenir.
+- **Telefonda çalışır.** Uygulama 7.811 adı günde bir indirir (147 KB) ve eşleştirmeyi kendisi yapar; ön yüzdeki yazı sunucuya gitmez.
+  Servis ile telefonun aynı sonucu verdiğini `tests/golden/front-matching.json` denetler; bu 240 pakette de fark çıkmadı.
+- **Hızlı okuma içindekiler yüzünü ön yüz sanabilir.** 60 gerçek etiketin 9'unda başlığı kaçırdı. Bu yüzden 300 harften çok yazı varsa
+  kısayol kullanılmaz (ön yüzlerin onda dokuzu 222 harfin altında).
+
+## Kayıtlı içindekilerin içinde ne var?
+
+Elle yazılmış 2.480 listenin 258'inde listeden fazlası var: başka diller, fabrika adresi, pişirme tarifi. Ortalama 858 harf, asıl liste 372.
+Metni kısaltıp kurallara öyle vermek 25 üründe bir uyarıyı kaybettiriyordu (ör. yumurta yalnız başka dildeki listede). Bu yüzden
+**kurallar metnin tamamını okur, ekran yalnız listeyi gösterir**; sonucu belirleyen kelime listenin dışındaysa ekranda ayrıca yazar.
 
 ## Sonraki adım için öneri
 

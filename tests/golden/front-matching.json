@@ -1,0 +1,192 @@
+{
+ "catalogue": {
+  "products": [
+   [
+    "8690000000000",
+    "Kakaolu Gofret",
+    "Deneme"
+   ],
+   [
+    "8690000000001",
+    "Tuzlu Kraker 60 Gr",
+    "Deneme"
+   ],
+   [
+    "8690000000002",
+    "Kakaolu Gofret Fındıklı Bol Sütlü",
+    "Deneme"
+   ],
+   [
+    "8690000000003",
+    "Dana Kavurma",
+    "Örnekköy"
+   ],
+   [
+    "8690000000004",
+    "Dana Salam",
+    "Örnekköy"
+   ],
+   [
+    "8690000000005",
+    "Piliç Salam",
+    "Nestlé"
+   ],
+   [
+    "8690000000006",
+    "Tavuk Çeşni",
+    "Nestlé"
+   ],
+   [
+    "8690000000007",
+    "Yulaf Ezmesi İnce Öğütülmüş",
+    "Işıl"
+   ],
+   [
+    "8690000000008",
+    "Süt",
+    null
+   ],
+   [
+    "8690000000009",
+    "Tam Yağlı Süt",
+    null
+   ],
+   [
+    "8690000000010",
+    "Çilekli %12 Yoğurt",
+    "Işıl"
+   ],
+   [
+    "8690000000011",
+    "Kaymaksız Yoğurt",
+    "Başka"
+   ],
+   [
+    "8690000000012",
+    "Kaymaksız Yoğurt",
+    "Işıl"
+   ],
+   [
+    "8690000000013",
+    null,
+    "Başka"
+   ]
+  ],
+  "foods": [
+   "sut",
+   "tam",
+   "yagli"
+  ]
+ },
+ "fronts": [
+  {
+   "text": "DENEME\nKAKAOLU GOFRET",
+   "found": [
+    [
+     "8690000000000",
+     true
+    ]
+   ]
+  },
+  {
+   "text": "Deneme\nKakaolu Gofnet\n%20 daha fazla",
+   "found": [
+    [
+     "8690000000000",
+     true
+    ]
+   ]
+  },
+  {
+   "text": "NESTLE\nTAVUK ÇEŞNİSİ\n60 gr",
+   "found": [
+    [
+     "8690000000006",
+     true
+    ]
+   ]
+  },
+  {
+   "text": "Nestlé\nDana Kavurma",
+   "found": []
+  },
+  {
+   "text": "Dana Kavurma",
+   "found": [
+    [
+     "8690000000003",
+     false
+    ]
+   ]
+  },
+  {
+   "text": "IŞIL\nince öğütülmüs\nYULAF EZMESİ\n350 g",
+   "found": [
+    [
+     "8690000000007",
+     true
+    ]
+   ]
+  },
+  {
+   "text": "Tam yağlı süt",
+   "found": []
+  },
+  {
+   "text": "Kaymaksız Yoğurt",
+   "found": [
+    [
+     "8690000000012",
+     false
+    ],
+    [
+     "8690000000011",
+     false
+    ]
+   ]
+  },
+  {
+   "text": "BAŞKA\nKaymaksız yoğurt",
+   "found": [
+    [
+     "8690000000011",
+     true
+    ]
+   ]
+  },
+  {
+   "text": "Başka\nyoğrut\nkaymaksız",
+   "found": [
+    [
+     "8690000000011",
+     true
+    ]
+   ]
+  },
+  {
+   "text": "",
+   "found": []
+  },
+  {
+   "text": "Kakaolu",
+   "found": []
+  },
+  {
+   "text": "Fındıklı\nSütlü\nGofret\nBol\nKakaolu",
+   "found": [
+    [
+     "8690000000002",
+     true
+    ],
+    [
+     "8690000000000",
+     false
+    ]
+   ]
+  },
+  {
+   "text": "yeni lezzet\nyeni lezzet\nyeni lezzet\nyeni lezzet\nyeni lezzet\nyeni lezzet\nyeni lezzet\nyeni lezzet\nyeni lezzet\nyeni lezzet\nyeni lezzet\nyeni lezzet\nDeneme\nKakaolu Gofret",
+   "found": []
+  }
+ ]
+}

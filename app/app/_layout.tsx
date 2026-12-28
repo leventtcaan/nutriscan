@@ -2,18 +2,23 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { forgetPhoto } from '../modules/label-ocr';
-import { deviceFiles, tripFiles } from '../src/features/pantry/deviceFiles';
+import { catalogueFiles, deviceFiles, settingsFile, tripFiles } from '../src/features/pantry/deviceFiles';
 import { connectPantry } from '../src/features/pantry/pantry';
 import { createPantry } from '../src/features/pantry/pantryStore';
+import { connectCatalogue, loadCatalogue } from '../src/features/products/catalogueStore';
 import { connectScan } from '../src/features/results/photo';
 import { locateText } from '../src/features/scan/locateText';
 import { clearScan, getScan, setScan, useScan } from '../src/features/scan/scanStore';
 import { PreferencesStartup } from '../src/features/settings/WelcomeScreen';
+import { connectSettings } from '../src/state/settings';
 import { connectTrip } from '../src/state/trip';
 import { LocalPreferencesProvider, useLocalPreferences } from '../src/state/localPreferences';
 import { useReducedMotion, useTheme } from '../src/theme';
 
+connectSettings(settingsFile);
 connectPantry(createPantry(deviceFiles));
+connectCatalogue(catalogueFiles);
+void loadCatalogue();
 connectTrip(tripFiles, { onUnused: forgetPhoto });
 connectScan({ useScan, getScan, setScan, clearScan, locateText });
 
@@ -55,6 +60,7 @@ function Navigation() {
         <Stack.Screen name="about" />
         <Stack.Screen name="outcomes" />
         <Stack.Screen name="sources" />
+        <Stack.Screen name="tour" />
       </Stack.Protected>
       <Stack.Protected guard={!accepted}>
         <Stack.Screen name="onboarding" />

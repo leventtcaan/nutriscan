@@ -7,6 +7,7 @@ import { evaluator } from '../features/pantry/evaluations';
 import { getPantry } from '../features/pantry/pantry';
 import { forgetEverything } from '../features/results/photo';
 import { updateSession, useSession } from './session';
+import { changeSettings, DEFAULTS } from './settings';
 import { dropExpiredGuests, loadPeople } from './people';
 import { eraseTrip, loadTrip } from './trip';
 
@@ -124,6 +125,7 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
       forgetEverything();
       await eraseTrip();
       await deviceStorage.clearInformation();
+      changeSettings(DEFAULTS);
       setStatus('pending');
     } finally {
       setErasing(false);

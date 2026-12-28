@@ -13,14 +13,21 @@ from datetime import date
 from decimal import Decimal
 
 from ..text import fold, normalize
+from .pack_text import clean_list, statements_in
 
 MAX_FOUND = 3
-MIN_NAME_SHARE = 0.5            # of the product's own words, by how rare they are, that must stand on the package
+# How these were chosen, and how often they are wrong: docs/arastirma/urun-verisi.md. The app holds the same rules
+# (app/src/features/products/catalogue.ts); tests/golden/front-matching.json keeps the two alike.
+MIN_NAME_SHARE = 0.6            # of the product's own words, by how rare they are, that must stand on the package
+SURE_NAME_SHARE = 0.8           # from here on the app shows the product before anybody asks
+FRONT_LINES, BIG_LINES = 12, 4  # lines come largest first; a name is among the first few
 MIN_WORDS = 2                   # one common word ("süt") is on half of the shelf
 MIN_MISREAD_LETTERS = 5         # from this length on, one misread letter is allowed
 MIN_STEM, MAX_ENDING = 4, 4    # "çeşni" and "çeşnisi": one word and its ending
 MISREAD, ENDING = 0.9, 0.85     # how much such a word counts beside one that is printed letter by letter
 UNSAID = 0.5                    # how much a word of the name that is not on the package counts against it
+UNNAMED = 0.5                   # how much a large word on the package that is not in the name counts against it
+MIN_BRAND_PRODUCTS = 2          # a brand on one product alone can be a mistake in the record
 MIN_FOOD_TEXTS = 3              # a word on this many ingredient lists is a food, not a name
 INDEX_SECONDS = 3_600           # names are read again after this, so a new load shows up without a restart
 _WORD = re.compile(r"[^\W\d_]{2,}")
@@ -60,6 +67,7 @@ class Found:
     salt_g: Decimal | None
     sodium_g: Decimal | None
     carbohydrate_g: Decimal | None
+    shown_text: str | None = None      # the list alone, when the record holds more of the package than that
 
 
 def spellings(barcode):
@@ -71,6 +79,15 @@ def spellings(barcode):
 def _words(text):
     plain = unicodedata.normalize("NFD", fold(normalize(text or "")))        # "Nestlé" is printed and typed as "Nestle" too
     return set(_WORD.findall("".join(ch for ch in plain if not unicodedata.combining(ch)))) - _NOT_A_NAME
+
+
+def _found(row):
+    text = row["ingredients_text"]
+    shown = clean_list(text) if text else None
+    if shown == text:
+        return Found(**row)
+    said = (each for each in statements_in(text) if each not in shown)
+    return Found(**{**row, "shown_text": shown, "statements": list(dict.fromkeys((*row["statements"], *said)))})
 
 
 def _shortened(word):
@@ -110,13 +127,28 @@ def name_foods(name, dictionary):
     return ", ".join(dict.fromkeys(filter(None, found))) or None
 
 
+@dataclass(frozen=True)
+class Named:
+    barcode: str
+    sure: bool                   # nearly the whole name stands on the package
+
+
 class NameIndex:
     def __init__(self, rows):
-        self.rows = [(row, words) for row in rows if (words := _words(row["name"]) | _words(row["brand"]))]
-        seen = Counter(word for _, words in self.rows for word in words)
-        self.weight = {word: math.log(1 + len(self.rows) / count) for word, count in seen.items()}
+        best = {}
+        for row in rows:
+            if words := frozenset(_words(row["name"]) | _words(row["brand"])):
+                # The same name twice is one answer: the record with ingredients, with a picture, the newest.
+                rank = (row["ingredients_text"] is not None, row["pictured"], row["seen_on"], row["barcode"])
+                if words not in best or rank > best[words][0]:
+                    best[words] = (rank, row)
+        self.rows = [(row, words, _words(row["brand"])) for words, (_, row) in best.items()]
         texts = Counter(word for row in rows for word in _words(row["ingredients_text"]))
-        self.foods = {word for word, count in texts.items() if count >= MIN_FOOD_TEXTS}
+        seen = Counter(word for _, words, _ in self.rows for word in words)
+        self.foods = {word for word, count in texts.items() if count >= MIN_FOOD_TEXTS and word in seen}
+        self.weight = {word: math.log(1 + len(self.rows) / count) for word, count in seen.items()}
+        brands = Counter(next(iter(brand)) for _, _, brand in self.rows if len(brand) == 1)
+        self.brands = {word for word, count in brands.items() if count >= MIN_BRAND_PRODUCTS} - self.foods
         self.near, self.stems = {}, {}
         for word in self.weight:
             if len(word) >= MIN_STEM:
@@ -142,22 +174,30 @@ class NameIndex:
         return found
 
     def search(self, text):
-        """Barcodes of the best few, best first. The same name twice is one answer: the record with ingredients, the newest."""
-        package = self._on_package(text)
-        best = {}
-        for row, words in self.rows:
+        """The best few, best first. `text`: the lines of the front, the largest first."""
+        lines = text.split("\n")[:FRONT_LINES]
+        package, printed = self._on_package("\n".join(lines)), _words("\n".join(lines))
+        large = _words("\n".join(lines[:BIG_LINES])) & self.weight.keys()
+        found = []
+        for row, words, brand in self.rows:
             common = words & package.keys()
             # "Tam yağlı süt" is on many packages without being their name: the brand, or a word that is no food, must be there.
-            if len(common) < MIN_WORDS or not (common - self.foods or common & _words(row["brand"])):
+            if len(common) < MIN_WORDS or not (common - self.foods or common & brand):
                 continue
-            matched = sum(self.weight[word] * package[word] for word in common)
-            whole = sum(self.weight[word] for word in words)
+            # Another brand is printed on it: "Namet dana kavurma" is not the "Dana kavurma" of somebody else.
+            if printed & self.brands - words:
+                continue
+            matched, whole = sum(self.weight[word] * package[word] for word in common), sum(self.weight[word] for word in words)
             if matched < MIN_NAME_SHARE * whole:
                 continue
-            key, rank = frozenset(words), (matched - UNSAID * (whole - matched), row["ingredients_text"] is not None, row["pictured"], row["seen_on"])
-            if key not in best or rank > best[key][0]:
-                best[key] = (rank, row["barcode"])
-        return [barcode for _, barcode in sorted(best.values(), reverse=True)[:MAX_FOUND]]
+            score = matched - UNSAID * (whole - matched) - UNNAMED * sum(self.weight[word] for word in large - words)
+            found.append((round(score, 6), row["barcode"], matched >= SURE_NAME_SHARE * whole))
+        return [Named(barcode, sure) for _, barcode, sure in sorted(found, reverse=True)[:MAX_FOUND]]
+
+    def listed(self):
+        """What the app needs to do the same on the phone."""
+        return {"products": [[row["barcode"], row["name"], row["brand"]] for row, _, _ in sorted(self.rows, key=lambda each: each[0]["barcode"])],
+                "foods": sorted(self.foods)}
 
 
 class ProductFinder:
@@ -168,16 +208,15 @@ class ProductFinder:
         self._names = None               # (read at, NameIndex)
 
     def by_barcode(self, barcode):
-        return [Found(**row) for row in self._query(BY_BARCODE, {"barcodes": spellings(barcode)})][:1]
+        return [_found(row) for row in self._query(BY_BARCODE, {"barcodes": spellings(barcode)})][:1]
 
-    def warm(self):
-        """Reads the names now, so the first pack somebody points at does not wait for it."""
-        self.by_front("")
-
-    def by_front(self, text):
+    def names(self):
         now = self._clock()
         if self._names is None or now - self._names[0] > INDEX_SECONDS:
             self._names = (now, NameIndex(self._query(NAMES)))
-        barcodes = self._names[1].search(text)
-        rows = {row["barcode"]: Found(**row) for row in self._query(BY_BARCODE, {"barcodes": barcodes})} if barcodes else {}
+        return self._names[1]
+
+    def by_front(self, text):
+        barcodes = [named.barcode for named in self.names().search(text)]
+        rows = {row["barcode"]: _found(row) for row in self._query(BY_BARCODE, {"barcodes": barcodes})} if barcodes else {}
         return [rows[barcode] for barcode in barcodes if barcode in rows]

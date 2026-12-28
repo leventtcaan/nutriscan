@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { resetSession, startFromLabel, startFromProduct, startFromTrip, startManual, useSession } from '../../state/session';
+import { api } from '../../api';
+import type { ApiClient } from '../../api/client';
+import { getSession, resetSession, startFromLabel, startFromProduct, startFromTrip, startManual, updateSession, useSession } from '../../state/session';
 import { clearTrip, type TripItem } from '../../state/trip';
 import type { Box, LocateText, ScannedLabel, ScanResult } from '../scan/types';
 
@@ -66,11 +68,18 @@ export function openWithoutPhoto(start: () => void): void {
 }
 
 /** Opens a product looked at earlier today, with its photo. */
-export function openFromTrip(item: TripItem): void {
+export function openFromTrip(item: TripItem, client: ApiClient = api): void {
   // The session first: the store then sees which photo is still needed.
   startFromTrip(item);
   if (item.label) source.setScan({ kind: 'label', label: item.label });
   else source.clearScan();
+  // Kept by a version that did not know which part of a record is the list.
+  if (item.record && item.record.shown_text === undefined) {
+    const { barcode } = item.record;
+    void client.findProducts?.({ barcode }).then(([record]) => {
+      if (record && getSession().record?.barcode === barcode) updateSession({ record });
+    }).catch(() => undefined);
+  }
 }
 
 export function forgetEverything(): void {

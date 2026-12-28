@@ -19,6 +19,7 @@ export default function Settings() {
       onGuide={() => router.push('/outcomes')}
       onSources={() => router.push('/sources')}
       onPrivacy={() => router.push('/privacy')}
+      onTour={() => router.push('/tour')}
       onAbout={() => router.push('/about')}
     />
   );

@@ -6,11 +6,12 @@ import { CardRow } from '../../components/Card';
 import { Icon } from '../../components/Icon';
 import { Text } from '../../components/Text';
 import { t } from '../../i18n';
-import { type Person, useAskedConditions } from '../../state/people';
+import { type Person, showPerson, useAskedConditions } from '../../state/people';
+import { getSession } from '../../state/session';
 import { clearTrip, dropYesterday, type TripItem, useTrip } from '../../state/trip';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { BadgeLine, BadgeTile, badge, spokenBadge } from './badge';
-import { evaluator, useEvaluations } from './evaluations';
+import { evaluator, useEvaluations, warnedMost } from './evaluations';
 import { tripProduct } from './tripProduct';
 
 /** The rest stays one tap away, so the kept products below are still in sight. */
@@ -49,6 +50,15 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
   }, []);
   if (items.length === 0) return null;
 
+  /** The row says "Uygun değil · Annem", so the page opens on Annem. */
+  function open(item: TripItem, index: number) {
+    const outcomes = evaluator.outcomes(products[index], conditions);
+    const [only, second] = people;
+    const person = second ? outcomes && warnedMost(people, outcomes, getSession().personId) : only;
+    if (person) showPerson(person);
+    onOpen(item);
+  }
+
   function confirmClear() {
     Alert.alert(t('trip.clearTitle'), t('trip.clearBody'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -71,7 +81,7 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
               testID="trip-item"
               accessibilityRole="button"
               accessibilityLabel={[t('trip.itemLabel', { name }), ...spokenBadge(shown)].join(' ')}
-              onPress={() => onOpen(item)}
+              onPress={() => open(item, index)}
               style={({ pressed }) => [styles.item, pressed && styles.dimmed]}
             >
               <BadgeTile badge={shown} picture={products[index].picture} />

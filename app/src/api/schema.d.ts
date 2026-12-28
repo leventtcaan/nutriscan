@@ -67,6 +67,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Telefonun ön yüzü kendisi tanıması için ürün adları (Ö-23)
+         * @description Uygulama listeyi günde bir indirir ve paketin ön yüzündeki yazıyı telefonda eşleştirir; o yazı sunucuya gitmez. İçindekiler ve
+         *     resim listede yoktur, seçilen ürünün barkoduyla `/v1/products`tan alınır. Ürün verisi kapalıysa 503 döner.
+         */
+        get: operations["getCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/words": {
         parameters: {
             query?: never;
@@ -375,6 +396,13 @@ export interface components {
             /** @description Ön yüz fotoğrafından telefonda okunan yazı */
             front_text?: string;
         };
+        CatalogueResponse: {
+            /** @description Ürün başına [barkod, ad, marka] */
+            products: (string | null)[][];
+            /** @description Ürün adlarında geçen ama yalnız bir gıda söyleyen kelimeler ("sut"). Tek başlarına ürün tanıtmaz */
+            foods: string[];
+            attribution: components["schemas"]["DataAttribution"];
+        };
         ProductsResponse: {
             products: components["schemas"]["KnownProduct"][];
             /** @description Kayıtlı içindekilerin yanında gösterilmesi zorunlu uyarı */
@@ -389,6 +417,11 @@ export interface components {
             ingredients_text: string | null;
             /** @description İçindekiler elle kaydedilmemişse ürünün adından kesin okunan gıdalar ("lor peyniri"). Yalnız uyarı içindir, olumlu sonuç vermez */
             name_foods?: string | null;
+            /**
+             * @description `ingredients_text` listeden fazlasını (başka dil, adres, pişirme tarifi) içeriyorsa yalnız içindekiler listesi; yoksa null.
+             *     Yalnız gösterim içindir: değerlendirmeye her zaman `ingredients_text`in tamamı girer, çünkü kalan kısım da bir uyarı söyleyebilir
+             */
+            shown_text?: string | null;
             /** @description İçindekiler elle yazılmamış */
             from_photo?: boolean;
             /** @description Paketin fotoğraflarında okunan alerjen cümleleri ("Eser miktarda süt içerebilir."). Elle yazılan listede çoğu kez eksiktir. Yalnız uyarı içindir */
@@ -576,6 +609,29 @@ export interface operations {
             };
             413: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aynı adın birden çok kaydı varsa yalnız en dolusu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueResponse"];
+                };
+            };
             429: components["responses"]["Problem"];
             500: components["responses"]["Problem"];
             503: components["responses"]["Problem"];

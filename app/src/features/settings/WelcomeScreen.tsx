@@ -52,8 +52,10 @@ const pages = [
 ] as const;
 
 /** Three pages, one sentence each, before the first question. Swiped or stepped through, and skippable at any point. */
-export function WelcomeScreen() {
-  const { accept } = useLocalPreferences();
+export function WelcomeScreen({ onDone }: { onDone?: () => void }) {
+  const preferences = useLocalPreferences();
+  // Shown again from the settings, there is nothing left to accept.
+  const accept = async () => (onDone ? onDone() : preferences.accept());
   const insets = useInsets();
   const reduceMotion = useReducedMotion();
   const { width, height, fontScale } = useWindowDimensions();

@@ -1,6 +1,6 @@
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
-import type { AnalysisRequest, AnalysisResponse, ConditionsResponse, KnownProduct, Problem, WordMeaning } from './types';
+import type { AnalysisRequest, AnalysisResponse, CatalogueResponse, ConditionsResponse, KnownProduct, Problem, WordMeaning } from './types';
 
 interface HttpClientOptions {
   baseUrl: string;
@@ -106,6 +106,12 @@ function isProducts(value: unknown): value is { products: KnownProduct[] } {
     isRecord(row.label) && typeof row.label.seen_on === 'string' && !Number.isNaN(Date.parse(row.label.seen_on)) && typeof row.label.url === 'string');
 }
 
+function isCatalogue(value: unknown): value is CatalogueResponse {
+  return isRecord(value) && Array.isArray(value.foods) && value.foods.every((word) => typeof word === 'string') &&
+    Array.isArray(value.products) && value.products.every((row: unknown) => Array.isArray(row) && row.length === 3 &&
+      typeof row[0] === 'string' && isTextOrNull(row[1]) && isTextOrNull(row[2]));
+}
+
 function isConditionsResponse(value: unknown): value is ConditionsResponse {
   if (typeof value !== 'object' || value === null || !('conditions' in value) || !Array.isArray(value.conditions)) {
     return false;
@@ -201,6 +207,13 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
         throw new ApiError('invalid_response', 'The products do not match the contract.');
       }
       return body.products;
+    },
+    getCatalogue: async () => {
+      const body = await request<unknown>('/v1/catalogue', { headers: { accept: 'application/json' } });
+      if (!isCatalogue(body)) {
+        throw new ApiError('invalid_response', 'The catalogue does not match the contract.');
+      }
+      return body;
     },
     explainWords: async (words) => {
       const body = await request<unknown>('/v1/words', {

@@ -140,6 +140,7 @@ def products_to_api(found, dictionary):
             "name": p.name,
             "brand": p.brand,
             "ingredients_text": p.ingredients_text,
+            "shown_text": p.shown_text,
             # A list a machine read can miss a line, so the foods in the name still count beside it.
             "name_foods": name_foods(p.name, dictionary) if p.from_photo or not p.ingredients_text else None,
             "from_photo": p.from_photo,
@@ -151,6 +152,10 @@ def products_to_api(found, dictionary):
         "notice_tr": _LABEL_WARNING,
         "attribution": _ATTRIBUTION,
     }
+
+
+def catalogue_to_api(listed):
+    return {**listed, "attribution": _ATTRIBUTION}
 
 
 def alternatives_to_api(found, condition_names):
