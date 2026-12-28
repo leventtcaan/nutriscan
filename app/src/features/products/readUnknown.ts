@@ -1,3 +1,4 @@
+import { makeCopies } from '../../../modules/label-ocr';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { KnownProduct } from '../../api/types';
@@ -20,12 +21,29 @@ export interface PackCopies {
   picture: string | null;
 }
 
+const enough = (photos: string[], picture: string): PackCopies => ({
+  photos: photos.reduce((sum, { length }) => sum + length, 0) <= MOST_CHARACTERS ? photos : photos.slice(0, 1),
+  picture: `data:image/jpeg;base64,${picture}`,
+});
+
 /**
  * New, smaller JPEGs. They carry nothing of the original file: no place, no time, no phone.
- * The file is opened once and the copies are made one by one: six times at once blocked the image queue that every
- * picture of the app goes through.
+ * The iPhone makes them with our own reader: expo-image-manipulator works there with the lowest priority, and on a busy
+ * phone its turn never came.
  */
 export async function copiesOf(uri: string): Promise<PackCopies> {
+  const whole = await makeCopies(uri, WHOLE, 1, 0.8);
+  if (!whole) return otherCopies(uri);
+  const close = Math.max(whole.width, whole.height) > WHOLE ? await makeCopies(uri, CLOSE, CLOSE_SHARE, 0.75) : null;
+  const picture = await makeCopies(uri, PICTURE, 1, 0.7);
+  return enough([...whole.jpegs, ...(close?.jpegs ?? [])], picture!.jpegs[0]);
+}
+
+/**
+ * Where our reader cannot make them. The file is opened once and the copies are made one by one: six times at once blocked
+ * the image queue that every picture of the app goes through.
+ */
+async function otherCopies(uri: string): Promise<PackCopies> {
   // Loaded here because the import itself throws in a build without the native part.
   const { ImageManipulator, SaveFormat } = require('expo-image-manipulator') as typeof import('expo-image-manipulator');
   const { File } = require('expo-file-system') as typeof import('expo-file-system');
@@ -49,7 +67,7 @@ export async function copiesOf(uri: string): Promise<PackCopies> {
       }
       return made.base64!;
     };
-    const picture = `data:image/jpeg;base64,${await copy(PICTURE, 0.7)}`;
+    const picture = await copy(PICTURE, 0.7);
     const photos = [await copy(WHOLE, 0.8)];
     if (Math.max(width, height) > WHOLE) {
       const part = { width: Math.floor(width * CLOSE_SHARE), height: Math.floor(height * CLOSE_SHARE) };
@@ -57,8 +75,7 @@ export async function copiesOf(uri: string): Promise<PackCopies> {
         photos.push(await copy(CLOSE, 0.75, { ...part, originX: right * (width - part.width), originY: down * (height - part.height) }));
       }
     }
-    const fits = photos.reduce((sum, { length }) => sum + length, 0) <= MOST_CHARACTERS;
-    return { photos: fits ? photos : photos.slice(0, 1), picture };
+    return enough(photos, picture);
   } finally {
     // A photo of 12 megapixels is 48 MB in memory.
     file.release();

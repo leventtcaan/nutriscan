@@ -6,6 +6,8 @@ import { createPantry } from '../src/features/pantry/pantryStore';
 import { copiesOf, readUnknown } from '../src/features/products/readUnknown';
 import { memoryFiles } from './memoryPantryFiles';
 
+const mockCopies = jest.fn();
+jest.mock('../modules/label-ocr', () => ({ makeCopies: (...all: unknown[]) => mockCopies(...all) }));
 const mockSteps: object[] = [];
 const mockOpened = jest.fn();
 const mockDelete = jest.fn();
@@ -42,6 +44,7 @@ const client = (over: Partial<ApiClient> = {}) => ({ readPack: jest.fn().mockRes
 beforeEach(() => {
   jest.clearAllMocks();
   mockSteps.length = 0;
+  mockCopies.mockReset().mockResolvedValue(null);
   mockMostBusy = 0;
   mockSaved = 'QUJD';
   mockSize = { width: 3000, height: 4000 };
@@ -79,6 +82,14 @@ it('makes a whole and four close-ups of a large photo, one of a small one, and l
   mockSize = { width: 3000, height: 4000 };
   mockSaved = 'a'.repeat(900_000);
   expect((await copiesOf('file:///a.jpg')).photos).toHaveLength(1);
+});
+
+it('lets our own reader make the copies where it can', async () => {
+  mockCopies.mockImplementation(async (_uri, side, share) => ({ jpegs: share < 1 ? ['a', 'b', 'c', 'd'] : [`whole ${side}`], width: 3000, height: 4000 }));
+  expect(await copiesOf('file:///a.jpg')).toEqual({ photos: ['whole 1600', 'a', 'b', 'c', 'd'], picture: 'data:image/jpeg;base64,whole 320' });
+  mockCopies.mockImplementation(async (_uri, side) => ({ jpegs: [`whole ${side}`], width: 900, height: 700 }));
+  expect((await copiesOf('file:///a.jpg')).photos).toEqual(['whole 1600']);
+  expect(mockOpened).not.toHaveBeenCalled();
 });
 
 it('opens a large photo once and makes its copies one after the other', async () => {
