@@ -17,7 +17,7 @@ import { Sheet } from '../../components/Sheet';
 import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
 import {
-  confirmReading, getSession, type NutritionField, pendingReading, storedUnchanged, unreadLines, updateSession, useSession,
+  getSession, type NutritionField, storedUnchanged, unreadLines, updateSession, useSession,
 } from '../../state/session';
 import { rememberOpen } from '../../state/trip';
 import { askedConditions, dropUnsupported, readyPeople, unfinishedPeople } from '../../state/people';
@@ -28,10 +28,9 @@ import { usePantry } from '../pantry/pantry';
 import { evaluator } from '../pantry/evaluations';
 import { daysSince, isOld } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
-import { ConfirmReading } from './ConfirmReading';
 import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
 import { withUnreadLines } from './outcomeExplanation';
-import { unreadWords, WordHelp } from './WordHelp';
+import { Misread, unreadWords, useWords, WordMeanings } from './WordHelp';
 import { PeopleStrip } from './PeopleStrip';
 import { adoptScan, locate, usePhotoLabel } from './photo';
 import { answerFor, conditionNames, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
@@ -180,6 +179,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const [removed, setRemoved] = useState<string[]>([]);
   const [cooldown, setCooldown] = useState(0);
   const [groupOpen, setGroupOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const session = useSession();
   const { revision, analysis: answer, draft, personName, selected, absent, catalog, personId } = session;
   // One answer holds everyone; changing the person only shows another part of it.
@@ -211,6 +211,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     setRequest({ status: 'loading' });
     setWaiting(false);
     setGroupOpen(false);
+    setDetailsOpen(false);
     updateSession({ analysis: null });
     const waitingTimer = setTimeout(() => {
       if (active) setWaiting(true);
@@ -310,6 +311,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     return { marks: placeWords(words.flat(), place), focus: first ?? ingredientsBoxes(photoLabel) };
   }, [photoLabel, words]);
 
+  const unknown = useWords(useMemo(() => (answer ? unreadWords(analysis ?? answer) : []), [analysis, answer]), client);
+
   const openWhy = useCallback((conditionId: string) => onNavigate({ screen: 'why', conditionId }), [onNavigate]);
   const body = [typography.body, { color: colors.text }];
   const muted = [typography.note, { color: colors.muted }];
@@ -326,37 +329,19 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     const field = neededField(card);
     // A result that already stands on other evidence keeps its own sentence.
     if (!field || card.missingNutrition) return undefined;
-    if (absent.has(field)) return t('results.absentNutrient');
-    return pendingReading(field, session) === null ? undefined : t('results.confirmFirst');
+    return absent.has(field) ? t('results.absentNutrient') : undefined;
   }
 
   function renderAction(card: ResultCard) {
     const field = neededField(card);
     if (field) {
       const label = addNutrientLabel(field);
-      if (!label || absent.has(field) || pendingReading(field, session) !== null) return null;
+      if (!label || absent.has(field)) return null;
       return <Button variant="pill" align="start" label={label} onPress={() => onNavigate({ screen: 'value', field })} />;
     }
     return card.line.action && !unreadLines(session)
       ? <Button variant="pill" align="start" label={t('results.fixText')} onPress={() => onNavigate({ screen: 'text' })} />
       : null;
-  }
-
-  function renderReadings(cards: ResultCard[]) {
-    const fields = [...new Set(cards.flatMap((card) => neededField(card) ?? []))];
-    return fields.map((field) => {
-      const value = pendingReading(field, session);
-      return value !== null && session.label && (
-        <ConfirmReading
-          key={field}
-          field={field}
-          value={value}
-          basis={session.label.basis}
-          onYes={() => { if (!confirmReading(field as NutritionField)) onNavigate({ screen: 'value', field }); }}
-          onFix={() => onNavigate({ screen: 'value', field })}
-        />
-      );
-    });
   }
 
   function renderGroup(cards: ResultCard[], noRules: boolean) {
@@ -373,7 +358,6 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           </View>
         </View>
         {strip}
-        {renderReadings(cards)}
         <View style={styles.action}>{renderAction(first)}</View>
         <Button label={t('results.why')} expanded={groupOpen} variant="text" align="start" onPress={() => setGroupOpen(!groupOpen)} />
         {groupOpen && cards.map((card) => (
@@ -466,7 +450,6 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             <ResultBanner card={first} personName={activeName} who={who} note={noteFor(first)} onOpen={openWhy} />
             {strip}
             {refused && unreadNotice}
-            {renderReadings(view.cards)}
             <View style={styles.action}>{renderAction(first)}</View>
             {others.map((card, index) => (
               <View key={card.conditionId} style={index > 0 && { borderTopWidth: 1, borderColor: colors.line }}>
@@ -476,18 +459,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             ))}
           </>
         )}
-        {answer && <WordHelp
-            words={unreadWords(analysis ?? answer)}
-            client={client}
-            fix={photoLabel ? { label: t('unread.retake'), onPress: () => onNavigate({ screen: 'retake' }) }
-              : { label: t('results.fixText'), onPress: () => onNavigate({ screen: 'text' }) }}
-          />}
-        {view.explanation !== null && (
-          <View style={styles.explanation}>
-            <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('results.explanationTitle')}</Text>
-            <Text style={body}>{view.explanation}</Text>
-          </View>
-        )}
+        {!unreadNotice && <Misread misread={unknown.misread} fix={photoLabel ? { label: t('unread.retake'), onPress: () => onNavigate({ screen: 'retake' }) }
+          : { label: t('results.fixText'), onPress: () => onNavigate({ screen: 'text' }) }} />}
         {!photoLabel && (
           <View style={styles.labelText}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('product.text')}</Text>
@@ -504,9 +477,29 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             </Text>
           </View>
         )}
+        {/* Said on the first look: the result would seem to hold for them too. */}
+        {unfinished.length > 0 && (
+          <Button variant="text" align="start" label={t('results.unfinished', { names: unfinished.map(displayName).join(', ') })} onPress={() => onNavigate({ screen: 'family' })} />
+        )}
+        <Button label={t('results.details')} expanded={detailsOpen} variant="text" align="start" onPress={() => setDetailsOpen(!detailsOpen)} />
+        {detailsOpen && renderDetails(view.explanation)}
+        {disclaimer && <Text style={[muted, styles.center]}>{disclaimer}</Text>}
+      </>
+    );
+  }
+
+  /** Everything that is not the answer: one tap away, so the answer stands alone. */
+  function renderDetails(explanation: string | null) {
+    return (
+      <>
+        {explanation !== null && (
+          <View style={styles.explanation}>
+            <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('results.explanationTitle')}</Text>
+            <Text style={body}>{explanation}</Text>
+          </View>
+        )}
         <View style={[styles.links, { borderColor: colors.line }]}>
           {[
-            ...(unfinished.length > 0 ? [{ label: t('results.unfinished', { names: unfinished.map(displayName).join(', ') }), to: { screen: 'family' } as Destination }] : []),
             ...NUTRITION_FIELDS.filter(({ key }) => draft.nutrition[key] !== undefined).map(({ key }) => ({
               label: t('results.editNutrient', { name: capitalize(nutrientLabel(key, true)), value: draft.nutrition[key]! }),
               to: { screen: 'value', field: key } as Destination,
@@ -526,7 +519,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             </Pressable>
           ))}
         </View>
-        {disclaimer && <Text style={[muted, styles.center]}>{disclaimer}</Text>}
+        <WordMeanings known={unknown.known} />
       </>
     );
   }

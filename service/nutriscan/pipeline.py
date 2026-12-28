@@ -30,8 +30,9 @@ class AnalysisResult:
 
 
 def _instruction_only(m: Mention, x: Match) -> bool:
-    """A storage or date note is not an ingredient. Dropped only when it is unread and has no sub-ingredient."""
-    return x.method == "unknown" and not m.children and is_instruction(m.norm)
+    """A storage or date note, or a heading ("Alerjen uyarısı: süt içerir"), is not an ingredient. Dropped only when it is
+    unread; what stands under it may be an allergen statement alone, and that is read on its own."""
+    return x.method == "unknown" and all(child.declared for child in m.children) and is_instruction(m.norm)
 
 
 def _not_an_ingredient(norm: str) -> bool:

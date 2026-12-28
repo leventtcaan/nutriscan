@@ -12,7 +12,9 @@ export const strings = {
   deniedBody: 'Telefon ayarlarından açabilirsin.',
   deniedSettings: 'Ayarları aç',
 
-  aim: 'İçindekiler listesini göster',
+  aim: 'Barkodu ya da içindekileri göster',
+  aimAgain: 'İçindekiler listesini göster',
+  steady: 'Sabit tut, okuyorum',
   aimTable: 'Besin değerleri tablosunu göster',
   noCamera: 'Kamera açılamadı. Fotoğraflardan seçebilirsin.',
   reading: 'Okuyorum',
@@ -26,8 +28,8 @@ export const strings = {
   kept: (count: number) => `${count} ürüne baktın`,
   keptLabel: (count: number) => `${count} ürüne baktın. Hepsini gör`,
 
-  packKnown: (name: string) => `${name}. Şimdi içindekiler listesini göster`,
-  packNew: 'Barkod okundu. Şimdi içindekiler listesini göster',
+  packKnown: (name: string) => `${name}. Arkasını çevir, içindekileri okuyayım`,
+  packNew: 'Barkod okundu. Şimdi içindekileri göster',
   packSeen: 'Buna bakmıştın',
   packRecord: 'Kayıtlı içindekilere bak',
   packUnnamed: 'Bu ürün',

@@ -23,11 +23,13 @@ noise_extra_letters = "çğıöşü"
 # yazılmaz. Birden çok kelimelik satır yalnız bütün olarak sayılır ("kuru" tek başına bir gıdanın başı olabilir).
 instruction_markers = ["saklayınız", "saklanmalıdır", "muhafaza ediniz", "tüketilmelidir", "tüketiniz",
                        "son tüketim tarihi", "parti no", "parti numarası", "tavsiye edilen tüketim tarihi", "tett",
-                       "maruz bırakmayınız"]
+                       "maruz bırakmayınız",
+                       "alerjen uyarısı", "alerjen bilgisi", "türk gıda kodeksi", "en az", "en fazla", "en çok"]
 instruction_words = ["son", "tüketim", "tarihi", "tarihine", "stt", "skt", "ve", "parti", "no", "ambalaj",
                      "ambalajın", "üzerinde", "olup", "kadar", "buzdolabında", "de", "da", "serin ve kuru yerde", "serin yerde",
                      "açıldıktan", "sonra", "lütfen", "karıştırarak", "muhafaza", "ediniz", "güneş", "ışığından",
-                     "uzak", "oda", "sıcaklığında", "tavsiye", "edilen", "üzerindedir", "doğrudan", "ışığına", "seri", "numarası"]
+                     "uzak", "oda", "sıcaklığında", "tavsiye", "edilen", "üzerindedir", "doğrudan", "ışığına", "seri", "numarası",
+                     "ne", "uygun", "uygundur", "olarak", "üretilmiştir", "toplam", "kakao kuru maddesi", "güneş görmeyen yerde"]
 
 # Sözlükte olmayan bir ifadede kaynağın adı açıkça geçiyorsa ("arpa şehriye") o kaynak görülür. Yalnız riski artırır,
 # olumlu sonucu desteklemez. Aşağıdaki kelimelerden biri de geçiyorsa ifade okunmamış kalır: muaf türev (TGK Ek-1),

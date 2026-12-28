@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { byBarcode, byFront, type Recognised } from '../products/identify';
+import { answers, byBarcode, byFront, type Recognised } from '../products/identify';
 import { canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
 import { Icon } from '../../components/Icon';
 import { camera as look, usePaper } from './look';
@@ -24,6 +24,13 @@ type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null }
 const BARCODES: BarcodeType[] = ['ean13', 'ean8', 'upc_a'];
 /** The pack in the hand can change, so a barcode counts for the photo only this long after it was last seen. */
 const PACK_MS = 45_000;
+/** The pack of the last result is often still in front of the camera; it counts again once it was out of sight this long. */
+const GONE_MS = 1_500;
+/** The camera reads by itself: a short wait for the hand to settle, then one photo after another, until this many. */
+const SETTLE_MS = 500;
+const AUTO_PHOTOS = 40;
+
+const pause = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
 
 const PROBLEMS = {
   unreadable: { icon: 'eye', title: strings.blurryTitle, body: strings.blurryBody },
@@ -38,6 +45,8 @@ interface CameraScreenProps {
   onScanned: (result: ScanResult) => void;
   /** A product known from its barcode or its front, before the ingredients are photographed. */
   onRecognised?: (product: Recognised) => void;
+  /** The pack of the product just looked at. Its barcode does not open it again: here for a second photo, or still in view. */
+  last?: { barcode: string; again: boolean };
   onWrite: () => void;
   onClose: () => void;
   /** Products looked at before this one; seeing the number is what tells people the last one is not lost. */
@@ -46,7 +55,7 @@ interface CameraScreenProps {
   table?: { field: LabelNutrient; onRead: (found: TableValue) => void };
 }
 
-export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept = 0, table }: CameraScreenProps) {
+export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, kept = 0, table }: CameraScreenProps) {
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const [phase, setPhase] = useState<Phase>(
     canReadLabels ? { is: 'aiming' } : { is: 'problem', problem: 'unavailable', photo: null },
@@ -59,10 +68,22 @@ export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept =
   const cameraRef = useRef<CameraView>(null);
   /** Changes with every start and cancel, so an answer that comes too late is dropped. */
   const attempt = useRef(0);
+  /** What the screen shows now, for an answer that comes later. */
+  const phaseRef = useRef(phase.is);
+  phaseRef.current = phase.is;
   /** A ref, not state: a second tap can come before the screen is drawn again. */
   const capturing = useRef(false);
+  /** While the photo library is open. */
+  const picking = useRef(false);
+  const taking = useRef<Promise<unknown>>(Promise.resolve());
+  /** Part of a label was read: the next photo decides. */
+  const [steady, setSteady] = useState(false);
+  const lastSeen = useRef(Infinity);
   /** What the last barcode or front said. `product` is null while it is looked up, or when nobody knows it. */
-  const [pack, setPack] = useState<{ id: PackId; product: Recognised | null; asked: boolean } | null>(null);
+  const [pack, showPack] = useState<{ id: PackId; product: Recognised | null; asked: boolean } | null>(null);
+  /** The same, for the readings that run while the screen is drawn again. */
+  const packRef = useRef(pack);
+  const setPack = (next: typeof pack) => { packRef.current = next; showPack(next); };
   const seenAt = useRef(0);
   const lastCode = useRef<string | null>(null);
   const insets = useSafeAreaInsets();
@@ -86,12 +107,21 @@ export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept =
 
   function seeBarcode({ data }: Pick<BarcodeScanningResult, 'data'>) {
     if (table || phase.is !== 'aiming' || !/^\d{8,14}$/.test(data)) return;
-    seenAt.current = Date.now();
+    const now = Date.now();
+    seenAt.current = now;
     if (data === lastCode.current) return;
+    const stillThere = data === last?.barcode && (last.again || lastSeen.current === Infinity || now - lastSeen.current < GONE_MS);
+    if (stillThere && !last.again) {
+      lastSeen.current = now;
+      return;
+    }
     lastCode.current = data;
     setPack({ id: { barcode: data, name: null }, product: null, asked: false });
-    void byBarcode(data).then((product) => {
-      if (lastCode.current === data) setPack({ id: { barcode: data, name: product?.name ?? null }, product, asked: true });
+    void byBarcode(data).then(async (product) => {
+      const answered = product !== null && !stillThere && onRecognised !== undefined && await answers(product);
+      if (lastCode.current !== data) return;
+      if (answered && phaseRef.current === 'aiming') choose(product);
+      else setPack({ id: { barcode: data, name: product?.name ?? null }, product, asked: true });
     });
   }
 
@@ -107,9 +137,93 @@ export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept =
     return aim();
   }
 
+  /** One photo at a time: the camera refuses a second one while the first is being taken. */
+  function take(quiet: boolean) {
+    const next = taking.current.catch(() => undefined)
+      .then(() => cameraRef.current?.takePictureAsync({ quality: 0.9, shutterSound: !quiet }) ?? null);
+    taking.current = next;
+    return next;
+  }
+
+  const packNow = () => (packRef.current && Date.now() - seenAt.current < PACK_MS ? packRef.current.id : null);
+
+  function handOver(result: ScanResult & { kind: 'label' }) {
+    const known = packNow();
+    onScanned(known ? { ...result, label: { ...result.label, pack: known } } : result);
+  }
+
+  // Nobody has to press anything: while the camera is open it photographs and reads until a label is there.
+  const watching = phase.is === 'aiming' && ready && Boolean(permission?.granted);
+  useEffect(() => {
+    if (!watching) return undefined;
+    let on = true;
+    let part: (ScanResult & { kind: 'label' }) | null = null;
+    let front = '';
+
+    async function look(photo: string): Promise<boolean> {
+      if (table) {
+        const found = await scanTable(photo, table.field);
+        forgetPhoto(photo);
+        if (!on || !found) return false;
+        table.onRead(found);
+        return true;
+      }
+      const result = await scanLabel(photo);
+      if (!on || result.kind !== 'label') {
+        forgetPhoto(photo);
+        if (on && result.kind === 'no_ingredients' && onRecognised && !packRef.current && result.text !== front) {
+          front = result.text;
+          const [product] = await byFront(result.text);
+          // Only offered: a name on a pack is no proof of which product it is.
+          if (on && product && !packRef.current) setPack({ id: { barcode: product.barcode, name: product.name }, product, asked: false });
+        }
+        return false;
+      }
+      // A line may be missing. One more photo often has it; after that the result screen says so.
+      if (!result.label.complete && !part) {
+        part = result;
+        setSteady(true);
+        return false;
+      }
+      const best = !result.label.complete && part && part.label.ingredientsText.length > result.label.ingredientsText.length ? part : result;
+      const other = best === result ? part : result;
+      part = null;
+      if (other) forgetPhoto(other.label.photo.uri);
+      handOver(best);
+      return true;
+    }
+
+    async function watch() {
+      for (let photos = 0, failures = 0; on && photos < AUTO_PHOTOS && failures < 3;) {
+        await pause(SETTLE_MS);
+        if (!on) return;
+        if (picking.current || capturing.current || AppState.currentState === 'background' || AppState.currentState === 'inactive') continue;
+        photos++;
+        try {
+          const photo = (await take(true))?.uri;
+          if (!photo) continue;
+          if (!on || picking.current) forgetPhoto(photo);
+          else if (await look(photo)) return;
+          failures = 0;
+        } catch {
+          // Stopped for the shutter or the library, or this one photo failed: the next one tries again.
+          failures++;
+        }
+      }
+    }
+
+    void watch();
+    return () => {
+      on = false;
+      setSteady(false);
+      if (part) forgetPhoto(part.label.photo.uri);
+    };
+  }, [watching]);
+
   /** `choose` gives the photo, or null when the user changed their mind. */
   async function read(choose: () => Promise<string | Photo | null>) {
-    const mine = ++attempt.current;
+    stopReading();
+    const mine = attempt.current;
     const current = () => attempt.current === mine;
     let photo: string | null = null;
     try {
@@ -128,7 +242,6 @@ export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept =
         drop();
         return table.onRead(found);
       }
-      const known = pack && Date.now() - seenAt.current < PACK_MS ? pack.id : null;
       const result = await scanLabel(photo);
       if (!current()) return;
       if (result.kind === 'no_ingredients' && onRecognised) {
@@ -138,7 +251,7 @@ export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept =
       }
       if (result.kind === 'label') {
         held.current = null;
-        onScanned(known ? { ...result, label: { ...result.label, pack: known } } : result);
+        handOver(result);
       } else setPhase({ is: 'problem', problem: result.kind, photo });
     } catch (error) {
       if (__DEV__) console.warn('scan failed', error instanceof Error ? error.name : 'UnknownError');
@@ -152,7 +265,7 @@ export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept =
     setPhase({ is: 'reading', photo: null });
     void read(async () => {
       try {
-        return (await cameraRef.current?.takePictureAsync({ quality: 0.9 })) ?? null;
+        return await take(false);
       } finally {
         capturing.current = false;
       }
@@ -161,8 +274,13 @@ export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept =
 
   function pick() {
     void read(async () => {
-      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-      return picked.canceled ? null : picked.assets[0] ?? null;
+      picking.current = true;
+      try {
+        const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+        return picked.canceled ? null : picked.assets[0] ?? null;
+      } finally {
+        picking.current = false;
+      }
     });
   }
 
@@ -197,12 +315,12 @@ export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept =
   const photo = phase.is === 'aiming' ? null : phase.photo;
   const stopped = phase.is === 'problem' || phase.is === 'which';
   const hint = phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : table ? strings.aimTable
-    : pack?.asked && !pack.product?.found ? (pack.id.name ? strings.packKnown(pack.id.name) : strings.packNew) : strings.aim;
+    : steady ? strings.steady : pack?.asked ? (pack.id.name ? strings.packKnown(pack.id.name) : strings.packNew) : last?.again ? strings.aimAgain : strings.aim;
   return (
     <View style={styles.screen}>
       <View style={styles.finder}>
         {permission?.granted && !stopped && !photo && (
-          <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={light}
+          <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={light} animateShutter={false}
             barcodeScannerSettings={{ barcodeTypes: BARCODES }} onBarcodeScanned={seeBarcode}
             onCameraReady={() => setReady(true)} onMountError={() => { setReady(false); setBroken(true); }}
           />
@@ -228,7 +346,7 @@ export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept =
 
       {!stopped && (
         <View style={[styles.panel, { paddingBottom: insets.bottom + 16 }]}>
-          {phase.is === 'aiming' && pack?.product?.found && onRecognised && <View style={styles.card}><ProductRow product={pack.product} onPress={choose} /></View>}
+          {phase.is === 'aiming' && pack && !pack.asked && pack.product && onRecognised && <View style={styles.card}><ProductRow product={pack.product} onPress={choose} /></View>}
           <Text accessibilityLiveRegion="polite" style={styles.hint}>{hint}</Text>
           {phase.is === 'reading' ? (
             <View style={styles.controls}><QuietAction label={strings.cancel} onPress={aim} onPhoto /></View>

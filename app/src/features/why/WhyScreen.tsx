@@ -13,10 +13,8 @@ import { RoundButton, Screen, TopBar } from '../../components/Screen';
 import { Sheet } from '../../components/Sheet';
 import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
-import { confirmReading, type NutritionField, pendingReading, useSession } from '../../state/session';
+import { useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useInsets, useTheme } from '../../theme';
-import { unreadWords, WordHelp } from '../results/WordHelp';
-import { ConfirmReading } from '../results/ConfirmReading';
 import { ingredientsBoxes, nutrientRow, placeWords, resultWords } from '../results/marks';
 import { locate, usePhotoLabel } from '../results/photo';
 import { answerFor, resultConditionName, resultNotice, shortConditionName, sortResults } from '../results/resultsModel';
@@ -29,13 +27,12 @@ interface WhyScreenProps {
   onSelect?: (conditionId: string) => void;
   onEditNutrient?: (field: string) => void;
   /** A confirmed reading changes the request; the result screen shows the new answer. */
-  onConfirmed?: () => void;
   client?: ApiClient;
 }
 
 const noBoxes: never[] = [];
 
-export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onConfirmed = onBack, client = api }: WhyScreenProps) {
+export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, client = api }: WhyScreenProps) {
   const session = useSession();
   const { analysis, catalog, selected, absent } = session;
   const { colors, isDark } = useTheme();
@@ -75,8 +72,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
   }
 
   const { missingNutrition } = view;
-  const reading = field ? pendingReading(field, session) : null;
-  const editLabel = field && reading === null ? addNutrientLabel(field) : null;
+  const editLabel = field ? addNutrientLabel(field) : null;
   const tabs = sortResults(analysis ? answerFor(analysis, selected).results : [], selected);
   const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
 
@@ -159,15 +155,6 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
         {view.limitNote && <Text style={[muted, styles.gap]}>{view.limitNote}</Text>}
         {missingNutrition && <Text style={[body, styles.gap]}>{missingNutrition.text}</Text>}
         {field && absent.has(field) && <Text style={[body, styles.gap]}>{t('results.absentNutrient')}</Text>}
-        {field && reading !== null && session.label && (
-          <ConfirmReading
-            field={field}
-            value={reading}
-            basis={session.label.basis}
-            onYes={() => (confirmReading(field as NutritionField) ? onConfirmed() : onEditNutrient?.(field))}
-            onFix={() => onEditNutrient?.(field)}
-          />
-        )}
         {field && editLabel && onEditNutrient && (
           <View style={styles.gap}><Button variant="pill" align="start" label={editLabel} onPress={() => onEditNutrient(field)} /></View>
         )}
@@ -182,7 +169,6 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
             </View>
           </View>
         )}
-        {analysis && <WordHelp words={unreadWords({ ...analysis, results: analysis.results.filter((row) => row.condition_id === conditionId) })} client={client} />}
         {view.asking.length > 0 && (
           <View style={[styles.asking, { backgroundColor: colors.soft }]}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('ask.heading')}</Text>

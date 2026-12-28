@@ -1,10 +1,12 @@
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { KnownProduct } from '../../api/types';
-import { startFromRecord } from '../../state/session';
+import { askedConditions } from '../../state/people';
+import { emptyDraft, getSession, startFromRecord } from '../../state/session';
 import { getTrip, type TripItem } from '../../state/trip';
 import { getPantry } from '../pantry/pantry';
 import type { Product } from '../pantry/pantryStore';
+import { buildAnalysisRequest } from '../review/reviewModel';
 import { openFromTrip, openStored, openWithoutPhoto } from '../results/photo';
 
 /** A product we can name before its ingredients were photographed, with the best thing we know about it. */
@@ -44,6 +46,25 @@ export async function byBarcode(barcode: string, client: ApiClient = api): Promi
   if (mine) return mine;
   const [record] = await client.findProducts?.({ barcode }).catch(() => []) ?? [];
   return record ? known(record) : null;
+}
+
+/** A name that promises something is missing: "Glutensiz", "Laktozsuz", "Gluten Free", "Şekersiz". */
+const FREE_FROM = /(gluten|laktoz|süt|şeker|yumurta|tuz)s[ıiuü]z|free/iu;
+
+/**
+ * True when what we know already answers the question, so nobody has to turn the pack: the user looked at it before, or
+ * its recorded ingredients hold something. A record without a finding settles nothing.
+ */
+export async function answers({ name, found }: Recognised, client: ApiClient = api): Promise<boolean> {
+  if (!found) return false;
+  if (found.in !== 'record') return true;
+  // "Glutensiz yulaf" whose record says only "yulaf": the pack says more than the record, so the pack is read.
+  if (name && FREE_FROM.test(name)) return false;
+  const conditions = askedConditions(getSession());
+  if (conditions.length === 0) return false;
+  const draft = { ...emptyDraft, ingredientsText: found.record.ingredients_text ?? '' };
+  const answer = await client.createAnalysis(buildAnalysisRequest(draft, conditions)).catch(() => null);
+  return Boolean(answer?.results.some(({ outcome }) => outcome === 'NOT_SUITABLE' || outcome === 'CAUTION'));
 }
 
 /** The few products whose names stand on the front of the pack. Only the words go out, never the photo. */

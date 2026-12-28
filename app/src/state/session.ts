@@ -3,7 +3,7 @@ import type { components } from '../api/schema';
 import type { AnalysisResponse, ConditionInfo, KnownProduct } from '../api/types';
 import { nutrientInRange } from '../features/review/reviewModel';
 import type { Person } from './profileStorage';
-import type { LabelNutrient, PackId, ScannedLabel } from '../features/scan/types';
+import type { PackId, ScannedLabel } from '../features/scan/types';
 
 type Nutrition = components['schemas']['Nutrition'];
 export type NutritionField = Exclude<keyof Nutrition, 'basis'>;
@@ -12,7 +12,10 @@ export type Basis = Nutrition['basis'];
 export interface Draft {
   ingredientsText: string;
   basis: Basis;
-  /** Only values the user typed or confirmed; a number merely read from the photo stays in `label.nutrition`. */
+  /**
+   * Typed by the user or read from the photo. No question is asked about a read number: no amount rule ever gives a
+   * positive result, so compared with sending none a misread one cannot soften the answer. "Ayrıntılar" shows it with a way to fix it.
+   */
   nutrition: Partial<Record<NutritionField, string>>;
 }
 
@@ -169,7 +172,9 @@ export function startFromLabel(label: ScannedLabel): void {
     // The same pack again is still the same product.
     pack: label.pack ?? (session.retakeOf === null ? null : session.pack),
     unread: !label.complete,
-    draft: { ingredientsText: label.ingredientsText, basis: label.basis, nutrition: {} },
+    draft: { ingredientsText: label.ingredientsText, basis: label.basis, nutrition: Object.fromEntries(
+      Object.entries(label.nutrition).filter(([field, value]) => nutrientInRange(field, value)),
+    ) },
   });
 }
 
@@ -201,22 +206,6 @@ export function markAbsent(field: NutritionField): void {
   // Salt and sodium answer the same question, so "not on the label" takes away whichever was given.
   for (const key of field === 'salt_g' || field === 'sodium_g' ? ['salt_g', 'sodium_g'] as const : [field]) delete nutrition[key];
   changeRequest({ draft: { ...session.draft, nutrition }, absent: new Set([...session.absent, field]) });
-}
-
-/** The number read from the photo that still waits for the user's "yes"; null when there is nothing to ask. */
-export function pendingReading(field: string, { label, draft, absent }: Session = session): string | null {
-  const value = label?.nutrition[field as LabelNutrient];
-  if (value === undefined || absent.has(field) || draft.nutrition[field as NutritionField] !== undefined) return null;
-  return nutrientInRange(field, value) ? value : null;
-}
-
-/** False when the reading uses another measure than the values already given: accepting it would silently drop those. */
-export function confirmReading(field: NutritionField): boolean {
-  const value = pendingReading(field);
-  const { draft, label } = session;
-  if (value === null || !label || (label.basis !== draft.basis && Object.keys(draft.nutrition).length > 0)) return false;
-  setNutrient(field, value, label.basis);
-  return true;
 }
 
 export function unreadLines({ unread }: Session): boolean {

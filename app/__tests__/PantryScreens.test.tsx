@@ -12,7 +12,7 @@ import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import type { ScannedLabel } from '../src/features/scan/types';
 import { t } from '../src/i18n';
 import {
-  confirmReading, getSession, replaceStored, resetSession, setNutrient, startFromLabel, startManual, submitText, updateSession,
+  getSession, replaceStored, resetSession, setNutrient, startFromLabel, startManual, submitText, updateSession,
 } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
 import { clearTrip } from '../src/state/trip';
@@ -84,9 +84,8 @@ describe('Dolap', () => {
 });
 
 describe('"Hangi rafa?"', () => {
-  it('keeps the open product with only confirmed numbers and a copy of the photo', async () => {
+  it('keeps the open product with its numbers and a copy of the photo', async () => {
     startFromLabel({ ...label, complete: false });
-    confirmReading('sugars_g');
     const onSaved = jest.fn();
     await render(<SaveScreen onSaved={onSaved} onCancel={jest.fn()} />);
     await fireEvent.changeText(screen.getByLabelText(t('save.nameLabel')), '  Bisküvi ');
