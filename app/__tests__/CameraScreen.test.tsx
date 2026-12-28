@@ -508,8 +508,28 @@ describe('recognising the product', () => {
     await pressText(strings.again);
     jest.mocked(byFront).mockResolvedValue([named]);
     await press(strings.capture);
+    changeSettings({ readUnknown: 'no' });
     await pressText(strings.none);
+    expect(screen.getByText(strings.otherTitle)).toBeTruthy();
+    await pressText(strings.again);
+    // It was turned down once, so it is not proposed again.
+    await press(strings.capture);
+    expect(screen.queryByText('Kakaolu gofret')).toBeNull();
+    expect(screen.getByText(strings.otherSideTitle)).toBeTruthy();
+  });
+
+  it('has a way out of a product that was taken for the pack in the hand', async () => {
+    scan.mockResolvedValue({ kind: 'no_ingredients', text: 'x' });
+    jest.mocked(byFront).mockResolvedValue([named, recorded]);
+    changeSettings({ autoRead: false });
+    await open();
+    await press(strings.capture);
+    await pressText('Kakaolu gofret');
+    await pressText(strings.notThis);
     expect(screen.getByText(strings.aim)).toBeTruthy();
+    scan.mockResolvedValue(label);
+    await press(strings.capture);
+    expect(handlers.onScanned).toHaveBeenCalledWith(label);
   });
 
   it('reads no barcode while only a number of the table is wanted', async () => {
@@ -594,6 +614,59 @@ describe('a pack nobody knows', () => {
       expect(onRecognised).not.toHaveBeenCalled();
       await wait(5_000);
       expect(readUnknown).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('goes on to the language model when none of the products is the one, and leaves them out there', async () => {
+    changeSettings({ autoRead: false, readUnknown: 'yes' });
+    const wrong: Recognised = { barcode: '8690000000017', name: 'Kakaolu gofret', brand: null, found: null };
+    jest.mocked(byFront).mockResolvedValue([wrong]);
+    const other: Recognised = { ...wrong, barcode: '8690000000024', name: 'Tuzlu kraker' };
+    jest.mocked(readUnknown).mockResolvedValue([other, read]);
+    await open();
+    await press(strings.capture);
+    await pressText(strings.none);
+    await waitFor(() => expect(screen.getByText('Yeni gofret')).toBeTruthy());
+    expect(jest.mocked(readUnknown).mock.calls).toEqual([['file:///shot.jpg', { barcode: null, front: true, not: new Set(['8690000000017']) }]]);
+    // Asked again, there is nobody left who could know: the ingredients settle it.
+    await pressText(strings.none);
+    expect(screen.getByText(strings.otherTitle)).toBeTruthy();
+    expect(readUnknown).toHaveBeenCalledTimes(1);
+  });
+
+  it('without a button: a product turned down is not offered again, and the language model reads at once', async () => {
+    jest.useFakeTimers();
+    try {
+      changeSettings({ readUnknown: 'yes' });
+      const wrong: Recognised = { barcode: '8690000000017', name: 'Kakaolu gofret', brand: null, found: null };
+      jest.mocked(scanFront).mockResolvedValue('Kakaolu gofret');
+      jest.mocked(sureOnFront).mockReturnValue(wrong);
+      jest.mocked(readUnknown).mockResolvedValue([read]);
+      await open();
+      await wait(600);
+      await pressText(strings.notThis);
+      await wait(900);
+      expect(screen.queryByText('Kakaolu gofret')).toBeNull();
+      expect(readUnknown).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Yeni gofret')).toBeTruthy();
+    } finally {
+      jest.mocked(sureOnFront).mockReset();
+      jest.useRealTimers();
+    }
+  });
+
+  it('without a button: asks when what was read could be several products', async () => {
+    jest.useFakeTimers();
+    try {
+      changeSettings({ readUnknown: 'yes' });
+      jest.mocked(scanFront).mockResolvedValue(null);
+      jest.mocked(readUnknown).mockResolvedValue([{ ...read, barcode: '8690000000024', name: 'Tuzlu kraker' }, read]);
+      await open();
+      await wait(3_000);
+      expect(screen.getByText(strings.whichTitle(2))).toBeTruthy();
+      expect(screen.getByText('Tuzlu kraker')).toBeTruthy();
     } finally {
       jest.useRealTimers();
     }
