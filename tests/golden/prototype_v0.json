@@ -758,9 +758,9 @@
     "portakal pulpu",
     "portakal pulpu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:orange-pulp",
+    "exact",
+    1.0
    ],
    [
     "portakal suyu konsantresi",
@@ -887,7 +887,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -896,16 +896,6 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: portakal pulpu",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       3
-      ]
      }
     ]
    },
@@ -923,7 +913,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -932,16 +922,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: portakal pulpu",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       3
-      ]
      }
     ]
    },
@@ -959,7 +939,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -968,16 +948,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: portakal pulpu",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       3
-      ]
      }
     ]
    }
@@ -996,9 +966,9 @@
     "Yulaf karışımı",
     "yulaf karışımı",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:oat",
+    "fuzzy",
+    0.333
    ],
    [
     "su",
@@ -1136,10 +1106,11 @@
      {
       "kural_id": "CEL-01",
       "sonuc": "Uygun değil",
-      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: yulaf)",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: Yulaf karışımı, yulaf)",
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
+       0,
        2
       ]
      }
@@ -2625,9 +2596,9 @@
     "Tam tahıllı _çavdar_ unu",
     "tam tahıllı çavdar unu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:rye",
+    "fuzzy",
+    0.261
    ],
    [
     "_çavdar_ unu",
@@ -2669,10 +2640,11 @@
      {
       "kural_id": "CEL-01",
       "sonuc": "Uygun değil",
-      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: _çavdar_ unu)",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: Tam tahıllı _çavdar_ unu, _çavdar_ unu)",
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
+       0,
        1
       ]
      }
@@ -3606,9 +3578,9 @@
     "lesitin soya",
     "lesitin soya",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:soya-lecithin",
+    "exact",
+    1.0
    ],
    [
     "aroma verici",
@@ -3668,12 +3640,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: toz krema, lesitin soya",
+      "neden": "tanınmayan içerik: toz krema",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       2,
-       9
+       2
       ]
      }
     ]
@@ -3735,12 +3706,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: toz krema, lesitin soya",
+      "neden": "tanınmayan içerik: toz krema",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
-       2,
-       9
+       2
       ]
      }
     ]
@@ -6032,9 +6002,9 @@
     "Çiğ İç Fındık",
     "çiğ iç fındık",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:hazelnut-kernel",
+    "exact",
+    1.0
    ],
    [
     "The Küçük couldans",
@@ -7985,9 +7955,9 @@
     "portakal pulpu",
     "portakal pulpu",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:orange-pulp",
+    "exact",
+    1.0
    ],
    [
     "glukoz-fruktoz şurubu",
@@ -8267,12 +8237,11 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: Portakal Jölesi, portakal pulpu, Bitter çikolata min, %47 kakao kuru maddesi içermektedir",
+      "neden": "tanınmayan içerik: Portakal Jölesi, Bitter çikolata min, %47 kakao kuru maddesi içermektedir",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
        26,
-       29,
        49,
        50
       ]
@@ -10597,9 +10566,9 @@
     "arpa ürünü",
     "arpa ürünü",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:barley",
+    "fuzzy",
+    0.364
    ],
    [
     "kepek",
@@ -10793,13 +10762,14 @@
      {
       "kural_id": "CEL-01",
       "sonuc": "Uygun değil",
-      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *buğday unu*, tam buğday unu %24, malt ekstraktı, kepek)",
+      "neden": "Gluten ya da gluten içeren tahıldan yapılmış içerik var (bulunan: *buğday unu*, tam buğday unu %24, malt ekstraktı, arpa ürünü, kepek)",
       "kaynak": "eu-1169-2011",
       "dogrulama": "AB metni 22.10.2026 doğrulandı; TR eki teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II madde 1 (gluten içeren tahıllar ve muafiyetler); TGK Gıda Etiketleme Yönetmeliği (RG 29960) alerjen eki. Önceki parametre: muaf=en:wheat-glucose-syrup|en:dextrose|en:maltodextrin",
       "ifadeler": [
        1,
        2,
        16,
+       17,
        18
       ]
      }
@@ -13593,9 +13563,9 @@
     "mürver ekstraktı",
     "mürver ekstraktı",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:elderberry-extract",
+    "exact",
+    1.0
    ]
   ],
   "results": {
@@ -13639,7 +13609,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, bal mumu, mürver ekstraktı",
+      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, bal mumu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -13647,8 +13617,7 @@
        9,
        14,
        15,
-       21,
-       22
+       21
       ]
      }
     ]
@@ -13680,7 +13649,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, bal mumu, mürver ekstraktı",
+      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, bal mumu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -13688,8 +13657,7 @@
        9,
        14,
        15,
-       21,
-       22
+       21
       ]
      }
     ]
@@ -13721,7 +13689,7 @@
      {
       "kural_id": "-",
       "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, bal mumu, mürver ekstraktı",
+      "neden": "tanınmayan içerik: karmelize şeker şurubu, çeşidine göre doğal meyve ve bitki konsantreleri, siyah kuşüzümü, kırmızı kuşüzümü, bal mumu",
       "kaynak": "AGENTS.md kırmızı çizgi 3",
       "dogrulama": "",
       "ifadeler": [
@@ -13729,8 +13697,7 @@
        9,
        14,
        15,
-       21,
-       22
+       21
       ]
      }
     ]
@@ -16128,9 +16095,9 @@
     "aspir çiçeği konsantresi",
     "aspir çiçeği konsantresi",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:safflower-concentrate",
+    "exact",
+    1.0
    ],
    [
     "antioksidan",
@@ -16177,7 +16144,7 @@
     ]
    },
    "kronik_bobrek": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "CKD-01",
@@ -16186,16 +16153,6 @@
       "kaynak": "eu-1924-2006",
       "dogrulama": "AB metinleri 22.10.2026 doğrulandı; TR Ek-1 teyit bekliyor. Önceki kaynak kaydı: Reg. (EC) No 1924/2006 Ek (LOW / VERY LOW SODIUM/SALT); Reg. (EU) 1169/2011 Ek I (tuz = sodyum × 2,5); KDIGO 2024 (bağlam: sodyum < 2 g/gün). Önceki parametre: her_ikisi:0.04=Engel bulunmadı|0.12=Engel bulunmadı|>=Dikkat",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: aspir çiçeği konsantresi",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       8
-      ]
      }
     ]
    },
@@ -16213,7 +16170,7 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "LAK-02",
@@ -16222,16 +16179,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: aspir çiçeği konsantresi",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       8
-      ]
      }
     ]
    },
@@ -16249,7 +16196,7 @@
     ]
    },
    "sulfit_hassasiyeti": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Engel bulunmadı",
     "kurallar": [
      {
       "kural_id": "SUL-02",
@@ -16258,16 +16205,6 @@
       "kaynak": "ekip-karari",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 12. Önceki parametre: yalniz_SUL01_tetiklenmediyse",
       "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: aspir çiçeği konsantresi",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
-      "ifadeler": [
-       8
-      ]
      }
     ]
    }

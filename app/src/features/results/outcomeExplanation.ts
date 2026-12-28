@@ -59,6 +59,9 @@ export function plainReason(result: ConditionResult, reason: Reason | undefined,
       return result.condition_id === 'colyak' && reason.outcome === 'NO_ISSUE_FOUND' ? t('reason.glutenFree') : full;
     case 'default': {
       const key = `reason.default.${result.condition_id}`;
+      const unread = result.open_questions?.find(({ kind }) => kind === 'unread')?.mention_ids?.length ?? 0;
+      // "Gluten görünmüyor" would be a claim about words the app could not read.
+      if (unread > 0 && hasTranslation(`${key}.unread`)) return t(`${key}.unread` as 'reason.default.colyak.unread', { count: unread });
       if (hasTranslation(key)) return t(key);
       // The allergy rows already say it in one short sentence.
       if (result.condition_id.endsWith('_alerjisi') && full) return full;

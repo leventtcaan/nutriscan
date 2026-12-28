@@ -43,7 +43,9 @@ Sıra sabittir; ilk başarılı adım kazanır. Her adım `method` alanına yaz�
    verici" geçer; gövdesi zaten "-lar/-ler" ile biten kelimeler ("eller") için istisna listesi `dil_kaliplari.toml`'da.
 4. **Bulanık:** Ratcliff–Obershelp oranı (difflib), eşik `esikler.toml:fuzzy_cutoff`. Önce Türkçe takma adlar,
    sonra hepsi. E-kodu biçimindeki metin bu adıma girmez.
-5. **Belirsizlik:** bir takma ad birden çok kavrama gidiyorsa `method = ambiguous`, `concept_id = null`, adaylar
+5. **Adı geçen kaynak:** ifade okunamadı ama içinde bir tahılın adı açıkça var ("arpa şehriye"): `fuzzy`, puan < 1. Yalnız
+   riski artırır. Kelimeler ve istisnalar `dil_kaliplari.toml`'da; ancak bütün adımlar ve bölme denendikten sonra çalışır.
+6. **Belirsizlik:** bir takma ad birden çok kavrama gidiyorsa `method = ambiguous`, `concept_id = null`, adaylar
    listelenir. Belirsiz eşleşme kural motoruna **tanınmayan** gibi girer (belirsizlik riski artırır).
 
 **Etkin takma ad:** OFF kaynaklı satırlar (kaynak envanterde kayıtlıysa) + iki inceleyiciden geçmiş ekip satırları.

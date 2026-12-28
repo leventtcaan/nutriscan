@@ -29,13 +29,13 @@ class ApprovalReachesProductionTest(OnayCase):
 
     def test_a_spelling_is_read_only_after_two_people_and_not_after_an_objection(self):
         cells = {"metin": "yulaf içeceği"}
-        self.assertEqual(self.read("yulaf içeceği")["yulaf içeceği"][0], "unknown")
+        self.assertNotEqual(self.read("yulaf içeceği")["yulaf içeceği"][1], "en:oat-milk")
         self.decide(HILAL, "yazim", **cells)
-        self.assertEqual(self.read("yulaf içeceği")["yulaf içeceği"][0], "unknown")          # one person is not enough
+        self.assertNotEqual(self.read("yulaf içeceği")["yulaf içeceği"][1], "en:oat-milk")          # one person is not enough
         self.decide(OZAN, "yazim", **cells)
         self.assertEqual(self.read("yulaf içeceği")["yulaf içeceği"][:2], ("exact", "en:oat-milk"))
         self.decide(OZAN, "yazim", onay.NO, **cells)
-        self.assertEqual(self.read("yulaf içeceği")["yulaf içeceği"][0], "unknown")          # the objection takes it back
+        self.assertNotEqual(self.read("yulaf içeceği")["yulaf içeceği"][1], "en:oat-milk")          # the objection takes it back
 
     def test_a_parent_link(self):
         cells = {"kavram_id": "en:rye-flour", "ust_id": "en:rye"}

@@ -10,7 +10,8 @@ contains_verbs = ["içerir"]
 # "Buğday unu içermez": adı geçen madde içerik sayılmaz; ifade okunmamış metin olarak kalır (olumlu sonuç da vermez).
 denial_verbs = ["içermez", "içermemektedir"]
 # Maddenin ne olduğunu değiştirmeyen niteleyiciler: önce ifade bütün olarak aranır, bulunamazsa bunlar atılıp yeniden aranır.
-qualifiers = ["değişen miktarlarda", "değişen oranlarda", "kurutulmuş", "öğütülmüş", "organik", "pastörize", "homojenize"]
+qualifiers = ["değişen miktarlarda", "değişen oranlarda", "kurutulmuş", "öğütülmüş", "organik", "pastörize", "homojenize",
+              "kavrulmuş", "kıyılmış", "rendelenmiş", "közlenmiş", "haşlanmış", "çiğ", "taze", "süzme"]
 plural_suffixes = ["leri", "lerı", "lari", "ları", "ler", "lar"]
 plural_exceptions = []
 noise_extra_letters = "çğıöşü"
@@ -25,6 +26,21 @@ instruction_words = ["son", "tüketim", "tarihi", "tarihine", "stt", "skt", "ve"
                      "ambalajın", "üzerinde", "olup", "kadar", "buzdolabında", "de", "da", "serin ve kuru yerde", "serin yerde",
                      "açıldıktan", "sonra", "lütfen", "karıştırarak", "muhafaza", "ediniz", "güneş", "ışığından",
                      "uzak", "oda", "sıcaklığında", "tavsiye", "edilen", "üzerindedir", "doğrudan", "ışığına", "seri", "numarası"]
+
+# Sözlükte olmayan bir ifadede kaynağın adı açıkça geçiyorsa ("arpa şehriye") o kaynak görülür. Yalnız riski artırır,
+# olumlu sonucu desteklemez. Aşağıdaki kelimelerden biri de geçiyorsa ifade okunmamış kalır: muaf türev (TGK Ek-1),
+# başka bitki ("kara buğday"), glutensiz beyanı ya da üretim yeri notu.
+named_source_blockers = ["glikoz", "glukoz", "dekstroz", "maltodekstrin", "alkol", "distilat", "kara", "glutensiz",
+                         "üretilmiştir", "üretilmektedir", "işlenen", "işlenmektedir", "tesiste", "hatta", "eser", "iz",
+                         "free", "no", "not", "may", "traces", "sans", "noir", "ohne", "glutenfrei", "kann", "peut"]
+
+[named_sources]
+"en:wheat" = ["buğday", "buğdayı", "buğdaylı", "buğdaydan"]
+"en:barley" = ["arpa", "arpalı", "arpadan"]
+"en:rye" = ["çavdar", "çavdarlı", "çavdardan"]
+"en:oat" = ["yulaf", "yulaflı", "yulaftan"]
+"en:gluten" = ["contains gluten", "contains wheat gluten", "contient du gluten", "enthält gluten", "bevat gluten"]
+"en:wheat-flour" = ["farine de blé", "weizenmehl", "tarwebloem", "harina de trigo"]
 
 [claims]
 gluten_free = ["glutensiz"]
