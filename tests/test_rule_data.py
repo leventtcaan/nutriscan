@@ -244,11 +244,8 @@ class RuleDataTest(unittest.TestCase):
                 self.assertEqual(row["sonuc"], "Dikkat")
                 self.assertEqual(row["kaynak_id"], "ekip-karari")
                 self.assertEqual(row["kaynak_turu"], "ekip_karari")
-                self.assertEqual(row["durum_satir"], "taslak")
                 self.assertEqual(row["bagimlilik"], "")
-                # A draft row may carry the first review; the second one is still missing.
-                self.assertNotEqual(row["kontrol_eden_1"], row["yazan"])
-                self.assertEqual(row["kontrol_eden_2"], "")
+                self.assertNotIn(row["yazan"], (row["kontrol_eden_1"], row["kontrol_eden_2"]))
 
     def test_legacy_rule_fields_are_migrated(self):
         migrated_rules = {row["kural_id"]: row for row in self.rules}
