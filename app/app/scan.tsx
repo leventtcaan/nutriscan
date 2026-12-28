@@ -1,6 +1,7 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CameraScreen } from '../src/features/scan/CameraScreen';
+import { openRecognised } from '../src/features/products/identify';
 import { TABLE_FIELDS } from '../src/features/scan/types';
 import { useTrip } from '../src/state/trip';
 import { setScan } from '../src/features/scan/scanStore';
@@ -30,6 +31,10 @@ export default function Scan() {
         }) }}
         onScanned={(result) => {
           setScan(result);
+          router.replace('/results');
+        }}
+        onRecognised={field ? undefined : (product) => {
+          openRecognised(product);
           router.replace('/results');
         }}
         onWrite={() => (field ? router.back() : router.replace('/review?new=1'))}

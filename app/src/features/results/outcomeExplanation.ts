@@ -103,28 +103,28 @@ export function summaryStrip(results: readonly ConditionResult[]): { outcome: Ou
 }
 
 /** Marks a result the app itself holds back, because part of the photo could not be read. */
-type ShownResult = ConditionResult & { unreadLines?: true };
+type ShownResult = ConditionResult & { unreadLines?: 'photo' | 'record' };
 
 /**
  * A skipped "içerebilir" line looks exactly like a clean label. Until the user has checked the text, "Engel bulunmadı"
  * becomes "Doğrulanamadı"; the other outcomes rest on what was read and stay. Applied once, before the answer is kept,
  * so every screen shows the same thing.
  */
-export function withUnreadLines(response: AnalysisResponse): AnalysisResponse {
+export function withUnreadLines(response: AnalysisResponse, from: 'photo' | 'record' = 'photo'): AnalysisResponse {
   const { explanation: _, ...rest } = response;
   return {
     ...rest,
     results: response.results.map((result): ShownResult => {
       const reasons = result.reasons.filter(({ outcome }) => outcome !== 'NO_ISSUE_FOUND');
       return result.outcome === 'NO_ISSUE_FOUND'
-        ? { ...result, reasons, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', unreadLines: true }
+        ? { ...result, reasons, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', unreadLines: from }
         : { ...result, reasons };
     }),
   };
 }
 
 type Cause =
-  | { kind: 'unread_lines' }
+  | { kind: 'unread_lines' | 'record_only' }
   | { kind: 'no_rules' }
   | { kind: 'missing_inputs' | 'unknown_mentions'; items: readonly string[] }
   | { kind: 'may_contain'; phrases: readonly string[] }
@@ -154,7 +154,7 @@ function mayContainPhrases(reasons: readonly Reason[], mentions: readonly Mentio
 }
 
 function unverifiedCauses(result: ShownResult, mentions: readonly Mention[]): Cause[] {
-  if (result.unreadLines) return [{ kind: 'unread_lines' }];
+  if (result.unreadLines) return [{ kind: result.unreadLines === 'record' ? 'record_only' : 'unread_lines' }];
   const causes: Cause[] = [];
   if (result.coverage.active_rules === 0) causes.push({ kind: 'no_rules' });
   const asked = askedInputs(result);
@@ -188,6 +188,8 @@ function describeCause(cause: Cause, label: Label): CardLine {
   switch (cause.kind) {
     case 'unread_lines':
       return { text: t('outcomeLine.unreadLines'), action: { kind: 'fix_text' } };
+    case 'record_only':
+      return { text: t('record.line'), action: null };
     case 'no_rules':
       return { text: t('outcomeLine.noRules'), action: null };
     case 'missing_inputs':
@@ -257,6 +259,7 @@ export function uncertaintyLines(result: ConditionResult, mentions: readonly Men
 function causeKey(cause: Cause): string | null {
   switch (cause.kind) {
     case 'unread_lines':
+    case 'record_only':
     case 'no_rules':
       return cause.kind;
     case 'missing_inputs':

@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import type { components } from '../api/schema';
-import type { AnalysisResponse, ConditionInfo } from '../api/types';
+import type { AnalysisResponse, ConditionInfo, KnownProduct } from '../api/types';
 import { nutrientInRange } from '../features/review/reviewModel';
 import type { Person } from './profileStorage';
-import type { LabelNutrient, ScannedLabel } from '../features/scan/types';
+import type { LabelNutrient, PackId, ScannedLabel } from '../features/scan/types';
 
 type Nutrition = components['schemas']['Nutrition'];
 export type NutritionField = Exclude<keyof Nutrition, 'basis'>;
@@ -32,6 +32,10 @@ export interface Session {
   label: ScannedLabel | null;
   /** Part of the label could not be read and the user has not checked the text against the pack yet. */
   unread: boolean;
+  /** Which product this is, when its barcode or front named it. */
+  pack: PackId | null;
+  /** Set while the text is somebody's record of this product and not its own label; `unread` is true then. */
+  record: KnownProduct | null;
   /** The text no longer matches the photo. */
   textEdited: boolean;
   /** Typed on the text screen but not submitted yet. */
@@ -56,7 +60,7 @@ export const emptyDraft: Draft = { ingredientsText: '', basis: 'per_100g', nutri
 
 const emptyProduct = {
   draft: emptyDraft, label: null, unread: false, textEdited: false, unsentText: null, absent: new Set<string>(), analysis: null,
-  storedRevision: null, tripId: null, retakeOf: null,
+  storedRevision: null, tripId: null, retakeOf: null, pack: null, record: null,
 } satisfies Partial<Session>;
 
 let session: Session = { personName: null, selected: [], people: [], personId: null, catalog: [], conditionNames: {}, revision: 0, stored: null, ...emptyProduct };
@@ -115,11 +119,20 @@ interface StoredProduct extends Draft {
   complete: boolean;
   name?: string;
   checkedAt?: number;
+  barcode?: string;
 }
 
-export function startFromProduct({ id, ingredientsText, basis, nutrition, complete, name, checkedAt }: StoredProduct): void {
-  changeRequest({ ...emptyProduct, draft: { ingredientsText, basis, nutrition }, unread: !complete, stored: { id, opened: true, name, checkedAt } });
+export function startFromProduct({ id, ingredientsText, basis, nutrition, complete, name, checkedAt, barcode }: StoredProduct): void {
+  changeRequest({ ...emptyProduct, draft: { ingredientsText, basis, nutrition }, unread: !complete, stored: { id, opened: true, name, checkedAt }, pack: barcode ? { barcode, name: name ?? null } : null });
   updateSession({ storedRevision: session.revision });
+}
+
+/** Shows what somebody recorded for a product, until its own label is photographed. */
+export function startFromRecord(record: KnownProduct): void {
+  changeRequest({
+    ...emptyProduct, stored: null, unread: true, record, pack: { barcode: record.barcode, name: record.name },
+    draft: { ...emptyDraft, ingredientsText: record.ingredients_text ?? '' },
+  });
 }
 
 /** The next scan or text takes this product's place in "Dolap"; null makes it a product of its own. */
@@ -133,7 +146,7 @@ export function retake(): void {
 }
 
 /** Opens a product looked at earlier today, exactly as it was left. */
-export function startFromTrip({ id, ...open }: Pick<Session, 'draft' | 'label' | 'unread' | 'textEdited' | 'absent' | 'stored'> & { id: string }): void {
+export function startFromTrip({ id, ...open }: Pick<Session, 'draft' | 'label' | 'unread' | 'textEdited' | 'absent' | 'stored'> & Partial<Pick<Session, 'pack' | 'record'>> & { id: string }): void {
   changeRequest({ ...emptyProduct, ...open, tripId: id });
 }
 
@@ -153,6 +166,8 @@ export function startFromLabel(label: ScannedLabel): void {
     ...emptyProduct,
     ...lookedAgain(),
     label,
+    // The same pack again is still the same product.
+    pack: label.pack ?? (session.retakeOf === null ? null : session.pack),
     unread: !label.complete,
     draft: { ingredientsText: label.ingredientsText, basis: label.basis, nutrition: {} },
   });
@@ -163,6 +178,7 @@ export function submitText(ingredientsText: string): void {
   changeRequest({
     draft: { ...draft, ingredientsText },
     unread: false,
+    record: null,
     textEdited: label !== null && (textEdited || ingredientsText !== draft.ingredientsText),
     unsentText: null,
   });

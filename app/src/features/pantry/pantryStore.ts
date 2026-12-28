@@ -16,6 +16,8 @@ export interface Product {
   complete: boolean;
   /** File name of the photo copy. Not a path: the app's folder can move with an update. */
   photo: string | null;
+  /** Opens it again when the camera sees the same pack. */
+  barcode?: string;
 }
 
 export type NewProduct = Omit<Product, 'id' | 'checkedAt' | 'photo'> & { photoUri?: string };
@@ -67,7 +69,7 @@ function isProduct(value: unknown): value is Product {
     && typeof value.checkedAt === 'number' && Number.isFinite(value.checkedAt)
     && typeof value.ingredientsText === 'string' && (value.basis === 'per_100g' || value.basis === 'per_100ml')
     && isRecord(value.nutrition) && Object.values(value.nutrition).every((amount) => typeof amount === 'string')
-    && typeof value.complete === 'boolean'
+    && typeof value.complete === 'boolean' && (value.barcode === undefined || typeof value.barcode === 'string')
     && (value.photo === null || (typeof value.photo === 'string' && /^[\w-]+\.jpg$/.test(value.photo)));
 }
 

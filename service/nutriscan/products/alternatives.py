@@ -22,6 +22,7 @@ from ..rules import evaluate
 from ..text import Mention, normalize
 from ..types import SEVERITY_BY_LABEL, Outcome
 from . import db
+from .find import ProductFinder
 
 MAX_CANDIDATES = 20
 MAX_SCREENED = 200              # labels put through the rule engine in one request
@@ -166,6 +167,7 @@ class ProductCatalog:
 
     def __init__(self, dsn, today=date.today):
         self._dsn, self._today = dsn, today
+        self._finder = ProductFinder(self._query)
         self._slots = threading.BoundedSemaphore(MAX_PARALLEL)
         self.status = "unavailable"                  # of the last use, for /healthz
         try:
@@ -187,13 +189,20 @@ class ProductCatalog:
             self.status = "unavailable"
             raise Unavailable from None
 
-    def find(self, category, conditions, dictionary, rules):
+    def _in_slot(self, read, *arguments):
         if not self._slots.acquire(blocking=False):
             raise Unavailable
         try:
-            return self._find(category, conditions, dictionary, rules)
+            return read(*arguments)
         finally:
             self._slots.release()
+
+    def identify(self, barcode=None, front_text=None):
+        """The product with this barcode, or the few whose names stand on the front of the package (`find.py`)."""
+        return self._in_slot(self._finder.by_barcode, barcode) if barcode else self._in_slot(self._finder.by_front, front_text)
+
+    def find(self, category, conditions, dictionary, rules):
+        return self._in_slot(self._find, category, conditions, dictionary, rules)
 
     def _find(self, category, conditions, dictionary, rules):
         labels = self._query(_LABELS, {"category": category, "today": self._today(), "months": MAX_AGE_MONTHS})

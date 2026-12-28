@@ -23,9 +23,9 @@ from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
 from ..explain.words import WordHelper, WordHelpUnavailable, helper_from_env
 from ..matching import UNRECOGNISED_METHODS, Dictionary
-from .convert import alternatives_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition
+from .convert import alternatives_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition, products_to_api
 from .limits import TextTooComplex, bounded, check_text, client_key
-from .schemas import AlternativesRequest, AnalysisRequest, Problem, WordsRequest
+from .schemas import AlternativesRequest, AnalysisRequest, Problem, ProductsRequest, WordsRequest
 from .settings import SettingsError, load
 from .versions import build_versions
 
@@ -43,6 +43,7 @@ _PROBLEM_TITLES = {
 }
 _BODY_TOO_LARGE = "İstek gövdesi 65.536 baytı aşamaz."
 _NO_PRODUCT_DATA = "Benzer ürün önerisi şu an kullanılamıyor; analiz çalışmaya devam ediyor."
+_NO_PRODUCT_LOOKUP = "Ürün tanıma şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _NO_WORD_HELP = "Kelime açıklaması şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _SERVER_ERROR = "İstek işlenirken bir sunucu hatası oluştu."
 _TOO_COMPLEX = "Metin bir içindekiler listesi olarak okunamayacak kadar uzun ya da karmaşık. Yalnız içindekiler bölümünü gönderin."
@@ -284,7 +285,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     catalog = _catalog_from_env() if catalog is None else catalog
     word_helper = helper_from_env() if word_helper is None else word_helper
     per_minute = settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute
-    limiters = {("POST", path): _RateLimiter(per_minute) for path in ("/v1/analyses", "/v1/alternatives", "/v1/words")}
+    limiters = {("POST", path): _RateLimiter(per_minute) for path in ("/v1/analyses", "/v1/alternatives", "/v1/products", "/v1/words")}
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"],
                   **({"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_server else {}))
@@ -343,6 +344,16 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
         unscreened = [condition_id for condition_id in payload.conditions if not can_screen(condition_id, active_rows)]
         return {"versions": versions, "category": payload.category, **alternatives_to_api(found, condition_names),
                 "unscreened_conditions": unscreened, "disclaimer": disclaimer}
+
+    @app.post("/v1/products", operation_id="identifyProduct")
+    def identify_product(payload: ProductsRequest):
+        if catalog is None:
+            return _problem(503, _NO_PRODUCT_LOOKUP)
+        from ..products.alternatives import Unavailable
+        try:
+            return products_to_api(catalog.identify(payload.barcode, payload.front_text))
+        except Unavailable:
+            return _problem(503, _NO_PRODUCT_LOOKUP)
 
     @app.post("/v1/words", operation_id="explainWords")
     def explain_words(payload: WordsRequest):

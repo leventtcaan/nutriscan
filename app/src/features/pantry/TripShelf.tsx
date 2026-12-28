@@ -60,7 +60,7 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.items}>
         {items.map((item, index) => {
           const shown = badge(products[index], people, conditions);
-          const name = t('trip.item', { place: items.length - index });
+          const name = item.pack?.name ?? t('trip.item', { place: items.length - index });
           return (
             <Pressable
               key={item.id}

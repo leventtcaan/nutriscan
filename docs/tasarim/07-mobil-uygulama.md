@@ -16,9 +16,9 @@ gösterir. Karttan "Neden?" ekranına inilir: gerekçe, kaynak belge ve bölüm,
 | Yapmaz | Dayanak |
 |---|---|
 | Web arayüzü ve admin paneli | K10 |
-| Barkod okuma, ürün kütüphanesi, tarama geçmişi, favoriler | K1 |
+| Ürün kataloğu, tarama geçmişi; kayıtlı ürün verisinden "Engel bulunmadı" göstermek | K1, Ö-23 |
 | Sonucu kendisi hesaplamak, rozeti açıklama metninden türetmek, "benzer güvenli ürün" önermek | K5, K11, K3 |
-| Fotoğrafı ya da ham OCR çıktısını sunucuya göndermek | K1, NFR-4 |
+| Fotoğrafı ya da ham OCR çıktısını sunucuya göndermek (ürünü önünden tanımak için yalnız en büyük 12 satır gider) | K1, NFR-4 |
 | Hesap, giriş, bulut yedek | FR-1 (profil yalnız telefonda) |
 | Teşhis, tedavi, "güvenli/zararlı" dili | `AGENTS.md` kırmızı çizgi 2 |
 

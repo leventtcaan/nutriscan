@@ -32,8 +32,9 @@ bir PostgreSQL ve `NUTRISCAN_PRODUCTS_DSN` (ör. `host=127.0.0.1 dbname=nutrisca
 
 Sayıları yeniden ölçmek için `python -m nutriscan.products report`; son ölçüm: [docs/arastirma/urun-verisi.md](../docs/arastirma/urun-verisi.md).
 
-Aday ucu `POST /v1/alternatives` (gövde: `category`, `conditions`) varsayılan olarak kapalıdır; servis
-`NUTRISCAN_PRODUCTS_DSN` ile başlatılınca açılır. Veritabanı yoksa ya da düşerse yalnız bu uç 503 döner. Durum listesi
+Tanıma ucu `POST /v1/products` (gövde: `barcode` ya da `front_text`) ürünün adını ve kayıtlı içindekilerini döner; sonuç vermez.
+Aday ucu `POST /v1/alternatives` (gövde: `category`, `conditions`). İkisi de varsayılan olarak kapalıdır; servis
+`NUTRISCAN_PRODUCTS_DSN` ile başlatılınca açılır. Veritabanı yoksa ya da düşerse yalnız bu iki uç 503 döner. Durum listesi
 gövdede gider, saklanmaz ve loglanmaz.
 
 Depo dökümden yeniden kurulabilir. Yeni bir alan eklenince eski satırlar değişmez; veritabanını boşaltıp `migrate`, `load` ve

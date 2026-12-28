@@ -44,7 +44,7 @@ describe('ingredients block', () => {
 
   it('does not take an ordinary word that resembles the heading for one', () => {
     expect(parseReading(rows('Paketin içindeki oyuncak yutulabilir', 'İçindeki çekirdekler çıkarılmıştır'), 'file:///photo.jpg'))
-      .toEqual({ kind: 'no_ingredients' });
+      .toMatchObject({ kind: 'no_ingredients' });
   });
 
   it.each([
@@ -316,4 +316,12 @@ describe('locateText', () => {
   it('marks the milk in the gofret photo on both lines', () => {
     expect(locateText(label(recorded('gofret')), 'Yağsız Süt Tozu')).toHaveLength(2);
   });
+});
+
+it('gives only the largest words of a side without ingredients: enough for a name, not the small print', () => {
+  const line = (text: string, height: number) => ({ text, confidence: 1, box: { x: 0, y: 0, width: 0.5, height }, words: [] });
+  const lines = [...Array.from({ length: 20 }, (_, index) => line(`küçük yazı ${index}`, 0.01)), line('GOFRET', 0.2), line('40', 0.3)];
+  const result = parseReading({ width: 1, height: 1, lines, unread: [], unreadDetectionAvailable: true }, 'file:///a.jpg');
+  expect(result).toMatchObject({ kind: 'no_ingredients', text: expect.stringMatching(/^GOFRET\n/) });
+  expect((result as { text: string }).text.split('\n')).toHaveLength(12);
 });

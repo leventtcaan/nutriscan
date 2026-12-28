@@ -1,0 +1,61 @@
+import { api } from '../../api';
+import type { ApiClient } from '../../api/client';
+import type { KnownProduct } from '../../api/types';
+import { startFromRecord } from '../../state/session';
+import { getTrip, type TripItem } from '../../state/trip';
+import { getPantry } from '../pantry/pantry';
+import type { Product } from '../pantry/pantryStore';
+import { openFromTrip, openStored, openWithoutPhoto } from '../results/photo';
+
+/** A product we can name before its ingredients were photographed, with the best thing we know about it. */
+export interface Recognised {
+  barcode: string;
+  name: string | null;
+  brand: string | null;
+  found:
+    | { in: 'pantry'; product: Product }
+    | { in: 'trip'; item: TripItem }
+    /** The ingredients somebody recorded for it: enough for a warning, never for "Engel bulunmadı". */
+    | { in: 'record'; record: KnownProduct }
+    /** Only its name is known. */
+    | null;
+}
+
+/** "076223000264" and "0076223000264" are the same code; scanners report either. */
+const bare = (barcode: string) => barcode.replace(/^0+/, '');
+
+/** What the user looked at before wins: it was read from the pack itself. */
+function onPhone(barcode: string): Recognised | null {
+  const same = (other?: string | null) => Boolean(other) && bare(other!) === bare(barcode);
+  const product = getPantry().get().products.find((kept) => same(kept.barcode));
+  if (product) return { barcode, name: product.name, brand: null, found: { in: 'pantry', product } };
+  const item = getTrip().find(({ pack }) => same(pack?.barcode));
+  return item ? { barcode, name: item.pack!.name, brand: null, found: item.record ? { in: 'record', record: item.record } : { in: 'trip', item } } : null;
+}
+
+const known = (record: KnownProduct): Recognised => onPhone(record.barcode) ?? {
+  barcode: record.barcode, name: record.name, brand: record.brand, found: record.ingredients_text ? { in: 'record', record } : null,
+};
+
+/** Null when nobody knows it. Never rejects: without an answer the camera goes on as before. */
+export async function byBarcode(barcode: string, client: ApiClient = api): Promise<Recognised | null> {
+  await getPantry().load();
+  const mine = onPhone(barcode);
+  if (mine) return mine;
+  const [record] = await client.findProducts?.({ barcode }).catch(() => []) ?? [];
+  return record ? known(record) : null;
+}
+
+/** The few products whose names stand on the front of the pack. Only the words go out, never the photo. */
+export async function byFront(text: string, client: ApiClient = api): Promise<Recognised[]> {
+  if (text.trim().length < 2) return [];
+  await getPantry().load();
+  return (await client.findProducts?.({ front_text: text.trim().slice(0, 2000) }).catch(() => []) ?? []).map(known);
+}
+
+/** Makes it the open product; the result screen takes it from there. */
+export function openRecognised({ found }: Recognised): void {
+  if (found?.in === 'pantry') openStored(found.product);
+  if (found?.in === 'trip') openFromTrip(found.item);
+  if (found?.in === 'record') openWithoutPhoto(() => startFromRecord(found.record));
+}

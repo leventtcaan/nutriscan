@@ -44,6 +44,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ürünü barkodundan ya da paketin ön yüzündeki yazıdan tanır (Ö-23)
+         * @description Ürünün ne olduğunu ve kaynağın onun için kaydettiği içindekileri söyler; uygun olup olmadığını söylemez. Kayıt eski ya da
+         *     başka bir tarife ait olabilir, bu yüzden uygulama ondan olumlu sonuç çıkarmaz ve paketin arkasını ister.
+         *     `barcode` ve `front_text` alanlarından yalnız biri gönderilir. Saklanmaz, loglanmaz. Bulunamazsa liste boştur.
+         *     Ürün verisi kapalıysa ya da veritabanına ulaşılamıyorsa 503 döner; diğer uçlar bundan etkilenmez.
+         */
+        post: operations["identifyProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/words": {
         parameters: {
             query?: never;
@@ -347,6 +370,38 @@ export interface components {
             /** @description Her adayın yanında gösterilmesi zorunlu uyarı */
             warning_tr: string;
         };
+        ProductsRequest: {
+            barcode?: string;
+            /** @description Ön yüz fotoğrafından telefonda okunan yazı */
+            front_text?: string;
+        };
+        ProductsResponse: {
+            products: components["schemas"]["KnownProduct"][];
+            /** @description Kayıtlı içindekilerin yanında gösterilmesi zorunlu uyarı */
+            notice_tr: string;
+            attribution: components["schemas"]["DataAttribution"];
+        };
+        KnownProduct: {
+            barcode: string;
+            name: string | null;
+            brand: string | null;
+            /** @description Kaynağın kaydettiği metin; yoksa null */
+            ingredients_text: string | null;
+            label: {
+                /**
+                 * Format: date
+                 * @description Paketin kaynakta son görüldüğü gün
+                 */
+                seen_on: string;
+                /** @description data/kaynaklar.csv kaynak_id */
+                source: string;
+                /**
+                 * Format: uri
+                 * @description Kaynaktaki ürün sayfası
+                 */
+                url: string;
+            };
+        };
         /** @description ODbL gereği ürün verisinin göründüğü yerde gösterilir */
         DataAttribution: {
             text_tr: string;
@@ -473,6 +528,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlternativesResponse"];
+                };
+            };
+            413: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    identifyProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "barcode": "8690000000017"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ProductsRequest"];
+            };
+        };
+        responses: {
+            /** @description Barkodda en çok bir, ön yüzde en çok üç ürün; en olası önce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductsResponse"];
                 };
             };
             413: components["responses"]["Problem"];

@@ -126,6 +126,20 @@ def _why_tr(candidate, condition_names):
             f"Paket kaynakta en son {candidate.seen_on:%d.%m.%Y} tarihinde görüldü."]
 
 
+def products_to_api(found):
+    return {
+        "products": [{
+            "barcode": p.barcode,
+            "name": p.name,
+            "brand": p.brand,
+            "ingredients_text": p.ingredients_text,
+            "label": {"seen_on": p.seen_on.isoformat(), "source": p.source, "url": f"{_ATTRIBUTION['url']}/product/{p.barcode}"},
+        } for p in found],
+        "notice_tr": _LABEL_WARNING,
+        "attribution": _ATTRIBUTION,
+    }
+
+
 def alternatives_to_api(found, condition_names):
     return {
         "candidates": [{

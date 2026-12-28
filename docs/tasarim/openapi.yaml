@@ -60,6 +60,32 @@ paths:
         '429': { $ref: '#/components/responses/Problem' }
         '500': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
+  /v1/products:
+    post:
+      operationId: identifyProduct
+      summary: Ürünü barkodundan ya da paketin ön yüzündeki yazıdan tanır (Ö-23)
+      description: |
+        Ürünün ne olduğunu ve kaynağın onun için kaydettiği içindekileri söyler; uygun olup olmadığını söylemez. Kayıt eski ya da
+        başka bir tarife ait olabilir, bu yüzden uygulama ondan olumlu sonuç çıkarmaz ve paketin arkasını ister.
+        `barcode` ve `front_text` alanlarından yalnız biri gönderilir. Saklanmaz, loglanmaz. Bulunamazsa liste boştur.
+        Ürün verisi kapalıysa ya da veritabanına ulaşılamıyorsa 503 döner; diğer uçlar bundan etkilenmez.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductsRequest' }
+            example: { barcode: '8690000000017' }
+      responses:
+        '200':
+          description: Barkodda en çok bir, ön yüzde en çok üç ürün; en olası önce
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductsResponse' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /v1/words:
     post:
       operationId: explainWords
@@ -408,6 +434,39 @@ components:
           items: { type: string }
           description: Neden aday olduğu; yalnız neyin denetlendiğini söyler
         warning_tr: { type: string, description: 'Her adayın yanında gösterilmesi zorunlu uyarı' }
+    ProductsRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      maxProperties: 1
+      properties:
+        barcode: { type: string, pattern: '^[0-9]{8,14}$' }
+        front_text: { type: string, minLength: 2, maxLength: 2000, description: Ön yüz fotoğrafından telefonda okunan yazı }
+    ProductsResponse:
+      type: object
+      required: [products, notice_tr, attribution]
+      properties:
+        products:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/KnownProduct' }
+        notice_tr: { type: string, description: Kayıtlı içindekilerin yanında gösterilmesi zorunlu uyarı }
+        attribution: { $ref: '#/components/schemas/DataAttribution' }
+    KnownProduct:
+      type: object
+      required: [barcode, name, brand, ingredients_text, label]
+      properties:
+        barcode: { type: string, pattern: '^[0-9]{8,14}$' }
+        name: { type: [string, 'null'] }
+        brand: { type: [string, 'null'] }
+        ingredients_text: { type: [string, 'null'], description: Kaynağın kaydettiği metin; yoksa null }
+        label:
+          type: object
+          required: [seen_on, source, url]
+          properties:
+            seen_on: { type: string, format: date, description: Paketin kaynakta son görüldüğü gün }
+            source: { type: string, description: data/kaynaklar.csv kaynak_id }
+            url: { type: string, format: uri, description: Kaynaktaki ürün sayfası }
     DataAttribution:
       type: object
       description: ODbL gereği ürün verisinin göründüğü yerde gösterilir

@@ -19,9 +19,9 @@ interface SaveScreenProps {
 }
 
 export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: SaveScreenProps) {
-  const { label } = useSession();
+  const { label, pack } = useSession();
   const { colors } = useTheme();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(pack?.name?.slice(0, 40).trim() ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const working = useRef(false);
@@ -59,6 +59,7 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
       }
       const duplicate = !decision && products.find((product) => product.id !== keepSeparateFrom && (
         (trimmed && foldName(product.name) === foldName(trimmed))
+        || (fields.barcode && product.barcode === fields.barcode)
         || (fields.ingredientsText.trim() && product.ingredientsText.trim() === fields.ingredientsText.trim())
       ));
       if (duplicate) {

@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
+import type { KnownProduct } from '../../api/types';
 import { displayName } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { ConditionImage } from '../../components/ConditionImage';
@@ -138,6 +139,23 @@ function StoredProduct({ id }: { id: string }) {
   ) : null;
 }
 
+/** Says that this is what somebody recorded for the product, not what stands on the pack in the hand. */
+function RecordNotice({ record }: { record: KnownProduct }) {
+  const { colors } = useTheme();
+  const date = new Date(record.label.seen_on).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+  return (
+    <View testID="record" style={styles.record}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[typography.section, { color: colors.text }]}>
+        {[record.name, record.name?.toLocaleLowerCase('tr-TR').includes(record.brand?.toLocaleLowerCase('tr-TR') ?? '') ? null : record.brand].filter(Boolean).join(t('results.separator')) || record.barcode}
+      </Text>
+      <Text style={[typography.note, { color: colors.muted }]}>{t('record.note', { date })}</Text>
+      <Pressable accessibilityRole="link" hitSlop={10} onPress={() => void Linking.openURL(record.label.url)}>
+        <Text style={[typography.note, { color: colors.muted, textDecorationLine: 'underline' }]}>{t('record.source')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Small, because keeping the product is the main action. */
 function NextButton({ onPress }: { onPress: () => void }) {
   const { colors } = useTheme();
@@ -209,7 +227,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             .then((list) => updateSession({ catalog: list?.conditions ?? [] })).catch(() => undefined),
         ]);
         if (active) {
-          const response = unreadLines(current) ? withUnreadLines(received) : received;
+          const response = unreadLines(current) ? withUnreadLines(received, current.record ? 'record' : 'photo') : received;
           const empty = response.results.length === 0;
           updateSession({ analysis: empty ? null : response });
           setRequest({ status: empty ? 'empty' : 'answered' });
@@ -426,7 +444,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     const [first, ...others] = view.cards;
     // The answer comes first. Only when it is not settled yet do the lines that were missed explain it.
     const refused = first.outcome === 'NOT_SUITABLE';
-    const unreadNotice = unreadLines(session) && (
+    const unreadNotice = !session.record && unreadLines(session) && (
       <View testID="unread-lines" style={[styles.unread, { backgroundColor: colors.soft }]}>
         <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
         <Text style={body}>{t('unread.body')}</Text>
@@ -438,6 +456,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     );
     return (
       <>
+        {session.record && <RecordNotice record={session.record} />}
         {session.stored?.name && <StoredProduct id={session.stored.id} />}
         {removed.map((line) => <Text key={line} accessibilityLiveRegion="polite" style={[muted, styles.retired]}>{line}</Text>)}
         {old !== null && <Text accessibilityLiveRegion="polite" style={[body, styles.old, { backgroundColor: colors.soft }]}>{t('product.old', { count: old })}</Text>}
@@ -492,7 +511,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
               label: t('results.editNutrient', { name: capitalize(nutrientLabel(key, true)), value: draft.nutrition[key]! }),
               to: { screen: 'value', field: key } as Destination,
             })),
-            ...(session.stored ? [] : [{ label: t('reply.open'), to: { screen: 'reply' } as Destination }]),
+            ...(session.stored || session.record ? [] : [{ label: t('reply.open'), to: { screen: 'reply' } as Destination }]),
             { label: t(session.label ? 'results.misread' : 'results.editText'), to: { screen: 'text' } as Destination },
           ].map(({ label, to }, index) => (
             <Pressable
@@ -530,11 +549,11 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         ) : (
           <View style={styles.footerActions}>
             <View style={styles.footerMain}>
-              <Button
+              {session.record ? <Button icon="camera" label={t('record.scan')} onPress={() => onNavigate({ screen: 'retake' })} /> : <Button
                 label={session.stored?.name ? t('results.updateNamed', { name: session.stored.name })
                   : t(session.stored ? 'results.updateStored' : unsuitable ? 'results.saveUnsuitable' : 'results.save')}
                 onPress={() => onNavigate({ screen: session.stored ? 'update' : 'save' })}
-              />
+              />}
             </View>
             <NextButton onPress={() => onNavigate({ screen: 'new' })} />
           </View>
@@ -606,6 +625,7 @@ const styles = StyleSheet.create({
   messageTitle: { fontSize: 26, lineHeight: 31 },
   messageActions: { alignSelf: 'stretch', marginTop: spacing.sm },
   product: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: spacing.sm },
+  record: { gap: 4, marginBottom: spacing.sm },
   labelText: { gap: 4, marginTop: spacing.lg },
   links: { marginTop: spacing.lg, marginBottom: spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, overflow: 'hidden' },
   link: { ...touchTarget, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },

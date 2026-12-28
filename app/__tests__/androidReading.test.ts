@@ -27,6 +27,6 @@ it('preserves the existing Apple reader completeness check', () => {
 
 it('keeps readable general text distinct from an unreadable image', () => {
   const general = { ...raw, unreadDetectionAvailable: false, lines: [{ ...raw.lines[0], text: 'Serin ve kuru yerde saklayınız.' }] };
-  expect(parseReading(general, 'file:///label.jpg')).toEqual({ kind: 'no_ingredients' });
+  expect(parseReading(general, 'file:///label.jpg')).toMatchObject({ kind: 'no_ingredients' });
   expect(parseReading({ ...general, lines: [] }, 'file:///label.jpg')).toEqual({ kind: 'unreadable' });
 });
