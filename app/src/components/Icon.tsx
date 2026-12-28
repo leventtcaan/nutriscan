@@ -7,6 +7,8 @@ const sources = {
   check: require('../../assets/icons/check.png'),
   close: require('../../assets/icons/close.png'),
   'cloud-off': require('../../assets/icons/cloud-off.png'),
+  down: require('../../assets/icons/down.png'),
+  up: require('../../assets/icons/up.png'),
   document: require('../../assets/icons/document.png'),
   eye: require('../../assets/icons/eye.png'),
   family: require('../../assets/icons/family.png'),

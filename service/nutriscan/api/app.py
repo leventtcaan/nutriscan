@@ -351,7 +351,7 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
             return _problem(503, _NO_PRODUCT_LOOKUP)
         from ..products.alternatives import Unavailable
         try:
-            return products_to_api(catalog.identify(payload.barcode, payload.front_text))
+            return products_to_api(catalog.identify(payload.barcode, payload.front_text), dictionary)
         except Unavailable:
             return _problem(503, _NO_PRODUCT_LOOKUP)
 

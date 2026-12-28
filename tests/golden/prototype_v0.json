@@ -10983,9 +10983,9 @@
     "1L e Yağlı Süt Pinat",
     "1l e yağlı süt pinat",
     "ingredient",
-    "",
-    "unknown",
-    0.0
+    "en:milk",
+    "fuzzy",
+    0.429
    ]
   ],
   "results": {
@@ -11061,24 +11061,15 @@
     ]
    },
    "laktoz_intoleransi": {
-    "sonuc": "Doğrulanamadı",
+    "sonuc": "Dikkat",
     "kurallar": [
      {
-      "kural_id": "LAK-02",
-      "sonuc": "Engel bulunmadı",
-      "neden": "Süt/laktoz beyanı yok (beyan zorunlu) (varsayılan)",
-      "kaynak": "ekip-karari",
-      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7. Önceki parametre: yalniz_LAK01_tetiklenmediyse",
-      "ifadeler": []
-     },
-     {
-      "kural_id": "-",
-      "sonuc": "Doğrulanamadı",
-      "neden": "tanınmayan içerik: PI Gercek Yaşam Gerçek Lezzet Doğal 0%100 Net, 1L e Yağlı Süt Pinat",
-      "kaynak": "AGENTS.md kırmızı çizgi 3",
-      "dogrulama": "",
+      "kural_id": "LAK-01",
+      "sonuc": "Dikkat",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: 1L e Yağlı Süt Pinat)",
+      "kaynak": "efsa-laktoz-2010",
+      "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       0,
        1
       ]
      }

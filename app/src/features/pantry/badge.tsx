@@ -10,6 +10,7 @@ import { typography, useTheme } from '../../theme';
 import { OUTCOME_SEVERITY } from '../results/outcomeExplanation';
 import { evaluator, worstFor } from './evaluations';
 import type { Product } from './pantryStore';
+import { capitalize } from '../review/reviewModel';
 
 interface Badge {
   outcome: Outcome | null;
@@ -22,6 +23,8 @@ interface Badge {
   status: 'pending' | 'unavailable' | null;
   /** Everyone shown has an answer, and nothing was found for any of them. */
   clear: boolean;
+  /** What the outcome rests on, in a few words: the words of the label, or what is missing. */
+  why: string | null;
 }
 
 /** The strongest known result and, separately, whether anyone is still missing an answer. */
@@ -43,50 +46,61 @@ export function badge(product: Product, people: readonly Person[], conditions: r
     }
   }
   const status = missing ? (evaluator.isPending(product.id) ? 'pending' : 'unavailable') : null;
-  return { outcome, people: about, shared: people.length > 1, everyone: about.length === people.length, status, clear: people.length > 0 && !outcome && !missing };
+  const reasons = outcome ? evaluator.reasons(product, conditions, [...new Set(about.flatMap(({ conditions: ids }) => ids))], outcome) : [];
+  // Without a finding there are no words to name, and one reason for each condition would be a list of the same thing.
+  const words = [...new Set(reasons.flatMap(({ reason }) => (outcome === 'UNVERIFIED' ? reason : reason.split(', '))))];
+  const why = (outcome === 'UNVERIFIED' && words.length > 1 ? t('pantry.nothingFound') : words.slice(0, 2).join(', ')) || null;
+  return { why, outcome, people: about, shared: people.length > 1, everyone: about.length === people.length, status, clear: people.length > 0 && !outcome && !missing };
 }
 
-export function spokenBadge({ outcome, people, status, clear }: Badge): string[] {
+export function spokenBadge({ outcome, people, status, clear, why }: Badge): string[] {
   const names = people.map(displayName).join(', ');
   return [
     ...(outcome ? [`${outcome === 'NOT_SUITABLE' ? t('pantry.notFor', { names }) : t('pantry.for', { name: names, outcome: t(`outcome.${outcome}`) })}.`] : []),
+    ...(why ? [`${why}.`] : []),
     ...(clear ? [`${t('outcome.NO_ISSUE_FOUND')}.`] : []),
     ...(status ? [`${t(`pantry.${status}`)}.`] : []),
   ];
 }
 
-/** The result as its own line: icon, word and, with several people at home, whom it is about. */
-export function BadgeLine({ badge: { outcome, people, shared, everyone, status, clear } }: { badge: Badge }) {
+/** The result at the start of a row, in the place where other lists have a picture: a cropped label says nothing there. */
+export function BadgeTile({ badge: { outcome, clear, status } }: { badge: Badge }) {
   const { colors } = useTheme();
   const result = outcome ?? (clear ? 'NO_ISSUE_FOUND' : null);
   return (
+    <View
+      testID={result ? `badge-${result}` : undefined}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.tile, { backgroundColor: result ? colors.outcome[result].background : colors.soft }]}
+    >
+      {result ? <OutcomeIcon outcome={result} size={30} onBanner /> : <Icon name={status === 'pending' ? 'retry' : 'cloud-off'} size={24} color={colors.muted} />}
+    </View>
+  );
+}
+
+/** The outcome, whom it is about when several people live here, and below it why. */
+export function BadgeLine({ badge: { outcome, people, shared, everyone, status, clear, why } }: { badge: Badge }) {
+  const { colors } = useTheme();
+  const result = outcome ?? (clear ? 'NO_ISSUE_FOUND' : null);
+  const who = outcome && shared ? (everyone ? t('pantry.everyone') : people.map(displayName).join(', ')) : null;
+  return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.lines}>
       {result && (
-        <View testID={`badge-${result}`} style={styles.line}>
-          <OutcomeIcon outcome={result} size={18} />
-          <Text maxFontSizeMultiplier={1.6} style={[styles.text, { color: result === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
-            {t(`outcome.${result}`)}
-          </Text>
-        </View>
-      )}
-      {outcome && shared && (
-        <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>
-          {everyone ? t('pantry.everyone') : people.map(displayName).join(', ')}
+        <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[styles.text, { color: result === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
+          {[t(`outcome.${result}`), who].filter(Boolean).join(t('results.separator'))}
         </Text>
       )}
+      {why && <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[typography.note, { color: colors.muted }]}>{capitalize(why)}</Text>}
       {status && (
-        <View testID={`badge-${status}`} style={styles.line}>
-          <Icon name={status === 'pending' ? 'retry' : 'cloud-off'} size={18} color={colors.muted} />
-          <Text maxFontSizeMultiplier={1.6} style={[typography.note, styles.shrink, { color: colors.muted }]}>{t(`pantry.${status}`)}</Text>
-        </View>
+        <Text testID={`badge-${status}`} maxFontSizeMultiplier={1.6} style={[typography.note, { color: colors.muted }]}>{t(`pantry.${status}`)}</Text>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  tile: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   lines: { gap: 2 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  shrink: { flexShrink: 1 },
-  text: { ...typography.note, fontWeight: '600', flexShrink: 1 },
+  text: { ...typography.note, fontWeight: '700' },
 });

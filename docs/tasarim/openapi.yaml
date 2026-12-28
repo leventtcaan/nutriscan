@@ -460,6 +460,9 @@ components:
         name: { type: [string, 'null'] }
         brand: { type: [string, 'null'] }
         ingredients_text: { type: [string, 'null'], description: Kaynağın kaydettiği metin; yoksa null }
+        name_foods:
+          type: [string, 'null']
+          description: İçindekiler kayıtlı değilse ürünün adından kesin okunan gıdalar ("lor peyniri"). Yalnız uyarı içindir, olumlu sonuç vermez
         label:
           type: object
           required: [seen_on, source, url]

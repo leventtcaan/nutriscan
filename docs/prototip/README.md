@@ -7,7 +7,7 @@
 Kullanıcı bu tür uygulamaları zaten biliyor (Yuka, Fig, Olive, TaraGör). Alışkanlığını değiştirmeyiz, farkı içerikte kurarız.
 
 - **Alt menü:** Ürünler, İçerikler, ortada büyük **Tara**, Aile, Ayarlar. Yerleri değişmez.
-- **Liste satırı:** solda küçük fotoğraf, ortada ad ve sonuç, sağda ok. Gri zemin üstünde beyaz gruplar.
+- **Liste satırı:** solda sonuç simgesi, ortada ad, sonuç ve nedeni, sağda ok. Kırpılmış etiket fotoğrafı ürünü anlatmadığı için listede yoktur. Gri zemin üstünde beyaz gruplar.
 - **Sonuç ekranı sırası:** ürün, cevap, evdeki herkes için bir satır, içindekiler, işlemler.
 - **Renk:** yüzeyler nötr gri. Renk yalnız sonuçta, ana düğmede ve iki yerde lacivert zeminde: tanıtım ve boş ana ekrandaki büyük kart. Telefonun kendi yazı tipi kullanılır.
 - **Tanıtım:** üç sayfa, her sayfada tek cümle ve bir canlandırma. "Geç" ile atlanır. Örnek paketin cevapları servisin o metne verdiği gerçek cevaplardır; kurallar değişirse yeniden bakılır.
@@ -39,6 +39,13 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 - **Kendiliğinden okuma (28 Aralık):** kamera açıkken düğmeye basmak gerekmez. Barkodun kaydında bir bulgu varsa sonuç açılır, yoksa kamera içindekileri
   görene kadar sessizce okur. Düğme ve galeri yedek yoldur. Adı "glutensiz" gibi bir şey söyleyen ürünün kaydı kendiliğinden açılmaz, paketi okunur.
 - **Sade sonuç (28 Aralık):** ekranda ürün, cevap ve tek işlem durur. Açıklama, sayılar ve kelimelerin anlamı "Ayrıntılar"ın altındadır. Okunan sayı için onay sorulmaz.
+- **Önce bulgu (28 Aralık):** sonuçta bulgusu olan durumlar tek tek, doğrulanamayanlar tek katlanır satırda durur ("7 durum doğrulanamadı"). En üstte her zaman en ağır
+  sonuç vardır: "Engel bulunmadı", doğrulanamayan bir durumun üstüne çıkmaz. Fotoğrafta etiketin tam genişliği görünür, satırlar yarım kesilmez.
+- **Her sonucun nedeni yanında (28 Aralık):** listelerde ve kişi satırlarında sonucun altında hangi kelimeye dayandığı yazar. Adı olmayan ürüne ilk iki içeriği ad olur.
+- **İçerikler (28 Aralık):** hastalık sekmeleri yerine tek liste; her durum kendi başlığında, kimin için olduğu altında. Bugün bakılanlar da sayılır.
+- **Ayarlar (28 Aralık):** "Sonuçlar ne demek?" ve "Kaynaklar" eklendi. Kaynak listesini kural tablosuyla karşılaştıran bir test vardır (`app/__tests__/sources.test.ts`).
+- **Fotoğraftaki barkod (28 Aralık):** galeriden seçilen ya da çekilen fotoğrafta da okunur. İçindekiler okunduysa sonuç ondan çıkar, barkod yalnız ürünün adını verir.
+- **Addan uyarı (28 Aralık):** içindekileri kayıtlı olmayan üründe adının söylediği gıdaya bakılır ("Lor Peyniri" → süt). Yalnız uyarı verir, "Engel bulunmadı" veremez; ekranda ada göre bakıldığı yazar.
 - **Android kamera:** kamera ve galeri cihaz içi ML Kit okuyucusunu kullanır. Okuma tamamlandı iddiası verilmez; çekim, metin düzeltme ve elle yazma yolları korunur.
 - **Bugün baktıkların:** Dolap'ın en üstünde, Dolap'a konmamış taramalar. Kamerada "3 ürüne baktın" yazar.
 - **Besin tablosunu çek:** Eksik sayıyı paketin öteki yüzünden okur, "Tamam" denince sayılır.

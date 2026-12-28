@@ -35,6 +35,9 @@ export interface NotebookWord {
 
 const fold = (text: string) => text.normalize('NFC').toLocaleLowerCase('tr-TR').replace(/\s+/gu, ' ').trim();
 
+/** "Yulaf ezmesi %25": how much is in one product is no part of the name. */
+const withoutShare = (text: string) => text.replace(/\(?(?:%\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*%)\)?/gu, ' ').replace(/\s+/gu, ' ').trim();
+
 /**
  * The words come from the service's answer, through the mentions its rules cite. The app keeps no list of its own, so a
  * new rule or condition fills the notebook without an update.
@@ -44,12 +47,12 @@ export function citedWords({ mentions, results }: Pick<AnalysisResponse, 'mentio
   return results.flatMap(({ condition_id: conditionId, reasons }) => reasons.flatMap(({ mention_ids, outcome, rule_id, source }) => (
     rule_id === '-' ? [] : (mention_ids ?? []).flatMap((id): CitedWord[] => {
       const mention = byId.get(id);
-      const name = mention && mentionName(mention);
+      const name = mention && withoutShare(mentionName(mention) ?? '');
       return mention && name ? [{
         conditionId,
         concept: mention.match.concept_id || fold(name),
         name,
-        raw: mention.raw.trim(),
+        raw: withoutShare(mention.raw),
         mayContain: mention.kind === 'may_contain',
         outcome,
         source: { document: source.document, section: source.section ?? null, url: source.url ?? null },

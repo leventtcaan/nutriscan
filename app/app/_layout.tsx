@@ -53,6 +53,8 @@ function Navigation() {
         <Stack.Screen name="settings" options={{ animation: 'none' }} />
         <Stack.Screen name="privacy" />
         <Stack.Screen name="about" />
+        <Stack.Screen name="outcomes" />
+        <Stack.Screen name="sources" />
       </Stack.Protected>
       <Stack.Protected guard={!accepted}>
         <Stack.Screen name="onboarding" />

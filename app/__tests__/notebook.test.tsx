@@ -10,7 +10,8 @@ import { evaluator } from '../src/features/pantry/evaluations';
 import { connectPantry, getPantry } from '../src/features/pantry/pantry';
 import { createPantry, type NewProduct } from '../src/features/pantry/pantryStore';
 import { t } from '../src/i18n';
-import { resetSession, updateSession } from '../src/state/session';
+import { resetSession, startFromTrip, updateSession } from '../src/state/session';
+import { clearTrip, rememberOpen } from '../src/state/trip';
 import { memoryFiles } from './memoryPantryFiles';
 
 /** A service that finds what the text says; the app must not know any of these words itself. */
@@ -43,6 +44,7 @@ const product = (name: string, ingredientsText: string): NewProduct => ({
 
 beforeEach(async () => {
   resetSession();
+  clearTrip();
   evaluator.forget();
   connectPantry(createPantry(memoryFiles().api));
   updateSession({ selected: ['colyak', 'diyabet'], catalog: conditions.conditions });
@@ -66,6 +68,12 @@ describe('the notebook\'s words', () => {
     expect(pages[1].words).toEqual([]);
   });
 
+  it('leaves the share out of the name, so one ingredient is one row', () => {
+    const { mentions, results } = answer('buğday unu');
+    const words = citedWords({ results, mentions: mentions.map((mention) => ({ ...mention, raw: 'buğday unu (%12,5)' })) });
+    expect(words[0]).toMatchObject({ name: 'buğday unu', raw: 'buğday unu' });
+  });
+
   it('cuts the label around the word and never in the middle of nothing', () => {
     expect(snippet('Şeker, buğday unu, kakao', 'buğday unu')).toEqual({ before: 'Şeker, ', word: 'buğday unu', after: ', kakao' });
     expect(snippet('Çok uzun bir içindekiler listesi, buğday unu', 'buğday unu')!.before.length).toBeLessThanOrEqual(13);
@@ -87,6 +95,19 @@ describe('Defter', () => {
     expect(handlers.onWord).toHaveBeenCalledWith('colyak', 'en:zurna');
     // No rule about sugar cites a word, so there is no empty page to open.
     expect(screen.queryByRole('button', { name: 'Diyabet' })).toBeNull();
+  });
+
+  it('groups by condition under whom it is about, and counts what was looked at today', async () => {
+    updateSession({ people: [
+      { id: '1', name: 'Elif', color: 0, conditions: ['colyak'] }, { id: '2', name: 'Annem', color: 1, conditions: ['diyabet'] },
+    ] as never });
+    startFromTrip({ id: 't', at: 0, draft: { ingredientsText: 'Mısır, buğday unu', basis: 'per_100g', nutrition: {} }, label: null, unread: false, textEdited: false, absent: new Set(), stored: null } as never);
+    rememberOpen();
+    await render(<NotebookScreen {...props()} />);
+    expect(await screen.findByRole('button', { name: 'buğday unu. 3 üründe' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Çölyak' })).toBeTruthy();
+    expect(screen.getByText('Elif')).toBeTruthy();
+    expect(screen.queryByText('Annem')).toBeNull();
   });
 
   it('says that the words come from examples or trial rules', async () => {

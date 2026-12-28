@@ -2,6 +2,7 @@
 from itertools import chain
 
 from .. import codes, rules
+from ..products.find import name_foods
 
 _API_NUTRIENTS = ("sugars_g", "salt_g", "sodium_g", "carbohydrate_g")   # request fields the rule table can read
 
@@ -126,13 +127,14 @@ def _why_tr(candidate, condition_names):
             f"Paket kaynakta en son {candidate.seen_on:%d.%m.%Y} tarihinde görüldü."]
 
 
-def products_to_api(found):
+def products_to_api(found, dictionary):
     return {
         "products": [{
             "barcode": p.barcode,
             "name": p.name,
             "brand": p.brand,
             "ingredients_text": p.ingredients_text,
+            "name_foods": None if p.ingredients_text else name_foods(p.name, dictionary),
             "label": {"seen_on": p.seen_on.isoformat(), "source": p.source, "url": f"{_ATTRIBUTION['url']}/product/{p.barcode}"},
         } for p in found],
         "notice_tr": _LABEL_WARNING,

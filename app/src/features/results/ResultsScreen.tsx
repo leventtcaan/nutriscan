@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from '../../components/Text';
@@ -117,7 +117,7 @@ const ResultRow = memo(function ResultRow({ card, note, onOpen }: CardProps) {
             <Text style={[styles.outcomeText, styles.rowName, { color: card.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{card.label}</Text>
           </View>
         </View>
-        <Text style={muted}>{note ?? shortLine(card)}</Text>
+        <Text style={muted}>{capitalize(note ?? shortLine(card))}</Text>
         {card.limitNote && <Text style={muted}>{card.limitNote}</Text>}
         {card.missingNutrition && <Text style={muted}>{card.missingNutrition.text}</Text>}
         {card.scopeNote && <Text style={muted}>{card.scopeNote}</Text>}
@@ -147,7 +147,7 @@ function RecordNotice({ record }: { record: KnownProduct }) {
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[typography.section, { color: colors.text }]}>
         {[record.name, record.name?.toLocaleLowerCase('tr-TR').includes(record.brand?.toLocaleLowerCase('tr-TR') ?? '') ? null : record.brand].filter(Boolean).join(t('results.separator')) || record.barcode}
       </Text>
-      <Text style={[typography.note, { color: colors.muted }]}>{t('record.note', { date })}</Text>
+      <Text style={[typography.note, { color: colors.muted }]}>{record.ingredients_text ? t('record.note', { date }) : t('record.nameNote')}</Text>
       <Pressable accessibilityRole="link" hitSlop={10} onPress={() => void Linking.openURL(record.label.url)}>
         <Text style={[typography.note, { color: colors.muted, textDecorationLine: 'underline' }]}>{t('record.source')}</Text>
       </Pressable>
@@ -180,6 +180,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const [cooldown, setCooldown] = useState(0);
   const [groupOpen, setGroupOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [openShown, setOpenShown] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
   const session = useSession();
   const { revision, analysis: answer, draft, personName, selected, absent, catalog, personId } = session;
   // One answer holds everyone; changing the person only shows another part of it.
@@ -212,6 +214,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     setWaiting(false);
     setGroupOpen(false);
     setDetailsOpen(false);
+    setOpenShown(false);
     updateSession({ analysis: null });
     const waitingTimer = setTimeout(() => {
       if (active) setWaiting(true);
@@ -228,7 +231,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             .then((list) => updateSession({ catalog: list?.conditions ?? [] })).catch(() => undefined),
         ]);
         if (active) {
-          const response = unreadLines(current) ? withUnreadLines(received, current.record ? 'record' : 'photo') : received;
+          const response = unreadLines(current) ? withUnreadLines(received, current.record ? (current.record.ingredients_text ? 'record' : 'name') : 'photo') : received;
           const empty = response.results.length === 0;
           updateSession({ analysis: empty ? null : response });
           setRequest({ status: empty ? 'empty' : 'answered' });
@@ -311,14 +314,14 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     return { marks: placeWords(words.flat(), place), focus: first ?? ingredientsBoxes(photoLabel) };
   }, [photoLabel, words]);
 
-  const unknown = useWords(useMemo(() => (answer ? unreadWords(analysis ?? answer) : []), [analysis, answer]), client);
+  const unknown = useWords(useMemo(() => (answer && !session.record ? unreadWords(analysis ?? answer) : []), [analysis, answer, session.record]), client);
 
   const openWhy = useCallback((conditionId: string) => onNavigate({ screen: 'why', conditionId }), [onNavigate]);
   const body = [typography.body, { color: colors.text }];
   const muted = [typography.note, { color: colors.muted }];
   const { pinned, disclaimer } = resultNotice(client, analysis);
 
-  const strip = answer && people.length > 1 && <PeopleStrip people={people} personId={personId} results={answer.results} />;
+  const strip = answer && people.length > 1 && <PeopleStrip people={people} personId={personId} answer={answer} />;
 
   function neededField(card: ResultCard): string | null {
     const action = card.missingNutrition?.action ?? card.line.action;
@@ -425,7 +428,12 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
       );
     }
 
-    const [first, ...others] = view.cards;
+    // What was found comes first and alone. Conditions nothing was found for share one line: ten rows of "Doğrulanamadı"
+    // would bury the one answer the user came for.
+    // The strongest result stays on top: "Engel bulunmadı" never stands above a condition that is still open.
+    const [first, ...below] = view.cards;
+    const others = below.filter(({ outcome }) => outcome !== 'UNVERIFIED');
+    const rest = below.filter(({ outcome }) => outcome === 'UNVERIFIED');
     // The answer comes first. Only when it is not settled yet do the lines that were missed explain it.
     const refused = first.outcome === 'NOT_SUITABLE';
     const unreadNotice = !session.record && unreadLines(session) && (
@@ -449,7 +457,6 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           <>
             <ResultBanner card={first} personName={activeName} who={who} note={noteFor(first)} onOpen={openWhy} />
             {strip}
-            {refused && unreadNotice}
             <View style={styles.action}>{renderAction(first)}</View>
             {others.map((card, index) => (
               <View key={card.conditionId} style={index > 0 && { borderTopWidth: 1, borderColor: colors.line }}>
@@ -457,11 +464,12 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
                 <View style={styles.rowAction}>{renderAction(card)}</View>
               </View>
             ))}
+            {rest.length > 0 && renderOpen(rest, first.outcome === 'UNVERIFIED')}
           </>
         )}
-        {!unreadNotice && <Misread misread={unknown.misread} fix={photoLabel ? { label: t('unread.retake'), onPress: () => onNavigate({ screen: 'retake' }) }
+        {!refused && !unreadNotice && <Misread misread={unknown.misread} fix={photoLabel ? { label: t('unread.retake'), onPress: () => onNavigate({ screen: 'retake' }) }
           : { label: t('results.fixText'), onPress: () => onNavigate({ screen: 'text' }) }} />}
-        {!photoLabel && (
+        {!photoLabel && (!session.record || session.record.ingredients_text) && (
           <View style={styles.labelText}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('product.text')}</Text>
             <Text style={[typography.label, { color: colors.muted }]}>
@@ -482,9 +490,45 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           <Button variant="text" align="start" label={t('results.unfinished', { names: unfinished.map(displayName).join(', ') })} onPress={() => onNavigate({ screen: 'family' })} />
         )}
         <Button label={t('results.details')} expanded={detailsOpen} variant="text" align="start" onPress={() => setDetailsOpen(!detailsOpen)} />
-        {detailsOpen && renderDetails(view.explanation)}
+        {detailsOpen && (
+          // Opened below the fold it would look as if nothing happened.
+          <View testID="details" onLayout={({ nativeEvent: { layout } }) => scrollRef.current?.scrollTo({ y: layout.y - 56, animated: !reduceMotion })}>
+            {refused && unreadNotice}
+            {renderDetails(view.explanation)}
+          </View>
+        )}
         {disclaimer && <Text style={[muted, styles.center]}>{disclaimer}</Text>}
       </>
+    );
+  }
+
+  /** The conditions without a finding, in one line that opens. */
+  function renderOpen(cards: ResultCard[], also: boolean) {
+    const names = cards.map(({ shortName }) => shortName).join(', ');
+    const title = t(also ? 'results.openAlso' : 'results.open', { count: cards.length });
+    return (
+      <View testID="open-results" style={[styles.open, { borderColor: colors.line }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${title}. ${names}. ${t('outcome.UNVERIFIED')}.`}
+          accessibilityState={{ expanded: openShown }}
+          onPress={() => setOpenShown(!openShown)}
+          style={({ pressed }) => [styles.openHead, pressed && { opacity: 0.6 }]}
+        >
+          <OutcomeIcon outcome="UNVERIFIED" size={26} />
+          <View style={styles.fill}>
+            <Text maxFontSizeMultiplier={1.7} style={[typography.body, styles.openTitle, { color: colors.text }]}>{title}</Text>
+            <Text maxFontSizeMultiplier={1.4} numberOfLines={openShown ? undefined : 1} style={muted}>{names}</Text>
+          </View>
+          <Icon name={openShown ? 'up' : 'down'} size={20} color={colors.muted} />
+        </Pressable>
+        {openShown && cards.map((card) => (
+          <View key={card.conditionId} style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: spacing.sm }}>
+            <ResultRow card={card} personName={null} note={noteFor(card)} onOpen={openWhy} />
+            <View style={styles.rowAction}>{renderAction(card)}</View>
+          </View>
+        ))}
+      </View>
     );
   }
 
@@ -532,7 +576,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const photoHeight = height - sheetHeight + 28;
   const scroll = (
     <>
-      <ScrollView style={styles.fill} contentContainerStyle={styles.content}>{renderContent()}</ScrollView>
+      <ScrollView ref={scrollRef} style={styles.fill} contentContainerStyle={styles.content}>{renderContent()}</ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         {view.status === 'content' && pinned && (
           <Text maxFontSizeMultiplier={1.4} style={[typography.note, styles.center, { color: colors.muted }]}>{pinned}</Text>
@@ -608,6 +652,9 @@ const styles = StyleSheet.create({
   rowName: { flexShrink: 1 },
   rowOutcome: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   outcomeText: { ...typography.note, fontWeight: '700' },
+  open: { marginTop: spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, overflow: 'hidden' },
+  openHead: { ...touchTarget, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm },
+  openTitle: { fontWeight: '600' },
   rowAction: { paddingLeft: 60, marginBottom: spacing.xs },
   action: { marginTop: spacing.xs },
   explanation: { gap: 4, paddingVertical: spacing.sm },

@@ -1,4 +1,4 @@
-import { type BarcodeScanningResult, type BarcodeType, CameraView, useCameraPermissions } from 'expo-camera';
+import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { answers, byBarcode, byFront, type Recognised } from '../products/identify';
 import { canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
 import { Icon } from '../../components/Icon';
+import { BARCODES, barcodeOn } from './barcode';
 import { camera as look, usePaper } from './look';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
@@ -15,13 +16,11 @@ import { ScanLine } from './ScanLine';
 import { strings } from './strings';
 import type { LabelNutrient, PackId, Photo, ScanResult } from './types';
 
-type Problem = 'no_value' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
+type Problem = 'no_value' | 'not_listed' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
 type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null }
   | { is: 'problem'; problem: Problem; photo: string | null }
   | { is: 'which'; found: readonly Recognised[]; photo: string };
 
-/** The codes printed on food. */
-const BARCODES: BarcodeType[] = ['ean13', 'ean8', 'upc_a'];
 /** The pack in the hand can change, so a barcode counts for the photo only this long after it was last seen. */
 const PACK_MS = 45_000;
 /** The pack of the last result is often still in front of the camera; it counts again once it was out of sight this long. */
@@ -35,6 +34,7 @@ const pause = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolv
 const PROBLEMS = {
   unreadable: { icon: 'eye', title: strings.blurryTitle, body: strings.blurryBody },
   no_ingredients: { icon: 'turn', title: strings.otherSideTitle, body: strings.otherSideBody },
+  not_listed: { icon: 'turn', title: strings.notListedTitle, body: strings.notListedBody },
   no_value: { icon: 'turn', title: strings.noValueTitle, body: strings.noValueBody },
   failed: { icon: 'eye', title: strings.failedTitle, body: strings.failedBody },
   unavailable: { icon: 'keyboard', title: strings.unavailableTitle, body: strings.unavailableBody },
@@ -147,8 +147,8 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
 
   const packNow = () => (packRef.current && Date.now() - seenAt.current < PACK_MS ? packRef.current.id : null);
 
-  function handOver(result: ScanResult & { kind: 'label' }) {
-    const known = packNow();
+  function handOver(result: ScanResult & { kind: 'label' }, seen: PackId | null = null) {
+    const known = packNow() ?? seen;
     onScanned(known ? { ...result, label: { ...result.label, pack: known } } : result);
   }
 
@@ -220,14 +220,14 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     };
   }, [watching]);
 
-  /** `choose` gives the photo, or null when the user changed their mind. */
-  async function read(choose: () => Promise<string | Photo | null>) {
+  /** `from` gives the photo, or null when the user changed their mind. */
+  async function read(from: () => Promise<string | Photo | null>) {
     stopReading();
     const mine = attempt.current;
     const current = () => attempt.current === mine;
     let photo: string | null = null;
     try {
-      const chosen = await choose();
+      const chosen = await from();
       photo = typeof chosen === 'string' ? chosen : chosen?.uri ?? null;
       if (!current()) return void (photo && forgetPhoto(photo));
       if (!photo) return setPhase({ is: 'aiming' });
@@ -242,8 +242,15 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
         drop();
         return table.onRead(found);
       }
-      const result = await scanLabel(photo);
+      const [result, code] = await Promise.all([scanLabel(photo), onRecognised ? barcodeOn(photo) : null]);
+      // The barcode counts also on a photo: it names a label that was read, and answers for one that was not.
+      const product = code ? await byBarcode(code) : null;
       if (!current()) return;
+      if (code && result.kind !== 'label') {
+        if (!product) return setPhase({ is: 'problem', problem: 'not_listed', photo });
+        setReady(false);
+        return void choose(product);
+      }
       if (result.kind === 'no_ingredients' && onRecognised) {
         const found = await byFront(result.text);
         if (!current()) return;
@@ -251,7 +258,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       }
       if (result.kind === 'label') {
         held.current = null;
-        handOver(result);
+        handOver(result, code ? { barcode: code, name: product?.name ?? null } : null);
       } else setPhase({ is: 'problem', problem: result.kind, photo });
     } catch (error) {
       if (__DEV__) console.warn('scan failed', error instanceof Error ? error.name : 'UnknownError');

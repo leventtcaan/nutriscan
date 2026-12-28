@@ -41,9 +41,10 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /** Where the whole photo is drawn, in viewport points. The marks use the same rectangle, so they cannot drift from it. */
-export function photoFrame({ photo, viewport, focus, top = 0, bottom = 0, lineHeight = 32 }: FrameOptions): Rect {
-  const cover = Math.max(viewport.width / photo.width, viewport.height / photo.height);
-  const base = { width: photo.width * cover, height: photo.height * cover };
+export function photoFrame({ photo, viewport, focus, top = 0, bottom = 0, lineHeight = 22 }: FrameOptions): Rect {
+  // The whole width of the label is the least: filling a tall area with a wide photo would cut every line in half.
+  const fit = viewport.width / photo.width;
+  const base = { width: viewport.width, height: photo.height * fit };
   const area = union(focus);
   const free = Math.max(viewport.height - top - bottom, 1);
   const zoom = area ? clamp(Math.min(
@@ -60,7 +61,7 @@ export function photoFrame({ photo, viewport, focus, top = 0, bottom = 0, lineHe
     height,
     x: clamp(viewport.width / 2 - (target.x + target.width / 2) * width, viewport.width - width, 0),
     // Near the photo's lower edge it may end above the covered strip, so the focused line never hides behind the panel.
-    y: clamp(top + free / 2 - (target.y + target.height / 2) * height, viewport.height - bottom - height, 0),
+    y: height <= free ? top + (free - height) / 2 : clamp(top + free / 2 - (target.y + target.height / 2) * height, viewport.height - bottom - height, 0),
   };
 }
 

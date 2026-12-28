@@ -130,11 +130,14 @@ export function startFromProduct({ id, ingredientsText, basis, nutrition, comple
   updateSession({ storedRevision: session.revision });
 }
 
+/** What is known without the pack: the recorded ingredients, else the foods the name itself says ("lor peyniri"). */
+export const recordedText = ({ ingredients_text, name_foods }: KnownProduct): string => ingredients_text ?? name_foods ?? '';
+
 /** Shows what somebody recorded for a product, until its own label is photographed. */
 export function startFromRecord(record: KnownProduct): void {
   changeRequest({
     ...emptyProduct, stored: null, unread: true, record, pack: { barcode: record.barcode, name: record.name },
-    draft: { ...emptyDraft, ingredientsText: record.ingredients_text ?? '' },
+    draft: { ...emptyDraft, ingredientsText: recordedText(record) },
   });
 }
 

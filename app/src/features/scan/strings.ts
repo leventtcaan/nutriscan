@@ -44,6 +44,8 @@ export const strings = {
   otherSideBody: 'Paketin diğer yüzünü çevir.',
   noValueTitle: 'Bu sayıyı tabloda bulamadım',
   noValueBody: 'Tabloyu düz tutup tekrar çek ya da sayıyı kendin yaz.',
+  notListedTitle: 'Bu barkod kayıtlı değil',
+  notListedBody: 'Paketin arkasındaki içindekiler listesini çek, ondan bakayım.',
   failedTitle: 'Fotoğraf okunamadı',
   failedBody: 'Tekrar çekebilir ya da listeyi elle yazabilirsin.',
   unavailableTitle: 'Bu telefonda yazı okunamıyor',

@@ -112,7 +112,7 @@ describe('"Hangi rafa?"', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Almıyoruz' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
     const [second, original] = getPantry().get().products;
-    expect([original.name, second.name]).toEqual(['Adsız ürün', 'Adsız ürün 2']);
+    expect([original.name, second.name]).toEqual(['Buğday unu, şeker', 'Pirinç']);
     expect(memory.files.get(second.photo!)).toBe('copy of file:///cache/second.jpg');
   });
 
@@ -257,6 +257,7 @@ describe('a stored product on the result screen', () => {
     openStored(await getPantry().add({ ...product, complete: false }));
     await render(<ResultsScreen client={client()} onNavigate={jest.fn()} />);
     await screen.findAllByTestId('result-card');
+    await fireEvent.press(screen.getByRole('button', { name: t('results.details') }));
     expect(screen.getByText(t('unread.title'))).toBeTruthy();
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/Engel bulunmadı/);
   });

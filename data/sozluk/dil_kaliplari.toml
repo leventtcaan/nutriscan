@@ -35,7 +35,7 @@ instruction_words = ["son", "tüketim", "tarihi", "tarihine", "stt", "skt", "ve"
 # olumlu sonucu desteklemez. Aşağıdaki kelimelerden biri de geçiyorsa ifade okunmamış kalır: muaf türev (TGK Ek-1),
 # başka bitki ("kara buğday"), glutensiz beyanı ya da üretim yeri notu.
 named_source_blockers = ["glikoz", "glukoz", "dekstroz", "maltodekstrin", "alkol", "distilat", "kara", "glutensiz",
-                         "üretilmiştir", "üretilmektedir", "işlenen", "işlenmektedir", "tesiste", "hatta", "eser", "iz",
+                         "işlenen", "işlenmektedir", "tesiste", "hatta", "eser", "iz",
                          "free", "no", "not", "may", "traces", "sans", "noir", "ohne", "glutenfrei", "kann", "peut"]
 
 [named_sources]
@@ -44,6 +44,9 @@ named_source_blockers = ["glikoz", "glukoz", "dekstroz", "maltodekstrin", "alkol
 "en:rye" = ["çavdar", "çavdarlı", "çavdardan"]
 "en:oat" = ["yulaf", "yulaflı", "yulaftan"]
 "en:gluten" = ["contains gluten", "contains wheat gluten", "contient du gluten", "enthält gluten", "bevat gluten"]
+"en:milk" = ["inek sütü", "inek süt", "inek milk", "keçi sütü", "koyun sütü", "manda sütü", "yağlı süt", "yağlı milk", "yağlı inek sütü",
+             "pastörize süt", "pastörize milk", "yağlı uht süt", "milk kreması", "süt kreması", "cow s milk", "cow milk", "inek sütünden", "süt yağı"]
+"en:pistachio-nuts" = ["kabuklu antep fıstığı"]
 "en:wheat-flour" = ["farine de blé", "weizenmehl", "tarwebloem", "harina de trigo"]
 
 # İthal ürünlerin uyarı cümleleri. "{}" listenin durduğu yerdir. `conjunctions` listeyi böler, `articles` adın başından atılır,

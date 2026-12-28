@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { useRef, useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -11,19 +12,20 @@ import { spacing, touchTarget, typography, useTheme } from '../../theme';
 interface RowProps {
   icon: IconName;
   label: string;
+  note?: string;
   danger?: boolean;
   divided?: boolean;
   disabled: boolean;
   onPress: () => void;
 }
 
-function Row({ icon, label, danger = false, divided = false, disabled, onPress }: RowProps) {
+function Row({ icon, label, note, danger = false, divided = false, disabled, onPress }: RowProps) {
   const { colors } = useTheme();
   const color = danger ? colors.danger : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={[label, note].filter(Boolean).join('. ')}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -32,6 +34,7 @@ function Row({ icon, label, danger = false, divided = false, disabled, onPress }
       <Icon name={icon} color={color} />
       <View style={styles.fill}>
         <Text style={[typography.button, { color }]}>{label}</Text>
+        {note && <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{note}</Text>}
       </View>
       {!danger && <Icon name="forward" size={18} color={color} />}
     </Pressable>
@@ -41,11 +44,15 @@ function Row({ icon, label, danger = false, divided = false, disabled, onPress }
 interface SettingsScreenProps {
   onSection: (section: Section) => void;
   onScan: () => void;
+  onGuide: () => void;
+  onSources: () => void;
   onPrivacy: () => void;
   onAbout: () => void;
 }
 
-export function SettingsScreen({ onSection, onScan, onPrivacy, onAbout }: SettingsScreenProps) {
+const version = Constants.expoConfig?.version;
+
+export function SettingsScreen({ onSection, onScan, onGuide, onSources, onPrivacy, onAbout }: SettingsScreenProps) {
   const { colors } = useTheme();
   const { erase } = useLocalPreferences();
   const working = useRef(false);
@@ -78,8 +85,12 @@ export function SettingsScreen({ onSection, onScan, onPrivacy, onAbout }: Settin
     <Screen bar={false} background={colors.canvas} tabs={<BottomBar active="settings" disabled={busy} onSection={onSection} onScan={onScan} />}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.largeTitle, { color: colors.text }]}>{t('settings.title')}</Text>
       <View style={group}>
-        <Row icon="cloud-off" label={t('settings.privacy')} disabled={busy} onPress={onPrivacy} />
-        <Row icon="document" label={t('settings.about')} divided disabled={busy} onPress={onAbout} />
+        <Row icon="eye" label={t('settings.guide')} note={t('settings.guideNote')} disabled={busy} onPress={onGuide} />
+        <Row icon="document" label={t('settings.sources')} note={t('settings.sourcesNote')} divided disabled={busy} onPress={onSources} />
+      </View>
+      <View style={group}>
+        <Row icon="cloud-off" label={t('settings.privacy')} note={t('settings.privacyNote')} disabled={busy} onPress={onPrivacy} />
+        <Row icon="scan" label={t('settings.about')} note={version && t('settings.version', { version })} divided disabled={busy} onPress={onAbout} />
       </View>
       <View style={group}>
         <Row icon="trash" label={t('settings.delete')} danger disabled={busy} onPress={confirmErase} />

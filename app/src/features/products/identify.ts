@@ -2,7 +2,7 @@ import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { KnownProduct } from '../../api/types';
 import { askedConditions } from '../../state/people';
-import { emptyDraft, getSession, startFromRecord } from '../../state/session';
+import { emptyDraft, getSession, recordedText, startFromRecord } from '../../state/session';
 import { getTrip, type TripItem } from '../../state/trip';
 import { getPantry } from '../pantry/pantry';
 import type { Product } from '../pantry/pantryStore';
@@ -17,7 +17,7 @@ export interface Recognised {
   found:
     | { in: 'pantry'; product: Product }
     | { in: 'trip'; item: TripItem }
-    /** The ingredients somebody recorded for it: enough for a warning, never for "Engel bulunmadı". */
+    /** The ingredients somebody recorded for it, or the foods its name says: enough for a warning, never for "Engel bulunmadı". */
     | { in: 'record'; record: KnownProduct }
     /** Only its name is known. */
     | null;
@@ -36,7 +36,7 @@ function onPhone(barcode: string): Recognised | null {
 }
 
 const known = (record: KnownProduct): Recognised => onPhone(record.barcode) ?? {
-  barcode: record.barcode, name: record.name, brand: record.brand, found: record.ingredients_text ? { in: 'record', record } : null,
+  barcode: record.barcode, name: record.name, brand: record.brand, found: recordedText(record) ? { in: 'record', record } : null,
 };
 
 /** Null when nobody knows it. Never rejects: without an answer the camera goes on as before. */
@@ -62,7 +62,7 @@ export async function answers({ name, found }: Recognised, client: ApiClient = a
   if (name && FREE_FROM.test(name)) return false;
   const conditions = askedConditions(getSession());
   if (conditions.length === 0) return false;
-  const draft = { ...emptyDraft, ingredientsText: found.record.ingredients_text ?? '' };
+  const draft = { ...emptyDraft, ingredientsText: recordedText(found.record) };
   const answer = await client.createAnalysis(buildAnalysisRequest(draft, conditions)).catch(() => null);
   return Boolean(answer?.results.some(({ outcome }) => outcome === 'NOT_SUITABLE' || outcome === 'CAUTION'));
 }

@@ -116,6 +116,7 @@ it('opens results directly after Android OCR and keeps the unread-label warning'
     }));
 
     expect(navigation.getPathname()).toBe('/results');
+    await press(t('results.details'));
     expect(await screen.findByText(t('unread.title'))).toBeTruthy();
     expect(screen.getByTestId('mark-NOT_SUITABLE')).toBeTruthy();
   } finally {
@@ -292,6 +293,7 @@ it('types a label, fills the missing number, opens "Neden?" and starts the next 
   expect(navigation.getPathname()).toBe('/review');
   expectCleanScreen();
   await press(t('text.submit'));
+  await fireEvent.press(await screen.findByRole('button', { name: /durum doğrulanamadı\./ }));
   await press('Tuz değerini ekle');
   expect(await screen.findByRole('header', { name: '100 gramda kaç gram tuz?' })).toBeTruthy();
   expectCleanScreen();
