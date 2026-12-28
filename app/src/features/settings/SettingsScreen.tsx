@@ -1,12 +1,14 @@
 import Constants from 'expo-constants';
-import { useRef, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
+import { type ReactNode, useRef, useState } from 'react';
+import { Alert, Image, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { BottomBar, type Section } from '../../components/BottomBar';
 import { Icon, type IconName } from '../../components/Icon';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { useLocalPreferences } from '../../state/localPreferences';
+import { changeSettings, type Settings, useSettings } from '../../state/settings';
+import { loadCatalogue, useCatalogue } from '../products/catalogueStore';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
 
 interface RowProps {
@@ -41,24 +43,78 @@ function Row({ icon, label, note, danger = false, divided = false, disabled, onP
   );
 }
 
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <>
+      <Text accessibilityRole="header" style={[typography.note, styles.section, { color: colors.muted }]}>{title}</Text>
+      <View style={[styles.group, { backgroundColor: colors.paper }]}>{children}</View>
+    </>
+  );
+}
+
+function Toggle({ name, label, note, divided = false }: { name: 'autoRead' | 'front' | 'light'; label: string; note?: string; divided?: boolean }) {
+  const { colors } = useTheme();
+  const on = useSettings()[name];
+  return (
+    <View style={[styles.row, divided && { borderTopWidth: 1, borderColor: colors.line }]}>
+      <View style={styles.fill}>
+        <Text style={[typography.button, { color: colors.text }]}>{label}</Text>
+        {note && <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{note}</Text>}
+      </View>
+      <Switch accessibilityLabel={label} accessibilityHint={note} value={on} trackColor={{ true: colors.accent }} onValueChange={(value) => changeSettings({ [name]: value })} />
+    </View>
+  );
+}
+
+const THEMES: readonly Settings['theme'][] = ['system', 'light', 'dark'];
+
+function ThemeChoice() {
+  const { colors } = useTheme();
+  const { theme } = useSettings();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.look')} style={[styles.segments, { backgroundColor: colors.soft }]}>
+      {THEMES.map((each) => {
+        const selected = each === theme;
+        return (
+          <Pressable
+            key={each}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            accessibilityLabel={t(`settings.theme.${each}`)}
+            onPress={() => changeSettings({ theme: each })}
+            style={[styles.segment, selected && { backgroundColor: colors.accent }]}
+          >
+            <Text maxFontSizeMultiplier={1.3} style={[typography.body, styles.segmentText, { color: selected ? colors.onAccent : colors.text }]}>{t(`settings.theme.${each}`)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 interface SettingsScreenProps {
   onSection: (section: Section) => void;
   onScan: () => void;
   onGuide: () => void;
   onSources: () => void;
   onPrivacy: () => void;
+  onTour: () => void;
   onAbout: () => void;
 }
 
 const version = Constants.expoConfig?.version;
 
-export function SettingsScreen({ onSection, onScan, onGuide, onSources, onPrivacy, onAbout }: SettingsScreenProps) {
+export function SettingsScreen({ onSection, onScan, onGuide, onSources, onPrivacy, onTour, onAbout }: SettingsScreenProps) {
   const { colors } = useTheme();
   const { erase } = useLocalPreferences();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const group = [styles.group, { backgroundColor: colors.paper }];
+  const { status, count, at } = useCatalogue();
+  const catalogueNote = status === 'loading' ? t('settings.catalogueLoading') : status === 'error' ? t('settings.catalogueError')
+    : at === null ? t('settings.catalogueEmpty')
+      : t('settings.catalogueReady', { count: count.toLocaleString('tr-TR'), date: new Date(at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) });
 
   async function clearLocalData() {
     if (working.current) return;
@@ -84,17 +140,26 @@ export function SettingsScreen({ onSection, onScan, onGuide, onSources, onPrivac
   return (
     <Screen bar={false} background={colors.canvas} tabs={<BottomBar active="settings" disabled={busy} onSection={onSection} onScan={onScan} />}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.largeTitle, { color: colors.text }]}>{t('settings.title')}</Text>
-      <View style={group}>
+      <Section title={t('settings.look')}><ThemeChoice /></Section>
+      <Section title={t('settings.camera')}>
+        <Toggle name="autoRead" label={t('settings.autoRead')} note={t('settings.autoReadNote')} />
+        <Toggle name="front" label={t('settings.front')} note={t('settings.frontNote')} divided />
+        <Toggle name="light" label={t('settings.light')} divided />
+        <Row icon="camera" label={t('settings.phone')} note={t('settings.phoneNote')} divided disabled={busy} onPress={() => void Linking.openSettings()} />
+      </Section>
+      <Section title={t('settings.products')}>
+        <Row icon="retry" label={t('settings.catalogue')} note={catalogueNote} disabled={busy || status === 'loading'} onPress={() => void loadCatalogue({ force: true })} />
+      </Section>
+      <Section title={t('settings.help')}>
         <Row icon="eye" label={t('settings.guide')} note={t('settings.guideNote')} disabled={busy} onPress={onGuide} />
+        <Row icon="notebook" label={t('settings.tour')} divided disabled={busy} onPress={onTour} />
         <Row icon="document" label={t('settings.sources')} note={t('settings.sourcesNote')} divided disabled={busy} onPress={onSources} />
-      </View>
-      <View style={group}>
+      </Section>
+      <Section title={t('settings.app')}>
         <Row icon="cloud-off" label={t('settings.privacy')} note={t('settings.privacyNote')} disabled={busy} onPress={onPrivacy} />
         <Row icon="scan" label={t('settings.about')} note={version && t('settings.version', { version })} divided disabled={busy} onPress={onAbout} />
-      </View>
-      <View style={group}>
-        <Row icon="trash" label={t('settings.delete')} danger disabled={busy} onPress={confirmErase} />
-      </View>
+        <Row icon="trash" label={t('settings.delete')} danger divided disabled={busy} onPress={confirmErase} />
+      </Section>
       {busy && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>{t('settings.deleting')}</Text>}
       {error && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.danger }]}>{t('settings.deleteError')}</Text>}
     </Screen>
@@ -139,7 +204,11 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  group: { borderRadius: 16, paddingHorizontal: spacing.md, marginTop: spacing.md, marginHorizontal: -4 },
+  section: { fontWeight: '600', marginTop: spacing.lg, marginBottom: 6 },
+  segments: { flexDirection: 'row', borderRadius: 12, padding: 4, gap: 4, marginVertical: spacing.sm },
+  segment: { ...touchTarget, flex: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontWeight: '600' },
+  group: { borderRadius: 16, paddingHorizontal: spacing.md, marginHorizontal: -4 },
   row: { ...touchTarget, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.xs },
   dimmed: { opacity: 0.6 },
   fact: { flexDirection: 'row', gap: 14, paddingVertical: 18, borderBottomWidth: 1 },

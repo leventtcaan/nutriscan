@@ -1,7 +1,7 @@
 """What the words read from a photo of the package add to a recorded product (Ö-23)."""
 import unittest
 
-from nutriscan.products.pack_text import read_pack
+from nutriscan.products.pack_text import clean_list, read_pack
 
 
 class PackTextTest(unittest.TestCase):
@@ -33,6 +33,16 @@ class PackTextTest(unittest.TestCase):
 
     def test_a_sentence_of_the_list_starts_after_the_heading(self):
         self.assertEqual(read_pack(["GOFRET İçindekiler: Aroma (süt içerir), tuz."]).statements, ("Aroma (süt içerir), tuz.",))
+
+    def test_a_pasted_package_is_cut_down_to_its_list(self):
+        for text, shown in (
+            ("Şeker, süt tozu.", "Şeker, süt tozu."),
+            ("Şeker, tuz. Serin ve kuru yerde saklayınız.", "Şeker, tuz."),
+            ("SÜTLÜ ÇİKOLATA İçindekiler: Şeker, süt tozu, kakao yağı. EN Milk Chocolate Ingredients: Sugar, milk", "Şeker, süt tozu, kakao yağı."),
+            ("Drops for cakes. Ingredients: sugar, cocoa mass, soy lecithin. Tel: 0212", "sugar, cocoa mass, soy lecithin."),
+            ("Сок от портокал (2%)", "Сок от портокал (2%)"),
+        ):
+            self.assertEqual(clean_list(text), shown)
 
     def test_a_promise_or_a_slogan_is_no_allergen_statement(self):
         for text in ("Gluten içermez.", "Domuz yağı ve katkıları içermez.", "Süt içermez, vegan ürün içerir.", "Glutensiz."):

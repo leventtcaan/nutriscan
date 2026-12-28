@@ -1,4 +1,7 @@
 """POST /v1/products (Ö-23): naming a product from its barcode or the front of its package."""
+import json
+import pathlib
+import sys
 import unittest
 from datetime import date
 from unittest import mock
@@ -17,6 +20,22 @@ URL = "/v1/products"
 
 def named(code, name, brand="Örnek", text="Şeker."):
     return row(code, text, brands=brand, product_name=[{"lang": "tr", "text": name}])
+
+
+GOLDEN = pathlib.Path(__file__).parent / "golden" / "front-matching.json"
+SHELF = [("Kakaolu Gofret", "Deneme"), ("Tuzlu Kraker 60 Gr", "Deneme"), ("Kakaolu Gofret Fındıklı Bol Sütlü", "Deneme"), ("Dana Kavurma", "Örnekköy"),
+         ("Dana Salam", "Örnekköy"), ("Piliç Salam", "Nestlé"), ("Tavuk Çeşni", "Nestlé"), ("Yulaf Ezmesi İnce Öğütülmüş", "Işıl"), ("Süt", None),
+         ("Tam Yağlı Süt", None), ("Çilekli %12 Yoğurt", "Işıl"), ("Kaymaksız Yoğurt", "Başka"), ("Kaymaksız Yoğurt", "Işıl"), (None, "Başka")]
+FRONTS = ["DENEME\nKAKAOLU GOFRET", "Deneme\nKakaolu Gofnet\n%20 daha fazla", "NESTLE\nTAVUK ÇEŞNİSİ\n60 gr", "Nestlé\nDana Kavurma", "Dana Kavurma",
+          "IŞIL\nince öğütülmüs\nYULAF EZMESİ\n350 g", "Tam yağlı süt", "Kaymaksız Yoğurt", "BAŞKA\nKaymaksız yoğurt", "Başka\nyoğrut\nkaymaksız", "",
+          "Kakaolu", "Fındıklı\nSütlü\nGofret\nBol\nKakaolu", *["\n".join([*["yeni lezzet"] * 12, "Deneme", "Kakaolu Gofret"])]]
+
+
+def golden():
+    rows = [{"barcode": f"869000000{i:04d}", "name": name, "brand": brand, "seen_on": date(2024, 1, 1 + i), "pictured": False,
+             "ingredients_text": "Süt, tuz, tam yağlı süt" if i % 2 else None} for i, (name, brand) in enumerate(SHELF)]
+    index = find.NameIndex(rows)
+    return {"catalogue": index.listed(), "fronts": [{"text": text, "found": [[each.barcode, each.sure] for each in index.search(text)]} for text in FRONTS]}
 
 
 class IdentifyTest(ProductCase):
@@ -82,9 +101,9 @@ class IdentifyTest(ProductCase):
         alternatives.ProductCatalog("host=127.0.0.1 port=1 dbname=x").warm()
 
     def test_of_two_equal_names_the_one_with_a_picture_comes_first(self):
-        self.store(named("8690000000017", "Kakaolu Gofret", "Deneme"), named("8690000000024", "Kakaolu Gofret", "Başka"))
+        self.store(named("8690000000017", "Kakaolu Gofret", "Deneme"), named("8690000000024", "Kakaolu Gofret", "Deneme"))
         self.photographed("8690000000017", "x", front=b"jpeg")
-        self.assertEqual(self.codes(front_text="Kakaolu gofret")[0], "8690000000017")
+        self.assertEqual(self.codes(front_text="Deneme\nKakaolu gofret"), ["8690000000017"])
 
     def test_the_small_front_picture_comes_inside_the_answer(self):
         self.store(named("8690000000017", "Kakaolu Gofret"), named("8690000000024", "Tuzlu Kraker"))
@@ -143,6 +162,27 @@ class IdentifyTest(ProductCase):
                      {"barcode": "8690000000017", "conditions": ["colyak"]}):
             self.assertEqual(client.post(URL, json=body).status_code, 422, body)
 
+    def test_another_brand_on_the_package_rules_a_product_out(self):
+        self.store(named("8690000000017", "Dana Kavurma", "Torku"), named("8690000000024", "Dana Salam", "Torku"),
+                   named("8690000000031", "Piliç Salam", "Namet"), named("8690000000048", "Piliç Sosis", "Namet"))
+        self.assertEqual(self.codes(front_text="Dana Kavurma"), ["8690000000017"])
+        self.assertEqual(self.codes(front_text="NAMET\nDana Kavurma"), [])
+
+    def test_only_the_list_of_a_pasted_package_is_shown_while_the_rules_read_all_of_it(self):
+        whole = ("YULAF EZMESİ TRANS YAG ICERMEZ 8 690526 834221 İçindekiler: Yulaf Ezmesi (Gluten). "
+                 "AZ YULAF - Tarkibi: yulaf. Serin yerde muhafaza ediniz. Eser miktarda süt içerebilir. Adres: Eskişehir")
+        self.store(named("8690000000017", "Yulaf Ezmesi", text=whole), named("8690000000024", "Gofret", text="Şeker, un."))
+        self.assertIsNone(self.ask(barcode="8690000000024")["products"][0]["shown_text"])
+        [product] = self.ask(barcode="8690000000017")["products"]
+        self.assertEqual((product["ingredients_text"], product["shown_text"]), (whole, "Yulaf Ezmesi (Gluten)."))
+        self.assertEqual(product["pack_statements"], ["Eser miktarda süt içerebilir."])
+
+    def test_the_catalogue_holds_each_name_once_and_no_ingredients(self):
+        self.store(named("8690000000017", "Kakaolu Gofret", text=None), named("8690000000024", "Kakaolu Gofret"), named("8690000000031", "Süt", "Başka"))
+        response = app_client(self, self.dsn).get("/v1/catalogue")
+        self.assertEqual(list(validator(response_schema("/v1/catalogue", "get", "200")).iter_errors(response.json())), [])
+        self.assertEqual(response.json()["products"], [["8690000000024", "Kakaolu Gofret", "Örnek"], ["8690000000031", "Süt", "Başka"]])
+
     def test_a_plain_food_name_is_not_a_product(self):
         foods = [named(f"869000000{i:04d}", "Tam yağlı süt", brand=None, text="Tam yağlı süt, şeker.") for i in range(3)]
         self.store(*foods)
@@ -156,6 +196,13 @@ class WithoutDatabaseTest(unittest.TestCase):
         self.assertEqual(client.get("/v1/conditions").status_code, 200)
 
 
+class SharedRulesTest(unittest.TestCase):
+    def test_the_phone_and_the_service_match_alike(self):
+        """The app reads the same file (app/__tests__/catalogue.test.ts). After a change on purpose:
+        PYTHONPATH=service python tests/test_products_find.py --write"""
+        self.assertEqual(json.loads(GOLDEN.read_text(encoding="utf-8")), golden())
+
+
 class IndexTest(unittest.TestCase):
     def test_new_products_show_up_without_a_restart(self):
         rows, now = [], [0.0]
@@ -164,8 +211,11 @@ class IndexTest(unittest.TestCase):
         rows.append({"barcode": "8690000000017", "name": "Kakaolu Gofret", "brand": None, "seen_on": date(2024, 1, 1), "ingredients_text": None,
                      "pictured": False})
         self.assertEqual(finder._names[1].search("kakaolu gofret"), [])
-        self.assertEqual(find.NameIndex(rows).search("kakaolu gofret"), ["8690000000017"])
+        self.assertEqual(find.NameIndex(rows).search("kakaolu gofret"), [find.Named("8690000000017", True)])
 
 
 if __name__ == "__main__":
+    if "--write" in sys.argv:
+        GOLDEN.write_text(json.dumps(golden(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        sys.exit()
     unittest.main()

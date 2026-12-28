@@ -15,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .. import config, kb, pipeline, text
@@ -23,7 +24,10 @@ from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
 from ..explain.words import WordHelper, WordHelpUnavailable, helper_from_env
 from ..matching import UNRECOGNISED_METHODS, Dictionary
-from .convert import alternatives_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition, products_to_api
+from .convert import (
+    alternatives_to_api, catalogue_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition,
+    products_to_api,
+)
 from .limits import TextTooComplex, bounded, check_text, client_key
 from .schemas import AlternativesRequest, AnalysisRequest, Problem, ProductsRequest, WordsRequest
 from .settings import SettingsError, load
@@ -288,9 +292,11 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     word_helper = helper_from_env() if word_helper is None else word_helper
     per_minute = settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute
     limiters = {("POST", path): _RateLimiter(per_minute) for path in ("/v1/analyses", "/v1/alternatives", "/v1/products", "/v1/words")}
+    limiters["GET", "/v1/catalogue"] = _RateLimiter(per_minute)      # the largest answer of all
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"],
                   **({"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_server else {}))
+    app.add_middleware(GZipMiddleware, minimum_size=10_000)          # only the catalogue is that large
     app.add_middleware(_RequestBoundary)
     app.add_middleware(_AnalysisQuota, limiters=limiters)            # added last = runs first
     app.add_exception_handler(RequestValidationError, _validation_problem)
@@ -354,6 +360,16 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
         from ..products.alternatives import Unavailable
         try:
             return products_to_api(catalog.identify(payload.barcode, payload.front_text), dictionary)
+        except Unavailable:
+            return _problem(503, _NO_PRODUCT_LOOKUP)
+
+    @app.get("/v1/catalogue", operation_id="getCatalogue")
+    def get_catalogue():
+        if catalog is None:
+            return _problem(503, _NO_PRODUCT_LOOKUP)
+        from ..products.alternatives import Unavailable
+        try:
+            return catalogue_to_api(catalog.listed())
         except Unavailable:
             return _problem(503, _NO_PRODUCT_LOOKUP)
 

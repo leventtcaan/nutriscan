@@ -1,4 +1,4 @@
-# 12 · Karar önerileri (Ö-01 … Ö-26)
+# 12 · Karar önerileri (Ö-01 … Ö-27)
 
 > AGENTS.md kuralı gereği her öneri karar belgesine **en fazla 3 cümlelik** değişiklik önerisi olarak yazıldı.
 > Kararlar yalnız Çarşamba ekip senkronunda ya da Cuma danışman görüşmesinde değişir (karar belgesi §8). Bu dosya
@@ -32,3 +32,4 @@
 | Ö-24 | §1 | Ürün ekranında ve listelerde **besin halkası** gösterilir: yağ, doymuş yağ, şeker ve tuzdan kaçı Birleşik Krallık ön yüz etiketi rehberindeki "düşük" sınırında. Seçili kişilerden biri için "Uygun değil" varsa hiçbir yerde çizilmez; değer eksikse tamamlanmaz. Sonucu etkilemez, kişiye uygunluk bildirmez. | Ürünü bir bakışta özetler; dört değer de etikette zorunlu, sınırlar yayımlanmış. Seçenekler: [v4](../prototip/v4/README.md). | KABUL (29 Ara, Levent onayladı; ekipte anlatılacak) |
 | Ö-25 | K1 | Geçmişin telefonda kalıp kalmayacağı ilk taramadan sonra bir kez sorulur, seçim Ayarlar'dan değişir. "Sakla" denirse kullanıcı silene kadar durur; denmezse Ö-20'deki gibi gece silinir. Sunucuya ve telefon yedeğine gitmez. | Haftalık kart, arama ve karşılaştırma geçmiş olmadan boş kalıyor. | KABUL (29 Ara, Levent onayladı; ekipte anlatılacak) |
 | Ö-26 | §1 | Ücretli "Plus" yalnız benzer ürün önerileri, aylık özet ve saklanan karşılaştırmaları kapsar. Tarama, uyarılar, nedenleri ve aile her zaman ücretsizdir. Ürün verisi yetmeden satışa açılmaz. | Uyarıyı ücretli yapmadan gelir yolu açar. | KABUL (29 Ara, Levent onayladı; ekipte anlatılacak) |
+| Ö-27 | K1 | Bilinen ürünlerin ad listesi (7.811 ad, 147 KB) günde bir telefona iner ve ön yüz telefonda tanınır; ön yüzdeki yazı sunucuya gitmez (liste inmediyse Ö-23'teki yol sürer). Kart yalnız adın en az %80'i pakette okununca kendiliğinden çıkar. | Hız ve yanlış öneri: listede olmayan 240 pakette bambaşka ürün önerisi 82'den 19'a indi ([ölçüm](../arastirma/urun-verisi.md)). | KABUL (29 Ara, Levent istedi; ekipte anlatılacak) |

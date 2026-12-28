@@ -26,9 +26,10 @@ import { getPantry, usePantry } from '../pantry/pantry';
 import { evaluator, outcomesOf, warnedMost } from '../pantry/evaluations';
 import { daysSince, isOld } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
-import { highlight, ingredientsBoxes, placeWords, resultWords } from './marks';
+import { ingredientsBoxes, placeWords, resultWords } from './marks';
 import { withUnreadLines } from './outcomeExplanation';
 import { Misread, unreadWords, useWords, WordMeanings } from './WordHelp';
+import { LabelText } from './LabelText';
 import { PeopleStrip } from './PeopleStrip';
 import { ProductFacts, ProductHead, RecordNotice } from './ProductHead';
 import { adoptScan, locate, usePhotoLabel } from './photo';
@@ -44,10 +45,13 @@ interface ResultsScreenProps {
 
 const noBoxes: never[] = [];
 
+/** "Gluten" on the list and "gluten" in the warning under it are one word. */
+const distinct = (words: readonly string[]) => [...new Map(words.map((word) => [word.toLocaleLowerCase('tr-TR'), word])).values()];
+
 /** The one line under a condition's name: the label's own words when they decided the result, else the sentence. */
 function shortLine(card: ResultCard): string {
   if (card.words.length === 0) return displaySentence(card.line.text);
-  const [first, second, ...rest] = card.words;
+  const [first, second, ...rest] = distinct(card.words);
   return [first, second].filter(Boolean).join(', ') + (rest.length ? '…' : '');
 }
 
@@ -458,20 +462,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         {analysis && <ProductFacts draft={draft} analysis={analysis} />}
         {session.record && <RecordNotice record={session.record} />}
         {!photoLabel && (!session.record || session.record.ingredients_text) && (
-          <View style={styles.labelText}>
-            <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('product.text')}</Text>
-            <Text style={[typography.label, { color: colors.muted }]}>
-              {highlight(draft.ingredientsText.trim(), words.flat()).map((part, index) => (
-                <Text
-                  key={index}
-                  style={part.outcome && [styles.word, part.outcome === 'NOT_SUITABLE' ? { color: colors.danger, textDecorationLine: 'underline' }
-                    : { color: fixed.ink, backgroundColor: fixed.yellow }]}
-                >
-                  {part.text}
-                </Text>
-              ))}
-            </Text>
-          </View>
+          <LabelText text={draft.ingredientsText} words={words.flat()} record={session.record} />
         )}
         {/* Said on the first look: the result would seem to hold for them too. */}
         {unfinished.length > 0 && (
@@ -652,9 +643,7 @@ const styles = StyleSheet.create({
   message: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, paddingTop: spacing.sm },
   messageTitle: { fontSize: 26, lineHeight: 31 },
   messageActions: { alignSelf: 'stretch', marginTop: spacing.sm },
-  labelText: { gap: 4, marginTop: spacing.lg },
   links: { marginTop: spacing.lg, marginBottom: spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, overflow: 'hidden' },
   link: { ...touchTarget, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   linkText: { flex: 1, fontWeight: '600' },
-  word: { fontWeight: '700' },
 });

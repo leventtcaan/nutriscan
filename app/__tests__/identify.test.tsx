@@ -4,7 +4,9 @@ import { createHttpClient } from '../src/api/http';
 import type { AnalysisResponse, KnownProduct } from '../src/api/types';
 import { connectPantry, getPantry, openProductFields } from '../src/features/pantry/pantry';
 import { createPantry } from '../src/features/pantry/pantryStore';
-import { answers, byBarcode, byFront, glance, openRecognised } from '../src/features/products/identify';
+import { answers, byBarcode, byFront, glance, openRecognised, sureOnFront } from '../src/features/products/identify';
+import { connectCatalogue, loadCatalogue } from '../src/features/products/catalogueStore';
+import { openFromTrip } from '../src/features/results/photo';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { findForbidden } from '../src/i18n/forbidden';
 import { t } from '../src/i18n';
@@ -71,12 +73,48 @@ describe('what a record holds', () => {
   });
 });
 
+describe('with the list of names on the phone', () => {
+  const catalogue = {
+    products: [[record.barcode, 'Kakaolu gofret', 'Örnek'], ['8690000000024', 'Kakaolu gofret fındıklı bol sütlü', 'Örnek'], ['8690000000031', 'Tuzlu kraker', 'Örnek']],
+    foods: [], attribution: {},
+  };
+  beforeEach(async () => {
+    connectCatalogue(null);
+    await loadCatalogue({ client: { getCatalogue: async () => catalogue } as never });
+  });
+  afterEach(() => connectCatalogue(null));
+
+  it('knows the front without sending its words, and leaves half matches out beside a whole one', async () => {
+    const api = client([record]);
+    expect(sureOnFront('ÖRNEK\nKakaolu Gofret')).toMatchObject({ barcode: record.barcode, found: null });
+    expect(await byFront('ÖRNEK\nKakaolu Gofret', api)).toMatchObject([{ barcode: record.barcode, found: { in: 'record' } }]);
+    expect(jest.mocked(api.findProducts!).mock.calls).toEqual([[{ barcode: record.barcode }]]);
+  });
+
+  it('is not sure of half a name, and keeps the name without a connection', async () => {
+    expect(sureOnFront('ÖRNEK\nfındıklı gofret')).toBeNull();
+    const [first] = await byFront('ÖRNEK\nTuzlu kraker', { ...client(), findProducts: jest.fn().mockRejectedValue(new Error('x')) });
+    expect(first).toMatchObject({ name: 'Tuzlu kraker', found: null });
+  });
+});
+
 describe('byBarcode', () => {
   it('knows a kept product without asking anybody, whichever way the code is written', async () => {
     await getPantry().add({ name: 'Bizim gofret', shelf: 'buy', ingredientsText: 'Şeker', basis: 'per_100g', nutrition: {}, complete: true, barcode: '0076223000264' });
     const api = client([record]);
     expect(await byBarcode('076223000264', api)).toMatchObject({ name: 'Bizim gofret', found: { in: 'pantry' } });
     expect(api.findProducts).not.toHaveBeenCalled();
+  });
+
+  it('takes the corrected record of a product seen earlier today, and keeps the old one without a connection', async () => {
+    startFromRecord(record);
+    rememberOpen();
+    const corrected = { ...record, shown_text: 'Pirinç unu.' };
+    expect(await byBarcode(record.barcode, client([corrected]))).toMatchObject({ found: { in: 'record', record: corrected } });
+    expect(await byBarcode(record.barcode, { ...client(), findProducts: jest.fn().mockRejectedValue(new Error('x')) })).toMatchObject({ found: { in: 'record', record } });
+
+    openFromTrip(getTrip()[0], client([corrected]));
+    await waitFor(() => expect(getSession().record).toEqual(corrected));
   });
 
   it('knows a product looked at today', async () => {

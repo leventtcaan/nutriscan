@@ -47,9 +47,13 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 - **Şeker ya da tuz düşükse (28 Aralık):** diyabette şeker, tansiyonda tuz yasal "düşük" sınırının altındaysa ve başka eksik yoksa büyük yazı "Şeker düşük: 0 g" ya da
   "Tuz düşük: 0 g" olur. Sonuç değişmez: hemen altında "Doğrulanamadı" ve nedeni yazar.
 - **Ön yüzden tanıma (29 Aralık):** kamera paketin ön yüzünü görünce ürünün resmi, adı ve evdekiler için bulgusu ("Elif · Uygun değil · süt") kartta çıkar. Kart kendiliğinden
-  açılmaz: ad, hangi ürün olduğunun kanıtı değildir, dokunan kişi onaylar. Ürün tanınmazsa içindekiler eskisi gibi okunur.
+  açılmaz: ad, hangi ürün olduğunun kanıtı değildir, dokunan kişi onaylar. Kart yalnız adın neredeyse tamamı okununca çıkar; başka pakete geçince değişir. Ürün tanınmazsa içindekiler eskisi gibi okunur.
 - **Ürün başlığı ve "Üründe ne var?" (29 Aralık):** sonuç ekranı ürünün resmi ve adıyla başlar. Şeker, tuz, katkı ve içerik sayısı kutularda durur. Yalnız etiketteki sayılar
   yazar, puan ya da yargı yoktur. Okunamayan kelime varsa "0 katkı" yazılmaz.
+- **Yalnız içindekiler (29 Aralık):** kayıtta paketin bütün arka yüzü varsa ekranda yalnız liste durur, uzunsa katlanır. Sonucu belirleyen kelime listenin
+  dışındaysa altında "Paketin kalanında yazıyor: yumurta" görünür.
+- **Ayarlar (29 Aralık):** açık/koyu/otomatik görünüm (yalnız uygulama için), kendiliğinden okuma, ön yüzden tanıma, ışık, kamera izni, ürün listesini yenileme, tanıtımı
+  yeniden izleme.
 - **Resimli listeler (29 Aralık):** Ürünler'de paketin resmi, köşesinde sonuç işareti vardır. Resimler Open Food Facts'ten gelir (CC BY-SA), ürün ekranında kaynağı yazar.
 - **Her sonucun nedeni yanında (28 Aralık):** listelerde ve kişi satırlarında sonucun altında hangi kelimeye dayandığı yazar. Adı olmayan ürüne ilk iki içeriği ad olur.
 - **İçerikler (28 Aralık):** hastalık sekmeleri yerine tek liste; her durum kendi başlığında, kimin için olduğu altında. Bugün bakılanlar da sayılır.

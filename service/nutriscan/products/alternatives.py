@@ -193,9 +193,13 @@ class ProductCatalog:
             self.status = "unavailable"
             raise Unavailable from None
 
+    def listed(self):
+        """Names and brands for the app (`NameIndex.listed`)."""
+        return self._finder.names().listed()
+
     def warm(self):
         try:
-            self._finder.warm()
+            self._finder.names()
         except Unavailable:
             pass                                     # the first question reads them instead
 
