@@ -10,6 +10,7 @@ export default function Why() {
       conditionId={conditionId}
       onBack={back}
       onSelect={(next) => router.setParams({ conditionId: next })}
+      onAsk={() => router.push('/ask')}
       onEditNutrient={(field) => router.push({ pathname: '/value/[field]', params: { field } })}
     />
   );

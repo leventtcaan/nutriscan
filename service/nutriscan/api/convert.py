@@ -76,7 +76,14 @@ def _reason_to_api(reason, row, mention_ids_by_position):
     return result
 
 
-def condition_result_to_api(condition, result, rows_by_id, unknown_mentions, mention_ids_by_position):
+def _question_to_api(question, mention_ids_by_position):
+    question = {**question, "outcome": codes.outcome_to_api(question["outcome"])}
+    if "positions" in question:
+        question["mention_ids"] = [mention_ids_by_position[position] for position in question.pop("positions")]
+    return question
+
+
+def condition_result_to_api(condition, result, rows_by_id, unknown_mentions, mention_ids_by_position, questions=()):
     reasons = []
     missing_targets = []
     unknown_affected_outcome = False
@@ -95,6 +102,7 @@ def condition_result_to_api(condition, result, rows_by_id, unknown_mentions, men
         "reasons": reasons,
         "missing_inputs": nutrition_field_names(missing_targets),
         "unknown_mentions": unknown_mentions if unknown_affected_outcome else [],
+        "open_questions": [_question_to_api(question, mention_ids_by_position) for question in questions],
         "coverage": {"active_rules": condition["active_rules"], "note_tr": condition["coverage_note_tr"]},
     }
 

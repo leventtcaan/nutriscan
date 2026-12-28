@@ -22,6 +22,7 @@ import { rememberOpen } from '../../state/trip';
 import { askedConditions, dropUnsupported, readyPeople, unfinishedPeople } from '../../state/people';
 import { fixed, spacing, touchTarget, typography, useInsets, useReducedMotion, useTheme } from '../../theme';
 import { addNutrientLabel, buildAnalysisRequest, capitalize, nutrientLabel, NUTRITION_FIELDS } from '../review/reviewModel';
+import { canAsk } from '../ask/askText';
 import { evaluator } from '../pantry/evaluations';
 import { daysSince, isOld } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
@@ -33,7 +34,7 @@ import { adoptScan, locate, usePhotoLabel } from './photo';
 import { answerFor, conditionNames, type ResultCard, resultNotice, type ResultsView, sortResults, viewFromAnalysis, viewFromAnalysisError } from './resultsModel';
 
 export type Destination = { screen: 'text' } | { screen: 'value'; field: string } | { screen: 'profile' } | { screen: 'new' }
-  | { screen: 'retake' } | { screen: 'family' } | { screen: 'reply' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
+  | { screen: 'retake' } | { screen: 'family' } | { screen: 'reply' } | { screen: 'ask' } | { screen: 'save' } | { screen: 'update' } | { screen: 'home' } | { screen: 'why'; conditionId: string };
 
 interface ResultsScreenProps {
   client?: ApiClient;
@@ -327,6 +328,11 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     });
   }
 
+  // The next step after "Doğrulanamadı". Lines that were missed come first: another photo may answer it here and now.
+  const ask = view.status === 'content' && view.cards[0].outcome === 'UNVERIFIED' && !unreadLines(session)
+    && analysis?.results.some(canAsk)
+    && <View style={styles.action}><Button variant="pill" align="start" label={t('ask.open')} onPress={() => onNavigate({ screen: 'ask' })} /></View>;
+
   function renderGroup(cards: ResultCard[], noRules: boolean) {
     const [first] = cards;
     return (
@@ -343,6 +349,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         {strip}
         {renderReadings(cards)}
         <View style={styles.action}>{renderAction(first)}</View>
+        {ask}
         <Button label={t('results.why')} expanded={groupOpen} variant="text" align="start" onPress={() => setGroupOpen(!groupOpen)} />
         {groupOpen && cards.map((card) => (
           <Button
@@ -434,6 +441,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             {refused && unreadNotice}
             {renderReadings(view.cards)}
             <View style={styles.action}>{renderAction(first)}</View>
+            {ask}
             {others.map((card, index) => (
               <View key={card.conditionId} style={index > 0 && { borderTopWidth: 1, borderColor: colors.line }}>
                 <ResultRow card={card} personName={null} note={noteFor(card)} onOpen={openWhy} />

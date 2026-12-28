@@ -228,11 +228,24 @@ components:
           type: array
           items: { type: string }
           description: Bu durum için sonucu belirsizleştiren tanınmayan ifadelerin id'leri
+        open_questions:
+          type: array
+          items: { $ref: '#/components/schemas/OpenQuestion' }
+          description: '"Doğrulanamadı" sonucunu ne netleştirir? Motor aynı etiketi tek bir şeyi değiştirerek yeniden değerlendirir. Sonucu değiştirmez; başka sonuçlarda boştur.'
         coverage: { $ref: '#/components/schemas/Coverage' }
         evidence:
           type: array
           description: CTD/JECFA kayıtları — yalnız araştırma bilgisi, sonucu etkilemez (K5)
           items: { $ref: '#/components/schemas/Evidence' }
+    OpenQuestion:
+      type: object
+      required: [kind, outcome]
+      properties:
+        kind: { type: string, enum: [unread, claim], description: 'unread = kesin okunamayan ifadeler; claim = etikette yazsaydı sonucu değiştirecek beyan' }
+        mention_ids: { type: array, items: { type: string }, description: Yalnız unread için }
+        text: { type: string, description: 'Yalnız claim için, ör. glutensiz' }
+        outcome: { $ref: '#/components/schemas/Outcome' }
+        also_unread: { type: boolean, description: 'Yalnız claim için: true ise beyan tek başına yetmez, okunamayan ifadelerin de okunması gerekir' }
     Outcome:
       type: string
       enum: [NOT_SUITABLE, CAUTION, NO_ISSUE_FOUND, UNVERIFIED]

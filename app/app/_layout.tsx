@@ -48,6 +48,7 @@ function Navigation() {
         <Stack.Screen name="visit/[id]" />
         <Stack.Screen name="guest" />
         <Stack.Screen name="reply" />
+        <Stack.Screen name="ask" />
         <Stack.Screen name="save" />
         <Stack.Screen name="pantry/[id]" />
         <Stack.Screen name="settings" />

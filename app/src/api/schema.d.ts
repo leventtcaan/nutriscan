@@ -188,9 +188,25 @@ export interface components {
             missing_inputs?: string[];
             /** @description Bu durum için sonucu belirsizleştiren tanınmayan ifadelerin id'leri */
             unknown_mentions?: string[];
+            /** @description "Doğrulanamadı" sonucunu ne netleştirir? Motor aynı etiketi tek bir şeyi değiştirerek yeniden değerlendirir. Sonucu değiştirmez; başka sonuçlarda boştur. */
+            open_questions?: components["schemas"]["OpenQuestion"][];
             coverage: components["schemas"]["Coverage"];
             /** @description CTD/JECFA kayıtları — yalnız araştırma bilgisi, sonucu etkilemez (K5) */
             evidence?: components["schemas"]["Evidence"][];
+        };
+        OpenQuestion: {
+            /**
+             * @description unread = kesin okunamayan ifadeler; claim = etikette yazsaydı sonucu değiştirecek beyan
+             * @enum {string}
+             */
+            kind: "unread" | "claim";
+            /** @description Yalnız unread için */
+            mention_ids?: string[];
+            /** @description Yalnız claim için, ör. glutensiz */
+            text?: string;
+            outcome: components["schemas"]["Outcome"];
+            /** @description Yalnız claim için: true ise beyan tek başına yetmez, okunamayan ifadelerin de okunması gerekir */
+            also_unread?: boolean;
         };
         /**
          * @description Önem sırası NOT_SUITABLE > CAUTION > UNVERIFIED > NO_ISSUE_FOUND
