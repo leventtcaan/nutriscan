@@ -27,7 +27,7 @@ def _read_csv(path):
         return list(csv.DictReader(f))
 
 
-@functools.lru_cache(maxsize=2)
+@functools.cache
 def _foreign_names(path, changed_at):
     """(spelling, without its letters, language, concept) of every foreign name; 50,000 rows, so a file is read once."""
     return [(norm, _plain(norm), r["dil"], r["kavram_id"]) for r in _read_csv(path) for norm in [normalize(r["metin"])]]
