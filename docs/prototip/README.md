@@ -48,3 +48,4 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 - **Cevabı ne netleştirir?:** Neden? ekranında, sonuç "Doğrulanamadı" ise. Satırlarını motor hesaplar, kullanıcıya iş vermez.
 - **Fotoğrafı atana cevap yaz:** sonuç ekranında. En ağır sonuca göre yazar, "Alıyoruz" rafından öneri koyar, kullanıcı değiştirip yollar.
 - **Etiketteki kelimeler:** sonuç "Doğrulanamadı" ise ve sözlükte olmayan kelime varsa kendiliğinden çevrilir; sonuç değişmez (K11). Anlamsız çıkan kelime yanlış okunmuştur: "Tekrar çek" önerilir, "bilmiyorum" denmez.
+- **Ürünü tanıma:** kamera barkodu görünce ürünü altta kart olarak gösterir, kendiliğinden açmaz. Arkası yerine önü çekilirse "Bu mu?" diye en çok üç ürün sorar. Kayıtlı içindekilerle gelen sonuçta kaynak ve tarih yazar, ana düğme "Arkasını çek" olur.

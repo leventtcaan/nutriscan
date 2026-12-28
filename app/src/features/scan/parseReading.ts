@@ -18,7 +18,7 @@ export function parseReading(
 
   const heading = findHeading(raw.lines, 0);
   const start = heading ?? findForeignHeading(raw.lines);
-  if (!start) return { kind: 'no_ingredients' };
+  if (!start) return { kind: 'no_ingredients', text: largest(raw.lines) };
 
   const block = heading ? collect(raw.lines, heading) : keepAll(raw.lines);
   if (!/\p{L}{2}/u.test(block.text)) return { kind: 'unreadable' };
@@ -37,6 +37,14 @@ export function parseReading(
       complete: raw.unreadDetectionAvailable !== false && heading !== null && block.complete && nothingMissed(inside, raw.unread),
     },
   };
+}
+
+const FRONT_LINES = 12;
+
+/** The name of a product is among the largest words on its front; the small print is nobody's business but the user's. */
+function largest(lines: RawLine[]): string {
+  return lines.filter(({ text }) => /\p{L}{2}/u.test(text)).sort((a, b) => b.box.height - a.box.height).slice(0, FRONT_LINES)
+    .map(({ text }) => text).join('\n');
 }
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);

@@ -1,6 +1,6 @@
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
-import type { AnalysisRequest, AnalysisResponse, ConditionsResponse, Problem, WordMeaning } from './types';
+import type { AnalysisRequest, AnalysisResponse, ConditionsResponse, KnownProduct, Problem, WordMeaning } from './types';
 
 interface HttpClientOptions {
   baseUrl: string;
@@ -98,6 +98,14 @@ function isWordMeanings(value: unknown, asked: readonly string[]): value is { wo
       [row.language_tr, row.name_tr, row.what_tr].every((text) => text === undefined || typeof text === 'string'));
 }
 
+const isTextOrNull = (value: unknown) => value === null || typeof value === 'string';
+
+function isProducts(value: unknown): value is { products: KnownProduct[] } {
+  return isRecord(value) && Array.isArray(value.products) && value.products.every((row: unknown) => isRecord(row) &&
+    typeof row.barcode === 'string' && isTextOrNull(row.name) && isTextOrNull(row.brand) && isTextOrNull(row.ingredients_text) &&
+    isRecord(row.label) && typeof row.label.seen_on === 'string' && !Number.isNaN(Date.parse(row.label.seen_on)) && typeof row.label.url === 'string');
+}
+
 function isConditionsResponse(value: unknown): value is ConditionsResponse {
   if (typeof value !== 'object' || value === null || !('conditions' in value) || !Array.isArray(value.conditions)) {
     return false;
@@ -182,6 +190,17 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
       // All or nothing: half an answer would look like a complete one.
       const answers = await Promise.all((parts.length > 0 ? parts : [[]]).map((conditions) => analyze({ ...body, conditions })));
       return answers.length === 1 ? answers[0] : joinAnswers(answers);
+    },
+    findProducts: async (question) => {
+      const body = await request<unknown>('/v1/products', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(question),
+      });
+      if (!isProducts(body)) {
+        throw new ApiError('invalid_response', 'The products do not match the contract.');
+      }
+      return body.products;
     },
     explainWords: async (words) => {
       const body = await request<unknown>('/v1/words', {

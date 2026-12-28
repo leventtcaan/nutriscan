@@ -4,7 +4,7 @@ import type { ScannedLabel } from '../features/scan/types';
 import { getSession, type Session, updateSession } from './session';
 
 /** What it takes to open a product again exactly as it was left, corrections included. */
-type Open = Pick<Session, 'draft' | 'label' | 'unread' | 'textEdited' | 'absent' | 'stored'>;
+type Open = Pick<Session, 'draft' | 'label' | 'unread' | 'textEdited' | 'absent' | 'stored'> & Partial<Pick<Session, 'pack' | 'record'>>;
 
 export interface TripItem extends Open {
   id: string;
@@ -116,11 +116,11 @@ export const holdsPhoto = (uri: string): boolean => items.some(({ label }) => la
 
 /** Remembers the open product. Once more for the same one, after a correction for example, takes its own place. */
 export function rememberOpen(): TripItem | null {
-  const { draft, label, unread, textEdited, absent, tripId, stored } = getSession();
+  const { draft, label, unread, textEdited, absent, tripId, stored, pack, record } = getSession();
   // A product shown from "Dolap" already has a place; a new look at its label has none until the user says "Değiştir".
   if (stored?.opened || !draft.ingredientsText.trim()) return null;
   const before = items.find(({ id }) => id === tripId);
-  const item: TripItem = { draft, label, unread, textEdited, absent, stored, id: before?.id ?? `trip-${now()}-${count++}`, at: before?.at ?? now() };
+  const item: TripItem = { draft, label, unread, textEdited, absent, stored, pack, record, id: before?.id ?? `trip-${now()}-${count++}`, at: before?.at ?? now() };
   publish(before ? items.map((other) => (other === before ? item : other)) : [item, ...items.slice(0, LIMIT - 1)]);
   if (!before) updateSession({ tripId: item.id });
   return item;

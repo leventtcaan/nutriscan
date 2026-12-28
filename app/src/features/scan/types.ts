@@ -33,6 +33,12 @@ export type LabelNutrient = 'sugars_g' | 'salt_g' | 'carbohydrate_g';
 /** The numbers the phone can find in a nutrition table. */
 export const TABLE_FIELDS: readonly LabelNutrient[] = ['sugars_g', 'salt_g', 'carbohydrate_g'];
 
+/** Which product a photo belongs to, when its barcode or its front said so. */
+export interface PackId {
+  barcode: string;
+  name: string | null;
+}
+
 /** A photo that was read. It stays on the phone; only `ingredientsText` and confirmed nutrients go to the service. */
 export interface ScannedLabel {
   photo: Photo;
@@ -48,11 +54,13 @@ export interface ScannedLabel {
    * clean label, so the screens must not show "Engel bulunmadı" then.
    */
   complete: boolean;
+  pack?: PackId;
 }
 
 export type ScanResult =
   | { kind: 'label'; label: ScannedLabel }
-  | { kind: 'no_ingredients' }
+  /** `text`: the largest words on this side, usually the front with the product's name. */
+  | { kind: 'no_ingredients'; text: string }
   | { kind: 'unreadable' };
 
 export type ScanLabel = (photoUri: string) => Promise<ScanResult>;

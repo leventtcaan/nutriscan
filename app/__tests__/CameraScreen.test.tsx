@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { AppState, Linking } from 'react-native';
+import { byBarcode, byFront, type Recognised } from '../src/features/products/identify';
 import * as LabelOcr from '../modules/label-ocr';
 import { CameraScreen } from '../src/features/scan/CameraScreen';
 import { scanLabel, scanTable } from '../src/features/scan/scanLabel';
@@ -13,13 +14,15 @@ const mockPermission = { granted: true, canAskAgain: true };
 const mockRequest = jest.fn();
 const mockRefresh = jest.fn();
 const mockTakePicture = jest.fn();
+let mockBarcode: (data: string) => void = () => {};
 
 jest.mock('expo-camera', () => {
   const { useImperativeHandle, useEffect } = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
   return {
     useCameraPermissions: () => [mockPermission, mockRequest, mockRefresh],
-    CameraView: ({ ref, onCameraReady, enableTorch }: { ref: unknown; onCameraReady: () => void; enableTorch: boolean }) => {
+    CameraView: ({ ref, onCameraReady, enableTorch, onBarcodeScanned }: { ref: unknown; onCameraReady: () => void; enableTorch: boolean; onBarcodeScanned: (seen: { data: string }) => void }) => {
+      mockBarcode = (data) => onBarcodeScanned({ data });
       useImperativeHandle(ref, () => ({ takePictureAsync: mockTakePicture }));
       useEffect(() => onCameraReady(), []);
       return <View testID="camera" accessibilityValue={{ text: String(enableTorch) }} />;
@@ -29,6 +32,7 @@ jest.mock('expo-camera', () => {
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true, cancelReading: jest.fn(), forgetPhoto: jest.fn(), readLabel: jest.fn() }));
+jest.mock('../src/features/products/identify', () => ({ byBarcode: jest.fn(), byFront: jest.fn() }));
 jest.mock('../src/features/scan/scanLabel', () => ({ scanLabel: jest.fn(), scanTable: jest.fn() }));
 
 
@@ -53,6 +57,8 @@ beforeEach(() => {
   Object.assign(mockPermission, { granted: true, canAskAgain: true });
   mockTakePicture.mockResolvedValue({ uri: 'file:///a.jpg' });
   scan.mockResolvedValue(label);
+  jest.mocked(byBarcode).mockResolvedValue(null);
+  jest.mocked(byFront).mockResolvedValue([]);
 });
 
 describe('CameraScreen', () => {
@@ -96,7 +102,7 @@ describe('CameraScreen', () => {
   it.each([
     ['unreadable', strings.blurryTitle], ['no_ingredients', strings.otherSideTitle],
   ] as const)('explains %s and returns to the camera', async (kind, title) => {
-    scan.mockResolvedValue({ kind });
+    scan.mockResolvedValue({ kind, text: '' });
     show();
     await press(strings.capture);
     expect(screen.getByText(title)).toBeOnTheScreen();
@@ -207,6 +213,75 @@ it('keeps the last scan in memory until it is cleared', () => {
   expect(LabelOcr.forgetPhoto).toHaveBeenCalledWith('file:///a.jpg');
 });
 
+describe('recognising the product', () => {
+  const named: Recognised = { barcode: '8690000000017', name: 'Kakaolu gofret', brand: 'Örnek', found: null };
+  const recorded: Recognised = { ...named, barcode: '8690000000024', name: 'Tuzlu kraker', found: { in: 'record', record: {} as never } };
+  const onRecognised = jest.fn();
+  const open = () => render(<CameraScreen {...handlers} onRecognised={onRecognised} />);
+  const see = (code: string) => act(async () => { mockBarcode(code); });
+
+  it('offers a product it knows, and opens it only on a tap', async () => {
+    jest.mocked(byBarcode).mockResolvedValue(recorded);
+    open();
+    await see(recorded.barcode);
+    await see(recorded.barcode);
+    expect(byBarcode).toHaveBeenCalledTimes(1);
+    expect(onRecognised).not.toHaveBeenCalled();
+    await pressText('Tuzlu kraker');
+    expect(onRecognised).toHaveBeenCalledWith(recorded);
+  });
+
+  it('gives the barcode to the label photographed after it, known or not', async () => {
+    open();
+    await see('8690000000031');
+    expect(screen.getByText(strings.packNew)).toBeTruthy();
+    await press(strings.capture);
+    expect(handlers.onScanned.mock.lastCall![0].label.pack).toEqual({ barcode: '8690000000031', name: null });
+  });
+
+  it('forgets the barcode when it was seen too long ago: the pack in the hand can be another one', async () => {
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    open();
+    await see('8690000000031');
+    clock.mockReturnValue(1_050_000);
+    await press(strings.capture);
+    expect(handlers.onScanned).toHaveBeenCalledWith(label);
+    clock.mockRestore();
+  });
+
+  it('asks which product it is when the front was photographed, then goes on with its name', async () => {
+    scan.mockResolvedValue({ kind: 'no_ingredients', text: 'ÖRNEK Kakaolu gofret' });
+    jest.mocked(byFront).mockResolvedValue([named, recorded]);
+    open();
+    await press(strings.capture);
+    expect(byFront).toHaveBeenCalledWith('ÖRNEK Kakaolu gofret');
+    expect(screen.getByText(strings.whichTitle(2))).toBeTruthy();
+    await pressText('Kakaolu gofret');
+    expect(screen.getByText(strings.packKnown('Kakaolu gofret'))).toBeTruthy();
+    scan.mockResolvedValue(label);
+    await press(strings.capture);
+    expect(handlers.onScanned.mock.lastCall![0].label.pack).toEqual({ barcode: named.barcode, name: named.name });
+  });
+
+  it('says to turn the pack when the front is no product we know, or none of them', async () => {
+    scan.mockResolvedValue({ kind: 'no_ingredients', text: 'x' });
+    open();
+    await press(strings.capture);
+    expect(screen.getByText(strings.otherSideTitle)).toBeTruthy();
+    await pressText(strings.again);
+    jest.mocked(byFront).mockResolvedValue([named]);
+    await press(strings.capture);
+    await pressText(strings.none);
+    expect(screen.getByText(strings.aim)).toBeTruthy();
+  });
+
+  it('reads no barcode while only a number of the table is wanted', async () => {
+    render(<CameraScreen {...handlers} table={{ field: 'salt_g', onRead: jest.fn() }} />);
+    await see('8690000000031');
+    expect(byBarcode).not.toHaveBeenCalled();
+  });
+});
+
 it('uses no forbidden words', () => {
-  expect(Object.values(strings).flatMap((text) => findForbidden(typeof text === 'string' ? text : text(2)))).toEqual([]);
+  expect(Object.values(strings).flatMap((text) => findForbidden(typeof text === 'string' ? text : (text as (value: never) => string)(2 as never)))).toEqual([]);
 });

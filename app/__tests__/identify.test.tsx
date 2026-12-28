@@ -1,0 +1,119 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import type { ApiClient } from '../src/api/client';
+import { createHttpClient } from '../src/api/http';
+import type { AnalysisResponse, KnownProduct } from '../src/api/types';
+import { connectPantry, getPantry, openProductFields } from '../src/features/pantry/pantry';
+import { createPantry } from '../src/features/pantry/pantryStore';
+import { byBarcode, byFront, openRecognised } from '../src/features/products/identify';
+import { ResultsScreen } from '../src/features/results/ResultsScreen';
+import { findForbidden } from '../src/i18n/forbidden';
+import { t } from '../src/i18n';
+import { getSession, resetSession, retake, startFromLabel, startFromRecord, submitText, updateSession } from '../src/state/session';
+import { clearTrip, getTrip, rememberOpen } from '../src/state/trip';
+import { memoryFiles } from './memoryPantryFiles';
+
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+
+const record: KnownProduct = {
+  barcode: '8690000000017', name: 'Kakaolu gofret', brand: 'Örnek', ingredients_text: 'Şeker, pirinç unu.',
+  label: { seen_on: '2024-03-05', source: 'off-turkiye', url: 'https://example.org/product/8690000000017' },
+};
+const label = {
+  photo: { uri: 'file:///a.jpg', width: 1, height: 1 }, lines: [], ingredientsText: 'İçindekiler: Şeker', nutrition: {},
+  basis: 'per_100g' as const, complete: true,
+};
+const clean: AnalysisResponse = {
+  request_id: 'r', versions: {} as AnalysisResponse['versions'], mentions: [], disclaimer: 'x',
+  results: [{ condition_id: 'colyak', condition_name_tr: 'Çölyak', outcome: 'NO_ISSUE_FOUND', outcome_label_tr: 'Engel bulunmadı', reasons: [],
+    coverage: { note_tr: '', active_rules: 1 } } as unknown as AnalysisResponse['results'][number]],
+};
+const client = (products: KnownProduct[] = []): ApiClient => ({
+  findProducts: jest.fn().mockResolvedValue(products), createAnalysis: jest.fn().mockResolvedValue(clean),
+  listConditions: jest.fn().mockResolvedValue({ versions: {}, conditions: [] }),
+});
+
+beforeEach(() => {
+  connectPantry(createPantry(memoryFiles().api));
+  resetSession();
+  clearTrip();
+});
+
+describe('byBarcode', () => {
+  it('knows a kept product without asking anybody, whichever way the code is written', async () => {
+    await getPantry().add({ name: 'Bizim gofret', shelf: 'buy', ingredientsText: 'Şeker', basis: 'per_100g', nutrition: {}, complete: true, barcode: '0076223000264' });
+    const api = client([record]);
+    expect(await byBarcode('076223000264', api)).toMatchObject({ name: 'Bizim gofret', found: { in: 'pantry' } });
+    expect(api.findProducts).not.toHaveBeenCalled();
+  });
+
+  it('knows a product looked at today', async () => {
+    startFromLabel({ ...label, pack: { barcode: record.barcode, name: null } });
+    rememberOpen();
+    expect(await byBarcode(record.barcode, client())).toMatchObject({ found: { in: 'trip' } });
+  });
+
+  it('else asks the product data, and says when only the name is known', async () => {
+    expect(await byBarcode(record.barcode, client([record]))).toMatchObject({ name: 'Kakaolu gofret', found: { in: 'record' } });
+    expect(await byBarcode(record.barcode, client([{ ...record, ingredients_text: null }]))).toMatchObject({ name: 'Kakaolu gofret', found: null });
+    expect(await byBarcode(record.barcode, client())).toBeNull();
+  });
+
+  it('a service that is off or down only means nobody knows it', async () => {
+    const down = { ...client(), findProducts: jest.fn().mockRejectedValue(new Error('x')) };
+    expect(await byBarcode(record.barcode, down)).toBeNull();
+    expect(await byFront('Kakaolu gofret', down)).toEqual([]);
+    expect(await byBarcode(record.barcode, { ...client(), findProducts: undefined })).toBeNull();
+  });
+});
+
+describe('a recorded product', () => {
+  it('never shows a positive result, and asks for the back of the pack', async () => {
+    updateSession({ people: [{ id: 'p', name: 'Ali', color: '#2438B8', conditions: ['colyak'] }], personId: 'p', selected: ['colyak'] });
+    openRecognised({ barcode: record.barcode, name: record.name, brand: record.brand, found: { in: 'record', record } });
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={client()} onNavigate={onNavigate} />);
+    await waitFor(() => expect(screen.getByText('Doğrulanamadı')).toBeTruthy());
+    expect(screen.queryByText('Engel bulunmadı')).toBeNull();
+    expect(screen.getByTestId('record')).toBeTruthy();
+    expect(screen.getByText(t('record.source'))).toBeTruthy();
+    expect(screen.queryByText(t('results.save'))).toBeNull();
+    await act(async () => { fireEvent.press(screen.getByText(t('record.scan'))); });
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'retake' });
+  });
+
+  it('gives its name to the label photographed next, and its text goes', () => {
+    startFromRecord(record);
+    rememberOpen();
+    retake();
+    startFromLabel(label);
+    expect(getSession()).toMatchObject({ record: null, unread: false, pack: { barcode: record.barcode, name: record.name }, draft: { ingredientsText: label.ingredientsText } });
+    expect(openProductFields()).toMatchObject({ barcode: record.barcode });
+    rememberOpen();
+    expect(getTrip()).toHaveLength(1);
+  });
+
+  it('another product takes neither its name nor its barcode', () => {
+    startFromRecord(record);
+    startFromLabel(label);
+    expect(getSession().pack).toBeNull();
+    expect(openProductFields()).not.toHaveProperty('barcode');
+  });
+
+  it('is no longer a record once the text was compared with the pack', () => {
+    startFromRecord(record);
+    submitText('Şeker, süt');
+    expect(getSession()).toMatchObject({ record: null, unread: false });
+  });
+});
+
+it('refuses an answer that does not match the contract', async () => {
+  const answer = (body: unknown) => createHttpClient({
+    baseUrl: 'https://x.test', fetchImpl: jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => body, headers: { get: () => null } } as unknown as Response),
+  }).findProducts!({ barcode: record.barcode });
+  await expect(answer({ products: [record] })).resolves.toEqual([record]);
+  await expect(answer({ products: [{ ...record, label: { ...record.label, seen_on: 'dün' } }] })).rejects.toMatchObject({ kind: 'invalid_response' });
+});
+
+it('uses no forbidden word', () => {
+  for (const key of ['record.note', 'record.line', 'record.scan'] as const) expect(findForbidden(t(key, { date: 'Mart 2024' }))).toEqual([]);
+});

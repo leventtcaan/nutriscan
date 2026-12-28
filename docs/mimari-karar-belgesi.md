@@ -23,7 +23,8 @@ olmaksızın gerçekleşmez. Aynı girdi ve kural sürümü aynı sonucu üretir
 
 | Kapsamda (v1) | Kapsam dışı (v1) |
 |---|---|
-| Tek etiket başvurusu: fotoğraf → OCR → kullanıcı düzeltmesi → istek içinde analiz | Barkod, Open Food Facts ürün kayıtları ve ürün kütüphanesi |
+| Tek etiket başvurusu: fotoğraf → OCR → kullanıcı düzeltmesi → istek içinde analiz | Ürün kütüphanesi (kullanıcıya gezilecek katalog) |
+| Ürünü barkodundan ya da paketin önünden tanıma (28 Aralık); kayıtlı içindekiler yalnız uyarır, olumlu sonuç yalnız etiketten | Kayıtlı ürün verisinden "Engel bulunmadı" çıkarmak |
 | Etiketten kaynaklı kuralla kontrol edilebilen sağlık durumları; veri yoksa/kuralsızsa "Doğrulanamadı" | İlaç etkileşimi, çoklu hastalıklar arasında otomatik uzlaştırma |
 | Mevcut veri kapsamı: 7 sağlık durumu ve 17 kural satırı; kapsam doğrulanmış kurallarla genişletilir | Aynı kategoride alternatif ürün önerileri (sonraki kapsam değerlendirmesi) |
 | Sonuç: **Uygun değil · Dikkat · Engel bulunmadı · Doğrulanamadı**; kaynak ve kapsama ilişkin açıklama | Günlük tüketim takibi, porsiyon kaydı, menü/diyet planı |
@@ -47,7 +48,7 @@ olmaksızın gerçekleşmez. Aynı girdi ve kural sürümü aynı sonucu üretir
 
 | # | Konu | Karar | Neden | Durum |
 |---|---|---|---|---|
-| K1 | Girdi | Etiket **OCR** ile okunur, kullanıcı düzeltir; analiz anında yapılır. **Ürün/tarama geçmişi saklanmaz**, ürün kütüphanesi yok | V1 etiketi başına değerlendirme ve kural kapsamı; karşılaştırma v1 dışında | KARAR (17 Eki, değişti) |
+| K1 | Girdi | Etiket **OCR** ile okunur, kullanıcı düzeltir; analiz anında yapılır. **Ürün/tarama geçmişi saklanmaz**, ürün kütüphanesi yok. Ürün barkodundan ya da ön yüzünden tanınabilir; kayıtlı içindekiler olumlu sonuç vermez (28 Aralık, Ö-23) | V1 etiketi başına değerlendirme ve kural kapsamı; karşılaştırma v1 dışında | KARAR (17 Eki, değişti) |
 | K2 | Hastalık kapsamı | Hedef: etiketten kılavuz/mevzuatla kontrol edilebilen durumları kapsamak. Kural/veri yoksa "Doğrulanamadı". **Mevcut depodaki kapsam: 7 sağlık durumu, 17 kural satırı**; kaynaklı kural tablosu için ilk hastalık listesi 30 Ekim toplantısında netleştirilecek. Merkez hastalık değerlendirmesidir; Türk Gıda Kodeksi'ndeki 14 alerjen etiket grubu ana hedef değil, eşlenen ifadenin hangi gruba girdiğini gösteren bir bilgi alanı olarak tutulur (ekip kararı, 26 Eki) | Hedef kapsamı mevcut veri kapsamıymış gibi göstermemek; her durumda kapsamı açıkça göstermek | Hedef KARAR (17 Eki, değişti); liste AÇIK İŞ (23 Eki) |
 | K3 | Odak | V1 odağı içerik × hastalık eşleşmesi ve doğru anlatımdır. Aynı kategoride alternatif önerisi **sonraki kapsam değerlendirmesine** bırakılmıştır | Hoca odağı tek yerde istiyor | KARAR (17 Eki, değişti) |
 | K4 | Kimyasala inme kuralı | Bir ifade **ancak etiket tek bir maddeyi adıyla söylüyorsa** kimyasala bağlanır (E102, askorbik asit). "Doymuş yağ" sınıf, "glikoz şurubu" karışım, "buğday unu" hammadde olarak kalır | Yanlış kimyasal üretmemek; kurallar zaten o seviyede konuşur | KARAR (17 Eki) |

@@ -16,7 +16,8 @@ kaynağı ve kapsamıyla birlikte gösterilir.
 
 | Kapsamda | Kapsam dışı | Dayanak |
 |---|---|---|
-| Tek etiket: fotoğraf → cihazda OCR → kullanıcı düzeltmesi → istek içinde analiz | Barkod, ürün kataloğu, tarama geçmişi | K1 |
+| Tek etiket: fotoğraf → cihazda OCR → kullanıcı düzeltmesi → istek içinde analiz | Ürün kataloğu, tarama geçmişi | K1 |
+| Ürünü barkodundan ya da paketin önünden tanıma | Kayıtlı ürün verisinden olumlu sonuç | K1 (28 Ara, Ö-23) |
 | Etiketten kaynaklı kuralla kontrol edilebilen sağlık durumları (bugün 7 durum, 17 taslak satır) | İlaç etkileşimi, durumlar arası otomatik uzlaştırma | K2 |
 | Sözlük + bulanık eşleşme; eşleşmeyenler için Qdrant'ta anlamsal aday arama | Adayı LLM'e onaylatma | K5; K7'nin açık işi için öneri Ö-02 |
 | Kural tablosundan deterministik sonuç | LLM ya da benzerlik puanının sonuç vermesi | K5, K13 |

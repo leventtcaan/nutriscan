@@ -1,7 +1,7 @@
 """Request validation and problem details for the analysis API."""
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 Grams = Annotated[float, Field(ge=0, le=100)]
@@ -61,6 +61,20 @@ class AlternativesRequest(BaseModel):
     @classmethod
     def conditions_are_unique(cls, value):
         return _unique(value)
+
+
+class ProductsRequest(BaseModel):
+    """One of the two. No condition and no person: what a package is does not depend on who asks."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    barcode: Annotated[str, Field(pattern=r"^[0-9]{8,14}$")] | None = None
+    front_text: Annotated[str, Field(min_length=2, max_length=2000)] | None = None
+
+    @model_validator(mode="after")
+    def exactly_one(self):
+        if (self.barcode is None) == (self.front_text is None):
+            raise PydanticCustomError("one_of", "Give either barcode or front_text")
+        return self
 
 
 _WORD_LIMITS = (8, 60)       # words in one request, letters in one word

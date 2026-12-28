@@ -1,21 +1,29 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { type BarcodeScanningResult, type BarcodeType, CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { byBarcode, byFront, type Recognised } from '../products/identify';
 import { canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
-import { camera as look } from './look';
+import { Icon } from '../../components/Icon';
+import { camera as look, usePaper } from './look';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
 import { nextSample } from './samples';
 import { scanLabel, scanTable, type TableValue } from './scanLabel';
 import { ScanLine } from './ScanLine';
 import { strings } from './strings';
-import type { LabelNutrient, Photo, ScanResult } from './types';
+import type { LabelNutrient, PackId, Photo, ScanResult } from './types';
 
 type Problem = 'no_value' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
 type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null }
-  | { is: 'problem'; problem: Problem; photo: string | null };
+  | { is: 'problem'; problem: Problem; photo: string | null }
+  | { is: 'which'; found: readonly Recognised[]; photo: string };
+
+/** The codes printed on food. */
+const BARCODES: BarcodeType[] = ['ean13', 'ean8', 'upc_a'];
+/** The pack in the hand can change, so a barcode counts for the photo only this long after it was last seen. */
+const PACK_MS = 45_000;
 
 const PROBLEMS = {
   unreadable: { icon: 'eye', title: strings.blurryTitle, body: strings.blurryBody },
@@ -28,6 +36,8 @@ const PROBLEMS = {
 interface CameraScreenProps {
   /** Only a label that was read; every other outcome is handled on this screen. */
   onScanned: (result: ScanResult) => void;
+  /** A product known from its barcode or its front, before the ingredients are photographed. */
+  onRecognised?: (product: Recognised) => void;
   onWrite: () => void;
   onClose: () => void;
   /** Products looked at before this one; seeing the number is what tells people the last one is not lost. */
@@ -36,7 +46,7 @@ interface CameraScreenProps {
   table?: { field: LabelNutrient; onRead: (found: TableValue) => void };
 }
 
-export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: CameraScreenProps) {
+export function CameraScreen({ onScanned, onRecognised, onWrite, onClose, kept = 0, table }: CameraScreenProps) {
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const [phase, setPhase] = useState<Phase>(
     canReadLabels ? { is: 'aiming' } : { is: 'problem', problem: 'unavailable', photo: null },
@@ -51,6 +61,10 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   const attempt = useRef(0);
   /** A ref, not state: a second tap can come before the screen is drawn again. */
   const capturing = useRef(false);
+  /** What the last barcode or front said. `product` is null while it is looked up, or when nobody knows it. */
+  const [pack, setPack] = useState<{ id: PackId; product: Recognised | null; asked: boolean } | null>(null);
+  const seenAt = useRef(0);
+  const lastCode = useRef<string | null>(null);
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -68,6 +82,29 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   function drop() {
     if (held.current) forgetPhoto(held.current);
     held.current = null;
+  }
+
+  function seeBarcode({ data }: Pick<BarcodeScanningResult, 'data'>) {
+    if (table || phase.is !== 'aiming' || !/^\d{8,14}$/.test(data)) return;
+    seenAt.current = Date.now();
+    if (data === lastCode.current) return;
+    lastCode.current = data;
+    setPack({ id: { barcode: data, name: null }, product: null, asked: false });
+    void byBarcode(data).then((product) => {
+      if (lastCode.current === data) setPack({ id: { barcode: data, name: product?.name ?? null }, product, asked: true });
+    });
+  }
+
+  function choose(product: Recognised) {
+    if (product.found && onRecognised) {
+      stopReading();
+      drop();
+      return onRecognised(product);
+    }
+    lastCode.current = product.barcode;
+    seenAt.current = Date.now();
+    setPack({ id: { barcode: product.barcode, name: product.name }, product, asked: true });
+    return aim();
   }
 
   /** `choose` gives the photo, or null when the user changed their mind. */
@@ -91,11 +128,17 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
         drop();
         return table.onRead(found);
       }
+      const known = pack && Date.now() - seenAt.current < PACK_MS ? pack.id : null;
       const result = await scanLabel(photo);
       if (!current()) return;
+      if (result.kind === 'no_ingredients' && onRecognised) {
+        const found = await byFront(result.text);
+        if (!current()) return;
+        if (found.length > 0) return setPhase({ is: 'which', found, photo });
+      }
       if (result.kind === 'label') {
         held.current = null;
-        onScanned(result);
+        onScanned(known ? { ...result, label: { ...result.label, pack: known } } : result);
       } else setPhase({ is: 'problem', problem: result.kind, photo });
     } catch (error) {
       if (__DEV__) console.warn('scan failed', error instanceof Error ? error.name : 'UnknownError');
@@ -131,7 +174,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   function aim() {
     stopReading();
     drop();
-    if (phase.is === 'problem' || (phase.is === 'reading' && phase.photo)) {
+    if (phase.is === 'problem' || phase.is === 'which' || (phase.is === 'reading' && phase.photo)) {
       setReady(false);
     }
     setPhase({ is: 'aiming' });
@@ -152,16 +195,20 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   }
 
   const photo = phase.is === 'aiming' ? null : phase.photo;
+  const stopped = phase.is === 'problem' || phase.is === 'which';
+  const hint = phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : table ? strings.aimTable
+    : pack?.asked && !pack.product?.found ? (pack.id.name ? strings.packKnown(pack.id.name) : strings.packNew) : strings.aim;
   return (
     <View style={styles.screen}>
       <View style={styles.finder}>
-        {permission?.granted && phase.is !== 'problem' && !photo && (
+        {permission?.granted && !stopped && !photo && (
           <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={light}
+            barcodeScannerSettings={{ barcodeTypes: BARCODES }} onBarcodeScanned={seeBarcode}
             onCameraReady={() => setReady(true)} onMountError={() => { setReady(false); setBroken(true); }}
           />
         )}
         {photo && (
-          <Image source={{ uri: photo }} resizeMode="contain" blurRadius={phase.is === 'problem' ? 12 : 0} style={StyleSheet.absoluteFill} />
+          <Image source={{ uri: photo }} resizeMode="contain" blurRadius={stopped ? 12 : 0} style={StyleSheet.absoluteFill} />
         )}
         {phase.is === 'aiming' && <Corners />}
         {phase.is === 'reading' && photo && <ScanLine />}
@@ -179,9 +226,10 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
         )}
       </View>
 
-      {phase.is !== 'problem' && (
+      {!stopped && (
         <View style={[styles.panel, { paddingBottom: insets.bottom + 16 }]}>
-          <Text accessibilityLiveRegion="polite" style={styles.hint}>{phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : table ? strings.aimTable : strings.aim}</Text>
+          {phase.is === 'aiming' && pack?.product?.found && onRecognised && <View style={styles.card}><ProductRow product={pack.product} onPress={choose} /></View>}
+          <Text accessibilityLiveRegion="polite" style={styles.hint}>{hint}</Text>
           {phase.is === 'reading' ? (
             <View style={styles.controls}><QuietAction label={strings.cancel} onPress={aim} onPhoto /></View>
           ) : (
@@ -203,6 +251,13 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
         </View>
       )}
 
+      {phase.is === 'which' && (
+        <Notice icon="eye" title={strings.whichTitle(phase.found.length)} body={strings.whichBody}>
+          {phase.found.map((product) => <ProductRow key={product.barcode} product={product} onPress={choose} />)}
+          <QuietAction label={strings.none} onPress={aim} />
+        </Notice>
+      )}
+
       {phase.is === 'problem' && (
         <Notice {...PROBLEMS[phase.problem]}>
           {phase.problem !== 'unavailable' && <MainAction label={strings.again} onPress={aim} />}
@@ -210,6 +265,27 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
         </Notice>
       )}
     </View>
+  );
+}
+
+/** A product by name, with what a tap shows. */
+function ProductRow({ product, onPress }: { product: Recognised; onPress: (product: Recognised) => void }) {
+  const paper = usePaper();
+  const { name, brand, found } = product;
+  const more = found && (found.in === 'record' ? strings.packRecord : strings.packSeen);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[name ?? strings.packUnnamed, brand, more].filter(Boolean).join('. ')}
+      onPress={() => onPress(product)}
+      style={({ pressed }) => [styles.row, { backgroundColor: paper.paper, borderColor: paper.muted }, pressed && { opacity: 0.7 }]}
+    >
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={2} style={[styles.rowName, { color: paper.text }]}>{name ?? strings.packUnnamed}</Text>
+        {(brand || more) && <Text numberOfLines={1} style={[styles.rowNote, { color: paper.muted }]}>{[brand, more].filter(Boolean).join(' · ')}</Text>}
+      </View>
+      <Icon name="forward" size={20} color={paper.accent} />
+    </Pressable>
   );
 }
 
@@ -232,6 +308,10 @@ const styles = StyleSheet.create({
   keptText: { color: look.white, fontSize: 16, lineHeight: 21, fontWeight: '700' },
   panel: { backgroundColor: look.night, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -28, paddingTop: 16, gap: 14 },
   hint: { color: look.white, fontSize: 19, lineHeight: 25, fontWeight: '700', textAlign: 'center', paddingHorizontal: 20 },
+  card: { paddingHorizontal: 16 },
+  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 8 },
+  rowName: { fontSize: 18, lineHeight: 23, fontWeight: '700' },
+  rowNote: { fontSize: 15, lineHeight: 20 },
   controls: { minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' },
   shutter: { width: 88, height: 88, borderRadius: 44, borderWidth: 4, borderColor: look.white, padding: 5 },
   shutterPressed: { transform: [{ scale: 0.95 }] },

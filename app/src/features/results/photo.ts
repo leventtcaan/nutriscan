@@ -59,6 +59,12 @@ export function openStored(product: Parameters<typeof startFromProduct>[0]): voi
   startFromProduct(product);
 }
 
+/** Shows a product that has no photo of its own. */
+export function openWithoutPhoto(start: () => void): void {
+  source.clearScan();
+  start();
+}
+
 /** Opens a product looked at earlier today, with its photo. */
 export function openFromTrip(item: TripItem): void {
   // The session first: the store then sees which photo is still needed.
