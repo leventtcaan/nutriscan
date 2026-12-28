@@ -11,10 +11,11 @@ import { nextSample } from './samples';
 import { scanLabel, scanTable, type TableValue } from './scanLabel';
 import { ScanLine } from './ScanLine';
 import { strings } from './strings';
-import type { LabelNutrient, ScanResult } from './types';
+import type { LabelNutrient, Photo, ScanResult } from './types';
 
 type Problem = 'no_value' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
-type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null } | { is: 'problem'; problem: Problem; photo: string | null };
+type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null }
+  | { is: 'problem'; problem: Problem; photo: string | null };
 
 const PROBLEMS = {
   unreadable: { icon: 'eye', title: strings.blurryTitle, body: strings.blurryBody },
@@ -60,8 +61,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   }, [refreshPermission]);
 
   useEffect(() => () => {
-    attempt.current++;
-    cancelReading();
+    stopReading();
     drop();
   }, []);
 
@@ -71,12 +71,13 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   }
 
   /** `choose` gives the photo, or null when the user changed their mind. */
-  async function read(choose: () => Promise<string | null>) {
+  async function read(choose: () => Promise<string | Photo | null>) {
     const mine = ++attempt.current;
     const current = () => attempt.current === mine;
     let photo: string | null = null;
     try {
-      photo = await choose();
+      const chosen = await choose();
+      photo = typeof chosen === 'string' ? chosen : chosen?.uri ?? null;
       if (!current()) return void (photo && forgetPhoto(photo));
       if (!photo) return setPhase({ is: 'aiming' });
       held.current = photo;
@@ -97,7 +98,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
         onScanned(result);
       } else setPhase({ is: 'problem', problem: result.kind, photo });
     } catch (error) {
-      if (__DEV__) console.warn('scan failed', error);
+      if (__DEV__) console.warn('scan failed', error instanceof Error ? error.name : 'UnknownError');
       if (current()) setPhase({ is: 'problem', problem: 'failed', photo });
     }
   }
@@ -108,7 +109,7 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
     setPhase({ is: 'reading', photo: null });
     void read(async () => {
       try {
-        return (await cameraRef.current?.takePictureAsync({ quality: 0.9 }))?.uri ?? null;
+        return (await cameraRef.current?.takePictureAsync({ quality: 0.9 })) ?? null;
       } finally {
         capturing.current = false;
       }
@@ -118,14 +119,21 @@ export function CameraScreen({ onScanned, onWrite, onClose, kept = 0, table }: C
   function pick() {
     void read(async () => {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-      return picked.canceled ? null : picked.assets[0].uri;
+      return picked.canceled ? null : picked.assets[0] ?? null;
     });
   }
 
-  function aim() {
+  function stopReading() {
     attempt.current++;
     cancelReading();
+  }
+
+  function aim() {
+    stopReading();
     drop();
+    if (phase.is === 'problem' || (phase.is === 'reading' && phase.photo)) {
+      setReady(false);
+    }
     setPhase({ is: 'aiming' });
   }
 

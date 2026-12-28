@@ -1,6 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Platform, StyleSheet } from 'react-native';
 import RootLayout from '../app/_layout';
 import Family from '../app/family';
 import Home from '../app/index';
@@ -23,6 +23,8 @@ import Who from '../app/who';
 import { api } from '../src/api';
 import type { AnalysisResponse } from '../src/api/types';
 import { getPantry } from '../src/features/pantry/pantry';
+import { CameraScreen } from '../src/features/scan/CameraScreen';
+import { setScan } from '../src/features/scan/scanStore';
 import { t } from '../src/i18n';
 import { INFORMATION_KEY, NAMES_KEY, PEOPLE_KEY, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
 import { emptyDraft, getSession, resetSession, updateSession } from '../src/state/session';
@@ -52,7 +54,7 @@ jest.mock('../src/features/pantry/deviceFiles', () => {
   return { deviceFiles: memory.api, stored: memory.files };
 });
 
-jest.mock('../src/features/scan/CameraScreen', () => ({ CameraScreen: () => null }));
+jest.mock('../src/features/scan/CameraScreen', () => ({ CameraScreen: jest.fn(() => null) }));
 
 jest.mock('../src/api', () => ({
   api: jest.requireActual('../src/api/mock').createMockClient({ delayMs: 0, mode: 'reviewed' }),
@@ -92,6 +94,34 @@ async function press(name: string) {
   const button = await screen.findByRole('button', { name, disabled: false });
   await fireEvent.press(button);
 }
+
+it('opens results directly after Android OCR and keeps the unread-label warning', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PROFILE_KEY, '["colyak"]');
+  const navigation = await renderRouter(routes);
+  const ingredientsText = 'Buğday unu, şeker';
+  const box = { x: 0.1, y: 0.2, width: 0.6, height: 0.03 };
+
+  try {
+    await press(t('pantry.scan'));
+    const camera = jest.mocked(CameraScreen).mock.lastCall![0];
+    await act(() => camera.onScanned({
+      kind: 'label',
+      label: {
+        photo: { uri: 'file:///pack.jpg', width: 400, height: 300 },
+        lines: [{ text: ingredientsText, box, confidence: 1, inIngredients: true }],
+        ingredientsText, nutrition: {}, basis: 'per_100g', complete: false,
+      },
+    }));
+
+    expect(navigation.getPathname()).toBe('/results');
+    expect(await screen.findByText(t('unread.title'))).toBeTruthy();
+    expect(screen.getByTestId('mark-NOT_SUITABLE')).toBeTruthy();
+  } finally {
+    await act(() => setScan(null));
+  }
+});
 
 function expectCleanScreen() {
   type Rendered = string | null | { props: Record<string, unknown>; children?: Rendered[] | null };

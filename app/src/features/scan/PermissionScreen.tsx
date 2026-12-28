@@ -7,7 +7,8 @@ import { strings } from './strings';
 
 /** Before the system asks, say why; after a lasting "no", only the phone's settings can turn the camera on. */
 export function PermissionScreen({ denied, onAllow, onSettings, onWrite, onPick, onClose }: {
-  denied: boolean; onAllow: () => void; onSettings: () => void; onWrite: () => void; onPick: () => void; onClose: () => void;
+  denied: boolean; onAllow: () => void; onSettings: () => void;
+  onWrite: () => void; onPick: () => void; onClose: () => void;
 }) {
   const paper = usePaper();
   const dark = useColorScheme() === 'dark';

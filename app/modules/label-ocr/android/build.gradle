@@ -1,0 +1,29 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.nutriscan'
+version = '1.0.0'
+def mlkitVersion = '16.0.1'
+
+android {
+  namespace 'expo.modules.labelocr'
+  buildToolsVersion rootProject.ext.buildToolsVersion
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    buildConfigField 'String', 'MLKIT_VERSION', "\"${mlkitVersion}\""
+  }
+  buildFeatures { buildConfig true }
+  sourceSets { androidTest.assets.srcDir '../../../experiments/resimler' }
+}
+
+dependencies {
+  implementation "com.google.mlkit:text-recognition:${mlkitVersion}"
+  implementation 'androidx.exifinterface:exifinterface:1.4.2'
+  testImplementation 'junit:junit:4.13.2'
+  androidTestImplementation 'androidx.test:runner:1.6.2'
+  androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

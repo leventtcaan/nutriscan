@@ -15,6 +15,7 @@
       }
     },
     "android": {
+      "package": "com.nutriscan.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -41,7 +42,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Seçtiğin fotoğraftaki içindekiler listesini okumak için kullanılır.",
-          "cameraPermission": false,
+          "cameraPermission": "Paketteki içindekiler listesini okumak için kullanılır.",
           "microphonePermission": false
         }
       ],

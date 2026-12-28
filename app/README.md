@@ -29,7 +29,7 @@ cd app && npm ci
 npx expo run:ios              # iOS simülatörü; ilk seferde yerel projeyi üretir ve derler
 ```
 
-Metin okuma kendi yerel modülümüzdür (`modules/label-ocr`), bu yüzden **Expo Go'da çalışmaz**; orada kamera "elle yaz" der.
+iPhone'da metin okuma kendi Apple Vision modülümüzle, Android'de ML Kit ile cihazda yapılır. Her iki modül için de yerel geliştirme derlemesi gerekir. Önceki Cloud Vision denemesi artık uygulamanın parçası değildir.
 `ios/` klasörü üretilir ve commit'lenmez. Simülatörde kamera yoktur: galeriden seçin ya da geliştirme derlemesindeki
 "Örnek etiket" düğmesini kullanın. Simülatör ve derleme için yaklaşık 10 GB boş disk gerekir.
 
@@ -69,6 +69,49 @@ Tanınmayan değer uygulamayı başlatırken hata verir; sessizce sahte API'ye d
 
 `EXPO_PUBLIC_TEST_RULES=1` her sonuçta "Kurallar ekip onayında" yazısını gösterir; yalnız aşağıdaki demo
 servisiyle birlikte kullanılır (`0` ya da boş: bant yok; başka değer: başlangıçta hata).
+
+## Android'de cihaz içi ML Kit
+
+Android ana kamera ve galeri akışı, `modules/label-ocr` içindeki paketlenmiş ML Kit Latin modelini kullanır.
+Fotoğraf telefonda okunur; analiz servisine okunan metin ve seçilen durumlar gönderilir. ML Kit ayrı
+“algılandı ama okunamadı” bölgeleri vermediği için sonuç ekranı okumanın tam olduğunu iddia etmez.
+Yerel modül bulunmayan Expo Go veya uyumsuz derlemede elle yazma yolu sunulur.
+
+Ana uygulamanın yerel Android derlemesi için, JDK ve Android SDK ayarlandıktan sonra:
+
+```powershell
+cd app
+npx expo prebuild --platform android --no-install
+cd android
+./gradlew.bat :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
+```
+
+`app/android/app/build/outputs/apk/debug/app-debug.apk` dosyasını cihaza kurun. Geliştirme APK'sı Metro'ya
+bağlıdır; sonuç akışı ayrıca demo servisine ihtiyaç duyar. USB ile aynı bilgisayarda çalışan servisleri kullanmak
+için depo kökünde bir terminal:
+
+```powershell
+./.venv/Scripts/python.exe app/scripts/demo_service.py 8766
+```
+
+`app` içinde başka bir terminal:
+
+```powershell
+$env:EXPO_PUBLIC_API_URL = 'http://127.0.0.1:8766'
+$env:EXPO_PUBLIC_TEST_RULES = '1'
+$env:EXPO_NO_DOTENV = '1'
+npx expo start --localhost --port 8081 --clear
+```
+
+Android SDK'nın `adb` komutuyla `adb reverse tcp:8081 tcp:8081` ve `adb reverse tcp:8766 tcp:8766` kurulur;
+APK `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` ile kurulur. Bu yol `app` klasörüne göredir.
+USB ayrılıp bağlanınca yönlendirmeler yeniden kurulmalıdır. Geliştirme derlemesinde bilgisayar ve Metro açık kalır.
+Demo servisi yalnız okunan metni ve seçilen durumları işler; fotoğraf telefonda kalır. Taslak kurallar için mevcut
+“Kurallar ekip onayında” açıklaması görünür; bu deneme A/B/C kabul kararı değildir.
+
+Telefonda **NutriScan → Başla → kişi ve durum seçimi → Tara → kamera izni → Fotoğraf çek** yolu kullanılır.
+Sonuç ekranındaki **“Yanlış mı okudum? Düzelt”** yolundan ayıklanan metin kontrol edilir. Gerçek telefon ölçüm
+protokolü ve şimdiki A/B/C durumu [ML Kit ölçüm notunda](experiments/mlkit/README.md) tutulur.
 
 ## Gerçek servisle çalıştırma (simülatör)
 
@@ -135,7 +178,7 @@ src/api/            ApiClient arayüzü, HTTP istemcisi, sahte istemci, üretilm
 src/i18n/tr.json    bütün arayüz metinleri; forbidden.ts yasak sözcük taraması (kırmızı çizgi 2)
 src/features/       ekranlar ve görünüm modelleri
 src/state/          bellekteki oturum ve cihazdaki kişi ile ilk açılış onayı (expo-secure-store)
-modules/label-ocr/  Apple Vision ile etiket okuma (Swift); `scripts/read-label.sh` aynı kodu Mac'te fotoğraflara uygular
+modules/label-ocr/  cihaz içi etiket okuma: iOS Apple Vision (Swift), Android ML Kit (Kotlin)
 src/features/scan/  kamera, okunan satırların içindekiler metnine çevrilmesi, kelimenin fotoğraftaki yeri
 src/theme/          renk jetonları (açık/koyu), boşluk, yazı ölçeği
 __tests__/          Jest + React Native Testing Library

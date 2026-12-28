@@ -4,11 +4,10 @@ Bu klasör, #28 kapsamında yapılan OCR kurulumlarını, ilk karşılaştırmal
 20 görsellik Cloud Vision testinin ham sonuçlarını içerir. Her araç kendi
 klasöründe ve kendi bağımlılıklarıyla çalışır. Güncel durum: **16 Aralık 2026**.
 
-**#28 nihai seçimi: Google Cloud Vision API / DOCUMENT_TEXT_DETECTION / auto.**
-Ozan, ilk karşılaştırmalar ve 20 görsellik Cloud Vision çıktıları sonrasında
-bu hizmetle devam edilmesini seçti. [Karar kaydı](../../docs/arastirma/ocr-deneme.md)
-gerekçeyi, eksik doğruluk ölçümlerini ve mevcut cihaz içi OCR kararından ayrılmayı
-açıklar. Ana uygulamaya entegrasyon #36 kapsamındadır.
+**Önceki #28 denemesi Google Cloud Vision API ile yapılmıştı.** Bu sonuç ana
+uygulamadaki akış kararı değildir: Android fotoğrafı cihazda okuyan ML Kit'i,
+iOS ise Apple Vision'ı kullanır. İnsan referansı tamamlanana dek Android uyarı
+doğruluğu için A/B/C kabul kararı verilmiş değildir.
 
 ```text
 app/experiments/

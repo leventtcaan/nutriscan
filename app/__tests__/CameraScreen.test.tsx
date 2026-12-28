@@ -31,6 +31,7 @@ jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true, cancelReading: jest.fn(), forgetPhoto: jest.fn(), readLabel: jest.fn() }));
 jest.mock('../src/features/scan/scanLabel', () => ({ scanLabel: jest.fn(), scanTable: jest.fn() }));
 
+
 const scan = jest.mocked(scanLabel);
 const pick = jest.mocked(ImagePicker.launchImageLibraryAsync);
 const label: ScanResult = {
