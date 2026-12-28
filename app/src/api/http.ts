@@ -1,6 +1,6 @@
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
-import type { AnalysisRequest, AnalysisResponse, CatalogueResponse, ConditionsResponse, KnownProduct, Problem, WordMeaning } from './types';
+import type { AnalysisRequest, AnalysisResponse, CatalogueResponse, ReadPack, ConditionsResponse, KnownProduct, Problem, WordMeaning } from './types';
 
 interface HttpClientOptions {
   baseUrl: string;
@@ -63,6 +63,9 @@ function isAnalysisResponse(value: unknown, requested: readonly string[]): value
     requested.every((id) => ids.includes(id));
 }
 
+/** Photos go up slowly on a shop's network, and reading them takes a few seconds. */
+const READING_MS = 30_000;
+
 /** The contract's limit for one request; a family can have more between them. */
 export const MAX_CONDITIONS = 10;
 
@@ -100,10 +103,13 @@ function isWordMeanings(value: unknown, asked: readonly string[]): value is { wo
 
 const isTextOrNull = (value: unknown) => value === null || typeof value === 'string';
 
+function isProduct(row: unknown): row is ReadPack {
+  return isRecord(row) && isTextOrNull(row.barcode) && isTextOrNull(row.name) && isTextOrNull(row.brand) && isTextOrNull(row.ingredients_text) &&
+    isRecord(row.label) && typeof row.label.seen_on === 'string' && !Number.isNaN(Date.parse(row.label.seen_on)) && isTextOrNull(row.label.url);
+}
+
 function isProducts(value: unknown): value is { products: KnownProduct[] } {
-  return isRecord(value) && Array.isArray(value.products) && value.products.every((row: unknown) => isRecord(row) &&
-    typeof row.barcode === 'string' && isTextOrNull(row.name) && isTextOrNull(row.brand) && isTextOrNull(row.ingredients_text) &&
-    isRecord(row.label) && typeof row.label.seen_on === 'string' && !Number.isNaN(Date.parse(row.label.seen_on)) && typeof row.label.url === 'string');
+  return isRecord(value) && Array.isArray(value.products) && value.products.every((row: unknown) => isProduct(row) && row.barcode !== null);
 }
 
 function isCatalogue(value: unknown): value is CatalogueResponse {
@@ -156,14 +162,14 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
     return body as T;
   }
 
-  async function request<T>(path: string, init: RequestInit): Promise<T> {
+  async function request<T>(path: string, init: RequestInit, patience = timeoutMs): Promise<T> {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         reject(new ApiError('timeout', 'The request timed out.'));
         controller.abort();
-      }, timeoutMs);
+      }, patience);
     });
 
     try {
@@ -214,6 +220,17 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
         throw new ApiError('invalid_response', 'The catalogue does not match the contract.');
       }
       return body;
+    },
+    readPack: async (question) => {
+      const body = await request<unknown>('/v1/packs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(question),
+      }, READING_MS);
+      if (!isRecord(body) || (body.product !== null && !isProduct(body.product))) {
+        throw new ApiError('invalid_response', 'The pack does not match the contract.');
+      }
+      return body.product;
     },
     explainWords: async (words) => {
       const body = await request<unknown>('/v1/words', {

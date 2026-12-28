@@ -88,6 +88,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hiçbir yerde bulunamayan paketi fotoğrafından yapay zekâ okur (Ö-28)
+         * @description Yalnız paketin fotoğrafları (JPEG, base64) ve varsa barkodu alınır; durum ve kişi bilgisi kabul edilmez. Fotoğraf
+         *     yapay zekâ hizmetine (DeepSeek) gider; bizim sunucumuz onu saklamaz ve loglamaz. Model yalnız basılı olanı yazıya
+         *     geçirir, sonuç üretmez: metin öteki etiketlerle aynı kurallardan geçer ve yalnız uyarı verebilir (`from_photo`).
+         *     Barkod verilmişse okunan ürün bilgisi, kimin sorduğu olmadan saklanır ve `/v1/products` cevabına girer.
+         *     Kapalıysa, günlük sınır dolduysa ya da sağlayıcı cevap vermezse 503 döner; diğer uçlar bundan etkilenmez.
+         */
+        post: operations["readPack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/words": {
         parameters: {
             query?: never;
@@ -409,8 +433,17 @@ export interface components {
             notice_tr: string;
             attribution: components["schemas"]["DataAttribution"];
         };
+        PacksRequest: {
+            photos: string[];
+            barcode?: string;
+        };
+        PacksResponse: {
+            /** @description `barcode`, istek barkodsuzsa null */
+            product: components["schemas"]["KnownProduct"] | null;
+        };
         KnownProduct: {
-            barcode: string;
+            /** @description Yalnız `/v1/packs` cevabında null olabilir */
+            barcode: string | null;
             name: string | null;
             brand: string | null;
             /** @description Kaynağın kaydettiği metin; yoksa null */
@@ -440,9 +473,9 @@ export interface components {
                 source: string;
                 /**
                  * Format: uri
-                 * @description Kaynaktaki ürün sayfası
+                 * @description Kaynaktaki ürün sayfası; paketi yapay zekâ okuduysa null
                  */
-                url: string;
+                url: string | null;
             };
         };
         /** @description ODbL gereği ürün verisinin göründüğü yerde gösterilir */
@@ -632,6 +665,35 @@ export interface operations {
                     "application/json": components["schemas"]["CatalogueResponse"];
                 };
             };
+            429: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    readPack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PacksRequest"];
+            };
+        };
+        responses: {
+            /** @description Okunan paket; fotoğrafta ürün yoksa null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacksResponse"];
+                };
+            };
+            413: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             500: components["responses"]["Problem"];
             503: components["responses"]["Problem"];

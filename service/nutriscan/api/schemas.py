@@ -1,4 +1,5 @@
 """Request validation and problem details for the analysis API."""
+import base64
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -92,6 +93,29 @@ class WordsRequest(BaseModel):
         most, longest = _WORD_LIMITS
         if not 1 <= len(value) <= most or any(len(word) > longest or not any(ch.isalpha() for ch in word) for word in value):
             raise PydanticCustomError("word_list", "One to eight short words")
+        return value
+
+
+MAX_PHOTOS, MAX_PHOTO_CHARACTERS = 5, 2_000_000
+
+
+class PacksRequest(BaseModel):
+    """Photos of one package. Nothing about a person: a condition or a name is refused."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    photos: Annotated[list[Annotated[str, Field(max_length=MAX_PHOTO_CHARACTERS)]], Field(min_length=1, max_length=MAX_PHOTOS)]
+    barcode: Annotated[str, Field(pattern=r"^[0-9]{8,14}$")] | None = None
+
+    @field_validator("photos")
+    @classmethod
+    def photos_are_jpeg(cls, value):
+        for photo in value:
+            try:
+                start = base64.b64decode(photo, validate=True)[:3]
+            except ValueError:
+                start = b""
+            if start != b"\xff\xd8\xff":
+                raise PydanticCustomError("jpeg", "Expected base64 JPEG photos")
         return value
 
 

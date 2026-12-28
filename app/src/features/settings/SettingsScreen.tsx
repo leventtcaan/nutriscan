@@ -53,16 +53,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Toggle({ name, label, note, divided = false }: { name: 'autoRead' | 'front' | 'light' | 'ring'; label: string; note?: string; divided?: boolean }) {
+function Toggle({ name, label, note, divided = false }: { name: 'autoRead' | 'front' | 'light' | 'ring' | 'readUnknown'; label: string; note?: string; divided?: boolean }) {
   const { colors } = useTheme();
-  const on = useSettings()[name];
+  const stored = useSettings()[name];
+  const on = stored === true || stored === 'yes';
   return (
     <View style={[styles.row, divided && { borderTopWidth: 1, borderColor: colors.line }]}>
       <View style={styles.fill}>
         <Text style={[typography.button, { color: colors.text }]}>{label}</Text>
         {note && <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{note}</Text>}
       </View>
-      <Switch accessibilityLabel={label} accessibilityHint={note} value={on} trackColor={{ true: colors.accent }} onValueChange={(value) => changeSettings({ [name]: value })} />
+      <Switch accessibilityLabel={label} accessibilityHint={note} value={on} trackColor={{ true: colors.accent }} onValueChange={(value) => changeSettings({ [name]: name === 'readUnknown' ? (value ? 'yes' : 'no') : value })} />
     </View>
   );
 }
@@ -144,6 +145,7 @@ export function SettingsScreen({ onSection, onScan, onGuide, onSources, onPrivac
       <Section title={t('settings.camera')}>
         <Toggle name="autoRead" label={t('settings.autoRead')} note={t('settings.autoReadNote')} />
         <Toggle name="front" label={t('settings.front')} note={t('settings.frontNote')} divided />
+        <Toggle name="readUnknown" label={t('settings.readUnknown')} note={t('settings.readUnknownNote')} divided />
         <Toggle name="light" label={t('settings.light')} divided />
         <Row icon="camera" label={t('settings.phone')} note={t('settings.phoneNote')} divided disabled={busy} onPress={() => void Linking.openSettings()} />
       </Section>

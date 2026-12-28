@@ -42,13 +42,21 @@ _FILLINGS = frozenset({"krema", "kaplama", "sos", "dolgu", "latte", "cream"})
 
 _FIELDS = """p.barcode, p.name, p.brand, l.source, l.seen_on, coalesce(l.ingredients_text, o.ingredients_text) AS ingredients_text,
              l.ingredients_text IS NULL AND o.ingredients_text IS NOT NULL AS from_photo, coalesce(o.statements, '{}') AS statements,
-             o.front_jpeg, l.package_unit, l.sugars_g, l.salt_g, l.sodium_g, l.carbohydrate_g"""
+             o.front_jpeg, l.package_unit, l.sugars_g, l.salt_g, l.sodium_g, l.carbohydrate_g,
+             l.fat_g, l.saturated_fat_g"""
 _LATEST = """CROSS JOIN LATERAL (SELECT * FROM products.product_label
                     WHERE product_id = p.id ORDER BY source_version DESC, id DESC LIMIT 1) l"""
 _PHOTO = "LEFT JOIN products.pack_photo o ON o.product_id = p.id"
 BY_BARCODE = f"SELECT {_FIELDS} FROM products.product p {_LATEST} {_PHOTO} WHERE p.barcode = ANY(%(barcodes)s) ORDER BY p.barcode"
 NAMES = f"""SELECT p.barcode, p.name, p.brand, l.seen_on, l.ingredients_text, o.front_jpeg IS NOT NULL AS pictured
-            FROM products.product p {_LATEST} {_PHOTO} WHERE p.name IS NOT NULL"""
+            FROM products.product p {_LATEST} {_PHOTO} WHERE p.name IS NOT NULL
+            UNION ALL
+            SELECT r.barcode, r.name, r.brand, r.read_on, r.ingredients_text, false FROM products.read_pack r
+            WHERE r.name IS NOT NULL AND NOT EXISTS (SELECT FROM products.product p WHERE p.barcode = r.barcode)"""
+READ = """SELECT barcode, name, brand, read_on, ingredients_text, statements, basis, sugars_g, salt_g, sodium_g, carbohydrate_g,
+                 fat_g, saturated_fat_g FROM products.read_pack WHERE barcode = ANY(%(barcodes)s) ORDER BY read_on DESC, barcode"""
+RECORDED = ("sugars_g", "salt_g", "sodium_g", "carbohydrate_g", "fat_g", "saturated_fat_g")
+READ_SOURCE = "paket-okuma"     # data/kaynaklar.csv: a language model read a photo somebody took (Ö-28)
 
 
 @dataclass(frozen=True)
@@ -67,6 +75,8 @@ class Found:
     salt_g: Decimal | None
     sodium_g: Decimal | None
     carbohydrate_g: Decimal | None
+    fat_g: Decimal | None
+    saturated_fat_g: Decimal | None
     shown_text: str | None = None      # the list alone, when the record holds more of the package than that
 
 
@@ -88,6 +98,19 @@ def _found(row):
         return Found(**row)
     said = (each for each in statements_in(text) if each not in shown)
     return Found(**{**row, "shown_text": shown, "statements": list(dict.fromkeys((*row["statements"], *said)))})
+
+
+def from_reading(row, known=None):
+    """What a language model read on the package, for a product without a record or whose record has no ingredients."""
+    values = {name: row[name] for name in RECORDED}
+    if known and row["basis"] is None:
+        values = {name: getattr(known, name) for name in values}
+    unit = {"per_100ml": "ml", "per_100g": "g"}.get(row["basis"], known and known.package_unit)
+    return Found(barcode=known.barcode if known else row["barcode"], name=known and known.name or row["name"],
+                 brand=known and known.brand or row["brand"], source=READ_SOURCE, seen_on=row["read_on"],
+                 ingredients_text=row["ingredients_text"], from_photo=row["ingredients_text"] is not None,
+                 statements=list(dict.fromkeys((*(known.statements if known else ()), *row["statements"]))),
+                 front_jpeg=known and known.front_jpeg, package_unit=unit, **values)
 
 
 def _shortened(word):
@@ -208,7 +231,22 @@ class ProductFinder:
         self._names = None               # (read at, NameIndex)
 
     def by_barcode(self, barcode):
-        return [_found(row) for row in self._query(BY_BARCODE, {"barcodes": spellings(barcode)})][:1]
+        return self._known([barcode])
+
+    def _known(self, barcodes):
+        """In the order asked; a barcode nobody recorded or read is left out."""
+        asked = {"barcodes": sorted({each for barcode in barcodes for each in spellings(barcode)})}
+        rows = {row["barcode"]: _found(row) for row in self._query(BY_BARCODE, asked)} if barcodes else {}
+        recorded = {barcode: next((rows[each] for each in spellings(barcode) if each in rows), None) for barcode in barcodes}
+        if any(found is None or not found.ingredients_text for found in recorded.values()):
+            read = {}
+            for row in self._query(READ, asked):
+                read.setdefault(row["barcode"], row)
+            for barcode, found in recorded.items():
+                row = next((read[each] for each in spellings(barcode) if each in read), None)
+                if row and (found is None or (not found.ingredients_text and row["ingredients_text"])):
+                    recorded[barcode] = from_reading(row, found)
+        return [found for found in recorded.values() if found]
 
     def names(self):
         now = self._clock()
@@ -217,6 +255,4 @@ class ProductFinder:
         return self._names[1]
 
     def by_front(self, text):
-        barcodes = [named.barcode for named in self.names().search(text)]
-        rows = {row["barcode"]: _found(row) for row in self._query(BY_BARCODE, {"barcodes": barcodes})} if barcodes else {}
-        return [rows[barcode] for barcode in barcodes if barcode in rows]
+        return self._known([named.barcode for named in self.names().search(text)])

@@ -158,6 +158,21 @@ Elle yazılmış 2.480 listenin 258'inde listeden fazlası var: başka diller, f
 Metni kısaltıp kurallara öyle vermek 25 üründe bir uyarıyı kaybettiriyordu (ör. yumurta yalnız başka dildeki listede). Bu yüzden
 **kurallar metnin tamamını okur, ekran yalnız listeyi gösterir**; sonucu belirleyen kelime listenin dışındaysa ekranda ayrıca yazar.
 
+## Bilinmeyen paketi yapay zekâ ne kadar doğru okuyor?
+
+Ölçüm 29 Aralık 2026, `deepseek-flash`, sıcaklık 0, `explain/prompts/paket_v1.md`. Fotoğraflar Open Food Facts'in açık deposundan; ölçümden sonra silindi.
+
+| Deneme | Sonuç |
+|---|---|
+| Yalnız ön yüz, 60 paket (Nutella, Coca-Cola gibi modelin tanıyacağı ürünler dahil) | Hiçbirinde içindekiler **uydurmadı**; adı ve markayı yazdı, gerisini boş bıraktı |
+| İçindekiler yüzü, 22 paket (bütün fotoğraf + dört yakın parça) | Elle yazılmış listedeki kelimelerin ortalama %89'unu buldu; 11 pakette %95 ve üstü |
+| Aynı paketler, yalnız bütün fotoğraf | %89 (21 paket); bir pakette cevap yarım kaldı |
+| Süre | Ortanca 3,2 sn, en uzun 5,8 sn |
+
+- **%89'un bir kısmı eski kayıttan:** fotoğrafına tek tek bakılan iki paketten mayonezde model listeyi doğru yazmış, elle yazılmış kayıt eskiymiş.
+- **Yanlış da okuyor:** ışık yansıyan bir kutuda "siyah çay ekstraktı"nı atlayıp olmayan "şeftali ekstraktı"nı yazdı. Bu yüzden okunan metin yalnız uyarı verebilir.
+- Küçük bir örneklem; oranlar genellenmemeli. Maliyet: beş görüntülü bir okuma 6.000 kadar girdi birimi tutuyor.
+
 ## Sonraki adım için öneri
 
 1. Ürün adayı yerine önce [alışveriş rehberi](alisveris-rehberi.md) gösterilsin.

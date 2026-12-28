@@ -1,4 +1,4 @@
-import type { AnalysisRequest, AnalysisResponse, CatalogueResponse, ConditionsResponse, KnownProduct, ProductsRequest, WordMeaning } from './types';
+import type { AnalysisRequest, AnalysisResponse, CatalogueResponse, PacksRequest, ReadPack, ConditionsResponse, KnownProduct, ProductsRequest, WordMeaning } from './types';
 
 export interface ApiClient {
   /** True for the mock client: its answers are recorded examples, not an analysis of the text the user entered. */
@@ -11,6 +11,8 @@ export interface ApiClient {
   findProducts?(question: ProductsRequest): Promise<KnownProduct[]>;
   /** Names of all products we know, so the phone can recognise a front by itself. */
   getCatalogue?(): Promise<CatalogueResponse>;
+  /** What a language model reads on photos of a pack nobody knows; null when they show no product. */
+  readPack?(request: PacksRequest): Promise<ReadPack | null>;
   /** What unread words mean. The request holds the words and nothing else. */
   explainWords?(words: readonly string[]): Promise<WordMeaning[]>;
 }

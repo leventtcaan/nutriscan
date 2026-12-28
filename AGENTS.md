@@ -45,7 +45,8 @@ Görünüm ve akış için tek kaynak **[docs/prototip/](docs/prototip/README.md
 4. **Kimyasala inme kuralı:** bir ifade ancak etiket tek bir maddeyi adıyla söylüyorsa kimyasala bağlanır. Sınıf, karışım ve
    hammadde olduğu seviyede kalır. Etikette yazmayan miktar uydurulmaz.
 5. **Kaynak, sayı, sürüm, API uydurma yok.** Resmî kaynaktan doğrula; doğrulayamazsan `[..]` bırak ve söyle.
-6. Ürün ve sağlık profili sunucuda saklanmaz. Sır (anahtar, parola, token) repoya, koda, loga girmez.
+6. Sağlık profili, kişi bilgisi, taranan etiket metni ve fotoğraf sunucuda saklanmaz. Tek istisna: hiçbir yerde bulunamayan paketin ürün bilgisi
+   (ad, içindekiler, besin değerleri), kimin sorduğu yazılmadan saklanabilir (Ö-28). Sır (anahtar, parola, token) repoya, koda, loga girmez.
 7. Lisans: her veri kaynağının lisansı `data/kaynaklar.md`'de kayıtlı olmadan veri repoya girmez. FooDB kullanılmaz (CC BY-NC).
 
 ## Çalışma

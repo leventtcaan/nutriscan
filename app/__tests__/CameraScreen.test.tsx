@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { AppState, Linking } from 'react-native';
-import { changeSettings, DEFAULTS } from '../src/state/settings';
+import { changeSettings, DEFAULTS, getSettings } from '../src/state/settings';
 import { answers, byBarcode, byFront, glance, sureOnFront, type Recognised } from '../src/features/products/identify';
+import { readUnknown } from '../src/features/products/readUnknown';
 import * as LabelOcr from '../modules/label-ocr';
 import { CameraScreen } from '../src/features/scan/CameraScreen';
 import { barcodeOn } from '../src/features/scan/barcode';
@@ -36,6 +37,7 @@ jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true, cancelReading: jest.fn(), forgetPhoto: jest.fn(), readLabel: jest.fn() }));
 jest.mock('../src/features/scan/barcode', () => ({ BARCODES: ['ean13'], barcodeOn: jest.fn() }));
 jest.mock('../src/features/products/identify', () => ({ answers: jest.fn(), byBarcode: jest.fn(), byFront: jest.fn(), glance: jest.fn(), sureOnFront: jest.fn(), saysBrand: () => false }));
+jest.mock('../src/features/products/readUnknown', () => ({ readUnknown: jest.fn(), byLanguageModel: () => true }));
 jest.mock('../src/features/scan/scanLabel', () => ({ scanFront: jest.fn(), scanLabel: jest.fn(), scanTable: jest.fn() }));
 
 
@@ -65,6 +67,7 @@ beforeEach(() => {
   jest.mocked(byFront).mockResolvedValue([]);
   jest.mocked(glance).mockResolvedValue(null);
   jest.mocked(sureOnFront).mockReturnValue(undefined);
+  jest.mocked(readUnknown).mockResolvedValue([]);
   changeSettings(DEFAULTS);
   jest.mocked(scanFront).mockResolvedValue(null);
   jest.mocked(answers).mockResolvedValue(false);
@@ -118,6 +121,7 @@ describe('CameraScreen', () => {
     });
 
     it('says that nobody recorded it, not that the photo is blurred', async () => {
+      changeSettings({ readUnknown: 'no' });
       scan.mockResolvedValueOnce({ kind: 'unreadable' });
       const onRecognised = await choosePhoto();
       expect(await screen.findByText(strings.notListedTitle)).toBeTruthy();
@@ -517,4 +521,94 @@ describe('recognising the product', () => {
 
 it('uses no forbidden words', () => {
   expect(Object.values(strings).flatMap((text) => findForbidden(typeof text === 'string' ? text : (text as (value: never) => string)(2 as never)))).toEqual([]);
+});
+
+describe('a pack nobody knows', () => {
+  const back: ScanResult = { kind: 'no_ingredients', text: 'YENİ GOFRET' };
+  const read: Recognised = { barcode: '', name: 'Yeni gofret', brand: null, found: { in: 'record', record: { label: {} } as never } };
+  const onRecognised = jest.fn();
+  const open = () => render(<CameraScreen {...handlers} onRecognised={onRecognised} />);
+  beforeEach(() => {
+    jest.mocked(byFront).mockResolvedValue([]);
+    jest.mocked(byBarcode).mockResolvedValue(null);
+    jest.mocked(barcodeOn).mockResolvedValue(null);
+    scan.mockResolvedValue(back);
+    mockTakePicture.mockResolvedValue({ uri: 'file:///shot.jpg' });
+  });
+  const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+
+  it('asks once before a photo leaves the phone, then opens what was read', async () => {
+    changeSettings({ autoRead: false });
+    jest.mocked(readUnknown).mockResolvedValue([read]);
+    await open();
+    await press(strings.capture);
+    await waitFor(() => expect(screen.getByText(strings.unknownTitle)).toBeTruthy());
+    expect(readUnknown).not.toHaveBeenCalled();
+    await pressText(strings.unknownYes);
+    await waitFor(() => expect(onRecognised).toHaveBeenCalledWith(read));
+    expect(getSettings().readUnknown).toBe('yes');
+  });
+
+  it('sends nothing after a no, and says what to do instead', async () => {
+    changeSettings({ autoRead: false });
+    await open();
+    await press(strings.capture);
+    await waitFor(() => expect(screen.getByText(strings.unknownTitle)).toBeTruthy());
+    await pressText(strings.unknownNo);
+    expect(screen.getByText(strings.otherSideTitle)).toBeTruthy();
+    expect(getSettings().readUnknown).toBe('no');
+    expect(readUnknown).not.toHaveBeenCalled();
+  });
+
+  it('asks about every photo of the library, also when the camera may send', async () => {
+    changeSettings({ autoRead: false, readUnknown: 'yes' });
+    pick.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///chat.jpg' }] } as never);
+    await open();
+    await press(strings.gallery);
+    await waitFor(() => expect(screen.getByText(strings.unknownTitle)).toBeTruthy());
+    expect(readUnknown).not.toHaveBeenCalled();
+    await pressText(strings.unknownNo);
+    expect(getSettings().readUnknown).toBe('yes');
+  });
+
+  it('says what to do when the language model reads nothing either', async () => {
+    changeSettings({ autoRead: false, readUnknown: 'yes' });
+    await open();
+    await press(strings.capture);
+    await waitFor(() => expect(screen.getByText(strings.otherSideTitle)).toBeTruthy());
+    expect(readUnknown).toHaveBeenCalledTimes(1);
+  });
+
+  it('without a button: after a few photos that nobody could place it reads one, and offers what it read', async () => {
+    jest.useFakeTimers();
+    try {
+      changeSettings({ readUnknown: 'yes' });
+      jest.mocked(scanFront).mockResolvedValue(null);
+      jest.mocked(readUnknown).mockResolvedValue([read]);
+      await open();
+      await wait(800);
+      expect(readUnknown).not.toHaveBeenCalled();
+      await wait(2_000);
+      expect(readUnknown).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Yeni gofret')).toBeTruthy();
+      expect(onRecognised).not.toHaveBeenCalled();
+      await wait(5_000);
+      expect(readUnknown).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('without a button it sends no photo of something without print', async () => {
+    jest.useFakeTimers();
+    try {
+      changeSettings({ readUnknown: 'yes' });
+      scan.mockResolvedValue({ kind: 'unreadable' });
+      await open();
+      await wait(6_000);
+      expect(readUnknown).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
