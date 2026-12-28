@@ -186,7 +186,7 @@ __tests__/          Jest + React Native Testing Library
 
 ## Ekranlar
 
-Görünüm ve akış [docs/prototip](../docs/prototip/README.md)'ten gelir. Açılış: karşılama → kimin için → neye dikkat ediyor → Dolap.
+Görünüm ve akış [docs/prototip](../docs/prototip/README.md)'ten gelir. Açılış: karşılama → kimin için → neye dikkat ediyor → Ana sayfa.
 
 | Rota | Ekran |
 |---|---|
@@ -194,7 +194,8 @@ Görünüm ve akış [docs/prototip](../docs/prototip/README.md)'ten gelir. Aç�
 | `/family` · `/person/[id]` · `/who?add=1` | Aile, kişi sayfası, kişi ekleme |
 | `/notebook` · `/notebook/[word]` | Defter: dolaptaki etiketlerde görülen kelimeler ve kelime sayfası |
 | `/card/[id]` · `/list` | Gösterilecek kart (Türkçe/İngilizce, çevrimdışı), alışveriş listesini gönderme |
-| `/` · `/pantry/[id]` · `/save` | Dolap (ana ekran), dolaptaki ürün, "Hangi rafa?" |
+| `/` · `/history` · `/me` · `/compare` | Ana sayfa, Geçmiş (bakılan ve kaydedilen ürünler), Profil, iki ürünü karşılaştırma |
+| `/pantry/[id]` · `/save` | Kaydedilen ürün, "Hangi listeye?" |
 | `/scan` · `/review` | Kamera, okunan metin ya da elle yazma (`/review?new=1` boş başlar) |
 | `/results` · `/results/[conditionId]` · `/value/[field]` | Sonuç, Neden?, eksik sayı |
 | `/settings` · `/outcomes` · `/sources` · `/privacy` · `/about` | Ayarlar, sonuçların anlamı, kaynaklar, verilerim, hakkında |

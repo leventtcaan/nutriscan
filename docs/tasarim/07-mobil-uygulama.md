@@ -146,7 +146,7 @@ setinin (§8) kapsamıdır.
 | Etiket fotoğrafı | Bellek / geçici dosya; **hiçbir yere yüklenmez**; OCR bitince silinir | Oturum |
 | OCR ham metni, düzeltilmiş metin, besin değerleri | Yalnız ekran durumu (bellek); diske yazılmaz | Oturum |
 | Sunucuya giden | Düzeltilmiş `ingredients_text`, `nutrition`, durum kimlikleri; HTTPS | Tek istek |
-| Sonuç yanıtı | Bellekte; uygulama kapanınca gider (tarama geçmişi yok, K1) | Oturum |
+| Sonuç yanıtı | Bellekte; uygulama kapanınca gider. Bakılan ürünün metni ve fotoğrafı telefonda durabilir (Ö-25), sonucu durmaz | Oturum |
 
 **Yerel depo seçenekleri (ÖNERİ):**
 

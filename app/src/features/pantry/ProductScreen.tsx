@@ -1,11 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { api } from '../../api';
+import type { ApiClient } from '../../api/client';
+import { Avatar, displayName } from '../../components/Avatar';
+import { CardRow } from '../../components/Card';
+import { Icon } from '../../components/Icon';
+import { OutcomeIcon } from '../../components/OutcomeIcon';
 import { Text, TextInput } from '../../components/Text';
 import { Button } from '../../components/Button';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
+import { type Person, readyPeople, showPerson, useAskedConditions } from '../../state/people';
+import { useSession } from '../../state/session';
+import { useSettings } from '../../state/settings';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
+import { NutritionCard } from '../nutrition/NutritionCard';
+import { RING_FIELDS, ringAllowed } from '../nutrition/ring';
+import { capitalize } from '../review/reviewModel';
+import { badge } from './badge';
+import { evaluator, useEvaluations } from './evaluations';
 import { getPantry, usePantry } from './pantry';
+import { ShelfNotice } from './ShelfNotice';
 import { daysSince, isOld, type Product, type Shelf } from './pantryStore';
 import { Pack } from './Pack';
 
@@ -16,14 +31,77 @@ function checkedText(time: number, now: number): string {
     : t('product.checked', { date: date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) });
 }
 
+/** Nothing is asked for here: a kept label is corrected on its result, where the answer changes with it. */
+const NOTHING_TO_ADD: ReadonlySet<string> = new Set(RING_FIELDS);
+
+/** What the kept label means for each person now. A row opens the full result on that person. */
+function Answers({ product, client, onOpen }: { product: Product; client: ApiClient; onOpen: () => void }) {
+  const { colors } = useTheme();
+  const session = useSession();
+  const conditions = useAskedConditions();
+  useEvaluations();
+  useEffect(() => {
+    evaluator.want([product], conditions, client);
+  }, [client, conditions, product]);
+  const people = readyPeople(session);
+
+  function open(person: Person) {
+    showPerson(person);
+    onOpen();
+  }
+
+  return (
+    <View style={styles.answers}>
+      {people.map((person, index) => {
+        const { outcome: found, clear, status, why } = badge(product, [person], conditions);
+        const outcome = found ?? (clear ? 'NO_ISSUE_FOUND' : null);
+        const lines = [outcome && t(`outcome.${outcome}`), why && capitalize(why), status && t(`pantry.${status}`)].filter(Boolean);
+        return (
+          <CardRow key={person.id} first={index === 0} last={index === people.length - 1}>
+            <Pressable
+              testID="product-answer"
+              accessibilityRole="button"
+              accessibilityLabel={[displayName(person), ...lines].join('. ')}
+              onPress={() => open(person)}
+              style={({ pressed }) => [styles.answer, pressed && styles.dimmed]}
+            >
+              <Avatar person={person} size={40} />
+              <View style={styles.fill}>
+                <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{displayName(person)}</Text>
+                {outcome && <Text maxFontSizeMultiplier={1.7} style={[typography.heading, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{t(`outcome.${outcome}`)}</Text>}
+                {why && <Text maxFontSizeMultiplier={1.7} numberOfLines={3} style={[typography.note, { color: colors.muted }]}>{capitalize(why)}</Text>}
+                {status && <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{t(`pantry.${status}`)}</Text>}
+              </View>
+              {outcome && <OutcomeIcon outcome={outcome} size={28} />}
+              <Icon name="forward" size={18} color={colors.muted} />
+            </Pressable>
+          </CardRow>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Until everyone has an answer the values stand alone: neither the ring nor a reason for its absence would be true yet. */
+function Nutrition({ product }: { product: Product }) {
+  const { colors } = useTheme();
+  const { ring } = useSettings();
+  const conditions = useAskedConditions();
+  useEvaluations();
+  const outcomes = evaluator.outcomes(product, conditions);
+  const shown = !ring || !outcomes ? 'off' : ringAllowed(conditions.map((id) => outcomes[id])) ? 'shown' : 'hidden';
+  return <NutritionCard draft={product} ring={shown} absent={NOTHING_TO_ADD} onAdd={() => {}} background={colors.paper} />;
+}
+
 interface ProductScreenProps {
   id: string;
+  client?: ApiClient;
   onBack: () => void;
   onResult: (product: Product) => void;
   onLookAgain: (id: string) => void;
 }
 
-export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScreenProps) {
+export function ProductScreen({ id, client = api, onBack, onResult, onLookAgain }: ProductScreenProps) {
   const { status, products } = usePantry();
   const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
@@ -114,7 +192,7 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
       )}
     >
       <View accessible accessibilityRole="image" accessibilityLabel={t('product.photo', { name: product.name })} style={styles.product}>
-        <Pack product={product} size={200} />
+        <Pack product={product} size={150} />
       </View>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.center, { color: colors.text }]}>{product.name}</Text>
       {name === null ? (
@@ -138,6 +216,11 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
           </View>
         </>
       )}
+      <Text style={[typography.body, styles.center, old && styles.strong, { color: colors.text }]}>
+        {old ? t('product.old', { count: daysSince(product.checkedAt, now) }) : checkedText(product.checkedAt, now)}
+      </Text>
+      {!old && <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t('product.reminder')}</Text>}
+      <Answers product={product} client={client} onOpen={() => onResult(product)} />
       <View style={[styles.segments, { backgroundColor: colors.line }]}>
         {(['buy', 'avoid'] as const).map((shelf) => {
           const chosen = product.shelf === shelf;
@@ -155,21 +238,24 @@ export function ProductScreen({ id, onBack, onResult, onLookAgain }: ProductScre
           );
         })}
       </View>
-      <Text style={[typography.body, styles.center, old && styles.strong, { color: colors.text }]}>
-        {old ? t('product.old', { count: daysSince(product.checkedAt, now) }) : checkedText(product.checkedAt, now)}
-      </Text>
-      {!old && <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t('product.reminder')}</Text>}
+      <Nutrition product={product} />
       <View style={[styles.label, { backgroundColor: colors.paper }]}>
         <Text accessibilityRole="header" style={[typography.note, styles.strong, { color: colors.muted }]}>{t('product.text')}</Text>
         <Text style={[typography.label, { color: colors.text }]}>{product.ingredientsText.trim()}</Text>
         {!product.complete && <Text style={[typography.note, styles.strong, { color: colors.text }]}>{t('product.unread')}</Text>}
       </View>
+      <ShelfNotice client={client} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   product: { alignItems: 'center', marginBottom: spacing.md },
+  fill: { flex: 1, gap: 1 },
+  dimmed: { opacity: 0.6 },
+  // The rows bring their own margin, so they reach out of the page's.
+  answers: { marginHorizontal: -spacing.md, marginTop: spacing.md, marginBottom: spacing.xs },
+  answer: { ...touchTarget, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   center: { textAlign: 'center' },
   strong: { fontWeight: '700' },
   shelves: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, marginVertical: spacing.sm },

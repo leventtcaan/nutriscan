@@ -131,7 +131,7 @@ describe('every screen on an iPhone SE at the largest text size', () => {
     const [first, second] = getPantry().get().products;
     return audit(<CompareScreen client={client()} first={first.id} second={second.id} onOpen={no} onBack={no} />);
   });
-  it('Ürün', () => audit(<ProductScreen id={id} onBack={no} onResult={no} onLookAgain={no} />));
+  it('Ürün', () => audit(<ProductScreen id={id} client={client()} onBack={no} onResult={no} onLookAgain={no} />));
   it('Hangi rafa', () => audit(<SaveScreen onSaved={no} onCancel={no} />));
   it('Aile', () => audit(<FamilyScreen client={client()} onPerson={no} onAdd={no} onGuest={no} onSection={no} onScan={no} />));
   it('Kişi', () => audit(<PersonScreen id="2" onBack={no} onConditions={no} onVisit={no} onCard={no} onList={no} />));

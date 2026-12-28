@@ -1,6 +1,6 @@
 # Prototip v4: ürün gibi görünen NutriScan
 
-> **KABUL, 29 Aralık 2026 (Levent).** Uygulama kodu henüz değişmedi; geçiş aşağıdaki adımlarla yapılır.
+> **KABUL, 29 Aralık 2026 (Levent).** Uygulama aynı gün geçti; bildirim ve Plus dışındaki adımlar bitti.
 
 `index.html` çift tıklayınca açılır, internet istemez. Değişiklik `kaynak.html`'de yapılır, `python3 docs/prototip/v4/yap.py` görselleri gömer.
 Telefonun yanındaki düğmeler tema, skor seçeneği, geçmiş kararı, boş durum ve kameradaki ürünü değiştirir. **Ürünler ve besin değerlerinin çoğu örnektir**;
@@ -13,7 +13,7 @@ sonuçlar elle yazıldı, gerçek sonucu servis verir. Düzenle, Kişi ekle, Kar
 4. **Favori:** kalp, "Alıyoruz" rafının yerine geçer. "Almıyoruz" işareti ürün ekranında kalır (prototipte çizilmedi).
 5. **Plus:** benzer ürün önerileri, aylık özet ve saklanan karşılaştırmalar. Tarama ve uyarılar hep ücretsizdir. Fiyat ve zaman açık.
 
-Ürün davranışını değiştirenler [karar önerilerinde](../../tasarim/12-karar-onerileri.md) Ö-24…Ö-26. Kod henüz değişmedi.
+Ürün davranışını değiştirenler [karar önerilerinde](../../tasarim/12-karar-onerileri.md) Ö-24…Ö-26.
 
 ## Rakip: üç sorunun cevabı
 NeYedin 1.0.12 (derleme 89), telefondaki paketin gömülü metinleri okundu; sunucusuna istek atılmadı. Sunucuda çalışan kod görülemez.
@@ -116,6 +116,8 @@ Skor cevabın altındadır, cevabın rengini kullanmaz, kişiye uygunluk demek d
 
 ## Uygulamaya geçiş
 Her adım ayrı PR, her adımdan sonra uygulama çalışır. Kural motoru, API ve kayıtlı ürünler değişmez.
+
+> **Durum:** 1–6 uygulamada. Günün bilgisi ana sayfada, bildirimi yok. 8 bekliyor. Karşılaştırmadaki "yalnız birinde olan" içerikler alınmadı: metni otomatik bölmek yanlış iddia doğurabilir.
 
 1. **Ortak parçalar:** kart, bölüm başlığı, ürün satırı. Şimdiki ekranlar bunlarla aynı görünür.
 2. **Ana sayfa:** yeni ekran, eldeki bugünkü ve kayıtlı ürünlerle dolar. Ürünler ekranı durur. *(Demoya yetişebilecek kısım 1 ve 2.)*

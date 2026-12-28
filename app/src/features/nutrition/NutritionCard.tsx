@@ -20,11 +20,14 @@ interface NutritionCardProps {
   /** Values the user said are not on the label are not asked for again. */
   absent: ReadonlySet<string>;
   onAdd: (field: RingField) => void;
+  /** On a grey page the card is white. */
+  background?: string;
 }
 
 /** Fat, saturated fat, sugar and salt as the label gives them. */
-export function NutritionCard({ draft, ring, absent, onAdd }: NutritionCardProps) {
+export function NutritionCard({ draft, ring, absent, onAdd, background }: NutritionCardProps) {
   const { colors } = useTheme();
+  const surface = background ?? colors.soft;
   const [explained, setExplained] = useState(false);
   const values = ringValues(draft);
   const missing = values.filter(({ amount, field }) => amount === null && !absent.has(field) && !(field === 'salt_g' && absent.has('sodium_g')));
@@ -38,7 +41,7 @@ export function NutritionCard({ draft, ring, absent, onAdd }: NutritionCardProps
 
   if (none) {
     return !add ? null : (
-      <View testID="nutrition" style={[styles.card, { backgroundColor: colors.soft }]}>
+      <View testID="nutrition" style={[styles.card, { backgroundColor: surface }]}>
         <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('ring.noneTitle')}</Text>
         <Text style={muted}>{t('ring.noneBody')}</Text>
         {add}
@@ -46,13 +49,13 @@ export function NutritionCard({ draft, ring, absent, onAdd }: NutritionCardProps
     );
   }
   return (
-    <View testID="nutrition" style={[styles.card, { backgroundColor: colors.soft }]}>
+    <View testID="nutrition" style={[styles.card, { backgroundColor: surface }]}>
       <View style={styles.head}>
         <View style={styles.fill}>
           <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t(shown ? 'ring.title' : 'ring.values')}</Text>
           <Text style={muted}>{t(draft.basis === 'per_100ml' ? 'facts.per100ml' : 'facts.per100g')}</Text>
         </View>
-        {shown && <Ring values={values} size={64} background={colors.soft} />}
+        {shown && <Ring values={values} size={64} background={surface} />}
       </View>
       {values.map(({ field, amount, level }) => (
         <View
