@@ -73,7 +73,7 @@ servisiyle birlikte kullanılır (`0` ya da boş: bant yok; başka değer: başl
 ## Android'de cihaz içi ML Kit
 
 Android ana kamera ve galeri akışı, `modules/label-ocr` içindeki paketlenmiş ML Kit Latin modelini kullanır.
-Fotoğraf telefonda okunur; analiz servisine okunan metin ve seçilen durumlar gönderilir. ML Kit ayrı
+Fotoğraf telefonda okunur (tek istisna: listemizde olmayan paketin fotoğrafı, izin verildiyse, `/v1/packs` ile okunur); analiz servisine okunan metin ve seçilen durumlar gönderilir. ML Kit ayrı
 “algılandı ama okunamadı” bölgeleri vermediği için sonuç ekranı okumanın tam olduğunu iddia etmez.
 Yerel modül bulunmayan Expo Go veya uyumsuz derlemede elle yazma yolu sunulur.
 
