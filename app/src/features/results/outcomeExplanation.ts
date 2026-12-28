@@ -224,6 +224,18 @@ export function cardLine(result: ConditionResult, mentions: readonly Mention[], 
   };
 }
 
+/**
+ * Sugar under the legal "low sugar" limit, when that is all there is to say. The outcome stays "Doğrulanamadı": the limit
+ * is one for labels, and whether the product suits a person depends on more. Null when anything else is still open.
+ */
+export function lowSugar(result: ConditionResult, mentions: readonly Mention[]): { amount: string; per: string } | null {
+  if (result.outcome !== 'UNVERIFIED') return null;
+  const [cause] = unverifiedCauses(result, mentions);
+  if (cause.kind !== 'other' || cause.reason?.rule_type !== 'amount') return null;
+  const [, amount, per] = /^şekerler ([\d.,]+ g) \/ (100 (?:g|ml)) \(≤/u.exec(cause.reason.detail) ?? [];
+  return amount && per ? { amount, per } : null;
+}
+
 /** The reason in a few words, for a line on the shopping list where the whole sentence does not fit. */
 export function shortReason(result: ConditionResult, mentions: readonly Mention[], label: Label): string {
   if (result.outcome === 'UNVERIFIED') {

@@ -83,9 +83,9 @@ const ResultBanner = memo(function ResultBanner({ card, personName, who, note, o
     >
       <OutcomeIcon outcome={card.outcome} size={46} onBanner />
       <View style={styles.fill}>
-        <Text maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: text }]}>{card.label}</Text>
+        <Text maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: text }]}>{card.headline ?? card.label}</Text>
         <Text style={[typography.body, { color: text }]}>
-          {[personName, card.shortName, note ?? shortLine(card)].filter(Boolean).join(t('results.separator'))}
+          {[personName, card.shortName, card.headline && card.label, note ?? shortLine(card)].filter(Boolean).join(t('results.separator'))}
         </Text>
         {card.limitNote && <Text style={[typography.note, styles.gap, { color: text }]}>{card.limitNote}</Text>}
         {card.missingNutrition && <Text style={[typography.note, styles.gap, { color: text }]}>{card.missingNutrition.text}</Text>}
@@ -117,7 +117,7 @@ const ResultRow = memo(function ResultRow({ card, note, onOpen }: CardProps) {
             <Text style={[styles.outcomeText, styles.rowName, { color: card.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{card.label}</Text>
           </View>
         </View>
-        <Text style={muted}>{capitalize(note ?? shortLine(card))}</Text>
+        <Text style={muted}>{[card.headline, capitalize(note ?? shortLine(card))].filter(Boolean).join(t('results.separator'))}</Text>
         {card.limitNote && <Text style={muted}>{card.limitNote}</Text>}
         {card.missingNutrition && <Text style={muted}>{card.missingNutrition.text}</Text>}
         {card.scopeNote && <Text style={muted}>{card.scopeNote}</Text>}
