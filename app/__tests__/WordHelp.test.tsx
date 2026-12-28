@@ -7,39 +7,44 @@ import { t } from '../src/i18n';
 
 const client = (explainWords: ApiClient['explainWords']): ApiClient => ({ explainWords, listConditions: jest.fn(), createAnalysis: jest.fn() });
 const meaning = { word: 'Weizenmehl', known: true, language_tr: 'Almanca', name_tr: 'buğday unu', what_tr: 'Buğdayın öğütülmüş hâli.' };
-const ask = () => fireEvent.press(screen.getByRole('button', { name: t('words.ask') }));
+const words = (...names: string[]) => names;
 
 beforeEach(forgetWords);
 
-it('asks only when told to, sends the words alone, and says that the result did not change', async () => {
-  const explain = jest.fn().mockResolvedValue([meaning, { word: 'vanilinka', known: false }]);
-  const view = await render(<WordHelp words={['Weizenmehl', 'vanilinka']} client={client(explain)} />);
-  expect(explain).not.toHaveBeenCalled();
-  await ask();
-  await waitFor(() => expect(screen.getByText('buğday unu')).toBeTruthy());
-  expect(explain.mock.calls).toEqual([[['Weizenmehl', 'vanilinka']]]);
+it('says what the words mean without being asked, and sends the words alone', async () => {
+  const explain = jest.fn().mockResolvedValue([meaning]);
+  const view = await render(<WordHelp words={words('Weizenmehl')} client={client(explain)} />);
+  await waitFor(() => expect(screen.getByText('Buğday unu')).toBeTruthy());
+  expect(explain.mock.calls).toEqual([[['Weizenmehl']]]);
   expect(screen.getByText('Weizenmehl · Almanca')).toBeTruthy();
-  expect(screen.getByText(t('words.unknown'))).toBeTruthy();
   expect(screen.getByText(t('words.note'))).toBeTruthy();
   await view.unmount();
-  await render(<WordHelp words={['Weizenmehl']} client={client(explain)} />);
-  expect(screen.getByText('buğday unu')).toBeTruthy();
+  await render(<WordHelp words={words('Weizenmehl')} client={client(explain)} />);
+  expect(screen.getByText('Buğday unu')).toBeTruthy();
   expect(explain).toHaveBeenCalledTimes(1);
 });
 
-it('a failure leaves the result alone and can be tried again', async () => {
-  const explain = jest.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue([meaning]);
-  await render(<WordHelp words={['Weizenmehl']} client={client(explain)} />);
-  await ask();
-  await waitFor(() => expect(screen.getByText(t('words.failed'))).toBeTruthy());
-  await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
-  await waitFor(() => expect(screen.getByText('buğday unu')).toBeTruthy());
+it('a word without a meaning was misread: it gets a way to fix it, not a confession', async () => {
+  const explain = jest.fn().mockResolvedValue([{ word: 'tadetz', known: false }]);
+  const onPress = jest.fn();
+  await render(<WordHelp words={words('tadetz')} client={client(explain)} fix={{ label: 'Tekrar çek', onPress }} />);
+  await waitFor(() => expect(screen.getByTestId('misread')).toBeTruthy());
+  expect(screen.queryByTestId('word-help')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tekrar çek' }));
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+it('a failure shows nothing', async () => {
+  const explain = jest.fn().mockRejectedValue(new Error('x'));
+  await render(<WordHelp words={words('Weizenmehl')} client={client(explain)} />);
+  await waitFor(() => expect(screen.queryByTestId('word-help')).toBeNull());
+  expect(explain).toHaveBeenCalledTimes(1);
 });
 
 it('is not there without unread words or without the service', async () => {
   await render(<WordHelp words={[]} client={client(jest.fn())} />);
   expect(screen.queryByTestId('word-help')).toBeNull();
-  await render(<WordHelp words={['x']} client={client(undefined)} />);
+  await render(<WordHelp words={words('x')} client={client(undefined)} />);
   expect(screen.queryByTestId('word-help')).toBeNull();
 });
 

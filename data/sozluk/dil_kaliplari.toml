@@ -1,6 +1,7 @@
 # Etiket metnini ayırmak ve sözlükle eşlemek için kullanılan dil kalıpları.
 # Sözlük ve eşleme sorumlusu düzenler. Kelime listeleri kodda tutulmaz (denetim C6).
-headers = ["içindekiler", "bileşenler", "ingredients"]
+headers = ["içindekiler", "bileşenler", "ingredients", "zutaten", "ingrédients", "ingredienti", "ingredientes", "ingrediënten",
+           "składniki", "ingrediente", "состав", "съставки", "ingredienser"]
 claim_suffixes = ["ürün", "üründür"]
 negations = ["değil", "değildir"]
 may_contain_verbs = ["içerebilir", "bulunabilir"]
@@ -14,6 +15,7 @@ qualifiers = ["değişen miktarlarda", "değişen oranlarda", "kurutulmuş", "ö
               "kavrulmuş", "kıyılmış", "rendelenmiş", "közlenmiş", "haşlanmış", "çiğ", "taze", "süzme"]
 plural_suffixes = ["leri", "lerı", "lari", "ları", "ler", "lar"]
 plural_exceptions = []
+foreign_plural_suffixes = ["s", "e"]        # yalnız yabancı adlarda, en az beş harften sonra: "tomates", "lecithine"
 noise_extra_letters = "çğıöşü"
 # Saklama, tüketim ve parti notları. Bir ifade yalnız şu durumda içerikten çıkar: sözlükte okunamamış, alt bileşeni
 # yok, aşağıdaki işaretlerden birini taşıyor ve BÜTÜN kelimeleri işaret ya da talimat kelimesi. Başka her kelime
@@ -41,6 +43,52 @@ named_source_blockers = ["glikoz", "glukoz", "dekstroz", "maltodekstrin", "alkol
 "en:oat" = ["yulaf", "yulaflı", "yulaftan"]
 "en:gluten" = ["contains gluten", "contains wheat gluten", "contient du gluten", "enthält gluten", "bevat gluten"]
 "en:wheat-flour" = ["farine de blé", "weizenmehl", "tarwebloem", "harina de trigo"]
+
+# İthal ürünlerin uyarı cümleleri. "{}" listenin durduğu yerdir. `conjunctions` listeyi böler, `articles` adın başından atılır,
+# `forms` çekimli adı sözlükteki yazıma çevirir. Olumsuz cümle (`denials`) uyarı sayılmaz, okunmamış metin olarak kalır.
+[foreign.de]
+may_contain = ["kann spuren von {} enthalten", "kann auch spuren von {} enthalten", "kann {} enthalten", "spuren von {}"]
+contains = ["enthält {}"]
+denials = ["kein", "keine", "keinen", "nicht", "ohne"]
+conjunctions = ["und", "oder", "sowie"]
+articles = ["andere", "anderen"]
+forms = { "eiern" = "eier", "nüssen" = "nüsse", "erdnüssen" = "erdnüsse", "haselnüssen" = "haselnüsse", "schalenfrüchten" = "schalenfrüchte", "sojabohnen" = "soja", "milchbestandteilen" = "milch" }
+
+[foreign.fr]
+may_contain = ["peut contenir des traces éventuelles de {}", "peut contenir des traces de {}", "peut contenir des traces d {}", "peut contenir {}", "traces éventuelles de {}", "traces éventuelles d {}", "traces de {}"]
+contains = ["contient {}"]
+denials = ["ne", "pas", "sans"]
+conjunctions = ["et", "ou"]
+articles = ["du", "de la", "de l", "des", "de", "d", "la", "le", "les", "l", "autres"]
+
+[foreign.en]
+may_contain = ["may contain traces of {}", "may also contain {}", "may contain {}", "contains traces of {}"]
+contains = ["contains {}"]
+denials = ["no", "not", "free", "without", "less"]
+conjunctions = ["and", "or"]
+articles = ["other"]
+
+[foreign.it]
+may_contain = ["può contenere tracce di {}", "può contenere {}", "puo contenere tracce di {}", "puo contenere {}"]
+contains = ["contiene {}"]
+denials = ["non", "senza"]
+conjunctions = ["e", "ed", "o"]
+articles = ["di", "del", "della", "altri"]
+forms = { "uova" = "uovo" }
+
+[foreign.es]
+may_contain = ["puede contener trazas de {}", "puede contener {}"]
+contains = ["contiene {}"]
+denials = ["no", "sin"]
+conjunctions = ["y", "e", "o"]
+articles = ["de", "otros"]
+
+[foreign.nl]
+may_contain = ["kan sporen van {} bevatten", "kan sporen bevatten van {}", "kan {} bevatten"]
+contains = ["bevat {}"]
+denials = ["geen", "niet", "zonder"]
+conjunctions = ["en", "of"]
+articles = ["andere"]
 
 [claims]
 gluten_free = ["glutensiz"]

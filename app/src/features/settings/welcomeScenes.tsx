@@ -127,7 +127,7 @@ const words = [1, 2, 3].map((place) => ({
   printed: t(`welcome.word${place}` as 'welcome.word1'), meaning: t(`welcome.meaning${place}` as 'welcome.meaning1'),
 }));
 
-/** Words from a foreign pack, each followed by what it is. The last one stays unknown, and says so. */
+/** Words from foreign packs, each followed by what it is. */
 export function WordScene({ active }: SceneProps) {
   const { colors } = useTheme();
   return (

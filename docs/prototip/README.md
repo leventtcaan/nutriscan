@@ -47,4 +47,4 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 - **Misafir ekle:** Aile'de. Kamera ya da resimden okur, eklemeden önce sorar, süre dolunca siler. Eski kod yenisinin yerine geçmez; tanınmayan hassasiyet varsa eklemez.
 - **Cevabı ne netleştirir?:** Neden? ekranında, sonuç "Doğrulanamadı" ise. Satırlarını motor hesaplar, kullanıcıya iş vermez.
 - **Fotoğrafı atana cevap yaz:** sonuç ekranında. En ağır sonuca göre yazar, "Alıyoruz" rafından öneri koyar, kullanıcı değiştirip yollar.
-- **Ne olduğunu anlat:** sonuç "Doğrulanamadı" ise ve tanınmayan kelime varsa. Yapay zekâ kelimeyi Türkçe anlatır, sonuç değişmez (K11).
+- **Etiketteki kelimeler:** sonuç "Doğrulanamadı" ise ve sözlükte olmayan kelime varsa kendiliğinden çevrilir; sonuç değişmez (K11). Anlamsız çıkan kelime yanlış okunmuştur: "Tekrar çek" önerilir, "bilmiyorum" denmez.

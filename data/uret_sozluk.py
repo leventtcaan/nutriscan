@@ -10,6 +10,7 @@ Kaynaklar (ODbL, atıf gerekir — data/kaynaklar.md):
 Çıktı:
   data/sozluk/kavram.csv       kavram_id, tur, ad_tr, ad_en, e_kodu, wikidata, ust_kavramlar, kaynak
   data/sozluk/esanlamli.csv    kavram_id, metin, dil, iliski, kaynak
+  data/sozluk/yabanci_esanlamli.csv  kavram_id, metin, dil, kaynak (ithal ürün etiketleri; en son aranır)
 Elle bakılan dosyalar (betik yazmaz, yalnız karşılaştırır):
   data/sozluk/ekip_ust_kavram.csv   OFF'ta eksik olan üst kavram bağları ve "bağ yok" kararları
   data/sozluk/ekip_ad.csv           OFF'ta eksik ya da yanlış olan Türkçe kavram adları
@@ -18,6 +19,11 @@ import csv, pathlib, re, sys
 
 KOK = pathlib.Path(__file__).resolve().parent
 DILLER = ("tr", "en")  # eşanlamlı tablosuna alınan diller
+# İthal ürün etiketlerinin dilleri. Ayrı dosyada durur ve en son aranır: Türkçe bir kelimenin anlamını değiştiremez.
+YABANCI_DILLER = ("de", "fr", "it", "es", "nl", "pt", "pl", "ru", "bg", "ro", "el", "ar", "sv", "da")
+
+# Bir gıdanın yaygın adıyla çakışan nadir adlar. İspanyolca ve Portekizce etikette "sal" tuzdur, sal ağacı yağı değil.
+YABANCI_HARIC = {("en:shorea-robusta-seed-oil", "sal")}
 
 
 def kimlik(metin):
@@ -80,6 +86,22 @@ def kayip_kavramlar(kavramlar, yol):
         return sorted({kid for satir in csv.DictReader(f) for kid in (satir["kavram_id"], satir.get("ust_id")) if kid} - var)
 
 
+def yabanci_satirlar(klasor, commit):
+    """[kavram_id, metin, dil, kaynak]: aynı kaynağın öteki dillerdeki adları, yinelenmeden."""
+    satirlar = {}
+    for dosya in ("additives.txt", "additives_classes.txt", "ingredients.txt"):
+        for k in parse(klasor / dosya):
+            e = k["oz"].get("e_number")
+            if dosya == "additives.txt" and not e:
+                continue
+            kid = "E" + e.upper() if dosya == "additives.txt" else k["id"]
+            for dil in YABANCI_DILLER:
+                for metin in k["ad"].get(dil, []):
+                    if not re.fullmatch(r"E\s?-?\d+\w*(\s?\([ivx]+\))?", metin, re.I) and (kid, metin.lower()) not in YABANCI_HARIC:      # E kodu her dilde aynı, ayrıca okunur
+                        satirlar.setdefault((kid, metin, dil), f"OFF {dosya} @{commit[:8]}")
+    return [[*anahtar, kaynak] for anahtar, kaynak in satirlar.items()]
+
+
 def main(klasor, commit):
     klasor = pathlib.Path(klasor)
     kaynak_ing = f"OFF ingredients.txt @{commit[:8]}"
@@ -135,6 +157,11 @@ def main(klasor, commit):
         w = csv.writer(f)
         w.writerow(["kavram_id", "metin", "dil", "iliski", "kaynak"])
         w.writerows(esler)
+
+    with open(out / "yabanci_esanlamli.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["kavram_id", "metin", "dil", "kaynak"])
+        w.writerows(yabanci_satirlar(klasor, commit))
 
     sinif = [r for r in kavramlar if r[1] == "katki_sinifi"]
     print(f"katkı sınıfı: {len(sinif)} (Türkçe adlı {sum(1 for r in sinif if r[2])})")

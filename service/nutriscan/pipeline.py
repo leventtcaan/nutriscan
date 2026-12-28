@@ -146,6 +146,7 @@ def analyze(ingredients_text: str, nutrition: dict, liquid: bool, conditions: li
     rules = load_rules(include_drafts=True) if rules is None else rules
     rules = rules if include_drafts else active_rules(rules)       # D1 holds for supplied rows too
     mentions, may, full = split_label(ingredients_text)
+    dictionary = dictionary.for_label([m.norm for m in flatten([*mentions, *may])])
     mentions += _lines_before_warning(dictionary, may)
     matched = match_all(dictionary, mentions, semantic)
     may_matched = match_all(dictionary, may, semantic)

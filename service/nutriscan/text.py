@@ -17,6 +17,7 @@ _EITHER = {letter: f"[{letters}]" for letters in _SPELLINGS.values() for letter 
 _PERCENT = re.compile(r"%\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*%")
 _E_CODE = re.compile(r"^e\s*-?\s*(\d{3,4})\s*([a-z])?(?:\s*\(?([ivx]+)\)?)?$")
 _NEGATION_GAP = r"[\s,;:—–-]+"            # "glutensiz değil", "glutensiz — değildir"
+_DECIMAL_COMMA = re.compile(r"(?<=\d),(?=\d+\s*%)|(?<=%\d),(?=\d)|(?<=%\d\d),(?=\d)|(?<=% \d),(?=\d)|(?<=% \d\d),(?=\d)")   # "4,5%", "%4,5"
 _MARKUP = re.compile(r"[\"'“”‘’*•·_]")
 _SPACED_E_NUMBER = re.compile(r"\be\s*-?\s*\d")             # same shape e_code reads
 _LINE_END_HYPHEN = re.compile(r"(?P<before>[^\W\d_])[-‐\u00ad][ \t]*\r?\n[ \t]*(?P<after>[^\W\d_]+)")
@@ -68,6 +69,8 @@ class _Patterns:
     plural_suffix: re.Pattern
     plural_exceptions: frozenset[str]
     noise: re.Pattern
+    foreign_plural: re.Pattern
+    foreign: tuple["_ForeignStatements", ...]
 
 
 def _alternatives(phrases):
@@ -108,7 +111,46 @@ class _WarningVerb:
         return next(self.finditer(text, start), None)
 
 
-PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
+@dataclass(frozen=True)
+class _ForeignStatements:
+    """How one language writes "may contain" and "contains" on a pack."""
+    may_contain: re.Pattern
+    contains: re.Pattern
+    denial: re.Pattern
+    conjunction: re.Pattern
+    article: re.Pattern
+    forms: dict[str, str]
+
+
+_FOREIGN_KEYS = {"may_contain", "contains", "denials", "conjunctions", "articles"}
+_SLOT = "{}"
+
+
+def _compile_foreign(language: str, values: dict) -> _ForeignStatements:
+    if not isinstance(values, dict) or not _FOREIGN_KEYS <= values.keys() <= _FOREIGN_KEYS | {"forms"}:
+        raise ValueError(f"foreign.{language}: expected {', '.join(sorted(_FOREIGN_KEYS))}, optionally forms")
+    if not all(isinstance(p, str) and p.count(_SLOT) == 1 for key in ("may_contain", "contains") for p in values[key]):
+        raise ValueError(f"foreign.{language}: each sentence needs one {_SLOT}")
+
+    def sentences(key):
+        shapes = []
+        for phrase in values[key]:
+            before, after = (part.strip() for part in phrase.split(_SLOT))
+            shapes.append(rf"{_alternatives([_lower(before)])}\b\s*:?\s*(?=\S)#{_alternatives([_lower(after)]) if after else ''}\s*$")
+        # "#" marks the list; each shape has its own group because a pattern cannot repeat a group name.
+        return re.compile("|".join(shape.replace("#", "(.+?)", 1) for shape in shapes))
+
+    return _ForeignStatements(
+        may_contain=re.compile(rf"\b(?:{sentences('may_contain').pattern})"),
+        contains=re.compile(rf"^\s*(?:{sentences('contains').pattern})"),
+        denial=re.compile(rf"\b{_alternatives(map(_lower, values['denials']))}\b"),
+        conjunction=re.compile(rf"\s+{_alternatives(map(_lower, values['conjunctions']))}\s+"),
+        article=re.compile(rf"^(?:{_alternatives(map(_lower, values['articles']))}\s+)+"),
+        forms={normalize(form): name for form, name in values.get("forms", {}).items()},
+    )
+
+
+PATTERN_KEYS = ("foreign", "foreign_plural_suffixes", "headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
                 "list_conjunctions", "contains_verbs", "denial_verbs", "qualifiers", "plural_suffixes", "plural_exceptions", "noise_extra_letters",
                 "instruction_markers", "instruction_words", "named_sources", "named_source_blockers")
 
@@ -126,7 +168,10 @@ def compile_patterns(values: dict) -> _Patterns:
             raise ValueError(f"{key}: a list of non-blank strings is expected")
 
     for key in PATTERN_KEYS:
-        if key in ("claims", "named_sources"):
+        if key == "foreign":
+            if not isinstance(values[key], dict):
+                raise ValueError("foreign: a table of languages is expected")
+        elif key in ("claims", "named_sources"):
             if not isinstance(values[key], dict) or not values[key]:
                 raise ValueError(f"{key}: a table of phrase lists is expected")
             for code, items in values[key].items():
@@ -172,6 +217,8 @@ def compile_patterns(values: dict) -> _Patterns:
         plural_suffix=re.compile(rf"{words('plural_suffixes')}$"),
         plural_exceptions=frozenset(map(normalize, values["plural_exceptions"])),
         noise=re.compile(rf"[\d\s.,/()\[\]-]*[a-z{extra_letters}]?"),
+        foreign_plural=re.compile(rf"(?<=\w\w\w\w\w){words('foreign_plural_suffixes')}$"),
+        foreign=tuple(_compile_foreign(language, table) for language, table in values["foreign"].items()),
     )
 
 
@@ -288,14 +335,15 @@ def extract_claims(text: str) -> list[Claim]:
 
 
 def _top_separators(text: str):
-    """Yield commas and semicolons outside parentheses and brackets."""
+    """Yield commas and semicolons outside parentheses and brackets; the comma of a percentage separates nothing."""
     depth = 0
+    decimals = {m.start() for m in _DECIMAL_COMMA.finditer(text)}
     for index, ch in enumerate(text):
         if ch in "([":
             depth += 1
         elif ch in ")]":
             depth = max(0, depth - 1)
-        if ch in ",;" and depth == 0:
+        if ch in ",;" and depth == 0 and index not in decimals:
             yield index
 
 
@@ -489,10 +537,32 @@ def _warnings_left_in_mentions(mentions, patterns: _Patterns):
     return out
 
 
+def _foreign_statement(sentence: str, patterns: _Patterns):
+    """(text before it, mentions) of a foreign "may contain" or "contains" sentence, or None. A denial is left alone: it
+    stays in the list as unread text, so it supports nothing."""
+    searchable = _MARKUP.sub(" ", _lower(sentence)).rstrip(" .!")
+    if len(_lower(sentence)) != len(sentence):
+        return None
+    for language in patterns.foreign:
+        for kind, pattern in (("may_contain", language.may_contain), ("ingredient", language.contains)):
+            found = pattern.search(searchable)
+            if not found or _depth(searchable[:found.start()]) or language.denial.search(searchable):
+                continue
+            begin, end = next(span for span in found.regs[1:] if span != (-1, -1))
+            mentions = []
+            for item in _split_top(_drop_stray_brackets(language.conjunction.sub(",", _MARKUP.sub(" ", sentence)[begin:end]))):
+                name = item[found_article.end():] if (found_article := language.article.match(_lower(item))) else item
+                mentions += _mentions_from_list(language.forms.get(normalize(name), name), kind, patterns)
+            for mention in mentions:
+                mention.declared = kind == "ingredient"
+            return sentence[:found.start()], mentions
+    return None
+
+
 def split_label(text: str):
     """Return (mentions, may_contain_mentions, full_normalised_text)."""
     patterns = load_patterns()
-    main_parts, may = [], []
+    main_parts, may, stated = [], [], []
     for index, sentence in enumerate(_sentences(text, patterns)):
         claim = _sentence_claim(sentence, patterns)
         # Keep negated claims as ingredients so the full-text rule check cannot clear the label.
@@ -500,10 +570,13 @@ def split_label(text: str):
             if claim.negated:
                 main_parts.append(sentence.rstrip("."))
             continue
+        if foreign := _foreign_statement(sentence, patterns):
+            sentence, said = foreign
+            (may if said and said[0].kind == "may_contain" else stated).extend(said)
         ingredients, may_mentions = _split_may_contain(sentence, index == 0, patterns)
         main_parts.extend(ingredients)
         may.extend(may_mentions)
-    mentions = _mentions_from_list(_drop_stray_brackets(", ".join(main_parts)), "ingredient", patterns)
+    mentions = _mentions_from_list(_drop_stray_brackets(", ".join(main_parts)), "ingredient", patterns) + stated
     may.extend(_warnings_left_in_mentions(mentions, patterns))
     # The claim rule still reads this text (D8): a negated claim ("glutensiz değil") must not be found in it anywhere.
     full = normalize(_join_hyphenated(unicodedata.normalize("NFC", text), patterns))
