@@ -15,6 +15,7 @@ import { t } from '../../i18n';
 import { displaySentence } from '../../i18n/displayText';
 import { confirmReading, type NutritionField, pendingReading, useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useInsets, useTheme } from '../../theme';
+import { unreadWords, WordHelp } from '../results/WordHelp';
 import { ConfirmReading } from '../results/ConfirmReading';
 import { ingredientsBoxes, nutrientRow, placeWords, resultWords } from '../results/marks';
 import { locate, usePhotoLabel } from '../results/photo';
@@ -181,6 +182,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, onCon
             </View>
           </View>
         )}
+        {analysis && <WordHelp words={unreadWords({ ...analysis, results: analysis.results.filter((row) => row.condition_id === conditionId) })} client={client} />}
         {view.asking.length > 0 && (
           <View style={[styles.asking, { backgroundColor: colors.soft }]}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('ask.heading')}</Text>

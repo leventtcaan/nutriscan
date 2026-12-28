@@ -11,6 +11,10 @@ yasakli = ["güvenli", "zararlı", "tetikle", "tedavi", "önler", "iyileştir", 
 sonuc_esanlamlilari = ["sorun yok", "sorunsuz", "uygun", "uygundur", "tüketilebilir", "risk yok", "risksiz",
                        "sakıncası yok", "sakıncasız", "endişe yok", "rahatlıkla"]
 
+# Tanınmayan kelimeyi yapay zekâ anlatırken (explain/words.py) ayrıca geçemeyen başlangıçlar: sağlık sözü ve "yok" sözü.
+kelime_yasakli = ["alerj", "çölyak", "hastalı", "hasta", "sağlı", "glutensiz", "laktozsuz", "içermez", "içermeyen", "yoktur",
+                  "tavsiye", "doktor", "diyet", "öner"]
+
 # Uzun açıklama sınırı aşarsa kullanılan kısa biçim.
 kisa_bicim = "{durum}: {sonuc}."
 

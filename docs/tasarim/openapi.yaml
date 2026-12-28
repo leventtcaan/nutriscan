@@ -60,6 +60,31 @@ paths:
         '429': { $ref: '#/components/responses/Problem' }
         '500': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
+  /v1/words:
+    post:
+      operationId: explainWords
+      summary: Sözlükte olmayan kelimeleri yapay zekâ anlatır (K11)
+      description: |
+        Yalnız kelimeler alınır ve sağlayıcıya yalnız onlar gider; durum, kişi, etiketin kalanı ya da fotoğraf gitmez.
+        Cevap kural motoruna girmez, hiçbir sonucu değiştirmez. Sağlık ya da uygunluk sözü içeren metin atılır.
+        Kapalıysa ya da sağlayıcı cevap vermezse 503 döner; diğer uçlar bundan etkilenmez.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WordsRequest' }
+            example: { words: [Magermilchpulver] }
+      responses:
+        '200':
+          description: İstenen sırayla her kelime için bir satır
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WordsResponse' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /v1/conditions:
     get:
       operationId: listConditions
@@ -111,6 +136,34 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    WordsRequest:
+      type: object
+      additionalProperties: false
+      required: [words]
+      properties:
+        words:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { type: string, minLength: 1, maxLength: 60 }
+    WordsResponse:
+      type: object
+      additionalProperties: false
+      required: [words]
+      properties:
+        words:
+          type: array
+          items: { $ref: '#/components/schemas/WordMeaning' }
+    WordMeaning:
+      type: object
+      additionalProperties: false
+      required: [word, known]
+      properties:
+        word: { type: string }
+        known: { type: boolean, description: false ise model de bilmiyor ya da cevabı denetimden geçmedi }
+        language_tr: { type: string }
+        name_tr: { type: string, description: Türkçe karşılığı }
+        what_tr: { type: string, description: Kısa tanım; boş olabilir }
     AnalysisRequest:
       type: object
       additionalProperties: false

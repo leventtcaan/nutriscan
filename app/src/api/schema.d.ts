@@ -44,6 +44,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sözlükte olmayan kelimeleri yapay zekâ anlatır (K11)
+         * @description Yalnız kelimeler alınır ve sağlayıcıya yalnız onlar gider; durum, kişi, etiketin kalanı ya da fotoğraf gitmez.
+         *     Cevap kural motoruna girmez, hiçbir sonucu değiştirmez. Sağlık ya da uygunluk sözü içeren metin atılır.
+         *     Kapalıysa ya da sağlayıcı cevap vermezse 503 döner; diğer uçlar bundan etkilenmez.
+         */
+        post: operations["explainWords"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/conditions": {
         parameters: {
             query?: never;
@@ -99,6 +121,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        WordsRequest: {
+            words: string[];
+        };
+        WordsResponse: {
+            words: components["schemas"]["WordMeaning"][];
+        };
+        WordMeaning: {
+            word: string;
+            /** @description false ise model de bilmiyor ya da cevabı denetimden geçmedi */
+            known: boolean;
+            language_tr?: string;
+            /** @description Türkçe karşılığı */
+            name_tr?: string;
+            /** @description Kısa tanım; boş olabilir */
+            what_tr?: string;
+        };
         AnalysisRequest: {
             /** @description Kullanıcının düzelttiği içindekiler metni (OCR çıktısı değil, düzeltilmiş hali) */
             ingredients_text: string;
@@ -435,6 +473,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlternativesResponse"];
+                };
+            };
+            413: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    explainWords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "words": [
+                 *         "Magermilchpulver"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["WordsRequest"];
+            };
+        };
+        responses: {
+            /** @description İstenen sırayla her kelime için bir satır */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WordsResponse"];
                 };
             };
             413: components["responses"]["Problem"];
