@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 import RootLayout from '../app/_layout';
 import Home from '../app/index';
+import History from '../app/history';
 import StoredProduct from '../app/pantry/[id]';
 import Results from '../app/results';
 import Review from '../app/review';
@@ -14,7 +15,8 @@ import { setScan } from '../src/features/scan/scanStore';
 import { t } from '../src/i18n';
 import { INFORMATION_KEY, NAMES_KEY, PROFILE_KEY } from '../src/state/profileStorage';
 import { getSession, resetSession } from '../src/state/session';
-import { clearTrip, connectTrip, dropYesterday, eraseTrip, getTrip, loadTrip, rememberOpen, tripStored } from '../src/state/trip';
+import { changeSettings, DEFAULTS } from '../src/state/settings';
+import { clearLooked, clearTrip, connectTrip, dropYesterday, eraseTrip, getTrip, loadTrip, rememberOpen, setTripFavourite, tripStored } from '../src/state/trip';
 import { startFromLabel } from '../src/state/session';
 import { memoryFiles } from './memoryPantryFiles';
 
@@ -32,7 +34,7 @@ jest.mock('expo-file-system', () => ({
 jest.mock('../modules/label-ocr', () => ({ canReadLabels: true, forgetPhoto: jest.fn(), cancelReading: jest.fn() }));
 jest.mock('../src/api', () => ({ api: jest.requireActual('../src/api/mock').createMockClient({ delayMs: 0, mode: 'reviewed' }) }));
 
-const routes = { _layout: RootLayout, index: Home, results: Results, review: Review, save: Save, 'pantry/[id]': StoredProduct, scan: () => null };
+const routes = { _layout: RootLayout, index: Home, history: History, results: Results, review: Review, save: Save, 'pantry/[id]': StoredProduct, scan: () => null };
 
 /** What the camera screen does when a photo was read. */
 async function scan(name: string, text = `${name} unu, şeker`, complete = true) {
@@ -63,7 +65,7 @@ beforeEach(async () => {
 
 async function start() {
   await renderRouter(routes, { initialUrl: '/' });
-  await screen.findByRole('header', { name: t('pantry.title') });
+  await screen.findByRole('header', { name: 'NutriScan' });
 }
 
 describe('several products in one shopping trip', () => {
@@ -78,9 +80,9 @@ describe('several products in one shopping trip', () => {
     expect(forgotten()).toEqual([]);
 
     await press(t('results.close'));
-    expect(await screen.findAllByTestId('trip-item')).toHaveLength(4);
-    await press(t('trip.all', { count: 6 }));
-    expect(screen.getAllByTestId('trip-item')).toHaveLength(6);
+    expect(await screen.findAllByTestId('trip-item')).toHaveLength(3);
+    await press(t('home.all'));
+    expect(await screen.findAllByTestId('trip-item')).toHaveLength(6);
     // One question per product: the shelf uses the answers the result screen already had.
     const ask = jest.spyOn(api, 'createAnalysis');
     await fireEvent.press(screen.getAllByTestId('trip-item')[5]);
@@ -179,6 +181,7 @@ describe('until midnight', () => {
     rememberOpen();
   };
   beforeEach(() => {
+    changeSettings(DEFAULTS);
     time = noon;
     memory = memoryFiles();
     connectTrip(memory.api, { clock: () => time });
@@ -212,6 +215,52 @@ describe('until midnight', () => {
     await tripStored();
     expect(texts()).toEqual([]);
     expect(memory.files.size).toBe(0);
+  });
+
+  it('keeps favourites past midnight, and everything once the user says so', async () => {
+    look('a');
+    look('b');
+    setTripFavourite(getTrip()[1].id, true);
+    await tripStored();
+    time = noon + 24 * 3_600_000;
+    await restart();
+    expect(texts()).toEqual(['a']);
+    expect(getTrip()[0]).toMatchObject({ favourite: true, label: { nutrition: { salt_g: '1' } } });
+
+    changeSettings({ history: 'keep' });
+    look('c');
+    time += 40 * 24 * 3_600_000;
+    await restart();
+    expect(texts()).toEqual(['c', 'a']);
+
+    // Switched off again, only the favourite outlives its day; without the heart it goes too.
+    changeSettings({ history: 'night' });
+    dropYesterday();
+    expect(texts()).toEqual(['a']);
+    setTripFavourite(getTrip()[0].id, false);
+    expect(texts()).toEqual(['a']);
+    dropYesterday();
+    expect(texts()).toEqual([]);
+  });
+
+  it('never drops a favourite to make room, and clearing the history leaves it', async () => {
+    look('a');
+    setTripFavourite(getTrip()[0].id, true);
+    for (let index = 0; index < 35; index += 1) look(`x${index}`);
+    expect(texts()).toHaveLength(31);
+    expect(texts()).toContain('a');
+    clearLooked();
+    expect(texts()).toEqual(['a']);
+  });
+
+  it('a second look at the same label moves it to today and keeps the heart', async () => {
+    changeSettings({ history: 'keep' });
+    look('a');
+    setTripFavourite(getTrip()[0].id, true);
+    time = noon + 3 * 24 * 3_600_000;
+    look('a');
+    expect(getTrip()).toHaveLength(1);
+    expect(getTrip()[0]).toMatchObject({ at: time, favourite: true });
   });
 
   it('"Her şeyi sil" also deletes a list it cannot read, and says when it could not delete', async () => {

@@ -25,6 +25,9 @@ function open(to: Destination) {
       return router.push('/family');
     case 'home':
       return router.dismissTo('/');
+    case 'compare':
+      router.dismissTo('/');
+      return router.push({ pathname: '/history', params: { compare: to.id } });
     case 'save':
       return router.push('/save');
     case 'update': {

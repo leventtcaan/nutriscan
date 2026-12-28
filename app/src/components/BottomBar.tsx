@@ -4,9 +4,9 @@ import { t } from '../i18n';
 import { touchTarget, useInsets, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 
-export type Section = 'pantry' | 'notebook' | 'family' | 'settings';
-const before: [Section, IconName][] = [['pantry', 'shelf'], ['notebook', 'notebook']];
-const after: [Section, IconName][] = [['family', 'family'], ['settings', 'settings']];
+export type Section = 'home' | 'history' | 'family' | 'me';
+const before: [Section, IconName][] = [['home', 'home'], ['history', 'history']];
+const after: [Section, IconName][] = [['family', 'family'], ['me', 'person']];
 
 interface BottomBarProps {
   active: Section;

@@ -100,7 +100,7 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
                 onPress={() => void save(shelf)}
                 style={({ pressed }) => [styles.shelf, { backgroundColor: colors.paper }, pressed && styles.pressed]}
               >
-                <Icon name={shelf === 'buy' ? 'check' : 'close'} size={28} color={shelf === 'buy' ? colors.accent : colors.danger} />
+                <Icon name={shelf === 'buy' ? 'heart-full' : 'close'} size={28} color={shelf === 'buy' ? colors.accent : colors.danger} />
                 <Text style={[typography.heading, { color: colors.text }]}>{t(`pantry.${shelf}`)}</Text>
                 <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t(`pantry.${shelf}Note`)}</Text>
               </Pressable>

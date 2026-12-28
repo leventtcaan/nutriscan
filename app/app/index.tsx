@@ -1,12 +1,11 @@
 import { Redirect, router } from 'expo-router';
 import { openSection } from '../src/components/sections';
-import { PantryScreen } from '../src/features/pantry/PantryScreen';
+import { HomeScreen } from '../src/features/home/HomeScreen';
+import { openFromTrip } from '../src/features/results/photo';
+import { scanNew, typeNew } from '../src/features/results/startScan';
 import { useIsFocused } from '../src/navigation';
-import { openFromTrip, startWithoutPhoto } from '../src/features/results/photo';
 import { readyPeople, useReadyPerson } from '../src/state/people';
-import { replaceStored, useSession } from '../src/state/session';
-
-const open = (id: string) => router.push({ pathname: '/pantry/[id]', params: { id } });
+import { useSession } from '../src/state/session';
 
 export default function Index() {
   const session = useSession();
@@ -17,24 +16,16 @@ export default function Index() {
     return <Redirect href={session.people.length > 1 ? '/family' : '/who'} />;
   }
   return (
-    <PantryScreen
-      onScan={() => {
-        // From here it is always another product, whatever was open before.
-        replaceStored(null);
-        router.push('/scan');
-      }}
-      onType={() => {
-        replaceStored(null);
-        startWithoutPhoto();
-        router.push('/review');
-      }}
-      onOpen={open}
+    <HomeScreen
+      onScan={scanNew}
+      onType={typeNew}
+      onOpen={(id) => router.push({ pathname: '/pantry/[id]', params: { id } })}
       onOpenTrip={(item) => {
         openFromTrip(item);
         router.push('/results');
       }}
-      onSend={(person) => router.push(person ? { pathname: '/list', params: { person } } : '/list')}
       onSection={openSection}
+      onHistory={(filter) => router.push(filter ? { pathname: '/history', params: { filter } } : '/history')}
     />
   );
 }
