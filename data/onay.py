@@ -10,7 +10,8 @@ What makes a row active is fixed here and never typed by hand:
   - two different people said "doğru", neither of them the row's author, and nobody's last word is "yanlış";
   - only decisions in data/onay_kararlari.csv count; a name typed into a table does not;
   - a decision belongs to the exact content that was shown (for a rule, its source record too): it does not carry over;
-  - answers are applied by the person who gave them (git identity), so nobody can file them for someone else;
+  - answers are applied by the person who gave them (git identity), or reported by a team member with --bildir; the
+    record then says who reported them;
   - `kb validate` must stay clean, otherwise the row stays a draft.
 The decision file is append-only; the review cells in the tables are derived from it.
 """
@@ -225,15 +226,19 @@ def reconcile(data=DATA, known_authors=None, day=None):
     return _outcome(*_derive(data, read_log(data), known_authors, day or datetime.date.today().isoformat()))
 
 
-def apply(answers, identity, data=DATA, known_authors=None, day=None):
-    """Record one person's answers and derive the review cells; returns a summary."""
+def apply(answers, identity, data=DATA, known_authors=None, day=None, reported=False):
+    """Record one person's answers and derive the review cells; returns a summary.
+
+    `reported`: a team member passes on what the person decided. The record then names who reported it."""
     day = day or datetime.date.today().isoformat()
     person = answers.get("kisi")
     if person not in PEOPLE:
         raise Refused(f"Ekipte böyle biri yok: {person!r}. Beklenen: {', '.join(PEOPLE)}.")
-    if identity != person:
+    if reported and identity not in PEOPLE:
+        raise Refused("Onayı bildiren kişi ekip listesinde yok.")
+    if identity != person and not reported:
         raise Refused(f"Bu cevaplar {person} adına, ama bu bilgisayardaki Git kimliği {identity or 'tanınmıyor'}. "
-                      "Cevapları yalnız veren kişi kendi bilgisayarında işler.")
+                      "Cevapları veren kişi kendi bilgisayarında işler; onun adına bildiriyorsanız `--bildir` ekleyin.")
     known_authors = authors(data) if known_authors is None else known_authors
     sources = read_sources(data)
     current = {(kind, row_key(table, row)): row for kind, table in TABLES.items() for row in read(data / table.path)}
@@ -258,7 +263,8 @@ def apply(answers, identity, data=DATA, known_authors=None, day=None):
         else:
             touched.add((kind, key))
             added.append({"tarih": day, "kisi": person, "tur": kind, "anahtar": key, "icerik": digest, "karar": word,
-                          "not": " ".join(str(answer.get("not") or "").split())[:300]})
+                          "not": "; ".join(filter(None, [f"{identity} bildirdi" if identity != person else "",
+                                                 " ".join(str(answer.get("not") or "").split())[:300]]))})
             log.append(added[-1])
     cells, blocked = _derive(data, log, known_authors, day)
     if added:
@@ -337,7 +343,9 @@ def main(argv=None):
     show = commands.add_parser("sun")
     show.add_argument("--lan", action="store_true", help="aynı ağdaki telefon da açabilsin")
     show.add_argument("--port", type=int, default=8765)
-    commands.add_parser("isle").add_argument("answers", type=pathlib.Path)
+    write = commands.add_parser("isle")
+    write.add_argument("answers", type=pathlib.Path)
+    write.add_argument("--bildir", action="store_true", help="cevabı başka bir ekip üyesi verdi, onun adına bildiriyorum")
     commands.add_parser("esitle")
     commands.add_parser("denetle")
     args = parser.parse_args(argv)
@@ -362,7 +370,7 @@ def main(argv=None):
                 pass
         elif args.command == "isle":
             name = subprocess.run(["git", "config", "user.name"], cwd=DATA, capture_output=True, text=True).stdout.strip()
-            _print(apply(json.loads(args.answers.read_text(encoding="utf-8")), person_of(name)))
+            _print(apply(json.loads(args.answers.read_text(encoding="utf-8")), person_of(name), reported=args.bildir))
         elif args.command == "esitle":
             _print(reconcile())
         elif rows := unbacked():

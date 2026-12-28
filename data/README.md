@@ -23,7 +23,8 @@ Taslak yazım, bağ ve kural satırları iki kişi onaylamadan etkin olmaz (K6, 
    Kural kartında kaynağı açıp ilgili bölümü okumadan "doğru" deme.
 2. "Cevapları kaydet" dosyayı bilgisayara yazar. Sayfa başka bilgisayarda hazırlandıysa dosyayı kendi bilgisayarına al.
 3. `isle` komutunu **kendi** bilgisayarında çalıştır: Git kimliğin cevaptaki adla aynı olmalı. Değişen CSV'leri ve
-   `onay_kararlari.csv`'yi PR ile gönder.
+   `onay_kararlari.csv`'yi PR ile gönder. Arkadaşının verdiği kararı onun adına bildiriyorsan `isle … --bildir`; kayda
+   "<adın> bildirdi" yazılır. Karar onun değilse PR'da söylesin: tek "yanlış" satırı taslağa döndürür.
 
 İki kişi ayrı dallarda onay verdiyse birleştirirken CSV'de iki taraftan birini alın (`onay_kararlari.csv` kendiliğinden birleşir),
 sonra `esitle` komutunu çalıştırın: hücreleri karar kaydından yeniden yazar. Kararını değiştirmek için sayfayı yeniden hazırla ve

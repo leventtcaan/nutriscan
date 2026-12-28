@@ -81,6 +81,20 @@ class ApplyTest(OnayCase):
                 self.apply(person, self.answer("yazim", self.rows("yazim")[0]), identity=identity)
         self.assertEqual((self.data / onay.TABLES["yazim"].path).read_bytes(), before)
 
+    def test_a_team_member_may_report_a_decision_and_the_record_says_who_reported_it(self):
+        row = self.rows("yazim")[5]
+        given = {"kisi": OZAN, "kararlar": [self.answer("yazim", row, **{"not": "kaynağa baktım"})]}
+        onay.apply(given, HILAL, self.data, self.authors, "2027-01-02", reported=True)
+        self.assertEqual([(e["kisi"], e["not"]) for e in onay.read_log(self.data)], [(OZAN, "HilalHocaoglu bildirdi; kaynağa baktım")])
+        with self.assertRaises(onay.Refused):
+            onay.apply(given, None, self.data, self.authors, "2027-01-02", reported=True)
+
+    def test_a_reported_decision_is_still_not_an_approval_of_ones_own_row(self):
+        row = self.rows("yazim")[5]
+        given = {"kisi": LEVENT, "kararlar": [self.answer("yazim", row)]}
+        summary = onay.apply(given, HILAL, self.data, self.authors, "2027-01-02", reported=True)
+        self.assertEqual(summary["kaydedilen karar"], [])
+
     def test_an_objection_stops_and_reverses_activation_until_it_is_withdrawn(self):
         answer = self.answer("yazim", self.rows("yazim")[0])
         for person in (HILAL, OZAN):
