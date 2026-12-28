@@ -4,10 +4,11 @@ The API (#17) and the evaluation scripts call this same function, so what we mea
 """
 from dataclasses import dataclass, replace
 
+from . import config
 from .matching import Dictionary, Match
 from .matching.semantic import SemanticMatcher
 from .rules import active_rules, evaluate, load_rules
-from .text import Mention, flatten, is_instruction, load_patterns, normalize, partitions, split_label
+from .text import Mention, flatten, fold, is_instruction, load_patterns, normalize, partitions, split_label
 from .types import SEVERITY_BY_LABEL as SEVERITY
 
 
@@ -99,6 +100,19 @@ def _lines_before_warning(dictionary: Dictionary, may: list[Mention]) -> list[Me
     return found
 
 
+def _named_source(dictionary: Dictionary, norm: str) -> Match | None:
+    """"Arpa şehriye" is not in the dictionary, but it says barley. A guess about the whole expression, so the engine lets
+    it raise a result and never lets it support a positive one. Read last: earlier it would keep a joined item whole."""
+    patterns = load_patterns()
+    if _not_an_ingredient(norm) or patterns.named_source_blocker.search(norm):
+        return None
+    said = patterns.named_source.search(norm)
+    concept_id = said and patterns.named_sources[" ".join(fold(said[0]).split())]
+    if concept_id not in dictionary.concepts:
+        return None
+    return Match(concept_id, "fuzzy", round(len(said[0]) / (len(norm) + 1), config.MATCH_SCORE_DECIMALS), said[0])
+
+
 def match_all(dictionary: Dictionary, mentions: list[Mention],
               semantic: SemanticMatcher | None = None) -> list[tuple[Mention, Match]]:
     out = []
@@ -119,6 +133,8 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
             continue
         if x.method == "unknown" and semantic is not None and not _not_an_ingredient(m.norm):
             x = semantic.match(m.norm)
+        if x.method in ("unknown", "abstain"):
+            x = _named_source(dictionary, m.norm) or x
         out.append((m, x))
     return out
 

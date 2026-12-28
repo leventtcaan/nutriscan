@@ -33,7 +33,7 @@ class ServerTest(unittest.TestCase):
         for name in ("staging", "production"):
             with self.subTest(name), environment(**{**SERVER, "NUTRISCAN_ENV": name}):
                 found = self.mentions(create_app(), text)
-                self.assertEqual((found["yulaf içeceği"]["method"], found["yulaf içeceği"]["concept_id"]), ("unknown", None))
+                self.assertNotEqual(found["yulaf içeceği"]["concept_id"], "en:oat-milk")     # the oats it names may still be seen
                 self.assertEqual(found["buğday unu"]["concept_id"], "en:wheat-flour")       # the OFF import is not a draft
 
     def test_a_server_does_not_accept_a_dictionary_with_drafts(self):

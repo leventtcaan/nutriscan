@@ -294,6 +294,8 @@
   "reason.glutenFree": "“Glutensiz” yazıyor ve gluten kaynağı görünmüyor.",
   "reason.default": "Şuna baktık: {coverage}",
   "reason.default.colyak": "Gluten görünmüyor ama “glutensiz” de yazmıyor.",
+  "reason.default.colyak.unread": "{count} içeriği tanımadım. Tanıdıklarımda gluten yok, “glutensiz” de yazmıyor.",
+  "reason.default.laktoz_intoleransi.unread": "{count} içeriği tanımadım. Tanıdıklarımda süt yok.",
   "reason.default.laktoz_intoleransi": "Süt görünmüyor. Bu, laktoz olmadığını kanıtlamaz.",
   "reason.default.sulfit_hassasiyeti": "Etikette sülfit yazmıyor. Az miktarda bulunabilir.",
   "reason.amountUnclear": "Sana uygun olup olmadığı ne kadar yediğine ve beslenme planına bağlı.",

@@ -55,6 +55,9 @@ class _Patterns:
     instruction_vocabulary: frozenset[str]
     instruction_phrase: re.Pattern
     claims: dict[str, re.Pattern]
+    named_sources: dict[str, str]        # folded word or phrase → concept
+    named_source: re.Pattern
+    named_source_blocker: re.Pattern
     negated_claim: re.Pattern
     may_contain_verb: "_WarningVerb"
     may_contain_prefix: re.Pattern
@@ -107,7 +110,7 @@ class _WarningVerb:
 
 PATTERN_KEYS = ("headers", "claims", "claim_suffixes", "negations", "may_contain_verbs", "may_contain_prefix",
                 "list_conjunctions", "contains_verbs", "denial_verbs", "qualifiers", "plural_suffixes", "plural_exceptions", "noise_extra_letters",
-                "instruction_markers", "instruction_words")
+                "instruction_markers", "instruction_words", "named_sources", "named_source_blockers")
 
 
 @cache
@@ -123,11 +126,11 @@ def compile_patterns(values: dict) -> _Patterns:
             raise ValueError(f"{key}: a list of non-blank strings is expected")
 
     for key in PATTERN_KEYS:
-        if key == "claims":
+        if key in ("claims", "named_sources"):
             if not isinstance(values[key], dict) or not values[key]:
-                raise ValueError("claims: a table of claim codes is expected")
+                raise ValueError(f"{key}: a table of phrase lists is expected")
             for code, items in values[key].items():
-                phrases(items, f"claims.{code}")
+                phrases(items, f"{key}.{code}")
         elif key == "noise_extra_letters":
             if not isinstance(values[key], str):
                 raise ValueError(f"{key}: a string is expected")
@@ -154,6 +157,9 @@ def compile_patterns(values: dict) -> _Patterns:
         instruction_phrase=re.compile(
             rf"\b{_alternatives(normalize(p) for p in values['instruction_words'] if ' ' in p.strip())}\b"),
         claims=claims,
+        named_sources={fold(normalize(word)): concept_id for concept_id, names in values["named_sources"].items() for word in names},
+        named_source=re.compile(rf"\b{_alternatives(normalize(w) for names in values['named_sources'].values() for w in names)}\b"),
+        named_source_blocker=re.compile(rf"\b{words('named_source_blockers')}\b"),
         negated_claim=re.compile(
             rf"\b{_alternatives(normalize(p) for phrases in values['claims'].values() for p in phrases)}"
             rf"(?: {suffixes})?{_NEGATION_GAP}{negations}\b"),
