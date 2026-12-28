@@ -2,6 +2,7 @@
 import unittest
 
 from nutriscan import pipeline
+from nutriscan.api.limits import bounded
 from nutriscan.matching import UNRECOGNISED_METHODS, Dictionary
 from nutriscan.rules import load_rules
 
@@ -60,6 +61,12 @@ class WordsTest(unittest.TestCase):
         result = read("Pastörize inek sütü, yoğurt kültürü. Son, tarihine kadar")
         self.assertEqual(outcome(result, "colyak"), "Doğrulanamadı")
         self.assertIn("Son", unread(result))
+
+    def test_the_service_applies_the_same_language_rule(self):
+        # The API reads through a bounded view of the dictionary; the rule must hold there too.
+        view = bounded(DICTIONARY).for_label(["inek sütü", "son"])
+        self.assertEqual(view.match("son").concept_id, "")
+        self.assertEqual(bounded(DICTIONARY).for_label(["weizenmehl", "zucker"]).match("weizenmehl").concept_id, "en:wheat-flour")
 
     def test_a_misread_word_is_never_guessed_from_another_language(self):
         for word in ("Magermilchpulwer", "tadetz"):
