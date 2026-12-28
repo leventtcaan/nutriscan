@@ -114,6 +114,41 @@ ve paketin arkasını ister.
 
 "Glutensiz", "laktozsuz", "vegan", "aromalı" gibi bir şey geçen addan hiçbir şey çıkarılmaz. Kremalı ve soslu gibi dolgular da sayılmaz.
 
+## Paket fotoğrafları ne ekliyor?
+
+Ölçüm 28 Aralık 2026, 868 ve 869 ile başlayan 8.579 ürün, sekiz alerji ve hassasiyet, taslak kurallarla. Open Food Facts her
+fotoğrafın üstündeki yazıyı da yayımlıyor; içindekiler listesini ve alerjen cümlelerini oradan ayırıyoruz.
+
+| | Önce | Fotoğraflarla |
+|---|---|---|
+| En az bir uyarı verebildiğimiz ürün | 2.116 | 2.608 |
+| Aynı, 100 g'da 5 g'dan çok şeker ya da 0,3 g'dan çok tuz da sayılınca | – | 4.072 |
+| Yeni bir uyarı kazanan ürün | – | 701 |
+| İçindekiler listesi yokken fotoğraftan bulunan | – | 788 |
+
+- **Elle yazılan listeler uyarı cümlesini atlıyor.** Kazanılan uyarıların baktığımız 25 örneğinde neden hep paketteki
+  "eser miktarda … içerebilir" ya da "alerjen uyarısı" cümlesiydi. Bu yüzden cümleler elle yazılmış listeye de ekleniyor ve
+  öneri listesinden ürün düşürebiliyor.
+- **Makinenin okuduğu yazı bozuk olabiliyor** ("sut" yerine "sit"). Bu yüzden yalnız uyarı ekler; ne olumlu sonuç verir ne de bir
+  ürünü öneri yapar.
+
+## Ön yüzden tanıma ne kadar tutuyor?
+
+Ölçüm 29 Aralık 2026: telefonun kendi okuma kodu, gerçek boy ön yüz fotoğrafları, iki ayrı 120'lik rastgele küme. Ayar yalnız birinci
+kümeye bakılarak yapıldı; ikinci küme sonra, tek kez ölçüldü. Bütün ürünler listemizde olduğu için bu sayılar listede olmayan ürünü göstermez.
+
+| | Eski eşleştirme, 1. küme | Yeni eşleştirme, 2. küme (görülmemiş) |
+|---|---|---|
+| Doğru ürün ilk sırada | 34 | 57 |
+| Doğru ürün ilk üçte | 41 | 71 |
+| Başka bir ürün önerildi | 16 | 25 |
+| Hiç öneri yok | 63 | 24 |
+
+- **Yanlış öneri azalmadı, arttı.** "Başka ürün" sayılanların bir kısmı aynı ürünün başka boyu ya da başka yazılmış adı, ama hepsi değil. Bu yüzden
+  kart kendiliğinden açılmaz ve ürünün resmini gösterir.
+- **Hızlı okuma içindekiler yüzünü ön yüz sanabilir.** 60 gerçek etiketin 9'unda başlığı kaçırdı, 6'sında bir ürün önerdi. Bunların biri gerçekten ön yüzdü;
+  kalan beşinde 470'ten çok harf vardı. Ön yüzlerin onda dokuzu 222 harfin altında. Bu yüzden 300 harften çok yazı varsa kısayol kullanılmaz.
+
 ## Sonraki adım için öneri
 
 1. Ürün adayı yerine önce [alışveriş rehberi](alisveris-rehberi.md) gösterilsin.

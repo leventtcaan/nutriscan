@@ -1,12 +1,14 @@
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { KnownProduct } from '../../api/types';
-import { askedConditions } from '../../state/people';
-import { emptyDraft, getSession, recordedText, startFromRecord } from '../../state/session';
+import { displayName } from '../../components/Avatar';
+import { askedConditions, readyPeople } from '../../state/people';
+import { getSession, recordedDraft, startFromRecord } from '../../state/session';
 import { getTrip, type TripItem } from '../../state/trip';
 import { getPantry } from '../pantry/pantry';
 import type { Product } from '../pantry/pantryStore';
-import { buildAnalysisRequest } from '../review/reviewModel';
+import { shortReason } from '../results/outcomeExplanation';
+import { buildAnalysisRequest, nutrientLabel } from '../review/reviewModel';
 import { openFromTrip, openStored, openWithoutPhoto } from '../results/photo';
 
 /** A product we can name before its ingredients were photographed, with the best thing we know about it. */
@@ -14,6 +16,7 @@ export interface Recognised {
   barcode: string;
   name: string | null;
   brand: string | null;
+  picture?: string | null;
   found:
     | { in: 'pantry'; product: Product }
     | { in: 'trip'; item: TripItem }
@@ -30,13 +33,13 @@ const bare = (barcode: string) => barcode.replace(/^0+/, '');
 function onPhone(barcode: string): Recognised | null {
   const same = (other?: string | null) => Boolean(other) && bare(other!) === bare(barcode);
   const product = getPantry().get().products.find((kept) => same(kept.barcode));
-  if (product) return { barcode, name: product.name, brand: null, found: { in: 'pantry', product } };
+  if (product) return { barcode, name: product.name, brand: null, picture: product.picture, found: { in: 'pantry', product } };
   const item = getTrip().find(({ pack }) => same(pack?.barcode));
-  return item ? { barcode, name: item.pack!.name, brand: null, found: item.record ? { in: 'record', record: item.record } : { in: 'trip', item } } : null;
+  return item ? { barcode, name: item.pack!.name, brand: null, picture: item.pack!.picture, found: item.record ? { in: 'record', record: item.record } : { in: 'trip', item } } : null;
 }
 
 const known = (record: KnownProduct): Recognised => onPhone(record.barcode) ?? {
-  barcode: record.barcode, name: record.name, brand: record.brand, found: recordedText(record) ? { in: 'record', record } : null,
+  barcode: record.barcode, name: record.name, brand: record.brand, picture: record.photo, found: recordedDraft(record) ? { in: 'record', record } : null,
 };
 
 /** Null when nobody knows it. Never rejects: without an answer the camera goes on as before. */
@@ -51,20 +54,42 @@ export async function byBarcode(barcode: string, client: ApiClient = api): Promi
 /** A name that promises something is missing: "Glutensiz", "Laktozsuz", "Gluten Free", "Şekersiz". */
 const FREE_FROM = /(gluten|laktoz|süt|şeker|yumurta|tuz)s[ıiuü]z|free/iu;
 
+/** True when the brand needs no line of its own: there is none, or the name says it. */
+export const saysBrand = (name: string, brand?: string | null) => name.toLocaleLowerCase('tr-TR').includes((brand ?? '').toLocaleLowerCase('tr-TR'));
+
+/** What a product already says about the people at home, before anybody opens it. */
+export interface Glance {
+  /** Whom it is about, when there are several people. */
+  who: string | null;
+  outcome: 'NOT_SUITABLE' | 'CAUTION';
+  why: string;
+}
+
+/** The strongest warning the record holds; null when it holds none, which settles nothing. Never rejects. */
+export async function glance({ name, found }: Recognised, client: ApiClient = api): Promise<Glance | null> {
+  if (!found) return null;
+  // "Glutensiz yulaf" whose record says only "yulaf": the pack says more than the record, so the pack is read.
+  if (found.in === 'record' && name && FREE_FROM.test(name)) return null;
+  const people = readyPeople(getSession());
+  const conditions = askedConditions(getSession());
+  const draft = found.in === 'record' ? recordedDraft(found.record) : found.in === 'pantry' ? found.product : found.item.draft;
+  if (conditions.length === 0 || !draft) return null;
+  const answer = await client.createAnalysis(buildAnalysisRequest(draft, conditions)).catch(() => null);
+  for (const outcome of ['NOT_SUITABLE', 'CAUTION'] as const) {
+    const result = answer?.results.find((each) => each.outcome === outcome);
+    const person = people.find(({ conditions: theirs }) => result && theirs.includes(result.condition_id));
+    if (answer && result) return { who: people.length > 1 && person ? displayName(person) : null, outcome, why: shortReason(result, answer.mentions, (field) => nutrientLabel(field, true)) };
+  }
+  return null;
+}
+
 /**
  * True when what we know already answers the question, so nobody has to turn the pack: the user looked at it before, or
  * its recorded ingredients hold something. A record without a finding settles nothing.
  */
-export async function answers({ name, found }: Recognised, client: ApiClient = api): Promise<boolean> {
-  if (!found) return false;
-  if (found.in !== 'record') return true;
-  // "Glutensiz yulaf" whose record says only "yulaf": the pack says more than the record, so the pack is read.
-  if (name && FREE_FROM.test(name)) return false;
-  const conditions = askedConditions(getSession());
-  if (conditions.length === 0) return false;
-  const draft = { ...emptyDraft, ingredientsText: recordedText(found.record) };
-  const answer = await client.createAnalysis(buildAnalysisRequest(draft, conditions)).catch(() => null);
-  return Boolean(answer?.results.some(({ outcome }) => outcome === 'NOT_SUITABLE' || outcome === 'CAUTION'));
+export async function answers(product: Recognised, client: ApiClient = api): Promise<boolean> {
+  if (!product.found) return false;
+  return product.found.in !== 'record' || await glance(product, client) !== null;
 }
 
 /** The few products whose names stand on the front of the pack. Only the words go out, never the photo. */

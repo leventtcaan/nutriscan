@@ -4,7 +4,7 @@ import { createHttpClient } from '../src/api/http';
 import type { AnalysisResponse, KnownProduct } from '../src/api/types';
 import { connectPantry, getPantry, openProductFields } from '../src/features/pantry/pantry';
 import { createPantry } from '../src/features/pantry/pantryStore';
-import { answers, byBarcode, byFront, openRecognised } from '../src/features/products/identify';
+import { answers, byBarcode, byFront, glance, openRecognised } from '../src/features/products/identify';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { findForbidden } from '../src/i18n/forbidden';
 import { t } from '../src/i18n';
@@ -36,6 +36,39 @@ beforeEach(() => {
   connectPantry(createPantry(memoryFiles().api));
   resetSession();
   clearTrip();
+});
+
+describe('what a record holds', () => {
+  const full: KnownProduct = {
+    ...record, ingredients_text: 'Şeker, su,', from_photo: true, name_foods: 'gofret', pack_statements: ['Eser miktarda süt içerebilir.'],
+    nutrition: { basis: 'per_100ml', sugars_g: 10.5, salt_g: 0 }, photo: 'data:image/jpeg;base64,AA',
+  };
+
+  it('asks with the list, the name, the warnings on the photos and the nutrition', () => {
+    startFromRecord(full);
+    expect(getSession()).toMatchObject({
+      unread: true, pack: { picture: full.photo },
+      draft: { ingredientsText: 'Şeker, su.\ngofret.\nEser miktarda süt içerebilir.', basis: 'per_100ml', nutrition: { sugars_g: '10,5', salt_g: '0' } },
+    });
+  });
+
+  it('answers from the nutrition alone, and names no food for it', async () => {
+    const bare = { ...full, ingredients_text: null, name_foods: null, pack_statements: [] };
+    const [found] = await byFront('kakaolu', client([bare]));
+    expect(found.found).toMatchObject({ in: 'record' });
+    openRecognised(found);
+    expect(getSession().draft).toMatchObject({ ingredientsText: '-', nutrition: { sugars_g: '10,5' } });
+  });
+
+  it('says the strongest warning in a glance, and nothing when there is none', async () => {
+    updateSession({ selected: ['colyak'], people: [], personId: null });
+    const [found] = await byFront('kakaolu', client([full]));
+    expect(await glance(found, client())).toBeNull();
+    const [clear] = clean.results;
+    const warned = { ...clean, results: [{ ...clear, outcome: 'CAUTION' as const }, { ...clear, outcome: 'NOT_SUITABLE' as const }] };
+    expect(await glance(found, { ...client(), createAnalysis: jest.fn().mockResolvedValue(warned) })).toMatchObject({ outcome: 'NOT_SUITABLE' });
+    expect(await glance(found, { ...client(), createAnalysis: jest.fn().mockRejectedValue(new Error('x')) })).toBeNull();
+  });
 });
 
 describe('byBarcode', () => {

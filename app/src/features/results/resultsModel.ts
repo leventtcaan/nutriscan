@@ -6,7 +6,7 @@ import { displayText } from '../../i18n/displayText';
 import { nutrientLabel } from '../review/reviewModel';
 import { resultWords } from './marks';
 import {
-  additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, coverageText, lowSugar, OUTCOME_SEVERITY, summaryStrip,
+  additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, coverageText, lowAmount, OUTCOME_SEVERITY, summaryStrip,
 } from './outcomeExplanation';
 
 export { OUTCOME_SEVERITY } from './outcomeExplanation';
@@ -114,8 +114,8 @@ export function viewFromAnalysis(
     const { condition_id: conditionId, outcome } = result;
     const name = resultConditionName(names.get(conditionId));
     const label = t(`outcome.${outcome}`);
-    const low = lowSugar(result, mentions);
-    const headline = low && t('results.lowSugar', { amount: low.amount });
+    const low = lowAmount(result, mentions);
+    const headline = low && t(`results.low.${low.what}`, { amount: low.amount });
     return {
       conditionId,
       name,
@@ -125,10 +125,10 @@ export function viewFromAnalysis(
       headline,
       words: result.outcome === 'UNVERIFIED' ? [] : [...new Set(resultWords(result, mentions)
         .map(({ name: word, mayContain }) => (mayContain ? t('results.mayContain', { word }) : word)))],
-      line: low ? { text: t('results.lowSugarNote'), action: null } : cardLine(result, mentions, nutrient),
+      line: low ? { text: t('results.lowNote'), action: null } : cardLine(result, mentions, nutrient),
       missingNutrition: additionalMissingNutrition(result, nutrient),
       scopeNote: outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null,
-      limitNote: low ? t('results.lowSugarLimit', { per: low.per }) : limitNote(result),
+      limitNote: low ? t(`results.lowLimit.${low.what}`, { per: low.per }) : limitNote(result),
       accessibilityLabel: [name, headline, label].filter(Boolean).join(', '),
     };
   });

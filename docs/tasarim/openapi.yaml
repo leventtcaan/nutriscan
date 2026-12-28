@@ -462,7 +462,16 @@ components:
         ingredients_text: { type: [string, 'null'], description: Kaynağın kaydettiği metin; yoksa null }
         name_foods:
           type: [string, 'null']
-          description: İçindekiler kayıtlı değilse ürünün adından kesin okunan gıdalar ("lor peyniri"). Yalnız uyarı içindir, olumlu sonuç vermez
+          description: İçindekiler elle kaydedilmemişse ürünün adından kesin okunan gıdalar ("lor peyniri"). Yalnız uyarı içindir, olumlu sonuç vermez
+        from_photo: { type: boolean, description: İçindekiler elle yazılmamış, paketin fotoğrafından makineyle okunmuş. Yanlış harf olabilir }
+        pack_statements:
+          type: array
+          items: { type: string }
+          description: Paketin fotoğraflarında okunan alerjen cümleleri ("Eser miktarda süt içerebilir."). Elle yazılan listede çoğu kez eksiktir. Yalnız uyarı içindir
+        nutrition:
+          oneOf: [{ $ref: '#/components/schemas/Nutrition' }, { type: 'null' }]
+          description: Kaynağın kaydettiği besin değerleri. Kaynak 100 g mı 100 ml mi olduğunu söylemez; birim paketin net miktarından gelir. Yalnız uyarı içindir
+        photo: { type: [string, 'null'], description: 'Paketin ön yüzünün küçük resmi (data:image/jpeg;base64). Telefon başka bir siteye bağlanmasın diye cevabın içindedir' }
         label:
           type: object
           required: [seen_on, source, url]

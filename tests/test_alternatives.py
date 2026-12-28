@@ -161,6 +161,12 @@ class CandidateTest(ProductCase):
         self.assertEqual((body["candidates"], body["unscreened_conditions"]), ([], ["fenilketonuri"]))
         self.assertEqual(self.get("colyak", "fenilketonuri")["candidates"], [], "one unscreened condition empties the list")
 
+    def test_a_warning_on_the_photos_takes_a_product_off_the_list(self):
+        self.store(row("8690000000017", CLEAN), row("8690000000024", CLEAN))
+        with db.connect(self.dsn, autocommit=True) as connection:
+            store.load_photos(connection, [("8690000000017", ["Eser miktarda gluten içerebilir."], None)])
+        self.assertEqual(self.codes("colyak"), ["8690000000024"])
+
     def test_newest_label_first_and_other_categories_left_out(self):
         self.store(row("8690000000017", CLEAN, last_image_t=1_680_000_000), row("8690000000024", CLEAN, last_image_t=1_690_000_000),
                    row("8690000000031", CLEAN, categories_tags=["en:teas"]))
@@ -211,7 +217,7 @@ class ScreeningTest(unittest.TestCase):
 
     def test_a_finding_counts_even_when_its_outcome_is_mild(self):
         label = {"name": None, "ingredients_text": "Su, tatlandırıcı (aspartam).", "sugars_g": None, "carbohydrate_g": None,
-                 "salt_g": None, "sodium_g": None, "declared_allergens": [], "declared_traces": []}
+                 "salt_g": None, "sodium_g": None, "declared_allergens": [], "declared_traces": [], "statements": []}
         self.assertIsNone(alternatives.passes(label, ["fenilketonuri"], DICTIONARY, RULES))
         self.assertIsNotNone(alternatives.passes({**label, "ingredients_text": "Su, şeker."}, ["fenilketonuri"], DICTIONARY, RULES))
 

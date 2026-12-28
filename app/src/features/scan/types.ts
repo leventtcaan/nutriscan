@@ -37,6 +37,8 @@ export const TABLE_FIELDS: readonly LabelNutrient[] = ['sugars_g', 'salt_g', 'ca
 export interface PackId {
   barcode: string;
   name: string | null;
+  /** The front of the pack as an address an image can show, when the product data has it. */
+  picture?: string | null;
 }
 
 /** A photo that was read. It stays on the phone; only `ingredientsText` and confirmed nutrients go to the service. */

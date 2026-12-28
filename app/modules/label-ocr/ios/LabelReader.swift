@@ -37,6 +37,7 @@ enum LabelReaderError: Error {
 enum LabelReader {
   /// Longest side kept in memory. A 12 MP photo becomes about 10 MP (roughly 40 MB decoded).
   static let maxPhotoSide = 3600
+  static let quickPhotoSide = 1280
   /// Longest side of an enlarged tile; small photos get the full 2×, large ones less.
   static let maxTileSide: CGFloat = 3000
   static let tileOverlap: CGFloat = 0.12
@@ -72,6 +73,15 @@ enum LabelReader {
     )
   }
 
+  /// The large words only, in a fraction of the time: enough to know a product by its front, not to read its ingredients.
+  static func readQuick(url: URL) throws -> LabelReading {
+    let start = Date()
+    let (image, width, height) = try load(url, maxSide: quickPhotoSide)
+    let lines = try recognize(image)
+    return LabelReading(width: width, height: height, lines: lines, unread: [],
+                        wholeMs: Int(Date().timeIntervalSince(start) * 1000), tilesMs: 0)
+  }
+
   /// The code printed on a food pack. Nil when there is none, or when two packs are in the photo.
   static func readBarcode(url: URL) throws -> String? {
     let (image, _, _) = try load(url)
@@ -89,7 +99,7 @@ enum LabelReader {
   // MARK: Photo
 
   /// ImageIO decodes straight to the smaller size and applies the EXIF rotation, so the full bitmap is never in memory.
-  private static func load(_ url: URL) throws -> (CGImage, Int, Int) {
+  private static func load(_ url: URL, maxSide: Int = maxPhotoSide) throws -> (CGImage, Int, Int) {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
       let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
       let rawWidth = properties[kCGImagePropertyPixelWidth] as? Int,
@@ -98,7 +108,7 @@ enum LabelReader {
         kCGImageSourceCreateThumbnailFromImageAlways: true,
         kCGImageSourceCreateThumbnailWithTransform: true,
         kCGImageSourceShouldCacheImmediately: true,
-        kCGImageSourceThumbnailMaxPixelSize: min(maxPhotoSide, max(rawWidth, rawHeight)),
+        kCGImageSourceThumbnailMaxPixelSize: min(maxSide, max(rawWidth, rawHeight)),
       ] as CFDictionary)
     else { throw LabelReaderError.cannotOpenPhoto }
     let turned = (properties[kCGImagePropertyOrientation] as? Int ?? 1) >= 5

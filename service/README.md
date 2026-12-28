@@ -29,6 +29,8 @@ bir PostgreSQL ve `NUTRISCAN_PRODUCTS_DSN` (ör. `host=127.0.0.1 dbname=nutrisca
    Türkiye ürünü olan bloklar önce iner, okunan oran `coverage.json`'a yazılır.
 3. `python -m nutriscan.products load`: etiketleri ekler. Etiket satırı güncellenmez, değişen etiket yeni satırdır; eski tarihli döküm bir şey değiştirmez.
 4. `python -m nutriscan.products read`: Türkçe etiketleri analizle aynı eşleme hattından geçirir. Sözlük değişince yeniden çalıştırılır.
+5. `python -m nutriscan.products photos`: paket fotoğraflarından okunmuş yazıları ve küçük ön yüz resimlerini OFF'un açık deposundan
+   indirip ekler. Yarıda kalırsa kaldığı yerden sürer. Yazıyı makine okuduğu için yalnız uyarı verebilir.
 
 Sayıları yeniden ölçmek için `python -m nutriscan.products report`; son ölçüm: [docs/arastirma/urun-verisi.md](../docs/arastirma/urun-verisi.md).
 

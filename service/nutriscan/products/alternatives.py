@@ -48,7 +48,7 @@ _NUTRITION = {"sekerler_g_100": "sugars_g", "karbonhidrat_g_100": "carbohydrate_
 
 # Newest label per product; the stored reading only saves the engine from labels it would reject anyway.
 _LABELS = """
-    SELECT p.barcode, p.name, p.brand, l.source, l.seen_on, l.ingredients_text,
+    SELECT p.barcode, p.name, p.brand, l.source, l.seen_on, l.ingredients_text, coalesce(o.statements, '{}') AS statements,
            l.sugars_g, l.carbohydrate_g, l.salt_g, l.sodium_g, l.declared_allergens, l.declared_traces, r.phrase_count,
            l.seen_on >= %(today)s::date - make_interval(months => %(months)s) AS recent,
            l.ingredients_lang IS NOT DISTINCT FROM 'tr' AND r.unread_count = 0 AND r.phrase_count > 0
@@ -58,6 +58,7 @@ _LABELS = """
     CROSS JOIN LATERAL (SELECT * FROM products.product_label
                         WHERE product_id = p.id ORDER BY source_version DESC, id DESC LIMIT 1) l
     LEFT JOIN products.label_reading r ON r.label_id = l.id
+    LEFT JOIN products.pack_photo o ON o.product_id = p.id
     WHERE c.category = %(category)s
     ORDER BY l.seen_on DESC, p.barcode"""
 
@@ -157,6 +158,9 @@ def passes(label, conditions, dictionary, rules):
         return None
     if any(declared) and _has_finding(evaluate(dictionary, *declared, "", nutrition, True, conditions, rules), rules):
         return None
+    # A typed list often leaves out "Eser miktarda süt içerebilir"; what the photos of the package say counts too.
+    if label["statements"] and _has_finding(analyze(".\n".join(label["statements"])).results, rules):
+        return None
     if (foods := _foods_in(label["name"], dictionary)) and _has_finding(analyze(foods).results, rules):
         return None
     return {condition: result["sonuc"] for condition, result in analysis.results.items()}
@@ -188,6 +192,12 @@ class ProductCatalog:
         except (psycopg.Error, OSError):
             self.status = "unavailable"
             raise Unavailable from None
+
+    def warm(self):
+        try:
+            self._finder.warm()
+        except Unavailable:
+            pass                                     # the first question reads them instead
 
     def _in_slot(self, read, *arguments):
         if not self._slots.acquire(blocking=False):

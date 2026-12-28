@@ -74,7 +74,7 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
               onPress={() => onOpen(item)}
               style={({ pressed }) => [styles.item, pressed && styles.dimmed]}
             >
-              <BadgeTile badge={shown} />
+              <BadgeTile badge={shown} picture={products[index].picture} />
               <View style={styles.fill}>
                 <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[typography.heading, { color: colors.text }]}>{name}</Text>
                 <BadgeLine badge={shown} />
@@ -92,7 +92,7 @@ export function TripShelf({ people, client, onOpen }: TripShelfProps) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginTop: spacing.md },
-  item: { ...touchTarget, minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
+  item: { ...touchTarget, minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
   fill: { flex: 1, gap: 2 },
   dimmed: { opacity: 0.6 },
   note: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },

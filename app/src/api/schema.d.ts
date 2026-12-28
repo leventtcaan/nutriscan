@@ -387,8 +387,16 @@ export interface components {
             brand: string | null;
             /** @description Kaynağın kaydettiği metin; yoksa null */
             ingredients_text: string | null;
-            /** @description İçindekiler kayıtlı değilse ürünün adından kesin okunan gıdalar ("lor peyniri"). Yalnız uyarı içindir, olumlu sonuç vermez */
+            /** @description İçindekiler elle kaydedilmemişse ürünün adından kesin okunan gıdalar ("lor peyniri"). Yalnız uyarı içindir, olumlu sonuç vermez */
             name_foods?: string | null;
+            /** @description İçindekiler elle yazılmamış */
+            from_photo?: boolean;
+            /** @description Paketin fotoğraflarında okunan alerjen cümleleri ("Eser miktarda süt içerebilir."). Elle yazılan listede çoğu kez eksiktir. Yalnız uyarı içindir */
+            pack_statements?: string[];
+            /** @description Kaynağın kaydettiği besin değerleri. Kaynak 100 g mı 100 ml mi olduğunu söylemez; birim paketin net miktarından gelir. Yalnız uyarı içindir */
+            nutrition?: components["schemas"]["Nutrition"] | null;
+            /** @description Paketin ön yüzünün küçük resmi (data:image/jpeg;base64). Telefon başka bir siteye bağlanmasın diye cevabın içindedir */
+            photo?: string | null;
             label: {
                 /**
                  * Format: date

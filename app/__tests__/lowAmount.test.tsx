@@ -42,12 +42,21 @@ it.each([
 });
 
 it.each([
+  ['tuz 0,1 g → sodyum 0,04 g / 100 g (≤ 0,12 g)', 'Tuz düşük: 0,1 g', 'düşük tuz'],
+  ['sodyum 0,01 g / 100 ml (≤ 0,12 g)', 'Sodyum düşük: 0,01 g', 'düşük sodyum'],
+])('%s is said the same way', (detail, headline, limit) => {
+  const shown = card(answer(detail))!;
+  expect(shown).toMatchObject({ headline, outcome: 'UNVERIFIED', label: 'Doğrulanamadı' });
+  expect(shown.limitNote).toContain(limit);
+});
+
+it.each([
   ['above the limit', answer('şekerler 48 g / 100 g (> 5 g)', 'CAUTION')],
-  ['another nutrient', answer('tuz 0 g → sodyum 0 g / 100 g (≤ 0,12 g)')],
+  ['a rule that has no low limit', answer('protein 0 g / 100 g (≤ 5 g)')],
   ['a word nobody could read', answer('şekerler 0 g / 100 g (≤ 5 g)', 'UNVERIFIED', { unknown_mentions: ['m1'] })],
   ['the sugar value itself missing', answer('şekerler 0 g / 100 g (≤ 5 g)', 'UNVERIFIED', { missing_inputs: ['sugars_g'] })],
   ['a product known by its name only', withUnreadLines(answer('şekerler 0 g / 100 g (≤ 5 g)'), 'name')],
-])('says nothing of low sugar with %s', (_, response) => {
+])('says nothing of a low amount with %s', (_, response) => {
   expect(card(response)!.headline).toBeNull();
 });
 

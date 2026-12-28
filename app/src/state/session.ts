@@ -123,21 +123,38 @@ interface StoredProduct extends Draft {
   name?: string;
   checkedAt?: number;
   barcode?: string;
+  picture?: string;
 }
 
-export function startFromProduct({ id, ingredientsText, basis, nutrition, complete, name, checkedAt, barcode }: StoredProduct): void {
-  changeRequest({ ...emptyProduct, draft: { ingredientsText, basis, nutrition }, unread: !complete, stored: { id, opened: true, name, checkedAt }, pack: barcode ? { barcode, name: name ?? null } : null });
+export function startFromProduct({ id, ingredientsText, basis, nutrition, complete, name, checkedAt, barcode, picture }: StoredProduct): void {
+  changeRequest({ ...emptyProduct, draft: { ingredientsText, basis, nutrition }, unread: !complete, stored: { id, opened: true, name, checkedAt }, pack: barcode ? { barcode, name: name ?? null, picture } : null });
   updateSession({ storedRevision: session.revision });
 }
 
 /** What is known without the pack: the recorded ingredients, else the foods the name itself says ("lor peyniri"). */
-export const recordedText = ({ ingredients_text, name_foods }: KnownProduct): string => ingredients_text ?? name_foods ?? '';
+export function recordedText({ ingredients_text, name_foods, pack_statements = [] }: KnownProduct): string {
+  const parts = [ingredients_text, name_foods, ...pack_statements].filter((part): part is string => Boolean(part?.trim()));
+  // Each is a sentence of its own: "Eser miktarda süt içerebilir" must not run into the list before it.
+  return parts.length > 1 ? parts.map((part) => `${part.trim().replace(/[.,;\s]+$/u, '')}.`).join('\n') : parts[0] ?? '';
+}
+
+/** Sent in place of the ingredients when only the nutrition of a product is recorded; it names no food. */
+const NO_TEXT = '-';
+
+/** What is recorded, in the form the user's own label takes. Null when nothing is known but the name. */
+export function recordedDraft(record: KnownProduct): Draft | null {
+  const { basis = 'per_100g', ...values } = record.nutrition ?? {};
+  const nutrition = Object.fromEntries(Object.entries(values).flatMap(([field, value]) => (
+    typeof value === 'number' && nutrientInRange(field, String(value)) ? [[field, String(value).replace('.', ',')]] : [])));
+  const text = recordedText(record);
+  return text || Object.keys(nutrition).length > 0 ? { ingredientsText: text || NO_TEXT, basis, nutrition } : null;
+}
 
 /** Shows what somebody recorded for a product, until its own label is photographed. */
 export function startFromRecord(record: KnownProduct): void {
   changeRequest({
-    ...emptyProduct, stored: null, unread: true, record, pack: { barcode: record.barcode, name: record.name },
-    draft: { ...emptyDraft, ingredientsText: recordedText(record) },
+    ...emptyProduct, stored: null, unread: true, record, pack: { barcode: record.barcode, name: record.name, picture: record.photo ?? null },
+    draft: recordedDraft(record) ?? emptyDraft,
   });
 }
 

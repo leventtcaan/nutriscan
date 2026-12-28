@@ -67,7 +67,7 @@ const ProductRow = memo(function ProductRow({ product, first, last, people, onOp
         onPress={() => onOpen(product.id)}
         style={({ pressed }) => [styles.item, pressed && styles.dimmed]}
       >
-        <BadgeTile badge={shown} />
+        <BadgeTile badge={shown} picture={product.picture} />
         <View style={styles.fill}>
           <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[typography.heading, { color: colors.text }]}>{product.name}</Text>
           <BadgeLine badge={shown} />
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   personChip: { paddingLeft: 8 },
   chipText: { fontWeight: '600' },
   section: { ...typography.section, paddingHorizontal: spacing.lg, marginTop: spacing.xl, marginBottom: 10 },
-  item: { ...touchTarget, minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
+  item: { ...touchTarget, minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
   loading: { marginTop: 80 },
   empty: { alignItems: 'center', gap: spacing.xs, paddingTop: 72, paddingHorizontal: spacing.lg },
   center: { textAlign: 'center', maxWidth: 320 },

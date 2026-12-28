@@ -1,4 +1,5 @@
 """Convert the analysis pipeline's inputs and outputs to and from API fields."""
+import base64
 from itertools import chain
 
 from .. import codes, rules
@@ -127,6 +128,11 @@ def _why_tr(candidate, condition_names):
             f"Paket kaynakta en son {candidate.seen_on:%d.%m.%Y} tarihinde görüldü."]
 
 
+def _recorded_nutrition(product):
+    values = {field: float(value) for field in _API_NUTRIENTS if (value := getattr(product, field)) is not None}
+    return {"basis": "per_100ml" if product.package_unit == "ml" else "per_100g", **values} if values else None
+
+
 def products_to_api(found, dictionary):
     return {
         "products": [{
@@ -134,7 +140,12 @@ def products_to_api(found, dictionary):
             "name": p.name,
             "brand": p.brand,
             "ingredients_text": p.ingredients_text,
-            "name_foods": None if p.ingredients_text else name_foods(p.name, dictionary),
+            # A list a machine read can miss a line, so the foods in the name still count beside it.
+            "name_foods": name_foods(p.name, dictionary) if p.from_photo or not p.ingredients_text else None,
+            "from_photo": p.from_photo,
+            "pack_statements": list(p.statements),
+            "nutrition": _recorded_nutrition(p),
+            "photo": f"data:image/jpeg;base64,{base64.b64encode(p.front_jpeg).decode()}" if p.front_jpeg else None,
             "label": {"seen_on": p.seen_on.isoformat(), "source": p.source, "url": f"{_ATTRIBUTION['url']}/product/{p.barcode}"},
         } for p in found],
         "notice_tr": _LABEL_WARNING,

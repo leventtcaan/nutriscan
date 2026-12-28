@@ -225,15 +225,16 @@ export function cardLine(result: ConditionResult, mentions: readonly Mention[], 
 }
 
 /**
- * Sugar under the legal "low sugar" limit, when that is all there is to say. The outcome stays "Doğrulanamadı": the limit
+ * Sugar or salt under the legal "low" limit of EU claims, when that is all there is to say. The outcome stays "Doğrulanamadı": the limit
  * is one for labels, and whether the product suits a person depends on more. Null when anything else is still open.
  */
-export function lowSugar(result: ConditionResult, mentions: readonly Mention[]): { amount: string; per: string } | null {
+export function lowAmount(result: ConditionResult, mentions: readonly Mention[]): { what: 'sugar' | 'salt' | 'sodium'; amount: string; per: string } | null {
   if (result.outcome !== 'UNVERIFIED') return null;
   const [cause] = unverifiedCauses(result, mentions);
   if (cause.kind !== 'other' || cause.reason?.rule_type !== 'amount') return null;
-  const [, amount, per] = /^şekerler ([\d.,]+ g) \/ (100 (?:g|ml)) \(≤/u.exec(cause.reason.detail) ?? [];
-  return amount && per ? { amount, per } : null;
+  const [, name, amount, per] = /^(şekerler|tuz|sodyum) ([\d.,]+ g)(?: → sodyum [\d.,]+ g)? \/ (100 (?:g|ml)) \(≤/u.exec(cause.reason.detail) ?? [];
+  const what = ({ şekerler: 'sugar', tuz: 'salt', sodyum: 'sodium' } as const)[name as 'tuz'];
+  return what ? { what, amount, per } : null;
 }
 
 /** The reason in a few words, for a line on the shopping list where the whole sentence does not fit. */
@@ -250,7 +251,9 @@ export function shortReason(result: ConditionResult, mentions: readonly Mention[
     const word = mentionName(mention);
     return word ? [mention.kind === 'may_contain' ? t('results.mayContain', { word }) : word] : [];
   });
-  if (names.length > 0) return [...new Set(names)].join(', ');
+  // "Gluten" on the list and "gluten" in the warning under it are one reason.
+  const plain = names.map((name) => name.toLocaleLowerCase('tr-TR'));
+  if (names.length > 0) return names.filter((_, index) => plain.indexOf(plain[index]) === index).join(', ');
   if (reason?.rule_type === 'amount') return fullReason(reason)?.replace(/\s*\([^()]*\)$/u, '') ?? t('short.unsure');
   const key = `short.default.${result.condition_id}`;
   if (reason?.rule_type === 'default') {

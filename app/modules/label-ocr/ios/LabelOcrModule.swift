@@ -30,23 +30,30 @@ public class LabelOcrModule: Module {
 
     AsyncFunction("readLabel") { (url: URL, number: Int) -> [String: Any] in
       let reading = try LabelReader.read(url: url) { self.lock.withLock { self.cancelledUpTo >= number } }
-      return [
-        "width": reading.width,
-        "height": reading.height,
-        "wholeMs": reading.wholeMs,
-        "tilesMs": reading.tilesMs,
-        "unread": reading.unread.map(Self.box),
-        "lines": reading.lines.map { line in
-          [
-            "text": line.text,
-            "confidence": line.confidence,
-            "box": Self.box(line.box),
-            "words": line.words.map { ["text": $0.text, "box": Self.box($0.box)] as [String: Any] },
-          ] as [String: Any]
-        },
-      ]
+      return Self.answer(reading)
     }
     .runOnQueue(Self.queue)
+
+    AsyncFunction("readQuick") { (url: URL) -> [String: Any] in Self.answer(try LabelReader.readQuick(url: url)) }
+      .runOnQueue(Self.queue)
+  }
+
+  private static func answer(_ reading: LabelReading) -> [String: Any] {
+    [
+      "width": reading.width,
+      "height": reading.height,
+      "wholeMs": reading.wholeMs,
+      "tilesMs": reading.tilesMs,
+      "unread": reading.unread.map(box),
+      "lines": reading.lines.map { line in
+        [
+          "text": line.text,
+          "confidence": line.confidence,
+          "box": box(line.box),
+          "words": line.words.map { ["text": $0.text, "box": box($0.box)] as [String: Any] },
+        ] as [String: Any]
+      },
+    ]
   }
 
   private static var photoFolders: [URL] {
