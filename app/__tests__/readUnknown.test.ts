@@ -77,6 +77,8 @@ describe('a front that names a recorded product', () => {
     expect(await readUnknown('file:///a.jpg', {}, api(), copies)).toMatchObject([{ barcode: '8690000000024' }]);
     const more = client({ ...api(), readPack: jest.fn().mockResolvedValue({ ...read, name: 'Glutensiz sütlü gofret', ingredients_text: null }) });
     expect(await readUnknown('file:///a.jpg', {}, more, copies)).toMatchObject([{ barcode: '8690000000024' }, { name: 'Glutensiz sütlü gofret', read: true }]);
+    const other = client({ ...api(), readPack: jest.fn().mockResolvedValue({ ...read, brand: 'Bambaşka', ingredients_text: null }) });
+    expect(await readUnknown('file:///a.jpg', {}, other, copies)).toHaveLength(2);
     connectCatalogue(null);
   });
 

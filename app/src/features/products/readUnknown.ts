@@ -124,8 +124,10 @@ async function read(uri: string, { barcode, front = false, not }: PackQuestion, 
     // It read a front the phone could not. Someone may have recorded that product with its ingredients.
     const recorded = (await byFront([pack.brand, pack.name].filter(Boolean).join('\n'), client)).filter((each) => each.found && !not?.has(each.barcode));
     // "Laktozsuz süt" was read: beside a record that says so too, "Süt" and "Laktozsuz kefir" are only noise.
-    const full = recorded.filter((each) => !saysMore(pack.name!, [each.brand, each.name].filter(Boolean).join(' ')));
-    return full.length === 1 && full[0].sure ? full : [...(full.length > 0 ? full : recorded), own];
+    const said = (each: Recognised) => [each.brand, each.name].filter(Boolean).join(' ');
+    const full = recorded.filter((each) => !saysMore(pack.name!, said(each)));
+    // It opens by itself only when the brand is the same too: "Tulum peyniri" of nobody is not this one.
+    return full.length === 1 && full[0].sure && !saysMore(pack.brand ?? '', said(full[0])) ? full : [...(full.length > 0 ? full : recorded), own];
   } catch {
     return [];
   }

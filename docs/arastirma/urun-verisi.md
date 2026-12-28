@@ -173,6 +173,24 @@ Metni kısaltıp kurallara öyle vermek 25 üründe bir uyarıyı kaybettiriyord
 - **Yanlış da okuyor:** ışık yansıyan bir kutuda "siyah çay ekstraktı"nı atlayıp olmayan "şeftali ekstraktı"nı yazdı. Bu yüzden okunan metin yalnız uyarı verebilir.
 - Küçük bir örneklem; oranlar genellenmemeli. Maliyet: beş görüntülü bir okuma 6.000 kadar girdi birimi tutuyor.
 
+## Ön yüzü yapay zekâ okuyunca ürün bulunuyor mu?
+
+Ölçüm 29 Aralık 2026 gece: listemizden rastgele 120 ürünün (60'ı süt, yoğurt, ayran, peynir) 320 piksellik ön yüz resmi, tek fotoğraf. Okunan marka ve ad, telefondaki ad listesinde arandı.
+
+| Ne oldu | Paket |
+|---|---|
+| Ürün kendiliğinden açılırdı, doğru ürün | 33 (8'i aynı ürünün başka boyu ya da ikinci kaydı) |
+| Ürün kendiliğinden açılırdı, yanlış ürün | 1 (marka da aranınca artık soruluyor) |
+| "Hangisi?" soruldu, doğru kayıt listede | 36 |
+| "Hangisi?" soruldu, doğru kayıt yok; okunan ad son seçenek | 20 |
+| Kayıt yok, okunan ad açılır | 17 |
+| Ad okunamadı | 13 |
+
+- Tek fotoğraf ortanca 1,3 sn sürdü ve 750 kadar girdi birimi tuttu; beş fotoğraflı okuma 6.000 kadar tutuyor. Beş fotoğraf artık yalnız küçük yazı için gidiyor.
+- Telefonun emin olmadığı adaylar arasında doğru ürün çoğu zaman yok, bu yüzden izin varsa kullanıcıya sormadan önce yapay zekâ bakıyor.
+- "Laktozsuz", "glutensiz" gibi bir söz pakette var, kayıtta yoksa ürün "kesin" sayılmıyor. Böyle kayıtları tümden elemek 240 pakette 4 doğru ürünü kaybettirip hiçbir yanlışı önlemediği için yapılmadı.
+- Resimler küçük olduğu için gerçek telefonda ad daha iyi okunabilir; bu ölçülmedi.
+
 ## Sonraki adım için öneri
 
 1. Ürün adayı yerine önce [alışveriş rehberi](alisveris-rehberi.md) gösterilsin.
