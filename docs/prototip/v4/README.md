@@ -1,18 +1,19 @@
 # Prototip v4: ürün gibi görünen NutriScan
 
-> **ÖNERİ, 29 Aralık 2026.** Uygulama kodu değişmedi. Karar Levent'in; kabul edilenler `docs/prototip/README.md`'ye ve
-> `docs/tasarim/12-karar-onerileri.md`'ye işlenir.
+> **KABUL, 29 Aralık 2026 (Levent).** Uygulama kodu henüz değişmedi; geçiş aşağıdaki adımlarla yapılır.
 
 `index.html` çift tıklayınca açılır, internet istemez. Değişiklik `kaynak.html`'de yapılır, `python3 docs/prototip/v4/yap.py` görselleri gömer.
 Telefonun yanındaki düğmeler tema, skor seçeneği, geçmiş kararı, boş durum ve kameradaki ürünü değiştirir. **Ürünler ve besin değerlerinin çoğu örnektir**;
 sonuçlar elle yazıldı, gerçek sonucu servis verir. Düzenle, Kişi ekle, Kartım, İçerikler ve Elle yaz bugünkü hâliyle kalacağı için burada yalnız yeri var.
 
-## Levent'in vereceği kararlar
-1. **Skor:** besin halkası mı, harf mi, sayaç mı? Önerim: besin halkası.
-2. **Geçmiş:** sen silene kadar telefonda kalsın mı, bugünkü gibi gece silinsin mi? Önerim: ilk taramada bir kez sorulsun, seçim Ayarlar'da dursun. (K1 ve Ö-20 değişir.)
-3. **Alt menü:** Ana sayfa · Geçmiş · Tara · Aile · Profil olsun mu? İçerikler ve Ayarlar, Profil'in içine girer.
-4. **Favori:** kalp, bugünkü "Alıyoruz" rafının yerine geçsin mi? Önerim: evet, "Almıyoruz" işareti ürün ekranında kalsın.
-5. **Plus:** ücretli kısım öneriler, aylık özet ve saklanan karşılaştırmalar mı olsun? Fiyat ve zaman ayrıca.
+## Alınan kararlar (29 Aralık 2026, Levent)
+1. **Skor:** besin halkası. "Uygun değil" varsa hiçbir yerde çizilmez.
+2. **Geçmiş:** ilk taramadan sonra bir kez sorulur, seçim Ayarlar'da durur. Saklanan geçmiş yalnız telefondadır.
+3. **Alt menü:** Ana sayfa · Geçmiş · Tara · Aile · Profil. İçerikler ve Ayarlar, Profil'in içindedir.
+4. **Favori:** kalp, "Alıyoruz" rafının yerine geçer. "Almıyoruz" işareti ürün ekranında kalır (prototipte çizilmedi).
+5. **Plus:** benzer ürün önerileri, aylık özet ve saklanan karşılaştırmalar. Tarama ve uyarılar hep ücretsizdir. Fiyat ve zaman açık.
+
+Ürün davranışını değiştirenler [karar önerilerinde](../../tasarim/12-karar-onerileri.md) Ö-24…Ö-26. Kod henüz değişmedi.
 
 ## Rakip: üç sorunun cevabı
 NeYedin 1.0.12 (derleme 89), telefondaki paketin gömülü metinleri okundu; sunucusuna istek atılmadı. Sunucuda çalışan kod görülemez.
@@ -78,7 +79,7 @@ Uyarıları ücretsiz bırakmak gerçek bir fark.
 Üçü de prototipte çalışır. **Ortak kural:** seçili kişilerden biri için "Uygun değil" varsa skor hiçbir ekranda çizilmez; sayılar düz yazıyla kalır.
 Skor cevabın altındadır, cevabın rengini kullanmaz, kişiye uygunluk demek değildir.
 
-| | 1. Besin halkası (**öneri**) | 2. A–E harfi | 3. Uyum sayacı |
+| | 1. Besin halkası (**seçilen**) | 2. A–E harfi | 3. Uyum sayacı |
 |---|---|---|---|
 | Örnek | Pirinç makarnası 4/4 | Pirinç makarnası B | "4 hassasiyetin 1'inde engel bulunmadı" |
 | Dayanağı | [Birleşik Krallık ön yüz etiketi rehberi](https://assets.publishing.service.gov.uk/media/5a80cd03ed915d74e33fc7c5/FoP_Nutrition_labelling_UK_guidance.pdf), tablo 2 ve 3 | [Nutri-Score, Haziran 2024](https://www.blv.admin.ch/dam/de/sd-web/xemdwgNevqQT/faq-nutri-score-en.pdf), s. 27–32 | Kendi sonuçlarımız |
@@ -96,7 +97,7 @@ Skor cevabın altındadır, cevabın rengini kullanmaz, kişiye uygunluk demek d
   "Doğrulanamadı". "%80 uygun" yazmak için bunları olumlu saymak gerekirdi; bu kırmızı çizgi 3'e aykırı.
 - 0–100 puan önermiyoruz: harfi ya da halkayı yüzlüğe çevirmenin yayımlanmış bir yolu yok, sayı uydurmuş oluruz.
 
-## NutriScan Plus önerisi
+## NutriScan Plus
 | Hep ücretsiz | Plus |
 |---|---|
 | Sınırsız tarama, bütün uyarılar ve nedenleri, evdeki herkes, geçmiş, arama, karşılaştırma, "rafta neye bak" rehberi | Benzer ürün önerileri, aylık özet, saklanan karşılaştırmalar |
@@ -120,9 +121,9 @@ Her adım ayrı PR, her adımdan sonra uygulama çalışır. Kural motoru, API v
 2. **Ana sayfa:** yeni ekran, eldeki bugünkü ve kayıtlı ürünlerle dolar. Ürünler ekranı durur. *(Demoya yetişebilecek kısım 1 ve 2.)*
 3. **Ürün ekranı:** büyük resim, cevap, kişiler; bugünkü "Üründe ne var?" kutuları halkaya döner. Hesap yalnız telefonda, testli tek fonksiyon.
 4. **Geçmiş:** arama, süzgeç, gün gün liste, favori. "Alıyoruz" kayıtları favoriye taşınır, eski kayıt silinmeden önce denenir.
-5. **Kalıcı geçmiş:** yalnız karar 2 "evet" ise. Kullanıcı açar, kapatınca silinir, sunucuya ve telefon yedeğine gitmez.
+5. **Kalıcı geçmiş:** ilk taramadan sonra bir kez sorulur. Kapatınca favori olmayanlar gece silinir; sunucuya ve telefon yedeğine gitmez.
 6. **Karşılaştırma**, sonra **Profil** ve alt menünün yeni sırası.
 7. **Günün bilgisi:** uygulamanın içinde liste, telefonun kendi bildirimi, kapalı gelir.
 8. **Plus:** en son, ürün verisi yettiğinde.
 
-Bunlar kabul edilirse `docs/prototip/README.md`'deki üç kural değişir: alt menü sırası, "puan yok" ve rengin yalnız sonuçta olması.
+Ekranlar uygulamaya geçerken `docs/prototip/README.md`'deki üç kural değişir: alt menü sırası, "puan yok" ve rengin yalnız sonuçta olması.

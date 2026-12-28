@@ -178,7 +178,7 @@ const BILGI=[
 const bugunG=()=>[['yogurt',0,'14:12'],['nohut',0,'13:58'],['makarna',0,'13:41'],['biskuvi',1,'19:20'],['sos',1,'19:06'],['cikolata',2,'18:31'],['ekmek',3,'11:15'],['kuruyemis',4,'17:48'],['gevrek',5,'10:02'],['sut',9,'12:36']].map(([u,g,s])=>({u,g,s,src:'etiket',id:u}));
 const D0={tema:'acik',skor:'halka',kalici:true,kam:'yogurt'};
 let P={...D0},S;
-function sifirla(bos){S={yol:[{e:'ana'}],gec:bos?[]:bugunG(),fav:new Set(bos?[]:['makarna','ekmek']),kim:-1,q:'',suz:'hepsi',sec:null,cek:null,tst:null,plus:false,plan:0,bilgi:0,plusKart:true,bildirim:false,skorAcik:true,bos:!!bos,sakli:[]}}
+function sifirla(bos){S={yol:[{e:'ana'}],gec:bos?[]:bugunG(),fav:new Set(bos?[]:['makarna','ekmek']),kim:-1,q:'',suz:'hepsi',sec:null,cek:null,tst:null,plus:false,plan:0,bilgi:0,plusKart:true,bildirim:false,skorAcik:true,bos:!!bos,sor:!!bos,sakli:[]}}
 sifirla();
 const ust=()=>S.yol[S.yol.length-1];
 /* ================= HESAP ================= */
@@ -307,6 +307,7 @@ E.plan=()=>`<div class="ek tam" data-k="plan">${ub('NutriScan Plus')}<div class=
 /* ================= ÇEKMECELER ================= */
 const baglan=(a,u)=>`<a class="lnk" style="text-decoration:none" href="${u}" target="_blank" rel="noopener">${a}</a>`;
 const C={
+gecmisSor:()=>`<h2>Baktığın ürünler dursun mu?</h2><p class="m" style="margin:8px 0 18px;font-size:16px;line-height:23px">Yalnız bu telefonda durur. İstediğini silersin, Ayarlar'dan değiştirirsin.</p><button class="cta" data-a="gecmisSec" data-v="1">Sakla</button><button class="cta s" style="margin-top:10px" data-a="gecmisSec" data-v="0">Gece silinsin</button>`,
 bilgi:()=>{const b=BILGI[S.bilgi];return `<span class="av" style="width:84px;height:84px;border-radius:24px">${ik(b[4],44)}</span><h2 style="margin-top:14px;font-size:24px;line-height:30px">${b[0]}</h2><p style="font-size:17px;line-height:25px;margin-top:8px">${b[1]}</p><div style="margin-top:6px">${baglan('Kaynak: '+b[2],b[3])}</div><button class="cta" style="margin-top:14px" data-a="bilgi">Başka bir bilgi</button>`},
 hafta:()=>{const l=gorunen().filter(x=>x.g<7);return ozet('Bu hafta',l)+`<button class="cta s" style="margin-top:16px" data-a="${S.plus?'cek':'plusGit'}" data-v="ay">${S.plus?'':ik('kilit',18)}Aylık özete bak</button>`},
 ay:()=>ozet('Bu ay',gorunen()),
@@ -337,14 +338,16 @@ function ciz(){const o=T.querySelector('.ek');if(o)kay[o.dataset.k]=o.scrollTop;
 const git=(e,x={})=>{const k=e==='urun'?'urun'+x.u:e;delete kay[k];S.yol.push({e,...x});S.cek=null;yonG=true};
 const tost=(m,g)=>{S.tst=[m,g];clearTimeout(tz);tz=setTimeout(()=>{S.tst=null;ciz()},4200)};
 const dur=()=>{z.forEach(clearTimeout);z=[]};
-function kamera(u,f){dur();const y=ust();if(y.e!=='tara')return;y.u=u||P.kam;y.f=f;if(!f)z.push(setTimeout(()=>{const v=ust();if(v.e==='tara'&&!v.f){v.f=G[v.u]?'buldu':'yok';ciz()}},1700));if(f==='arka')z.push(setTimeout(()=>{ekle(y.u,'etiket');S.yol=S.yol.filter(q=>q.e!=='tara'&&!(q.e==='urun'&&q.u===y.u));git('urun',{u:y.u});ciz()},2200))}
+function kamera(u,f){dur();const y=ust();if(y.e!=='tara')return;y.u=u||P.kam;y.f=f;if(!f)z.push(setTimeout(()=>{const v=ust();if(v.e==='tara'&&!v.f){v.f=G[v.u]?'buldu':'yok';ciz()}},1700));if(f==='arka')z.push(setTimeout(()=>{ekle(y.u,'etiket');S.yol=S.yol.filter(q=>q.e!=='tara'&&!(q.e==='urun'&&q.u===y.u));git('urun',{u:y.u});ilkSoru();ciz()},2200))}
+/* Geçmişin kalıp kalmayacağı ilk taramadan sonra bir kez sorulur; seçim Ayarlar'da durur. */
+const ilkSoru=()=>{if(S.sor){S.sor=false;S.cek=['gecmisSor']}};
 function ekle(u,src){const e=S.gec.find(x=>x.u===u);S.gec=S.gec.filter(x=>x.u!==u);S.gec.unshift({u,g:0,s:'14:20',src:src==='kayit'&&e?e.src:src,id:u})}
 const A={
 tab:v=>{dur();if(v==='ana')S.kim=-1;S.yol=v==='ana'?[{e:'ana'}]:[{e:'ana'},{e:v}];S.sec=null;S.cek=null},
 git:v=>{if(v==='tara'){S.yol=S.yol.filter(q=>q.e!=='tara');git('tara');kamera()}else git(v)},
 geri:()=>{dur();if(S.yol.length>1)S.yol.pop()},kamKapat:()=>{dur();S.yol.pop();if(!S.yol.length)S.yol=[{e:'ana'}]},
 isik:()=>{const y=ust();y.isik=!y.isik;tost(y.isik?'Işık açık':'Işık kapalı')},
-urun:v=>git('urun',{u:v}),ac:v=>{dur();ekle(v,'kayit');S.yol=S.yol.filter(q=>q.e!=='tara');git('urun',{u:v})},
+urun:v=>git('urun',{u:v}),ac:v=>{dur();ekle(v,'kayit');S.yol=S.yol.filter(q=>q.e!=='tara');git('urun',{u:v});ilkSoru()},
 arka:v=>{if(ust().e!=='tara')git('tara');S.cek=null;kamera(v,'arka')},tablo:()=>tost('Tablo çekimi uygulamadaki hâliyle açılır'),
 galSec:v=>{S.cek=null;kamera(v)},
 fav:v=>{S.fav.has(v)?S.fav.delete(v):S.fav.add(v);tost(S.fav.has(v)?'Favorilere eklendi':'Favorilerden çıktı')},
@@ -354,7 +357,7 @@ suz:v=>{S.suz=v},temizle:()=>{S.q='';S.suz='hepsi'},suzGit:v=>{A.tab('gecmis');S
 secBas:()=>{S.sec=[]},secBit:()=>{S.sec=null},isaret:v=>{const i=S.sec.indexOf(v);if(i>=0)S.sec.splice(i,1);else if(S.sec.length<2)S.sec.push(v);else tost('İki ürün yeter. Birini kaldır.')},
 karsGit:()=>{const v=S.sec;S.sec=null;git('kars',{v})},karsBu:v=>{A.tab('gecmis');S.sec=[v];S.suz='hepsi';S.q='';delete kay.gecmis;if(!gorunen().some(x=>x.u===v))ekle(v,'kayit')},
 karsSakla:()=>{if(!S.plus)return git('plus');const k=ust().v.join();if(!S.sakli.includes(k))S.sakli.push(k);tost('Karşılaştırma saklandı')},saklAc:v=>git('kars',{v:v.split(',')}),
-kim:v=>{S.kim=+v},cek:v=>{const [a,...b]=v.split('|');S.cek=[a,b.join('|')]},neden:v=>{S.cek=['neden',v]},kisi:v=>{S.cek=['kisi',v]},cekKapat:()=>{S.cek=null},
+kim:v=>{S.kim=+v},cek:v=>{const [a,...b]=v.split('|');S.cek=[a,b.join('|')]},neden:v=>{S.cek=['neden',v]},kisi:v=>{S.cek=['kisi',v]},cekKapat:()=>{if(S.cek&&S.cek[0]==='gecmisSor')P.kalici=false;S.cek=null},gecmisSec:v=>{P.kalici=v==='1';S.cek=null},
 kisiGec:v=>{A.tab('gecmis');S.kim=+v;S.suz='hepsi'},bilgi:()=>{S.bilgi=(S.bilgi+1)%BILGI.length},
 plusKapat:()=>{S.plusKart=false},plusGit:()=>git('plus'),plan:v=>{S.plan=+v},satinAl:()=>{S.plus=true;S.iptal=false;S.cek=['hosgeldin']},plusBitti:()=>{S.cek=null;if(ust().e==='plus')S.yol.pop()},iptalEt:()=>{S.iptal=true;S.cek=null},geriYukle:()=>tost('Bu hesapta abonelik bulunamadı'),
 simdiki:()=>tost('Bu ekran uygulamadaki hâliyle kalır'),
@@ -364,14 +367,14 @@ hepsil:()=>{S.gec=[];S.fav.clear();S.sakli=[];S.cek=null;A.tab('ana');tost('Sili
 pTema:v=>{P.tema=v},pSkor:v=>{P.skor=v},pKalici:v=>{P.kalici=v==='1'},pBos:v=>{dur();kay={};sifirla(v==='1')},pBas:()=>{dur();kay={};P={...D0};sifirla()},
 pGit:v=>{dur();S.cek=null;S.sec=null;if(['ana','gecmis','aile','profil'].includes(v))A.tab(v);else{const [e,x]=v.split(':');S.yol=[{e:'ana'}];S.kim=x==='biskuvi'?2:-1;if(e==='kars')git('kars',{v:x.split(',')});else if(e==='urun'){if(!S.gec.some(q=>q.u===x))ekle(x,'etiket');git('urun',{u:x})}else A.git(e)}}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;A[a](v);ciz();const c=T.querySelector('.cek button,.cek a');if(S.cek&&c&&e.detail===0)c.focus()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.cek){S.cek=null;ciz()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.cek){A.cekKapat();ciz()}});
 T.addEventListener('input',e=>{if(e.target.id==='ara'){S.q=e.target.value;document.getElementById('zaman').innerHTML=zaman()}});
 const PN=document.getElementById('pnl');PN.addEventListener('change',e=>{if(e.target.id==='kamU'){P.kam=e.target.value;if(ust().e==='tara')kamera();ciz()}});
 function panel(){const g=(a,l,o)=>`<div class="sg">${l.map(([v,t])=>`<button data-a="${a}" data-v="${v}" class="${String(o)===v?'on':''}" aria-pressed="${String(o)===v}">${t}</button>`).join('')}</div>`;
 PN.innerHTML=`<h1>NutriScan prototip v4</h1><p>Telefona dokunarak gez. Buradaki düğmeler seçenekleri değiştirir.</p>
 <h4>Tema</h4>${g('pTema',[['acik','Açık'],['koyu','Koyu']],koyuMu()?'koyu':'acik')}
-<h4>Karar 1: skor</h4>${g('pSkor',[['halka','Besin halkası (öneri)'],['harf','A–E harfi'],['sayac','Uyum sayacı']],P.skor)}
-<h4>Karar 2: geçmiş</h4>${g('pKalici',[['1','Telefonda kalır'],['0','Gece silinir (bugünkü)']],P.kalici?'1':'0')}
+<h4>Skor (seçilen: besin halkası)</h4>${g('pSkor',[['halka','Besin halkası'],['harf','A–E harfi'],['sayac','Uyum sayacı']],P.skor)}
+<h4>Geçmiş (ilk taramada sorulur)</h4>${g('pKalici',[['1','Telefonda kalır'],['0','Gece silinir (bugünkü)']],P.kalici?'1':'0')}
 <h4>Durum</h4>${g('pBos',[['0','Dolu'],['1','İlk gün, boş']],S.bos?'1':'0')}
 <h4>Kameraya tuttuğun ürün</h4><select id="kamU" aria-label="Kameraya tuttuğun ürün">${Object.entries(U).map(([k,x])=>`<option value="${k}" ${P.kam===k?'selected':''}>${x.ad.slice(0,34)}${G[k]?'':' (listede yok)'}</option>`).join('')}</select>
 <h4>Doğrudan git</h4>${g('pGit',[['ana','Ana sayfa'],['gecmis','Geçmiş'],['tara','Tara'],['urun:yogurt','Uygun değil'],['urun:makarna','İyi değerler'],['urun:cikolata','Dikkat'],['urun:kuruyemis','Tablo yok'],['urun:biskuvi','Bir değer eksik'],['urun:nohut','Uzun ad'],['kars:sos,ekmek','Karşılaştırma'],['profil','Profil'],['ayarlar','Ayarlar'],['plus','Plus']],'')}
