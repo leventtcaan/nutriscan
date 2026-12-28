@@ -37,6 +37,16 @@ describe('ingredients block', () => {
       expect(label(rows(`${heading} Şeker, Tuz.`)).ingredientsText).toBe('İçindekiler: Şeker, Tuz.');
     });
 
+  it('recognises a heading with two misread letters and no colon, as ML Kit read it on a real wafer', () => {
+    expect(label(rows('lcindeliler Buğday Unu (Gluten lçerir), Şeker')).ingredientsText)
+      .toBe('İçindekiler: Buğday Unu (Gluten lçerir), Şeker');
+  });
+
+  it('does not take an ordinary word that resembles the heading for one', () => {
+    expect(parseReading(rows('Paketin içindeki oyuncak yutulabilir', 'İçindeki çekirdekler çıkarılmıştır'), 'file:///photo.jpg'))
+      .toEqual({ kind: 'no_ingredients' });
+  });
+
   it.each([
     'Enerji ve Besin Öğeleri 100 g', 'Muhafaza Koşulları: Serin yerde', 'Tavsiye edilen tüketim tarihi: 2027',
     'Doğrudan güneş ışığına maruz bırakmayınız.', 'Ingredients: Sugar, salt', 'Состав: сахар, соль', 'GB-Ingredients: Sugar',

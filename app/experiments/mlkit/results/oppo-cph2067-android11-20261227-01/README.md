@@ -3,7 +3,7 @@
 20 fotoğraf × iki biçim = 40 ham kayıt. Telefon: OPPO CPH2067, Android 11 / API 30; ML Kit bağımlılığı 16.0.1.
 Cihaz testleri ve toplu kayıt testi geçti: `OK (5 tests)`.
 
-**İnsan referansı kontrolü bekleniyor; doğruluk oranı, kaçan uyarı, sessiz kaçırma ve A/B/C kararı hesaplanmadı.**
+**İnsan referansı kontrolü bekleniyor; doğruluk oranı, kaçan uyarı, sessiz kaçırma ve A/B/C kararı bu kayıtta yok; [ön karar araştırma notunda](../../../../../docs/arastirma/ocr-deneme.md).**
 Ozan, referans kontrolünü sonra yapacağını belirttiği için ham kayıtlar insan kontrolünden önce toplandı.
 Referans yalnız özgün fotoğraflarla kontrol edilmeli; OCR çıktılarından cevap üretilmemeli.
 
