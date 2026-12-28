@@ -134,8 +134,9 @@ describe('diabetes asks for sugar only', () => {
 
   it('with sugar given, says why there is still no result instead of asking for carbohydrate', () => {
     const args = ['diyabet', 'UNVERIFIED', [missing('Karbonhidrat yok'), reason('amount', 'UNVERIFIED', 'şekerler 2 g / 100 g (≤ 5 g)')], ['carbohydrate_g']] as Parameters<typeof answer>;
+    expect(card(...args)).toMatchObject({ headline: 'Şeker düşük: 2 g', label: 'Doğrulanamadı' });
     expect(card(...args).line).toEqual({
-      text: 'Şekerler 2 g / 100 g (≤ 5 g). Sana uygun olup olmadığı ne kadar yediğine ve beslenme planına bağlı.', action: null,
+      text: 'Uygunluğu ne kadar yendiğine bağlı.', action: null,
     });
     const view = why(...args);
     expect(view.neededField).toBeNull();

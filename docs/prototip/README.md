@@ -41,6 +41,8 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 - **Sade sonuç (28 Aralık):** ekranda ürün, cevap ve tek işlem durur. Açıklama, sayılar ve kelimelerin anlamı "Ayrıntılar"ın altındadır. Okunan sayı için onay sorulmaz.
 - **Önce bulgu (28 Aralık):** sonuçta bulgusu olan durumlar tek tek, doğrulanamayanlar tek katlanır satırda durur ("7 durum doğrulanamadı"). En üstte her zaman en ağır
   sonuç vardır: "Engel bulunmadı", doğrulanamayan bir durumun üstüne çıkmaz. Fotoğrafta etiketin tam genişliği görünür, satırlar yarım kesilmez.
+- **Şeker düşükse (28 Aralık):** diyabette şeker yasal "düşük şeker" sınırının altındaysa ve başka eksik yoksa büyük yazı "Şeker düşük: 0 g" olur. Sonuç değişmez:
+  hemen altında "Doğrulanamadı" ve nedeni yazar.
 - **Her sonucun nedeni yanında (28 Aralık):** listelerde ve kişi satırlarında sonucun altında hangi kelimeye dayandığı yazar. Adı olmayan ürüne ilk iki içeriği ad olur.
 - **İçerikler (28 Aralık):** hastalık sekmeleri yerine tek liste; her durum kendi başlığında, kimin için olduğu altında. Bugün bakılanlar da sayılır.
 - **Ayarlar (28 Aralık):** "Sonuçlar ne demek?" ve "Kaynaklar" eklendi. Kaynak listesini kural tablosuyla karşılaştıran bir test vardır (`app/__tests__/sources.test.ts`).
