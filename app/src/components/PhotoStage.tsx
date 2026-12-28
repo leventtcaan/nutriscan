@@ -41,8 +41,10 @@ function MarkView({ mark, frame, delay, reduceMotion }: { mark: Mark; frame: Rec
     >
       <View style={[styles.fill, refused ? styles.refused : outcome === 'CAUTION' ? styles.caution : styles.open]} />
       {tag && (
-        <View style={[styles.tag, { backgroundColor: refused ? fixed.mark : fixed.yellow }]}>
-          <Text allowFontScaling={false} style={[styles.tagText, { color: refused ? fixed.white : fixed.ink }]}>{tag}</Text>
+        <View style={styles.tagPlace}>
+          <View style={[styles.tag, { backgroundColor: refused ? fixed.mark : fixed.yellow }]}>
+            <Text allowFontScaling={false} numberOfLines={1} style={[styles.tagText, { color: refused ? fixed.white : fixed.ink }]}>{tag}</Text>
+          </View>
         </View>
       )}
     </Animated.View>
@@ -145,6 +147,8 @@ const styles = StyleSheet.create({
   refused: { borderWidth: 3, borderColor: fixed.mark, backgroundColor: '#E5341A26' },
   caution: { borderWidth: 3, borderColor: fixed.yellow, backgroundColor: '#FFD84A4D' },
   open: { borderWidth: 3, borderColor: '#868B96' },
-  tag: { position: 'absolute', bottom: '100%', alignSelf: 'center', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 8, marginBottom: 3 },
+  // Wider than the mark, so the note of a short word is not broken to the width of that word.
+  tagPlace: { position: 'absolute', bottom: '100%', left: -90, right: -90, alignItems: 'center', marginBottom: 3 },
+  tag: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 8 },
   tagText: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
 });

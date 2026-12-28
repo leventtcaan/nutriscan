@@ -32,14 +32,24 @@ export function RoundButton({ icon, label, onPress, overPhoto = false, color, di
   );
 }
 
-export function TopBar({ title, left, right }: { title?: string; left?: ReactNode; right?: ReactNode }) {
+export function TopBar({ title, progress, left, right }: { title?: string; progress?: number; left?: ReactNode; right?: ReactNode }) {
   const { colors } = useTheme();
   return (
     <View style={styles.bar}>
       <View style={styles.side}>{left}</View>
       {title
         ? <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.6} style={[typography.heading, styles.barTitle, { color: colors.text }]}>{title}</Text>
-        : <View style={styles.barTitle} />}
+        : progress === undefined ? <View style={styles.barTitle} /> : (
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={t('setup.progress')}
+            accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
+            style={[styles.track, { backgroundColor: colors.soft }]}
+          >
+            <View style={[styles.done, { width: `${progress * 100}%`, backgroundColor: colors.accent }]} />
+          </View>
+        )}
       <View style={[styles.side, styles.right]}>{right}</View>
     </View>
   );
@@ -48,6 +58,8 @@ export function TopBar({ title, left, right }: { title?: string; left?: ReactNod
 interface ScreenProps {
   children: ReactNode;
   title?: string;
+  /** How far the first setup is, 0 to 1; shown in place of the title. */
+  progress?: number;
   onBack?: () => void;
   backDisabled?: boolean;
   left?: ReactNode;
@@ -63,7 +75,7 @@ interface ScreenProps {
 }
 
 /** The plain page: back button, scrolling content, one main action at the bottom. */
-export function Screen({ children, title, onBack, backDisabled, left, right, footer, tabs, scroll = true, background, bar = true }: ScreenProps) {
+export function Screen({ children, title, progress, onBack, backDisabled, left, right, footer, tabs, scroll = true, background, bar = true }: ScreenProps) {
   const { colors, isDark } = useTheme();
   const insets = useInsets();
   return (
@@ -74,6 +86,7 @@ export function Screen({ children, title, onBack, backDisabled, left, right, foo
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {bar && <TopBar
         title={title}
+        progress={progress}
         left={left ?? (onBack && <RoundButton icon="back" label={t('common.back')} onPress={onBack} disabled={backDisabled} />)}
         right={right}
       />}
@@ -95,6 +108,8 @@ const styles = StyleSheet.create({
   side: { minWidth: 44, alignItems: 'flex-start' },
   right: { alignItems: 'flex-end' },
   barTitle: { flex: 1, textAlign: 'center' },
+  track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden', marginHorizontal: spacing.sm },
+  done: { height: 6, borderRadius: 3 },
   round: { ...touchTarget, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   dimmed: { opacity: 0.6 },
 });

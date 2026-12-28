@@ -20,6 +20,8 @@ type ConditionChoice = ConditionInfo | (typeof bundledConditions)[number];
 
 interface ConditionListProps {
   title: string;
+  /** Set while this is a step of the first setup. */
+  progress?: number;
   client?: ApiClient;
   selectedIds: readonly string[];
   onToggle: (id: string) => void;
@@ -102,6 +104,7 @@ function SectionTitle({ title, note }: { title: string; note: string }) {
 
 export function ConditionListScreen({
   title,
+  progress,
   onBack,
   backDisabled,
   left,
@@ -243,7 +246,7 @@ export function ConditionListScreen({
   }
 
   return (
-    <Screen title={undefined} left={left} onBack={onBack} backDisabled={backDisabled} footer={footer} scroll={false}>
+    <Screen progress={progress} left={left} onBack={onBack} backDisabled={backDisabled} footer={footer} scroll={false}>
       <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, { color: colors.text }]}>{title}</Text>
         {stale && <Text accessibilityLiveRegion="polite" style={[typography.note, { color: colors.muted }]}>{staleMessage}</Text>}

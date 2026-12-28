@@ -159,7 +159,7 @@ describe('First launch and local data', () => {
     expect(documents.has(installationMarker)).toBe(true);
     expectCleanScreen();
 
-    await press(t('welcome.start'));
+    await press(t('welcome.skip'));
     expect(await screen.findByRole('header', { name: t('who.title') })).toBeTruthy();
     expect(localValues.get(INFORMATION_KEY)).toBe('1');
     expectCleanScreen();

@@ -10,6 +10,7 @@ export default function Profile() {
   return (
     <ProfileScreen
       personId={personId}
+      setup={!from}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/who'))}
       onContinue={() => {
         if (from === 'results') {
