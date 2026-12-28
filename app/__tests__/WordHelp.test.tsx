@@ -2,11 +2,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { ApiClient } from '../src/api/client';
 import { createHttpClient } from '../src/api/http';
 import type { AnalysisResponse } from '../src/api/types';
-import { forgetWords, unreadWords, WordHelp } from '../src/features/results/WordHelp';
+import { forgetWords, Misread, unreadWords, useWords, WordMeanings } from '../src/features/results/WordHelp';
 import { t } from '../src/i18n';
 
 const client = (explainWords: ApiClient['explainWords']): ApiClient => ({ explainWords, listConditions: jest.fn(), createAnalysis: jest.fn() });
 const meaning = { word: 'Weizenmehl', known: true, language_tr: 'Almanca', name_tr: 'buğday unu', what_tr: 'Buğdayın öğütülmüş hâli.' };
+function WordHelp({ words: asked, client: api, fix = { label: 'Tekrar çek', onPress: jest.fn() } }: { words: string[]; client: ApiClient; fix?: { label: string; onPress: () => void } }) {
+  const found = useWords(asked, api);
+  return <><Misread misread={found.misread} fix={fix} /><WordMeanings known={found.known} /></>;
+}
+
 const words = (...names: string[]) => names;
 
 beforeEach(forgetWords);

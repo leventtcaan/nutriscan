@@ -160,7 +160,7 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     expect(screen.getByText(reviewedFixture.disclaimer)).toBeTruthy();
   });
 
-  it('shows the LLM explanation block and the fixed disclaimer below the cards', async () => {
+  it('keeps the LLM explanation one tap away and the fixed disclaimer in sight', async () => {
     const text = 'Sonuçların ayrıntıları kartlarda yer alıyor.';
     const response: AnalysisResponse = {
       ...(reviewedFixture as AnalysisResponse),
@@ -168,7 +168,8 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     };
     const client: ApiClient = { listConditions: jest.fn(), createAnalysis: jest.fn().mockResolvedValue(response) };
     await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
-    expect(await screen.findByText(text)).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('button', { name: t('results.details') }));
+    expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getByText(t('results.explanationTitle'))).toBeTruthy();
     expect(screen.getByText(reviewedFixture.disclaimer)).toBeTruthy();
     expect(screen.getAllByText(/^(Uygun değil|Açıklama)$/u).map((node) => node.props.children)).toEqual([
@@ -371,25 +372,22 @@ describe('ResultsScreen with a photo', () => {
     expect(screen.getByLabelText(t('results.photoMarked', { words: 'buğday unu' }))).toBeTruthy();
   });
 
-  it('sends no number read from the photo until one tap confirms it', async () => {
+  it('uses the numbers read from the photo at once, and asks no question', async () => {
     scan();
     const client = reviewed();
     const ask = jest.spyOn(client, 'createAnalysis');
     await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
-    expect(await screen.findByText('100 gramda 0,3 g tuz yazıyor, doğru mu?')).toBeTruthy();
-    expect(ask).toHaveBeenCalledTimes(1);
-    expect(ask.mock.calls[0][0].nutrition).toBeUndefined();
-    expect(screen.queryByRole('button', { name: 'Tuz değerini ekle' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: t('confirm.yesLabel', { value: '0,3', name: 'tuz' }) }));
     await screen.findAllByTestId('result-card');
-    expect(ask).toHaveBeenCalledTimes(2);
-    expect(ask.mock.calls[1][0].nutrition).toEqual({ basis: 'per_100g', salt_g: 0.3 });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask.mock.calls[0][0].nutrition).toMatchObject({ basis: 'per_100g', salt_g: 0.3 });
+    expect(screen.queryByText(/doğru mu\?/)).toBeNull();
   });
 
   it('a given number stays editable after the result', async () => {
     const onNavigate = jest.fn();
     await render(<ResultsScreen client={reviewed()} onNavigate={onNavigate} />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Şeker 48 g, düzelt' }));
+    await fireEvent.press(await screen.findByRole('button', { name: t('results.details') }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Şeker 48 g, düzelt' }));
     expect(onNavigate).toHaveBeenCalledWith({ screen: 'value', field: 'sugars_g' });
   });
 

@@ -25,6 +25,7 @@ export default function Scan() {
       {/* `replace`: the camera must not keep running behind the results. */}
       <CameraScreen
         kept={field ? 0 : kept}
+        last={session.pack ? { barcode: session.pack.barcode, again: session.retakeOf !== null || session.stored?.opened === false } : undefined}
         table={field && { field, onRead: ({ value, basis }) => router.dismissTo({
           // `at` makes every reading a new one, also when it finds the same number again.
           pathname: '/value/[field]', params: { field, read: value, basis, at: String(Date.now()) },

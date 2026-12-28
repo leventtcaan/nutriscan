@@ -4,7 +4,7 @@ import { createHttpClient } from '../src/api/http';
 import type { AnalysisResponse, KnownProduct } from '../src/api/types';
 import { connectPantry, getPantry, openProductFields } from '../src/features/pantry/pantry';
 import { createPantry } from '../src/features/pantry/pantryStore';
-import { byBarcode, byFront, openRecognised } from '../src/features/products/identify';
+import { answers, byBarcode, byFront, openRecognised } from '../src/features/products/identify';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { findForbidden } from '../src/i18n/forbidden';
 import { t } from '../src/i18n';
@@ -64,6 +64,17 @@ describe('byBarcode', () => {
     expect(await byFront('Kakaolu gofret', down)).toEqual([]);
     expect(await byBarcode(record.barcode, { ...client(), findProducts: undefined })).toBeNull();
   });
+});
+
+it('a record answers only when it holds a finding; what the user looked at always does', async () => {
+  updateSession({ people: [{ id: 'p', name: 'Ali', color: '#2438B8', conditions: ['colyak'] }], personId: 'p', selected: ['colyak'] });
+  const known = { barcode: record.barcode, name: null, brand: null, found: { in: 'record' as const, record } };
+  expect(await answers(known, client())).toBe(false);
+  const finding = { ...clean, results: clean.results.map((row) => ({ ...row, outcome: 'NOT_SUITABLE' as const })) };
+  expect(await answers(known, { ...client(), createAnalysis: jest.fn().mockResolvedValue(finding) })).toBe(true);
+  expect(await answers(known, { ...client(), createAnalysis: jest.fn().mockRejectedValue(new Error('x')) })).toBe(false);
+  expect(await answers({ ...known, found: null }, client())).toBe(false);
+  expect(await answers({ ...known, found: { in: 'trip', item: {} as never } }, client())).toBe(true);
 });
 
 describe('a recorded product', () => {
