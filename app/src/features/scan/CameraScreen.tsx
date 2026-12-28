@@ -11,7 +11,7 @@ import { camera as look, usePaper } from './look';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
 import { t } from '../../i18n';
 import { changeSettings, getSettings, useSettings } from '../../state/settings';
-import { byLanguageModel, readUnknown } from '../products/readUnknown';
+import { readUnknown } from '../products/readUnknown';
 import { PackPicture } from '../pantry/Pack';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
@@ -21,12 +21,24 @@ import { ScanLine } from './ScanLine';
 import { strings } from './strings';
 import type { LabelNutrient, PackId, Photo, ScanResult } from './types';
 
-type Problem = 'no_value' | 'not_listed' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable';
+type Problem = 'no_value' | 'not_listed' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable' | 'other';
+/** A photo for the language model. */
+interface Question {
+  photo: string;
+  code: string | null;
+  /** It shows no ingredient list. */
+  front: boolean;
+  problem: Problem;
+  /** Products it might be, for when the language model gives no answer. */
+  maybe?: readonly Recognised[];
+}
+
 type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null }
   | { is: 'problem'; problem: Problem; photo: string | null }
-  | { is: 'which'; found: readonly Recognised[]; photo: string }
+  /** `asked`: the language model read this photo already. */
+  | { is: 'which'; found: readonly Recognised[]; photo: string; asked: boolean; library: boolean }
   /** May the language model read this one? `problem` is what is said when the answer is no. */
-  | { is: 'consent'; problem: Problem; photo: string; code: string | null };
+  | ({ is: 'consent' } & Question);
 
 /** The pack in the hand can change, so a barcode counts for the photo only this long after it was last seen. */
 const PACK_MS = 45_000;
@@ -46,6 +58,7 @@ const pause = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolv
 
 const PROBLEMS = {
   unreadable: { icon: 'eye', title: strings.blurryTitle, body: strings.blurryBody },
+  other: { icon: 'turn', title: strings.otherTitle, body: strings.otherBody },
   no_ingredients: { icon: 'turn', title: strings.otherSideTitle, body: strings.otherSideBody },
   not_listed: { icon: 'turn', title: strings.notListedTitle, body: strings.notListedBody },
   no_value: { icon: 'turn', title: strings.noValueTitle, body: strings.noValueBody },
@@ -100,6 +113,11 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   const setPack = (next: typeof pack) => { packRef.current = next; showPack(next); };
   /** The language model is reading a pack nobody knows. */
   const [asking, setAsking] = useState(false);
+  /** Products the user said it is not. They are not proposed again until the camera is opened anew. */
+  const refused = useRef(new Set<string>());
+  const wanted = (found: readonly Recognised[]) => found.filter(({ barcode }) => !refused.current.has(barcode));
+  /** One was just turned down, so the next photo goes to the language model without waiting for more tries. */
+  const hurry = useRef(false);
   const seenAt = useRef(0);
   const open = useRef(true);
   useEffect(() => {
@@ -107,6 +125,8 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     return () => { open.current = false; };
   }, []);
   const lastCode = useRef<string | null>(null);
+  /** The last code the camera itself saw. */
+  const scanned = useRef<string | null>(null);
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -137,6 +157,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       return;
     }
     lastCode.current = data;
+    scanned.current = data;
     setPack({ id: { barcode: data, name: null }, product: null, asked: false });
     void byBarcode(data).then(async (product) => {
       const answered = product !== null && !stillThere && onRecognised !== undefined && await answers(product);
@@ -174,18 +195,20 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   }
 
   /** Nobody knows this pack, and the phone could not read it either. `problem` is what to say when nothing helps. */
-  async function askAbout(photo: string, code: string | null, problem: Problem, allowed = getSettings().readUnknown) {
-    if (!onRecognised || allowed === 'no') return setPhase({ is: 'problem', problem, photo });
-    if (allowed === 'ask') return setPhase({ is: 'consent', problem, photo, code });
+  async function askAbout(question: Question, allowed = getSettings().readUnknown) {
+    const { photo, code, front, problem, maybe = [] } = question;
+    const without = (): Phase => (maybe.length > 0 ? { is: 'which', found: maybe, photo, asked: true, library: false } : { is: 'problem', problem, photo });
+    if (!onRecognised || allowed === 'no') return setPhase(without());
+    if (allowed === 'ask') return setPhase({ is: 'consent', ...question });
     const mine = attempt.current;
     setPhase({ is: 'reading', photo });
     setAsking(true);
-    const found = await readUnknown(photo, code);
+    const found = await readUnknown(photo, { barcode: code, front, not: refused.current });
     if (!open.current) return;
     setAsking(false);
     if (attempt.current !== mine) return;
-    if (found.length > 1) return setPhase({ is: 'which', found, photo });
-    if (found.length === 0) return setPhase({ is: 'problem', problem, photo });
+    if (found.length > 1) return setPhase({ is: 'which', found, photo, asked: true, library: false });
+    if (found.length === 0) return setPhase(without());
     setReady(false);
     choose(found[0]);
   }
@@ -194,7 +217,45 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     if (phase.is !== 'consent') return;
     // "No" to one photo of the library does not take back what was allowed for the camera.
     if (yes || getSettings().readUnknown === 'ask') changeSettings({ readUnknown: yes ? 'yes' : 'no' });
-    void askAbout(phase.photo, phase.code, phase.problem, yes ? 'yes' : 'no');
+    void askAbout(phase, yes ? 'yes' : 'no');
+  }
+
+  /** The library also holds messages and people, and a finger slips: there every photo is asked about. */
+  function mayAsk(library: boolean) {
+    const choice = getSettings().readUnknown;
+    return library && choice === 'yes' ? 'ask' : choice;
+  }
+
+  function refuse(products: readonly Recognised[]) {
+    for (const { barcode } of products) if (barcode) refused.current.add(barcode);
+  }
+
+  /**
+   * The front named these products. One the phone is not sure of is often the wrong one (of 240 real packs the right one was
+   * missing among them 33 times), so where it may, the language model looks before the user has to choose.
+   */
+  async function propose(found: readonly Recognised[], photo: string, library: boolean) {
+    if (found.some(({ sure }) => sure) || mayAsk(library) !== 'yes') return setPhase({ is: 'which', found, photo, asked: false, library });
+    await askAbout({ photo, code: null, front: true, problem: 'no_ingredients', maybe: found });
+  }
+
+  /** None of the products is the one in the hand: whoever has not looked yet is next, and then the ingredients. */
+  function noneOfThem() {
+    if (phase.is !== 'which') return;
+    refuse(phase.found);
+    const { photo, library } = phase;
+    if (phase.asked) return setPhase({ is: 'problem', problem: 'other', photo });
+    void askAbout({ photo, code: null, front: true, problem: 'other' }, mayAsk(library));
+  }
+
+  function notThisPack() {
+    const now = packRef.current;
+    if (!now) return;
+    // A code that was scanned is no guess, only the pack was put away; it counts again when it is scanned again.
+    if (now.product && now.id.barcode !== scanned.current) refuse([now.product]);
+    if (now.id.barcode !== scanned.current) lastCode.current = null;
+    hurry.current = !now.asked;
+    setPack(null);
   }
 
   const packNow = () => (packRef.current && Date.now() - seenAt.current < PACK_MS ? packRef.current.id : null);
@@ -217,7 +278,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     let misses = 0;
     let unknownReads = 0;
     // A product offered by its front gives way to the next pack; one known by its barcode stays.
-    const offering = () => knowsFronts && onRecognised !== undefined && (!packRef.current || (!packRef.current.asked && packRef.current.product !== null && lastCode.current === null));
+    const offering = () => knowsFronts && onRecognised !== undefined && (!packRef.current || (!packRef.current.asked && packRef.current.product !== null));
 
     /** Shows the product whose name stands on the front. Only offered: a name is no proof of which product it is. */
     async function offer(words: string): Promise<boolean> {
@@ -226,8 +287,9 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       const again = () => packRef.current !== null && ++same % 4 !== 0;
       if (words === front) return again();
       front = words;
-      const sure = sureOnFront(words);
-      const product = sure === undefined ? (await byFront(words))[0] : sure;
+      const named = sureOnFront(words);
+      const sure = named && wanted([named]).length === 0 ? null : named;
+      const product = sure === undefined ? wanted(await byFront(words))[0] : sure;
       if (!on || !product || !offering()) return false;
       if (packRef.current?.id.barcode === product.barcode) return again();
       same = 0;
@@ -246,22 +308,29 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       const seen = packRef.current;
       // A pack that is offered, or whose record answers, needs no other reader.
       if (!onRecognised || (seen && (!seen.asked || seen.product?.found))) return false;
-      if (++misses < MISSES || unknownReads >= UNKNOWN_READS) return false;
+      if ((++misses < MISSES && !hurry.current) || unknownReads >= UNKNOWN_READS) return false;
       const allowed = getSettings().readUnknown;
       if (allowed === 'no') return false;
       const code = packNow()?.barcode || null;
+      hurry.current = false;
       if (allowed === 'ask') {
         held.current = photo;
-        setPhase({ is: 'consent', problem: 'no_ingredients', photo, code });
+        setPhase({ is: 'consent', problem: 'no_ingredients', photo, code, front: true });
         return true;
       }
       misses = 0;
       unknownReads++;
       setAsking(true);
-      const [product] = await readUnknown(photo, code);
+      const found = await readUnknown(photo, { barcode: code, front: true, not: refused.current });
+      const [product] = found;
       if (!open.current) return false;
       setAsking(false);
       if (!on || !product || packRef.current !== seen) return false;
+      if (found.length > 1) {
+        held.current = photo;
+        setPhase({ is: 'which', found, photo, asked: true, library: false });
+        return true;
+      }
       photos = 0;
       seenAt.current = Date.now();
       setPack({ id: { barcode: product.barcode, name: product.name, picture: product.picture }, product, asked: !product.found });
@@ -338,9 +407,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     let photo: string | null = null;
     try {
       const chosen = await from();
-      const choice = getSettings().readUnknown;
-      // The library also holds messages and people, and a finger slips: there every photo is asked about.
-      const allowed = library && choice === 'yes' ? 'ask' : choice;
+      const allowed = mayAsk(library);
       photo = typeof chosen === 'string' ? chosen : chosen?.uri ?? null;
       if (!current()) return void (photo && forgetPhoto(photo));
       if (!photo) return setPhase({ is: 'aiming' });
@@ -357,28 +424,29 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       }
       const code = onRecognised ? await barcodeOn(photo) : null;
       const front = onRecognised && knowsFronts && !code ? await scanFront(photo) : null;
-      const named = front ? await byFront(front) : [];
+      const named = front ? wanted(await byFront(front)) : [];
       if (!current()) return;
-      if (named.length > 0) return setPhase({ is: 'which', found: named, photo });
+      if (named.length > 0) return await propose(named, photo, library);
       const result = await scanLabel(photo);
       // The barcode counts also on a photo: it names a label that was read, and answers for one that was not.
       const product = code ? await byBarcode(code) : null;
       if (!current()) return;
       if (code && result.kind !== 'label') {
-        if (!product) return void await askAbout(photo, code, 'not_listed', allowed);
+        if (!product) return void await askAbout({ photo, code, front: result.kind === 'no_ingredients', problem: 'not_listed' }, allowed);
         setReady(false);
         return void choose(product);
       }
       if (result.kind === 'no_ingredients' && onRecognised && knowsFronts) {
-        const found = await byFront(result.text);
+        const found = wanted(await byFront(result.text));
         if (!current()) return;
-        if (found.length > 0) return setPhase({ is: 'which', found, photo });
+        if (found.length > 0) return await propose(found, photo, library);
       }
       if (result.kind === 'label') {
         held.current = null;
         handOver(result, code ? { barcode: code, name: product?.name ?? null, picture: product?.picture } : null);
-      } else if (result.kind === 'unreadable' || letters(result.text) >= PRINT_LETTERS) await askAbout(photo, library ? null : packNow()?.barcode || null, result.kind, allowed);
-      else setPhase({ is: 'problem', problem: result.kind, photo });
+      } else if (result.kind === 'unreadable' || letters(result.text) >= PRINT_LETTERS) {
+        await askAbout({ photo, code: library ? null : packNow()?.barcode || null, front: result.kind === 'no_ingredients', problem: result.kind }, allowed);
+      } else setPhase({ is: 'problem', problem: result.kind, photo });
     } catch (error) {
       if (__DEV__) console.warn('scan failed', error instanceof Error ? error.name : 'UnknownError');
       if (current()) setPhase({ is: 'problem', problem: 'failed', photo });
@@ -474,6 +542,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
         <View style={[styles.panel, { paddingBottom: insets.bottom + 16 }]}>
           {phase.is === 'aiming' && pack && !pack.asked && pack.product && onRecognised && <View style={styles.card}><ProductRow key={pack.id.barcode} product={pack.product} onPress={(product) => void chooseOffered(product)} /></View>}
           <Text accessibilityLiveRegion="polite" style={styles.hint}>{hint}</Text>
+          {phase.is === 'aiming' && pack && (pack.asked || pack.product) && !asking && <QuietAction label={strings.notThis} onPress={notThisPack} onPhoto />}
           {phase.is === 'reading' ? (
             <View style={styles.controls}><QuietAction label={strings.cancel} onPress={aim} onPhoto /></View>
           ) : (
@@ -498,7 +567,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       {phase.is === 'which' && (
         <Notice icon="eye" title={strings.whichTitle(phase.found.length)} body={strings.whichBody}>
           {phase.found.map((product) => <ProductRow key={product.barcode} product={product} onPress={choose} />)}
-          <QuietAction label={strings.none} onPress={aim} />
+          <QuietAction label={strings.none} onPress={noneOfThem} />
         </Notice>
       )}
 
@@ -532,7 +601,7 @@ function ProductRow({ product, onPress }: { product: Recognised; onPress: (produ
     return () => { shown = false; };
   }, [product]);
   const { name, brand, found } = product;
-  const more = found && (found.in === 'record' ? (byLanguageModel(found.record) ? strings.packRead : strings.packRecord) : strings.packSeen);
+  const more = product.read ? strings.packRead : found && (found.in === 'record' ? strings.packRecord : strings.packSeen);
   return (
     <Pressable
       accessibilityRole="button"

@@ -18,6 +18,10 @@ export interface Recognised {
   name: string | null;
   brand: string | null;
   picture?: string | null;
+  /** Nearly its whole name stands on the front. */
+  sure?: boolean;
+  /** What the language model read, not a product from the list. */
+  read?: boolean;
   found:
     | { in: 'pantry'; product: Product }
     | { in: 'trip'; item: TripItem }
@@ -118,7 +122,8 @@ export async function byFront(text: string, client: ApiClient = api): Promise<Re
     const found = matcher(text);
     // Beside a name that stands there whole, the half matches are only noise.
     const sure = found.filter((each) => each.sure);
-    return Promise.all((sure.length > 0 ? sure : found).map(async ({ barcode, name, brand }) => await byBarcode(barcode, client) ?? { barcode, name, brand, found: null }));
+    return Promise.all((sure.length > 0 ? sure : found).map(async ({ barcode, name, brand, sure: whole }) => (
+      { ...(await byBarcode(barcode, client) ?? { barcode, name, brand, found: null }), sure: whole })));
   }
   return (await client.findProducts?.({ front_text: text.trim().slice(0, 2000) }).catch(() => []) ?? []).map(known);
 }
