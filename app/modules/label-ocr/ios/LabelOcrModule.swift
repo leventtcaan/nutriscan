@@ -34,6 +34,12 @@ public class LabelOcrModule: Module {
     }
     .runOnQueue(Self.queue)
 
+    AsyncFunction("copies") { (url: URL, side: Int, share: Double, quality: Double) -> [String: Any] in
+      let made = try LabelReader.copies(url: url, side: side, share: share, quality: quality)
+      return ["jpegs": made.jpegs.map { $0.base64EncodedString() }, "width": made.width, "height": made.height]
+    }
+    .runOnQueue(Self.queue)
+
     AsyncFunction("readQuick") { (url: URL) -> [String: Any] in Self.answer(try LabelReader.readQuick(url: url)) }
       .runOnQueue(Self.queue)
   }

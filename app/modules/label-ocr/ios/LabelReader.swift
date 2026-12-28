@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import UniformTypeIdentifiers
 import Vision
 
 // Pure reading code: no Expo or UIKit, so it can also be run on a Mac against photos (see scripts/read-label.sh).
@@ -94,6 +95,34 @@ enum LabelReader {
     try VNImageRequestHandler(cgImage: image).perform([request])
     let codes = Set((request.results ?? []).compactMap(\.payloadStringValue))
     return codes.count == 1 ? codes.first : nil
+  }
+
+  /// New JPEGs at most `side` long, without anything of the original file: no place, no time, no phone. With a `share`
+  /// below 1 it gives the four corners, each that part of the width and height, instead of the whole.
+  static func copies(url: URL, side: Int, share: Double, quality: Double) throws -> (jpegs: [Data], width: Int, height: Int) {
+    let (image, width, height) = try load(url, maxSide: Int(Double(side) / share))
+    guard share < 1 else { return ([try jpeg(image, quality)], width, height) }
+    let partWidth = Int(Double(image.width) * share), partHeight = Int(Double(image.height) * share)
+    var corners: [Data] = []
+    for y in [0, image.height - partHeight] {
+      for x in [0, image.width - partWidth] {
+        guard let piece = image.cropping(to: CGRect(x: x, y: y, width: partWidth, height: partHeight)) else {
+          throw LabelReaderError.cannotDraw
+        }
+        corners.append(try jpeg(piece, quality))
+      }
+    }
+    return (corners, width, height)
+  }
+
+  private static func jpeg(_ image: CGImage, _ quality: Double) throws -> Data {
+    let data = NSMutableData()
+    guard let file = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
+      throw LabelReaderError.cannotDraw
+    }
+    CGImageDestinationAddImage(file, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+    guard CGImageDestinationFinalize(file) else { throw LabelReaderError.cannotDraw }
+    return data as Data
   }
 
   // MARK: Photo

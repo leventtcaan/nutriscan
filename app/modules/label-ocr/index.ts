@@ -23,12 +23,21 @@ export interface RawReading {
   tilesMs: number;
 }
 
+/** Smaller JPEGs of a photo in base64, and the size of the upright original. */
+export interface Copies {
+  jpegs: string[];
+  width: number;
+  height: number;
+}
+
 interface LabelOcrModule {
   readLabel(photoUri: string, number: number): Promise<RawReading>;
   /** iPhone only; missing on Android. */
   readQuick?(photoUri: string): Promise<RawReading>;
   /** iPhone only; missing on Android. */
   readBarcode?(photoUri: string): Promise<string | null>;
+  /** iPhone only; missing on Android. */
+  copies?(photoUri: string, side: number, share: number, quality: number): Promise<Copies>;
   cancelReading(upTo: number): void;
   forgetPhoto(photoUri: string): void;
 }
@@ -54,6 +63,14 @@ export async function readQuick(photoUri: string): Promise<RawReading | null> {
 /** The barcode on a photo. Null without one, with several, or when this phone's module cannot look for it. */
 export async function readBarcode(photoUri: string): Promise<string | null> {
   return await module?.readBarcode?.(photoUri).catch(() => null) ?? null;
+}
+
+/**
+ * The whole photo at most `side` long or, with a `share` below 1, its four corners, each that part of the width and height.
+ * Null where the phone's module cannot make them.
+ */
+export async function makeCopies(photoUri: string, side: number, share: number, quality: number): Promise<Copies | null> {
+  return await module?.copies?.(photoUri, side, share, quality) ?? null;
 }
 
 /** Stops every reading asked for so far, running or waiting; their promises reject. */
