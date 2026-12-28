@@ -102,7 +102,7 @@ Referansa göre uyarı beklenen yedi fotoğraf; gluten için çölyak, süt içi
 
 - Üç fotoğrafta da neden aynı: "İçindekiler" başlığı bulunamadı. Uygulama sonuç göstermedi, yeniden çekmeyi ya da elle yazmayı önerdi.
 - resim_16 (parlak, buruşuk ambalaj) taslakta "kısmen okunuyor". Sayılmazsa kaçan 3/10 olur; karar yine B'dir.
-- Bu kümede parçalı okuma yalnız bütün okumadan daha fazla uyarı yakalamadı. Fotoğraflar küçüktür (en uzun kenar 1600 piksel);
+- Bu kümede parçalı okuma yalnız bütün okumadan daha fazla uyarı yakalamadı. Fotoğraflar küçüktür (en uzun kenar en çok 2000 piksel);
   telefonun kendi kamerasından gelen büyük fotoğraf için bir şey söylemez.
 
 **Ölçümden sonra yapılan düzeltme:** resim_9'da metin iyi okunmuş, yalnız başlık "lcindeliler" çıkmış ve iki nokta düşmüştü. Ayıklama artık
