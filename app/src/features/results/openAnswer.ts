@@ -45,7 +45,7 @@ function soughtFood(condition: string): string {
 function absentLine(result: ShownResult): string {
   const own = `open.absentLine.${result.condition_id}`;
   // "Glutensiz" stands on the pack, though something else kept the result open.
-  const claimed = result.reasons.some(({ rule_type }) => rule_type === 'claim');
+  const claimed = result.claimed || result.reasons.some(({ rule_type }) => rule_type === 'claim');
   const line = hasTranslation(own) && !claimed ? t(own) : t('open.absentLine');
   return result.partial === 'record' ? `${t('open.fromRecord')} ${line}` : line;
 }
@@ -64,7 +64,9 @@ function fromList(result: ShownResult, mentions: Mentions): OpenAnswer | null {
   const known = source && mentions.find((mention) => !isUncertain(mention) && mention.match.method !== 'function_label' && mention.match.possible_sources?.includes(source));
   const suspect = known ? known.raw.replace(/\s+/gu, ' ').trim() : source && words.find((word) => meaningOf(word)?.sources?.includes(source));
   if (suspect) {
-    const line = t('open.possibleLine', { word: `“${displayText(suspect) ?? suspect}”`, food: food.toLocaleLowerCase('tr-TR') });
+    // What was read may hold a word that must not stand in an answer.
+    const shown = displayText(suspect);
+    const line = t('open.possibleLine', { word: shown ? `“${shown}”` : t('open.oneWord'), food: food.toLocaleLowerCase('tr-TR') });
     return { kind: 'possible', headline: t('open.possible', { food }), brief: t('open.possible', { food }), line, food, placed: known ? [] : [suspect] };
   }
   const placed = source ? words.filter((word) => meaningOf(word)?.sources) : [];

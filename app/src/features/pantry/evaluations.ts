@@ -8,7 +8,7 @@ import { type CitedWord, citedWords } from '../notebook/notebookModel';
 import { type MarkedWord, resultWords } from '../results/marks';
 import { OUTCOME_SEVERITY, type ReadFrom, shortReason, withUnreadLines } from '../results/outcomeExplanation';
 import { type OpenAnswer, worstOpen } from '../results/openAnswer';
-import { askWords, subscribeWords, uncertainWords } from '../results/wordStore';
+import { askInBackground, subscribeWords, uncertainWords } from '../results/wordStore';
 import { limitNote } from '../results/resultsModel';
 import { buildAnalysisRequest, nutrientLabel } from '../review/reviewModel';
 import type { Product } from './pantryStore';
@@ -115,7 +115,7 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
         current = null;
         if (started !== generation) continue;
         learn(product, conditions, answer);
-        if (answer.results.some(({ outcome }) => outcome === 'UNVERIFIED')) void askWords(uncertainWords(answer.mentions), client);
+        if (answer.results.some(({ outcome }) => outcome === 'UNVERIFIED')) void askInBackground(uncertainWords(answer.mentions), client);
       } catch (error) {
         current = null;
         if (started !== generation) continue;

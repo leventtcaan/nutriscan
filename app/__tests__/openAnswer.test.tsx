@@ -11,7 +11,7 @@ import type { Product } from '../src/features/pantry/pantryStore';
 import { ingredientList } from '../src/features/results/ingredientList';
 import { viewFromWhy } from '../src/features/why/whyModel';
 import type { Person } from '../src/state/people';
-import { askWords, forgetWords, uncertainWords } from '../src/features/results/wordStore';
+import { askInBackground, askWords, forgetWords, uncertainWords } from '../src/features/results/wordStore';
 import { t } from '../src/i18n';
 import { updateSession } from '../src/state/session';
 import { findForbidden } from '../src/i18n/forbidden';
@@ -69,7 +69,7 @@ describe('"listede yok"', () => {
 
   it('does not skip an additive that is only a code: E1105 comes from egg', () => {
     expect(openAnswer(open('yumurta_alerjisi') as never, [mention('un'), mention('1105', 'noise')], String)).toMatchObject({ kind: 'open' });
-    for (const code of ['E1105', 'e 1105', 'E-1105', 'INS 1105', '1105', 'y u m u r t a']) {
+    for (const code of ['E1105', 'e 1105', 'E-1105', 'INS 1105', '1105', '150d', '472 e', 'y u m u r t a']) {
       expect(openAnswer(open('yumurta_alerjisi') as never, [mention('un'), mention(code, 'unknown')], String)).toMatchObject({ kind: 'open' });
     }
     expect(openAnswer(open('yumurta_alerjisi') as never, [mention('un'), mention('% 12', 'unknown')], String)).toMatchObject({ kind: 'absent' });
@@ -88,6 +88,8 @@ describe('"listede yok"', () => {
     const said = (reasons: object[]) => openAnswer(open('colyak', { reasons: [...open('colyak').reasons, ...reasons] }) as never, mentions, String)?.line;
     expect(said([])).toContain('Glutensiz');
     expect(said([claim])).toBe(t('open.absentLine'));
+    const [record] = withUnreadLines(response(mentions, open('colyak', { outcome: 'NO_ISSUE_FOUND', reasons: [claim] })), 'record').results;
+    expect(openAnswer(record, mentions, String)?.line).not.toContain('Glutensiz');
   });
 
   it('says of a record that it rests on one', () => {
@@ -178,6 +180,21 @@ it('lists an explained word with the others, and leaves out a line that is no in
   const list = ingredientList({ text: 'un, guar gum, parti no, xqzt', mentions, words: [], kindOf: (raw) => kinds[raw] ?? null });
   expect(list.rows.map((row) => row.text)).toEqual(['Un', 'Guar gum']);
   expect(list.unread).toEqual(['xqzt']);
+});
+
+it('never quotes a read word that must not stand in an answer', async () => {
+  await askWords(['güvenli süt'], teller(meaning('güvenli süt', ['milk'])));
+  const mentions = [mention('un'), mention('güvenli süt', 'unknown')];
+  expect(milk(mentions)?.line).not.toContain('güvenli');
+  expect(viewFromWhy(response(mentions, open('sut_alerjisi')), 'sut_alerjisi', [])).toMatchObject({ placed: [] });
+});
+
+it('products on a list leave room for the one that is open', async () => {
+  const client = teller();
+  for (let index = 0; index < 40; index += 1) await askInBackground([`kelime ${index}`], client);
+  expect(client.explainWords).toHaveBeenCalledTimes(24);
+  await askWords(['açık ürün'], client);
+  expect(client.explainWords).toHaveBeenCalledTimes(25);
 });
 
 it('uses no forbidden word', () => {

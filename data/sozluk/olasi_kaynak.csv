@@ -69,7 +69,7 @@ E1443,
 E1450,
 E1451,
 E1452,
-E1499,
+E1499,gluten
 E150,milk
 E1503,
 E1504,
@@ -288,7 +288,7 @@ E424,
 E425,
 E426,soy
 E427,
-E428,
+E428,fish
 E429,milk|soy
 E430,
 E431,
@@ -1481,7 +1481,7 @@ en:cold-brew-coffee,
 en:cold-pressed-flaxseed-oil,
 en:cold-pressed-hemp-oil,
 en:cold-pressed-sunflower-oil,
-en:collagen,
+en:collagen,fish
 en:collard-greens,
 en:colorful-pepper,
 en:colour,
@@ -2020,7 +2020,7 @@ en:fermented-sugar,
 en:fermented-wheat-starch,gluten
 en:feta,milk
 en:feta-cheese-from-ewe's-milk,milk
-en:fiber,
+en:fiber,gluten
 en:fiber-from-chicory-root-oligofructose,
 en:fiber-from-vegetables,
 en:fiddlehead-fern,
@@ -2225,7 +2225,7 @@ en:garlic-puree,
 en:garlic-salt,
 en:garlic-sausage,gluten|milk|sulphite
 en:garlic-vinegar,
-en:gelatin,
+en:gelatin,fish
 en:gelatin-powder,
 en:gelatin-sheet,
 en:gelling-agent,
@@ -2556,7 +2556,7 @@ en:hydrolysed-cereal,gluten
 en:hydrolysed-corn-protein,
 en:hydrolysed-milk-protein,milk
 en:hydrolysed-pea-protein,
-en:hydrolysed-protein,
+en:hydrolysed-protein,egg|fish|gluten|milk|soy
 en:hydrolysed-rapeseed-protein,
 en:hydrolysed-rice-protein,
 en:hydrolysed-soy-protein,soy
@@ -3096,7 +3096,7 @@ en:modified-flour,gluten
 en:modified-palm-oil,
 en:modified-potato-starch,
 en:modified-rice-starch,
-en:modified-starch,
+en:modified-starch,gluten
 en:modified-tapioca-starch,
 en:modified-viscous-maize-starch,gluten
 en:modified-waxy-maize-starch,gluten
@@ -4696,7 +4696,7 @@ en:stale-wine,sulphite
 en:stalk-vegetable,celery
 en:star-anise,
 en:star-ruby-pomelo,
-en:starch,
+en:starch,gluten
 en:starch-syrup,
 en:starch-wafer,gluten
 en:starchy-root-vegetable,
@@ -5330,7 +5330,7 @@ en:yambean,
 en:yardlong-beans,
 en:yautia,
 en:yeast,
-en:yeast-extract,
+en:yeast-extract,gluten
 en:yeast-extract-aroma,
 en:yeast-extract-powder,
 en:yeast-powder,

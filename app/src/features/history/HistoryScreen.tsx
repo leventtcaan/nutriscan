@@ -20,6 +20,7 @@ import { getPantry } from '../pantry/pantry';
 import { ShelfNotice } from '../pantry/ShelfNotice';
 import { EntryRow } from './EntryRow';
 import { type Entry, type Filter, filterEntries, FILTERS, type Period, periodOf, personToShow } from './history';
+import { HistoryQuestion } from './HistoryQuestion';
 import { useCatalogNames, useEntries } from './useEntries';
 
 interface HistoryScreenProps {
@@ -186,6 +187,7 @@ export function HistoryScreen({
                 <Button label={t('common.retry')} variant="text" onPress={() => void getPantry().load()} />
               </View>
             )}
+            {!chosenIds && <HistoryQuestion />}
             {any && (
               <>
                 <View style={[styles.search, { backgroundColor: colors.paper }]}>

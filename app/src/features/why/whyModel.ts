@@ -181,7 +181,7 @@ export function viewFromWhy(
     outcome: result.outcome,
     headline: open?.headline ?? null,
     absent: open?.kind === 'absent',
-    placed: open?.placed ?? [],
+    placed: (open?.placed ?? []).flatMap((word) => displayText(word) ?? []),
     accessibilityLabel: [name, open?.headline, label].filter(Boolean).join(', '),
     summary: open?.kind === 'possible' || (open?.kind === 'absent' && !result.reasons.length) ? open.line : summaryInReasons ? null : summary,
     reasons,

@@ -16,6 +16,13 @@ from nutriscan.matching import Dictionary
 
 OUT = Path(__file__).parent / "sozluk" / "olasi_kaynak.csv"
 PER_REQUEST, TRIES = 8, 3
+# Names that do not say what the thing was made from. The model answered for the usual kind (maize starch, pork or beef
+# gelatine); any kind can stand behind the word, so the rarer one is added by hand. It can only raise a doubt.
+UNNAMED_KIND = {
+    "E428": "fish", "en:gelatin": "fish", "en:collagen": "fish",
+    "E1499": "gluten", "en:modified-starch": "gluten", "en:starch": "gluten", "en:fiber": "gluten", "en:yeast-extract": "gluten",
+    "en:hydrolysed-protein": "egg|fish|gluten|milk|soy",
+}
 
 
 def main():
@@ -41,7 +48,8 @@ def main():
     for concept, each in sorted(names.items()):
         answers = [told[name] for name in each if name in told]
         if answers:       # the Turkish and the English name are asked apart; either one is enough to raise a doubt
-            lines.append((concept, "|".join(sorted(set().union(*answers)))))
+            by_hand = set(UNNAMED_KIND.get(concept, "").split("|")) - {""}
+            lines.append((concept, "|".join(sorted(by_hand.union(*answers)))))
     with OUT.open("w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file, lineterminator="\n")
         writer.writerow(("kavram_id", "kaynaklar"))

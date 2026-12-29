@@ -26,7 +26,7 @@ function changed() {
 const spaced = (raw: string) => raw.replace(/\s+/gu, ' ').trim();
 const AMOUNT = /^[^\p{L}\p{N}]*\d[\d.,]*\s*(%|gr?|mg|kg|ml|cl|l|kcal|kj)?[^\p{L}\p{N}]*$/iu;
 /** "1105" on a list is an additive without its E. */
-const BARE_CODE = /^\W*\d{3,4}\W*$/u;
+const BARE_CODE = /^\W*\d{3,4}\s?[a-f]?(\s?\(?[ivx]+\)?)?\W*$/iu;
 
 /** Not in our list, or only similar to something in it. */
 export const isUncertain = ({ match }: Pick<Mention, 'match'>) => UNREAD.has(match.method) || (match.method === 'fuzzy' && (match.score ?? 0) < 1);
@@ -47,6 +47,19 @@ export function uncertainWords(mentions: readonly Mention[]): string[] {
 
 export const meaningOf = (word: string) => told.get(word);
 export const isAsking = (words: readonly string[]) => words.some((word) => asking.has(word));
+
+/** Of the sixty questions a minute the service takes, products on a list may use this many; the rest is for the open one. */
+const IN_BACKGROUND = 24;
+let background: number[] = [];
+
+/** For a product nobody is looking at. What does not fit now is asked when it is opened. */
+export async function askInBackground(words: readonly string[], client: ApiClient): Promise<void> {
+  background = background.filter((time) => time > Date.now() - 60_000);
+  const requests = Math.ceil(words.filter((word) => !told.has(word)).length / PER_REQUEST);
+  if (requests === 0 || background.length + requests > IN_BACKGROUND) return;
+  background.push(...Array.from({ length: requests }, Date.now));
+  await askWords(words, client);
+}
 
 /** Asks what is not known yet, the words and nothing else. Never rejects: without an answer nothing is claimed. */
 export async function askWords(words: readonly string[], client: ApiClient): Promise<void> {
@@ -76,6 +89,7 @@ export function forgetWords() {
   told.clear();
   asking.clear();
   failed.clear();
+  background = [];
   changed();
 }
 

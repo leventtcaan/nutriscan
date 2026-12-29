@@ -27,6 +27,11 @@ class PossibleSourcesTests(unittest.TestCase):
         self.assertIn("milk", matches["skyr"]["possible_sources"])
         self.assertEqual(matches["mısır"]["possible_sources"], [])
 
+    def test_a_name_that_hides_its_kind_keeps_the_doubt(self):
+        for word, source in (("jelatin", "fish"), ("nişasta", "gluten"), ("modifiye nişasta", "gluten")):
+            with self.subTest(word):
+                self.assertIn(source, self.matches(f"mısır, {word}")[1][word]["possible_sources"])
+
     def test_an_unknown_word_has_no_answer_rather_than_an_empty_one(self):
         self.assertNotIn("possible_sources", self.matches("mısır, xqzt")[1]["xqzt"])
 

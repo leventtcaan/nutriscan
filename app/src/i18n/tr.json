@@ -316,6 +316,7 @@
   "open.fromRecord": "Kayıtlı listeye göre.",
   "open.possible": "{food} olabilir",
   "open.possibleLine": "{word} {food} kaynağı olabilir. Paketten bak.",
+  "open.oneWord": "Listedeki bir yazı",
   "open.asking": "Son kelimelere bakıyorum",
   "open.askingShort": "Bakıyorum",
   "open.askingLine": "Birkaç saniye sürer.",

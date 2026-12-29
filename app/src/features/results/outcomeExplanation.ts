@@ -119,6 +119,8 @@ export type ShownResult = ConditionResult & {
   unreadLines?: ReadFrom;
   /** The text is not the whole label in front of the user, whatever the outcome. */
   partial?: ReadFrom;
+  /** The label claims to be free of it ("glutensiz"), whatever became of the outcome. */
+  claimed?: boolean;
 };
 
 /**
@@ -132,10 +134,11 @@ export function withUnreadLines(response: AnalysisResponse, from: ReadFrom = 'ph
     ...rest,
     results: response.results.map((result): ShownResult => {
       const reasons = result.reasons.filter(({ outcome }) => outcome !== 'NO_ISSUE_FOUND');
+      const claimed = result.reasons.some(({ rule_type }) => rule_type === 'claim');
       // A name says what is in the product, never what is not: there every open condition has the same reason. So has water.
       return result.outcome === 'NO_ISSUE_FOUND' || ((from === 'name' || from === 'water') && result.outcome === 'UNVERIFIED')
-        ? { ...result, reasons, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', unreadLines: from, partial: from }
-        : { ...result, reasons, partial: from };
+        ? { ...result, reasons, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', unreadLines: from, partial: from, claimed }
+        : { ...result, reasons, partial: from, claimed };
     }),
   };
 }

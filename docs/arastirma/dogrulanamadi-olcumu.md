@@ -14,12 +14,13 @@ Open Food Facts'in Türkiye kayıtlarından seçilen 400 içindekiler metni × 1
 |---|---|
 | Uyarı ya da kesin cevap | %10 |
 | Listede yok (sözlük bütün kelimeleri tanıdı) | %20 |
-| Listede yok (kalan kelimelere yapay zekâ baktı) | %46 |
+| Listede yok (kalan kelimelere yapay zekâ baktı) | %44 |
 | Kaynağı olabilecek bir madde var ("Süt olabilir") | %4 |
-| Liste gerçekten açık kaldı | %17 |
+| Liste gerçekten açık kaldı | %19 |
 | Metin hiç okunmamış | %3 |
 
-Önceden son beş satırın hepsi tek yazıydı: "Doğrulanamadı". Açık kalan pay çölyakta %10, sütte %10, yer fıstığında %18.
+Önceden son beş satırın hepsi tek yazıydı: "Doğrulanamadı". Açık kalan pay sütte %10, yer fıstığında %18 dolayında. Modelin cevabı her
+koşuda biraz değiştiği için paylar 1–2 puan oynar.
 
 **Neden "Engel bulunmadı" demiyoruz:** Etikette yazmaması üründe olmadığını kanıtlamaz (eser miktar, "içerebilir" uyarısının yazılmaması). Kurallar bu yüzden böyle
 ve değişmedi. Değişen yalnız yazı: "Süt listede yok", altında "Doğrulanamadı".
@@ -29,6 +30,8 @@ ve değişmedi. Değişen yalnız yazı: "Süt listede yok", altında "Doğrulan
 alerjenden gelebileceği bir kez yapay zekâya çıkarıldı: `data/sozluk/olasi_kaynak.csv` (betik `data/uret_kaynak.py`; 5.442 kavramın 5.374'ü). Tablo yalnız bu yazıyı
 engeller, sonucu değiştirmez. Kuralların yakaladığı kavramlardan yalnız 4'ünü (alerjen eşleşmesi olarak) atlıyor. Kurallarda eksik görünen adlar da buradan çıktı
 (ör. karides aroması, ıstakoz aroması); bunlar kural önerisidir, iki kişi doğrulamadan etkinleşmez.
+Neden yapıldığını söylemeyen 9 ada (jelatin, nişasta, lif…) kaynak elle eklendi. "Bitkisel yağ" ve "aroma" gibi adlar dışarıda bırakıldı: Ek-1'deki alerjenin etikette
+ayrıca yazılması zorunludur, bu yazı da o kurala dayanır.
 
 ## Yapay zekâ bir alerjeni kaçırıyor mu
 Model yalnız kelimeyi görür ve hangi alerjen kaynağından gelebileceğini söyler. Cevabı bilinen kelimelerle denendi:
