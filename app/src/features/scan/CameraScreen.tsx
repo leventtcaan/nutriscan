@@ -9,6 +9,7 @@ import { Icon } from '../../components/Icon';
 import { BARCODES, barcodeOn } from './barcode';
 import { camera as look, usePaper } from './look';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
+import { reached } from '../../api/reach';
 import { t } from '../../i18n';
 import { changeSettings, getSettings, useSettings } from '../../state/settings';
 import { readUnknown } from '../products/readUnknown';
@@ -36,6 +37,8 @@ interface Question {
 type Phase = { is: 'aiming' } | { is: 'reading'; photo: string | null }
   /** `name`: the product is known, only its ingredients are not. */
   | { is: 'problem'; problem: Problem; photo: string | null; name?: string | null }
+  /** `retry` goes on with the same photo. */
+  | { is: 'offline'; photo: string; retry: () => void }
   /** `asked`: the language model read this photo already. */
   | { is: 'which'; found: readonly Recognised[]; photo: string; asked: boolean; library: boolean }
   /** May the language model read this one? `problem` is what is said when the answer is no. */
@@ -215,7 +218,9 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     setAsking(false);
     if (attempt.current !== mine) return;
     if (found.length > 1) return setPhase({ is: 'which', found, photo, asked: true, library: false });
-    if (found.length === 0) return setPhase(without());
+    if (found.length === 0) {
+      return setPhase(reached() || maybe.length > 0 ? without() : { is: 'offline', photo, retry: () => void askAbout(question, 'yes') });
+    }
     setReady(false);
     choose(found[0]);
   }
@@ -456,6 +461,8 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       const product = code ? await byBarcode(code) : null;
       if (!current()) return;
       if (code && result.kind !== 'label') {
+        // Without an answer nobody can say that it is not listed.
+        if (!product && !reached()) return setPhase({ is: 'offline', photo, retry: () => void read(async () => photo, library) });
         if (!product) return void await askAbout({ photo, code, front: isFront(result), problem: 'not_listed' }, allowed);
         setReady(false);
         return void choose(product);
@@ -510,7 +517,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   function aim() {
     stopReading();
     drop();
-    if (phase.is === 'problem' || phase.is === 'which' || phase.is === 'consent' || (phase.is === 'reading' && phase.photo)) {
+    if (phase.is === 'problem' || phase.is === 'offline' || phase.is === 'which' || phase.is === 'consent' || (phase.is === 'reading' && phase.photo)) {
       setReady(false);
     }
     setPhase({ is: 'aiming' });
@@ -531,7 +538,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   }
 
   const photo = phase.is === 'aiming' ? null : phase.photo;
-  const stopped = phase.is === 'problem' || phase.is === 'which' || phase.is === 'consent';
+  const stopped = phase.is === 'problem' || phase.is === 'offline' || phase.is === 'which' || phase.is === 'consent';
   const hint = asking ? strings.unknownReading : phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : table ? strings.aimTable
     : steady ? strings.steady : pack?.asked ? (pack.id.name ? strings.packKnown(pack.id.name) : strings.packNew) : last?.again ? strings.aimAgain : strings.aim;
   return (
@@ -599,6 +606,13 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
         <Notice icon="eye" title={strings.unknownTitle} body={strings.unknownBody}>
           <MainAction label={strings.unknownYes} onPress={() => allow(true)} />
           <QuietAction label={strings.unknownNo} onPress={() => allow(false)} />
+        </Notice>
+      )}
+
+      {phase.is === 'offline' && (
+        <Notice icon="eye" title={strings.offlineTitle} body={strings.offlineBody}>
+          <MainAction label={strings.retry} onPress={phase.retry} />
+          <QuietAction label={strings.again} onPress={aim} />
         </Notice>
       )}
 

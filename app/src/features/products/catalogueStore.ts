@@ -17,6 +17,7 @@ export interface CatalogueState {
 
 let state: CatalogueState = { status: 'empty', count: 0, at: null };
 let matcher: Matcher | null = null;
+let listed: Catalogue['products'] = [];
 let files: Pick<PantryFiles, 'read' | 'write'> | null = null;
 let running: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -28,6 +29,7 @@ function publish(next: Partial<CatalogueState>) {
 
 function use(catalogue: Catalogue, at: number) {
   matcher = createMatcher(catalogue);
+  listed = catalogue.products;
   publish({ status: 'ready', count: catalogue.products.length, at });
 }
 
@@ -39,6 +41,7 @@ function isCatalogue(value: unknown): value is Catalogue {
 export function connectCatalogue(device: Pick<PantryFiles, 'read' | 'write'> | null): void {
   files = device;
   matcher = null;
+  listed = [];
   state = { status: 'empty', count: 0, at: null };
 }
 
@@ -77,6 +80,13 @@ export function loadCatalogue({ client = api, now = Date.now, force = false }: {
 
 /** Null while there is no list on the phone. */
 export const getMatcher = () => matcher;
+
+/** The name behind a barcode, without the network. */
+export function nameOf(barcode: string): { name: string | null; brand: string | null } | null {
+  const bare = (code: string) => code.replace(/^0+/, '');
+  const row = listed.find(([code]) => bare(code) === bare(barcode));
+  return row ? { name: row[1], brand: row[2] } : null;
+}
 
 export function useCatalogue(): CatalogueState {
   return useSyncExternalStore((listener) => {

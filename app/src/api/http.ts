@@ -1,3 +1,4 @@
+import { noteReach } from './reach';
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
 import type { AnalysisRequest, AnalysisResponse, CatalogueResponse, ReadPack, ConditionsResponse, KnownProduct, Problem, WordMeaning } from './types';
@@ -138,7 +139,9 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
     let response: Response;
     try {
       response = await fetchImpl(url, init);
+      noteReach(true);
     } catch {
+      noteReach(false);
       throw new ApiError('network', 'Network request failed.');
     }
 
@@ -167,6 +170,7 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
+        noteReach(false);
         reject(new ApiError('timeout', 'The request timed out.'));
         controller.abort();
       }, patience);

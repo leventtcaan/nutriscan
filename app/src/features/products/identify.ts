@@ -6,7 +6,7 @@ import { askedConditions, readyPeople } from '../../state/people';
 import { getSession, recordedDraft, startFromRecord } from '../../state/session';
 import { getTrip, type TripItem } from '../../state/trip';
 import { getPantry } from '../pantry/pantry';
-import { getMatcher } from './catalogueStore';
+import { getMatcher, nameOf } from './catalogueStore';
 import { isOld, type Product } from '../pantry/pantryStore';
 import { shortReason } from '../results/outcomeExplanation';
 import { buildAnalysisRequest, nutrientLabel } from '../review/reviewModel';
@@ -55,7 +55,9 @@ export async function byBarcode(barcode: string, client: ApiClient = api): Promi
   if (mine && mine.found?.in !== 'record') return mine;
   const [record] = await client.findProducts?.({ barcode }).catch(() => []) ?? [];
   if (mine && record && recordedDraft(record)) return { ...mine, picture: record.photo, found: { in: 'record', record } };
-  return mine ?? (record ? known(record) : null);
+  if (mine || record) return mine ?? known(record);
+  const listed = nameOf(barcode);
+  return listed && { barcode, ...listed, found: null };
 }
 
 /** A name that promises something is missing: "Glutensiz", "Laktozsuz", "Gluten Free", "Şekersiz". */
