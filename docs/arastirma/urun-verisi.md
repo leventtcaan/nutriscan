@@ -164,6 +164,9 @@ sayılar sonradan, tek kez bakılan **başka 240 paketin**. "Aynı seri": markas
 
 Kural: pakette yazan bir sözcük daha iyi eşleşen üründe var, bunda yoksa ve bunun adında pakette yazmayan bir sözcük varsa ("Meyveli" paketin yanında "Kakaolu"), kesin sayılmaz.
 
+Bu tablo ilk 1.521 Şok listesiyle ölçüldü. Liste sayısı 3.820'ye çıkınca (10.825 ad, 5.255'inin içindekileri var) aynı yöntemle yeni bir
+2.000'lik örneklemde yalnız doğru 1.450, yanında başka ürün 467, yalnız yanlış 2 çıktı.
+
 ## Kayıtlı içindekilerin içinde ne var?
 
 Elle yazılmış 2.480 listenin 258'inde listeden fazlası var: başka diller, fabrika adresi, pişirme tarifi. Ortalama 858 harf, asıl liste 372.
