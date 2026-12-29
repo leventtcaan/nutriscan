@@ -42,7 +42,7 @@ export function Button({
       ]}
     >
       {icon && <Icon name={icon} color={textColor} />}
-      <Text style={[typography.button, styles.label, variant !== 'primary' && styles.smaller, { color: textColor }]}>{label}</Text>
+      <Text style={[typography.button, styles.label, variant !== 'primary' && styles.smaller, align === 'start' && styles.labelStart, { color: textColor }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -57,5 +57,6 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.97 }] },
   dimmed: { opacity: 0.6 },
   label: { textAlign: 'center', flexShrink: 1 },
+  labelStart: { textAlign: 'left' },
   smaller: { fontSize: 17 },
 });
