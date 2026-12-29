@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ApiClient } from '../src/api/client';
+import { ApiError } from '../src/api/errors';
 import { createHttpClient } from '../src/api/http';
 import type { AnalysisResponse, KnownProduct } from '../src/api/types';
 import { connectPantry, getPantry, openProductFields } from '../src/features/pantry/pantry';
@@ -232,4 +233,25 @@ it('refuses an answer that does not match the contract', async () => {
 
 it('uses no forbidden word', () => {
   for (const key of ['record.note', 'record.line', 'record.scan'] as const) expect(findForbidden(t(key, { date: 'Mart 2024' }))).toEqual([]);
+});
+
+describe('a product known by its name alone', () => {
+  const named = { ...record, ingredients_text: null, name_foods: 'gofret' };
+  beforeEach(() => updateSession({ people: [{ id: '1', name: 'Ben', color: '#FFD84A', conditions: ['colyak'] }], personId: '1', selected: ['colyak'] }));
+
+  it('asks for the back of the pack, not for one number of a table nobody read', async () => {
+    startFromRecord(named);
+    await render(<ResultsScreen client={client()} onNavigate={jest.fn()} />);
+    expect(await screen.findByRole('button', { name: t('record.scan') })).toBeTruthy();
+    expect(screen.queryByTestId('nutrition')).toBeNull();
+  });
+
+  it('offers the camera, not an empty text, when the answer fails', async () => {
+    startFromRecord(named);
+    const onNavigate = jest.fn();
+    await render(<ResultsScreen client={{ ...client(), createAnalysis: jest.fn().mockRejectedValue(new ApiError('network', 'x')) }} onNavigate={onNavigate} />);
+    await fireEvent.press(await screen.findByRole('button', { name: t('record.scan') }));
+    expect(onNavigate).toHaveBeenCalledWith({ screen: 'retake' });
+    expect(screen.queryByRole('button', { name: t('results.checkText') })).toBeNull();
+  });
 });

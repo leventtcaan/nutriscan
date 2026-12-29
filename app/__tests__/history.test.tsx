@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import type { ApiClient } from '../src/api/client';
+import { ApiError } from '../src/api/errors';
 import type { AnalysisResponse } from '../src/api/types';
 import { CompareScreen } from '../src/features/compare/CompareScreen';
 import { compareRows } from '../src/features/compare/compare';
@@ -96,6 +97,18 @@ describe('"Geçmiş"', () => {
     await waitFor(() => expect(names()).toEqual(['Pirinç patlağı']));
   });
 
+  it('does not call a product without an answer a product that does not fit', async () => {
+    await getPantry().add({ ...base, name: 'Bisküvi', ingredientsText: 'gluten' });
+    const createAnalysis = jest.fn(client.createAnalysis).mockRejectedValue(new ApiError('http', 'x', { status: 422 }));
+    await render(history({ filter: 'NOT_SUITABLE', client: { ...client, createAnalysis } }));
+    expect(await screen.findByText(t('history.unanswered', { count: 1 }))).toBeTruthy();
+    expect(screen.queryByText(t('history.noMatch'))).toBeNull();
+    createAnalysis.mockImplementation(client.createAnalysis);
+    await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
+    await waitFor(() => expect(names()).toEqual(['Bisküvi']));
+    expect(screen.queryByText(t('history.unanswered', { count: 1 }))).toBeNull();
+  });
+
   it('shows the filter another page asked for right after "Hepsi"', async () => {
     await getPantry().add(base);
     await render(history({ filter: 'UNVERIFIED' }));
@@ -135,6 +148,14 @@ describe('"Geçmiş"', () => {
     expect(getTrip()).toHaveLength(1);
     await act(async () => { alert.mock.lastCall![2]!.find(({ text }) => text === t('history.delete'))!.onPress!(); });
     expect(getTrip()).toHaveLength(0);
+  });
+
+  it('leads to the camera when there is nothing to compare with', async () => {
+    const { id } = await getPantry().add(base);
+    const onScan = jest.fn();
+    await render(history({ compareWith: id, onScan }));
+    await fireEvent.press(await screen.findByRole('button', { name: t('compare.scan') }));
+    expect(onScan).toHaveBeenCalled();
   });
 
   it('starts a comparison with the product another page sent', async () => {
