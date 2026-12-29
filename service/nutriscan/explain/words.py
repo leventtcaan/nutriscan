@@ -22,7 +22,6 @@ _MAX_ANSWER_BYTES = 100_000
 SOURCES = frozenset({"gluten", "milk", "egg", "peanut", "soy", "tree_nut", "fish", "crustacean", "mollusc", "sesame", "mustard",
                      "celery", "lupin", "sulphite"})
 _KINDS = ("ingredient", "other")
-_REMEMBERED = 5000     # words of this run, without who asked; the same few come back on every label
 _MAX_NAME, _MAX_WHAT, _MAX_LANGUAGE = 60, 140, 20
 _log = logging.getLogger("nutriscan.api")
 
@@ -49,28 +48,16 @@ class WordHelper:
         settings = settings or load_settings()
         self._banned = re.compile(r"\b(?:" + "|".join(
             re.escape(_lower_tr(word)) for word in (*settings.banned, *settings.outcome_synonyms, *settings.word_banned)) + ")")
-        self._told: dict[str, dict] = {}
         self._prompt = _PROMPT.read_text(encoding="utf-8")
 
     def explain(self, words: list[str]) -> list[dict]:
-        told = dict(self._told)
-        missing = [word for word in dict.fromkeys(words) if word not in told]
-        if missing:
-            answers = self._ask(missing)
-            told.update(answers)
-            if len(self._told) + len(answers) > _REMEMBERED:
-                self._told.clear()
-            self._told.update({word: row for word, row in answers.items() if row["known"]})
-        return [told[word] for word in words]
-
-    def _ask(self, words: list[str]) -> dict[str, dict]:
         try:
             rows = json.loads(self.ask(self._prompt, json.dumps(words, ensure_ascii=False)))["words"]
         except Exception as exc:                       # never the message: it can carry the words or the key
             _log.warning("word help failed: %s", type(exc).__name__)
             raise WordHelpUnavailable from None
         told = {row["word"]: row for row in rows if isinstance(row, dict) and isinstance(row.get("word"), str)} if isinstance(rows, list) else {}
-        return {word: self._checked(word, told.get(word, {})) for word in words}
+        return [self._checked(word, told.get(word, {})) for word in words]
 
     def _checked(self, word: str, row: dict) -> dict:
         name = self._clean(row.get("turkish"), word, _MAX_NAME)

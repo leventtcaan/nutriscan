@@ -93,7 +93,7 @@ function ruleSources(reasons: readonly Reason[]): WhySource[] {
     if (!entry) {
       entry = {
         // The registry holds its own English title for our decisions; every other document keeps its official name.
-        title: source.source_type === 'team_decision' ? t('source.ekip-karari') : sourceTitle(source.document),
+        title: source.document.startsWith('NutriScan internal') ? t('source.ekip-karari') : sourceTitle(source.document),
         section: displayText(source.section),
         teamDecision: source.source_type === 'team_decision',
         url: webUrl(source.url),

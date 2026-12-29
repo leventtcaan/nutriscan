@@ -346,16 +346,13 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     return () => clearInterval(timer);
   }, [retryAfter, view]);
 
+  const announced = view.status === 'error' ? `${view.title}. ${view.message}`
+    : view.status === 'empty' ? t('results.empty')
+      : view.status === 'content' ? [who && `${who}.`, `${view.cards[0].accessibilityLabel}.`].filter(Boolean).join(' ') : null;
+  // By its words: the view is made anew with every word explained, also for another product.
   useEffect(() => {
-    if (view.status === 'error') {
-      AccessibilityInfo.announceForAccessibility(`${view.title}. ${view.message}`);
-    } else if (view.status === 'empty') {
-      AccessibilityInfo.announceForAccessibility(t('results.empty'));
-    } else if (view.status === 'content') {
-      const [first] = view.cards;
-      AccessibilityInfo.announceForAccessibility([who && `${who}.`, `${first.accessibilityLabel}.`].filter(Boolean).join(' '));
-    }
-  }, [view, who]);
+    if (announced) AccessibilityInfo.announceForAccessibility(announced);
+  }, [announced]);
 
   const words = useMemo(() => (analysis
     ? sortResults(analysis.results, selected).map((result) => (

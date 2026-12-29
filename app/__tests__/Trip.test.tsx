@@ -337,7 +337,10 @@ describe('closing a result', () => {
     const { router } = jest.requireActual('expo-router');
     await start();
     await scan('a');
-    await act(async () => { router.push('/family?from=results'); });
+    await act(async () => { router.push('/family'); });
+    // Saving a person or a guest comes back with a plain address.
+    await act(async () => { router.push('/history'); });
+    await act(async () => { router.dismissTo('/family'); });
     expect(await screen.findByRole('button', { name: t('common.back') })).toBeTruthy();
     expect(screen.queryByRole('tab', { name: t('section.home') })).toBeNull();
     await press(t('common.back'));

@@ -24,15 +24,25 @@ function changed() {
 }
 
 const spaced = (raw: string) => raw.replace(/\s+/gu, ' ').trim();
-/** Amounts and signs alone name nothing; three digits or more can be the number of an additive. */
-const saysSomething = (word: string) => /\p{L}{2}|(?<![\d.,])\d{3,4}(?![\d.,])/u.test(word);
+const AMOUNT = /^[^\p{L}\p{N}]*\d[\d.,]*\s*(%|gr?|mg|kg|ml|cl|l|kcal|kj)?[^\p{L}\p{N}]*$/iu;
+/** "1105" on a list is an additive without its E. */
+const BARE_CODE = /^\W*\d{3,4}\W*$/u;
 
 /** Not in our list, or only similar to something in it. */
 export const isUncertain = ({ match }: Pick<Mention, 'match'>) => UNREAD.has(match.method) || (match.method === 'fuzzy' && (match.score ?? 0) < 1);
 
-/** The words our own list could not settle, as printed. */
+/** Nobody has said yet what it can come from. While there is one, nothing may be called absent. */
+function isOpen(mention: Mention): boolean {
+  const { raw, match } = mention;
+  if (BARE_CODE.test(raw)) return match.method === 'noise' || isUncertain(mention);
+  if (match.method === 'noise' || match.method === 'function_label') return false;
+  if (isUncertain(mention)) return /[\p{L}\p{N}]/u.test(raw) && !AMOUNT.test(raw);
+  return match.possible_sources === undefined;
+}
+
+/** The words our own list does not settle, as printed. */
 export function uncertainWords(mentions: readonly Mention[]): string[] {
-  return [...new Set(mentions.filter(isUncertain).map(({ raw }) => spaced(raw)))].filter(saysSomething);
+  return [...new Set(mentions.filter(isOpen).map(({ raw }) => spaced(raw)))];
 }
 
 export const meaningOf = (word: string) => told.get(word);

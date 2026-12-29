@@ -5,6 +5,7 @@ Kodun değil, verinin yaşadığı yer. Kural eklemek = satır eklemek; kod değ
 | Klasör / dosya | Ne | Biçim | Sahibi |
 |---|---|---|---|
 | `sozluk/` | Kavramlar (`concept`) ve eşanlamlılar (`alias`, ilişki türüyle) | CSV | Ozan |
+| `sozluk/olasi_kaynak.csv` | Her kavramın gelebileceği alerjen kaynakları (yapay zekâ çıkarımı, `uret_kaynak.py`). Sonuç vermez; yalnız "listede yok" yazısını engeller | CSV | Levent |
 | `sozluk/yabanci_esanlamli.csv` | Aynı kaynağın öteki dillerdeki adları (ithal etiketler). Etiket o dilde yazıldıysa okunur | CSV | Ozan |
 | `kurallar/` | Kural tablosu (`rule`): varlık · miktar · beyan | CSV | Hilal |
 | `kanit/` | CTD/JECFA çıkarımları (`evidence`), yalnız bilgi | CSV | Hilal |

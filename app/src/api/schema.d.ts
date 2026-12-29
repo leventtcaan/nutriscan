@@ -305,6 +305,11 @@ export interface components {
             method: "e_code" | "exact" | "plural" | "fuzzy" | "semantic" | "ambiguous" | "noise" | "function_label" | "abstain" | "unknown";
             score?: number | null;
             matched_alias?: string | null;
+            /**
+             * @description Eşleşen kavramın gelebileceği alerjen kaynakları (yapay zekâ çıkarımı, data/sozluk/olasi_kaynak.csv). Alan yoksa bilinmiyordur.
+             *     Sonucu değiştirmez; kural sustuğunda "listede yok" yazısını engeller.
+             */
+            possible_sources?: ("gluten" | "milk" | "egg" | "peanut" | "soy" | "tree_nut" | "fish" | "crustacean" | "mollusc" | "sesame" | "mustard" | "celery" | "lupin" | "sulphite")[];
             /** @description Yalnız semantic/abstain için; şeffaflık amaçlı */
             candidates?: {
                 concept_id?: string;

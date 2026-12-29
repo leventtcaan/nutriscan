@@ -58,7 +58,9 @@ export function badge(product: Product, people: readonly Person[], conditions: r
   if (outcome === 'UNVERIFIED') {
     for (const person of about) {
       const answer = evaluator.open(product, conditions, person.conditions);
-      if (answer) groups.set(answer.brief, { open: answer, people: [...groups.get(answer.brief)?.people ?? [], person] });
+      const same = answer && groups.get(answer.brief);
+      // "Süt listede yok" and "Gluten listede yok" share the short line, not what is said under it.
+      if (answer) groups.set(answer.brief, { open: same && same.open.headline !== answer.headline ? { ...answer, headline: answer.brief, line: answer.kind === 'absent' ? t('open.absentLine') : null } : answer, people: [...same?.people ?? [], person] });
     }
   }
   const [first, ...rest] = [...groups.values()].sort((a, b) => openOrder(a.open) - openOrder(b.open));

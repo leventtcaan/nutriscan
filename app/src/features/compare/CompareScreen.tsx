@@ -75,7 +75,7 @@ export function CompareScreen({ first, second, client = api, onOpen, onBack }: C
   function answer(entry: Entry, person: Person) {
     const outcome = outcomeOf(entry, [person], conditions);
     const open = badge(entry.product, [person], conditions).open;
-    return { outcome, label: outcome ? open?.brief ?? t(`outcome.${outcome}`) : t(evaluator.isPending(entry.id) ? 'pantry.pending' : 'pantry.unavailable') };
+    return { outcome, label: outcome ? [t(`outcome.${outcome}`), open?.brief].filter(Boolean).join(t('results.separator')) : t(evaluator.isPending(entry.id) ? 'pantry.pending' : 'pantry.unavailable') };
   }
 
   return (
@@ -100,7 +100,7 @@ export function CompareScreen({ first, second, client = api, onOpen, onBack }: C
               {outcome && (
                 <View style={styles.outcome}>
                   <OutcomeIcon outcome={outcome} size={20} absent={open?.kind === 'absent'} />
-                  <Text maxFontSizeMultiplier={1.1} style={[typography.note, styles.bold, styles.shrink, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{open?.brief ?? t(`outcome.${outcome}`)}</Text>
+                  <Text maxFontSizeMultiplier={1.1} style={[typography.note, styles.bold, styles.shrink, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{[t(`outcome.${outcome}`), open?.brief].filter(Boolean).join(t('results.separator'))}</Text>
                 </View>
               )}
               {values && <Ring values={values} size={54} />}

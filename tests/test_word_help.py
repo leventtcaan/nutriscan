@@ -54,16 +54,13 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.one(answer(kind="other", sources=[], turkish="", what="", language=""), "Weizenmehl"),
                          {"word": "Weizenmehl", "known": True, "language_tr": "", "name_tr": "", "what_tr": "", "kind": "other", "sources": []})
 
-    def test_a_word_is_asked_once(self):
+    def test_nothing_of_a_label_is_kept_for_the_next_request(self):
         ask = mock.Mock(return_value=answer())
         words = WordHelper(ask)
-        first = words.explain(["Weizenmehl"])
-        self.assertEqual(words.explain(["Weizenmehl"]), first)
-        self.assertEqual(ask.call_count, 1)
-        # A word it did not know may have been a bad moment: that one is asked again.
-        words.explain(["Weizenmehl", "xqz"])
-        words.explain(["xqz"])
-        self.assertEqual([json.loads(call.args[1]) for call in ask.call_args_list[1:]], [["xqz"], ["xqz"]])
+        words.explain(["Weizenmehl"])
+        words.explain(["Weizenmehl"])
+        self.assertEqual(ask.call_count, 2)
+        self.assertNotIn("Weizenmehl", repr(vars(words)))
 
     def test_an_answer_of_the_wrong_shape_is_not_known(self):
         for text in (answer(word="Zucker"), answer(turkish=7), answer(turkish=""), answer(turkish="a" * 200),

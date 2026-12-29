@@ -19,7 +19,7 @@ import { findForbidden } from '../src/i18n/forbidden';
 type Mention = AnalysisResponse['mentions'][number];
 const mention = (raw: string, method = 'exact', extra: object = {}): Mention => ({
   id: raw, raw, normalized: raw, kind: 'ingredient', parent_id: null,
-  match: { concept_id: ['unknown', 'abstain', 'ambiguous'].includes(method) ? null : `en:${raw}`, method, score: method === 'fuzzy' ? 0.92 : 1, ...extra },
+  match: { concept_id: ['unknown', 'abstain', 'ambiguous'].includes(method) ? null : `en:${raw}`, method, score: method === 'fuzzy' ? 0.92 : 1, ...(['exact', 'e_code'].includes(method) && { possible_sources: [] }), ...extra },
 }) as unknown as Mention;
 const open = (condition_id: string, extra: object = {}) => ({
   condition_id, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', missing_inputs: [], unknown_mentions: [], open_questions: [],
@@ -68,10 +68,26 @@ describe('"listede yok"', () => {
   });
 
   it('does not skip an additive that is only a code: E1105 comes from egg', () => {
-    for (const code of ['E1105', 'e 1105', 'E-1105', 'INS 1105', '1105']) {
+    expect(openAnswer(open('yumurta_alerjisi') as never, [mention('un'), mention('1105', 'noise')], String)).toMatchObject({ kind: 'open' });
+    for (const code of ['E1105', 'e 1105', 'E-1105', 'INS 1105', '1105', 'y u m u r t a']) {
       expect(openAnswer(open('yumurta_alerjisi') as never, [mention('un'), mention(code, 'unknown')], String)).toMatchObject({ kind: 'open' });
     }
     expect(openAnswer(open('yumurta_alerjisi') as never, [mention('un'), mention('% 12', 'unknown')], String)).toMatchObject({ kind: 'absent' });
+  });
+
+  it('is stopped by a recognised word that can come from it though no rule fired, and by one nobody classified', () => {
+    expect(milk([mention('mısır'), mention('beyaz çikolata', 'exact', { possible_sources: ['milk'] })])).toMatchObject({ kind: 'possible', headline: 'Süt olabilir', placed: [] });
+    expect(milk([mention('mısır'), mention('skyr', 'exact', { possible_sources: undefined })])).toMatchObject({ kind: 'open' });
+    // The heading of a group of additives is no ingredient of its own.
+    expect(milk([mention('mısır'), mention('koruyucu', 'function_label', { possible_sources: ['milk'] })])).toMatchObject({ kind: 'absent' });
+  });
+
+  it('never says "glutensiz" is missing when the label claims it', () => {
+    const mentions = [mention('mısır')];
+    const claim = { rule_id: 'CEL-03', rule_version: '1', rule_type: 'claim', outcome: 'NO_ISSUE_FOUND', detail: '', mention_ids: [], source: { document: 'x' } };
+    const said = (reasons: object[]) => openAnswer(open('colyak', { reasons: [...open('colyak').reasons, ...reasons] }) as never, mentions, String)?.line;
+    expect(said([])).toContain('Glutensiz');
+    expect(said([claim])).toBe(t('open.absentLine'));
   });
 
   it('says of a record that it rests on one', () => {

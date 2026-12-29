@@ -14,14 +14,21 @@ Open Food Facts'in Türkiye kayıtlarından seçilen 400 içindekiler metni × 1
 |---|---|
 | Uyarı ya da kesin cevap | %10 |
 | Listede yok (sözlük bütün kelimeleri tanıdı) | %20 |
-| Listede yok (kalan kelimelere yapay zekâ baktı) | %45 |
-| Liste gerçekten açık kaldı | %21 |
+| Listede yok (kalan kelimelere yapay zekâ baktı) | %46 |
+| Kaynağı olabilecek bir madde var ("Süt olabilir") | %4 |
+| Liste gerçekten açık kaldı | %17 |
 | Metin hiç okunmamış | %3 |
 
-Önceden son dört satırın hepsi tek yazıydı: "Doğrulanamadı". Açık kalan pay çölyakta %14, sütte %13, yer fıstığında %22.
+Önceden son beş satırın hepsi tek yazıydı: "Doğrulanamadı". Açık kalan pay çölyakta %10, sütte %10, yer fıstığında %18.
 
 **Neden "Engel bulunmadı" demiyoruz:** Etikette yazmaması üründe olmadığını kanıtlamaz (eser miktar, "içerebilir" uyarısının yazılmaması). Kurallar bu yüzden böyle
 ve değişmedi. Değişen yalnız yazı: "Süt listede yok", altında "Doğrulanamadı".
+
+## Kural sustuğunda "yok" demek yetmiyor
+İncelemede çıktı: "beyaz çikolata" sözlükte tanınıyor, ama süt kuralı onu saymıyor; ekran "Süt listede yok" diyebiliyordu. Bu yüzden sözlükteki her kavramın hangi
+alerjenden gelebileceği bir kez yapay zekâya çıkarıldı: `data/sozluk/olasi_kaynak.csv` (betik `data/uret_kaynak.py`; 5.442 kavramın 5.374'ü). Tablo yalnız bu yazıyı
+engeller, sonucu değiştirmez. Kuralların yakaladığı kavramlardan yalnız 4'ünü (alerjen eşleşmesi olarak) atlıyor. Kurallarda eksik görünen adlar da buradan çıktı
+(ör. karides aroması, ıstakoz aroması); bunlar kural önerisidir, iki kişi doğrulamadan etkinleşmez.
 
 ## Yapay zekâ bir alerjeni kaçırıyor mu
 Model yalnız kelimeyi görür ve hangi alerjen kaynağından gelebileceğini söyler. Cevabı bilinen kelimelerle denendi:

@@ -19,11 +19,11 @@ function open(to: Destination) {
       return router.push({ pathname: '/results/[conditionId]', params: { conditionId: to.conditionId } });
     case 'profile':
       // With several people it may be anyone's condition, so the family page shows them all.
-      return getSession().people.length > 1 ? router.push('/family?from=results') : router.push({ pathname: '/profile', params: { from: 'results' } });
+      return getSession().people.length > 1 ? router.push('/family') : router.push({ pathname: '/profile', params: { from: 'results' } });
     case 'reply':
       return router.push('/reply');
     case 'family':
-      return router.push('/family?from=results');
+      return router.push('/family');
     case 'home':
       return leave();
     case 'compare':

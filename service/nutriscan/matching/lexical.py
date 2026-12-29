@@ -83,6 +83,10 @@ class Dictionary:
             elif r["iliski"] in (LINK, LINK_SELF):
                 links = self._links if r["iliski"] == LINK else self._own_links
                 links.setdefault(r["kavram_id"], []).append(r["ust_id"])
+        # What each concept can come from, as a language model sees it (data/uret_kaynak.py). No rule reads it.
+        path = config.possible_sources_path(data_dir)
+        self.possible_sources = {r["kavram_id"]: [code for code in r["kaynaklar"].split("|") if code]
+                                 for r in (_read_csv(path) if path.exists() else [])}
         self._english_names = {
             concept_id: " ".join((concept.get("ad_en") or "").casefold().split())
             for concept_id, concept in self.concepts.items()
