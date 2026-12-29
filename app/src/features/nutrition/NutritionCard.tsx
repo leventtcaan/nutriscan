@@ -20,14 +20,11 @@ interface NutritionCardProps {
   /** Values the user said are not on the label are not asked for again. */
   absent: ReadonlySet<string>;
   onAdd: (field: RingField) => void;
-  /** On a grey page the card is white. */
-  background?: string;
 }
 
 /** Fat, saturated fat, sugar and salt as the label gives them. */
-export function NutritionCard({ draft, ring, absent, onAdd, background }: NutritionCardProps) {
+export function NutritionCard({ draft, ring, absent, onAdd }: NutritionCardProps) {
   const { colors } = useTheme();
-  const surface = background ?? colors.soft;
   const [explained, setExplained] = useState(false);
   const values = ringValues(draft);
   const missing = values.filter(({ amount, field }) => amount === null && !absent.has(field) && !(field === 'salt_g' && absent.has('sodium_g')));
@@ -41,7 +38,7 @@ export function NutritionCard({ draft, ring, absent, onAdd, background }: Nutrit
 
   if (none) {
     return !add ? null : (
-      <View testID="nutrition" style={[styles.card, { backgroundColor: surface }]}>
+      <View testID="nutrition" style={styles.card}>
         <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('ring.noneTitle')}</Text>
         <Text style={muted}>{t('ring.noneBody')}</Text>
         {add}
@@ -49,36 +46,38 @@ export function NutritionCard({ draft, ring, absent, onAdd, background }: Nutrit
     );
   }
   return (
-    <View testID="nutrition" style={[styles.card, { backgroundColor: surface }]}>
+    <View testID="nutrition" style={styles.card}>
       <View style={styles.head}>
         <View style={styles.fill}>
-          <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t(shown ? 'ring.title' : 'ring.values')}</Text>
+          <Text accessibilityRole="header" style={[typography.section, { color: colors.text }]}>{t(shown ? 'ring.title' : 'ring.values')}</Text>
           <Text style={muted}>{t(draft.basis === 'per_100ml' ? 'facts.per100ml' : 'facts.per100g')}</Text>
         </View>
-        {shown && <Ring values={values} size={64} background={surface} />}
+        {shown && <Ring values={values} size={64} background={colors.paper} />}
       </View>
-      {values.map(({ field, amount, level }) => (
-        <View
-          key={field}
-          accessible
-          accessibilityLabel={`${nameOf(field)}: ${amount === null ? t('ring.unread') : `${amount} g`}${shown && level ? `, ${t(`ring.${level}`)}` : ''}`}
-          style={[styles.row, { borderColor: colors.line }]}
-        >
-          <Text maxFontSizeMultiplier={1.5} style={[typography.body, styles.fill, { color: colors.text }]}>{nameOf(field)}</Text>
-          {shown && level && (
-            <View style={styles.steps}>
-              {LEVELS.map((step) => (
-                <View key={step} style={[styles.step, { backgroundColor: step === level ? (level === 'low' ? colors.accent : colors.text) : colors.line }]} />
-              ))}
-            </View>
-          )}
-          <View style={styles.amount}>
-            <Text maxFontSizeMultiplier={1.4} style={[typography.body, styles.bold, { color: amount === null ? colors.muted : colors.text }]}>{amount === null ? '–' : `${amount} g`}</Text>
-            {(amount === null || (shown && level)) && <Text maxFontSizeMultiplier={1.4} style={muted}>{t(level ? `ring.${level}` : 'ring.unread')}</Text>}
+      <View style={styles.tiles}>
+        {values.map(({ field, amount, level }) => (
+          <View
+            key={field}
+            accessible
+            accessibilityLabel={`${nameOf(field)}: ${amount === null ? t('ring.unread') : `${amount} g`}${shown && level ? `, ${t(`ring.${level}`)}` : ''}`}
+            style={[styles.tile, { backgroundColor: colors.soft }]}
+          >
+            <Text maxFontSizeMultiplier={1.5} style={[typography.note, { color: colors.muted }]}>{nameOf(field)}</Text>
+            <Text maxFontSizeMultiplier={1.4} style={[styles.amount, { color: amount === null ? colors.muted : colors.text }]}>{amount === null ? '–' : `${amount} g`}</Text>
+            {shown && level && (
+              <View style={styles.level}>
+                <View style={styles.steps}>
+                  {LEVELS.map((step) => (
+                    <View key={step} style={[styles.step, { backgroundColor: step === level ? (level === 'low' ? colors.accent : colors.text) : colors.line }]} />
+                  ))}
+                </View>
+                <Text maxFontSizeMultiplier={1.4} style={muted}>{t(`ring.${level}`)}</Text>
+              </View>
+            )}
+            {amount === null && <Text maxFontSizeMultiplier={1.4} style={muted}>{t('ring.unread')}</Text>}
           </View>
-        </View>
-      ))}
-      {ring === 'hidden' && <Text style={muted}>{t('ring.hidden')}</Text>}
+        ))}
+      </View>
       {add}
       {shown && <Button variant="text" align="start" expanded={explained} label={t('ring.what')} onPress={() => setExplained(!explained)} />}
       {shown && explained && (
@@ -100,13 +99,14 @@ export function NutritionCard({ draft, ring, absent, onAdd, background }: Nutrit
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  card: { marginTop: spacing.lg, borderRadius: 20, padding: spacing.md, gap: spacing.xs },
+  card: { gap: spacing.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  tile: { flexGrow: 1, flexBasis: '45%', borderRadius: 16, padding: spacing.sm, gap: 2 },
+  level: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.xs },
   steps: { flexDirection: 'row', gap: 3 },
   step: { width: 18, height: 6, borderRadius: 3 },
-  amount: { minWidth: 72, alignItems: 'flex-end' },
-  bold: { fontWeight: '700' },
+  amount: { fontSize: 22, lineHeight: 27, fontWeight: '800', letterSpacing: -0.3 },
   help: { gap: 6 },
   link: { ...touchTarget, justifyContent: 'center' },
   underline: { textDecorationLine: 'underline' },

@@ -132,9 +132,10 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     expect(screen.queryByText(label)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: t('ingredients.raw') }));
     expect(screen.getByText(label)).toBeTruthy();
-    await fireEvent.press(within(group).getByRole('button', { name: t('results.why') }));
-    expect(within(group).getAllByRole('button')).toHaveLength(allIds.length + 1);
-    await fireEvent.press(within(group).getByRole('button', { name: t('results.whyLabel', { name: names.colyak }) }));
+    const reasons = screen.getByTestId('combined-reasons');
+    await fireEvent.press(within(reasons).getByRole('button', { name: t('results.why') }));
+    expect(within(reasons).getAllByRole('button')).toHaveLength(allIds.length + 1);
+    await fireEvent.press(within(reasons).getByRole('button', { name: t('results.whyLabel', { name: names.colyak }) }));
     expect(onNavigate).toHaveBeenCalledWith({ screen: 'why', conditionId: 'colyak' });
   });
 

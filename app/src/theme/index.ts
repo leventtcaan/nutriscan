@@ -27,6 +27,9 @@ export const colors = {
     accent: '#2438B8',
     onAccent: '#FFFFFF',
     danger: '#C4301C',
+    /** Behind the words that decided an answer. */
+    dangerSoft: '#FCEDEA',
+    cautionSoft: '#FFF6D6',
     outcome: {
       NOT_SUITABLE: { background: '#C4301C', text: '#FFFFFF' },
       CAUTION: { background: yellow, text: ink },
@@ -46,6 +49,8 @@ export const colors = {
     accent: '#8E9DFF',
     onAccent: ink,
     danger: '#FF8A73',
+    dangerSoft: '#3A2320',
+    cautionSoft: '#3A3420',
     outcome: {
       NOT_SUITABLE: { background: '#C4301C', text: '#FFFFFF' },
       CAUTION: { background: yellow, text: ink },

@@ -86,7 +86,7 @@ export function Misread({ misread, fix }: Pick<Words, 'misread'> & { fix: { labe
   const word = `“${first}”`;
   const text = rest.length > 0 ? t('words.misreadMore', { word, count: rest.length }) : t('words.misread', { word });
   return (
-    <View testID="misread" style={[styles.box, { backgroundColor: colors.soft }]}>
+    <View testID="misread" style={[styles.box, { backgroundColor: colors.paper }]}>
       <Text style={[typography.body, { color: colors.text }]}>{text}</Text>
       <Button variant="pill" align="start" label={fix.label} onPress={fix.onPress} />
     </View>
@@ -94,7 +94,7 @@ export function Misread({ misread, fix }: Pick<Words, 'misread'> & { fix: { labe
 }
 
 const styles = StyleSheet.create({
-  box: { gap: spacing.xs, borderRadius: 18, padding: spacing.md, marginTop: spacing.sm },
+  box: { gap: spacing.xs, borderRadius: 24, padding: spacing.md, marginBottom: spacing.sm },
   plain: { gap: spacing.xs, marginTop: spacing.sm },
   word: { gap: 2, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.xs },
   name: { fontWeight: '700' },

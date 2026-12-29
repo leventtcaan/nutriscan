@@ -10,14 +10,14 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 it('shows a list instead of the text as it was read, and the text on request', async () => {
   await render(<Ingredients {...labels.kek} words={[]} />);
   expect(screen.queryByTestId('label-text')).toBeNull();
-  expect(screen.getAllByTestId('ingredient')).toHaveLength(6);
+  expect(screen.getAllByTestId('ingredient')).toHaveLength(10);
   await press(t('ingredients.raw'));
   expect(screen.getByTestId('label-text')).toHaveTextContent(/Kek % 85 \[Buğday Unu/);
 });
 
 it('keeps what decided the result among the first rows, however far down the label it stands', async () => {
   await render(<Ingredients {...labels.kek} words={[word('Potasyum Sortat')]} />);
-  expect(screen.getAllByTestId('ingredient')).toHaveLength(7);
+  expect(screen.getAllByTestId('ingredient')).toHaveLength(11);
   expect(screen.getByLabelText(`${t('outcome.NOT_SUITABLE')}. Potasyum sorbat`)).toBeTruthy();
 });
 
@@ -26,7 +26,7 @@ it('opens the whole list and closes it again', async () => {
   await press(t('ingredients.all', { count: 16 }));
   expect(screen.getAllByTestId('ingredient')).toHaveLength(16);
   await press(t('product.textLess'));
-  expect(screen.getAllByTestId('ingredient')).toHaveLength(6);
+  expect(screen.getAllByTestId('ingredient')).toHaveLength(10);
 });
 
 it('counts what it could not recognise', async () => {
@@ -43,10 +43,10 @@ it('falls back to the words of the label when nothing was recognised', async () 
 });
 
 it('leaves the address on a pasted pack out, also of the text on request', async () => {
-  const record = { ingredients_text: labels.sos.text, shown_text: 'Glikoz şurubu, su', pack_statements: ['Eser miktarda gluten içerebilir.'] } as KnownProduct;
+  const record = { ingredients_text: labels.sos.text, shown_text: 'Glikoz şurubu, su', pack_statements: ['Eser miktarda gluten içerebilir.'], label: { seen_on: '2026-08-01', source: 'off-turkiye', url: null } } as KnownProduct;
   await render(<Ingredients {...labels.sos} words={[word('soya proteini')]} record={record} />);
   expect(screen.getByTestId('elsewhere')).toHaveTextContent(t('product.elsewhere', { words: 'soya proteini' }));
   expect(screen.getByTestId('traces')).toHaveTextContent(/gluten/);
-  await press(t('ingredients.raw'));
+  await press(t('record.from', { name: t('source.off') }));
   expect(screen.queryByText(/muhafaza/)).toBeNull();
 });

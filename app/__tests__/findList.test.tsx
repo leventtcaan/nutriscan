@@ -89,12 +89,16 @@ describe('the open product', () => {
     await render(<ResultsScreen client={api} onNavigate={jest.fn()} />);
     expect(await screen.findByText(t('record.seeking'))).toBeTruthy();
     await act(async () => found(listed));
-    expect(await screen.findByText(t('record.webNote'))).toBeTruthy();
+    const source = await screen.findByRole('button', { name: t('record.from', { name: 'ornek.com' }) });
+    // The source is always in sight, how the list was read only once it is opened.
+    expect(screen.queryByText(/yapay zek/iu)).toBeNull();
+    await fireEvent.press(source);
+    expect(screen.getByText(t('record.webNote'))).toBeTruthy();
     expect(jest.mocked(api.createAnalysis).mock.lastCall![0].ingredients_text).toContain('süt tozu');
     expect(getSession().unread).toBe(true);
     expect(screen.queryByText('Engel bulunmadı')).toBeNull();
     expect(getTrip()).toHaveLength(1);
-    await fireEvent.press(screen.getByText(t('record.sourceWeb', { site: 'ornek.com' })));
+    await fireEvent.press(screen.getByText(t('record.openSource')));
     expect(openURL).toHaveBeenCalledWith('https://www.ornek.com/gofret');
   });
 
@@ -102,12 +106,16 @@ describe('the open product', () => {
     startFromRecord(named);
     await render(<ResultsScreen client={client({ findList: jest.fn().mockResolvedValue(null) })} onNavigate={jest.fn()} />);
     await waitFor(() => expect(screen.getByText(t('record.nameNote'))).toBeTruthy());
+    // Nobody found a list, so nothing may claim that one was read.
+    expect(screen.queryByText(/yapay zek/iu)).toBeNull();
+    expect(screen.queryByTestId('ingredients')).toBeNull();
   });
 
   it('sends nobody to look for a list on a bottle of water', async () => {
     startFromRecord({ ...named, name: 'Örnek Su', ingredients_text: 'su', name_foods: null, pack_statements: [], nutrition: null, label: { ...listed.label, source: 'tgk-etiketleme-2017' } });
     await render(<ResultsScreen client={client({ createAnalysis: jest.fn().mockResolvedValue(answer('UNVERIFIED')) })} onNavigate={jest.fn()} />);
-    expect(await screen.findByText(t('record.waterNote'))).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('button', { name: t('record.from', { name: t('source.law') }) }));
+    expect(screen.getByText(t('record.waterNote'))).toBeTruthy();
     expect(screen.queryByText(t('record.scan'))).toBeNull();
     expect(screen.queryByTestId('nutrition')).toBeNull();
     expect(screen.getByText(new RegExp(t('record.waterLine')))).toBeTruthy();
