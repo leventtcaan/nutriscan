@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { keepOutOfBackup } from '../../../modules/label-ocr';
 import type { SettingsFile } from '../../state/settings';
 import type { PantryFiles } from './pantryStore';
 
@@ -14,9 +15,13 @@ async function shrink(uri: string, width: number): Promise<File | null> {
   }
 }
 
-function filesIn(folder: () => Directory, photoWidth: number): PantryFiles {
+/** `made` runs whenever the folder may be a new one. */
+function filesIn(folder: () => Directory, photoWidth: number, made?: (folder: Directory) => void): PantryFiles {
   const file = (name: string) => new File(folder(), name);
-  const openFolder = () => folder().create({ intermediates: true, idempotent: true });
+  const openFolder = () => {
+    folder().create({ intermediates: true, idempotent: true });
+    made?.(folder());
+  };
   return {
     list: () => (folder().exists ? folder().list().filter((entry) => entry instanceof File).map(({ name }) => name) : []),
     read: async (name) => (file(name).exists ? file(name).text() : null),
@@ -42,8 +47,41 @@ function filesIn(folder: () => Directory, photoWidth: number): PantryFiles {
 
 export const deviceFiles = filesIn(() => new Directory(Paths.document, 'pantry'), 600);
 
-/** Today's scans. The cache folder is not part of the phone's backup. Larger photos: the words are marked on them again. */
-export const tripFiles = filesIn(() => new Directory(Paths.cache, 'trip'), 1400);
+const inCache = () => new Directory(Paths.cache, 'trip');
+let history: Directory | null = null;
+
+/**
+ * What was looked at may stay for weeks, and the phone empties its cache folder when it needs room. So it stands beside the
+ * kept products, but outside the phone's backup: only what the user kept goes there (privacy.staysBody). Where a folder
+ * cannot be left out of the backup, it stays in the cache.
+ */
+function historyFolder(): Directory {
+  if (history) return history;
+  history = inCache();
+  try {
+    const lasting = new Directory(Paths.document, 'history');
+    const before = lasting.exists;
+    lasting.create({ intermediates: true, idempotent: true });
+    if (!keepOutOfBackup(lasting.uri) && !before) {
+      lasting.delete();
+      return history;
+    }
+    history = lasting;
+    if (inCache().exists) {
+      for (const entry of inCache().list()) {
+        const target = new File(lasting, entry.name);
+        if (entry instanceof File && !target.exists) entry.move(target);
+      }
+      inCache().delete();
+    }
+  } catch {
+    // The folder chosen so far is used.
+  }
+  return history;
+}
+
+/** The products looked at. Larger photos: the words are marked on them again. */
+export const tripFiles = filesIn(historyFolder, 1400, ({ uri }) => { if (uri !== inCache().uri) keepOutOfBackup(uri); });
 
 /** The list of product names; the phone may drop it, it is downloaded again. */
 export const catalogueFiles = filesIn(() => new Directory(Paths.cache, 'catalogue'), 0);

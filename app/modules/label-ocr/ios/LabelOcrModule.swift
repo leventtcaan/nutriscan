@@ -25,6 +25,13 @@ public class LabelOcrModule: Module {
       Self.removePhoto(url)
     }
 
+    Function("keepOutOfBackup") { (url: URL) -> Bool in
+      var folder = url
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      return (try? folder.setResourceValues(values)) != nil
+    }
+
     AsyncFunction("readBarcode") { (url: URL) -> String? in try LabelReader.readBarcode(url: url) }
       .runOnQueue(Self.queue)
 
