@@ -38,6 +38,8 @@ interface LabelOcrModule {
   readBarcode?(photoUri: string): Promise<string | null>;
   /** iPhone only; missing on Android. */
   copies?(photoUri: string, side: number, share: number, quality: number): Promise<Copies>;
+  /** iPhone only; missing on Android. */
+  keepOutOfBackup?(folderUri: string): boolean;
   cancelReading(upTo: number): void;
   forgetPhoto(photoUri: string): void;
 }
@@ -71,6 +73,11 @@ export async function readBarcode(photoUri: string): Promise<string | null> {
  */
 export async function makeCopies(photoUri: string, side: number, share: number, quality: number): Promise<Copies | null> {
   return await module?.copies?.(photoUri, side, share, quality) ?? null;
+}
+
+/** Leaves a folder and everything in it out of the phone's backup. False when that is not possible here. */
+export function keepOutOfBackup(folderUri: string): boolean {
+  return module?.keepOutOfBackup?.(folderUri) ?? false;
 }
 
 /** Stops every reading asked for so far, running or waiting; their promises reject. */
