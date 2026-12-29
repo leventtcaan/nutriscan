@@ -76,7 +76,7 @@ export function openAnswer(result: ConditionResult, mentions: Mentions, label: L
   const low = lowAmount(result, mentions);
   if (low) {
     const headline = t(`results.low.${low.what}`, { amount: low.amount });
-    return { kind: 'low', headline, brief: headline, line: null, food: null, placed: [] };
+    return { kind: 'low', headline, brief: t(`open.low.${low.what}`), line: null, food: null, placed: [] };
   }
   const open = (headline: string, brief = headline, line: string | null = null): OpenAnswer => ({ kind: 'open', headline, brief, line, food: null, placed: [] });
   const [cause] = unverifiedCauses(result, mentions);
@@ -105,8 +105,9 @@ export function openAnswer(result: ConditionResult, mentions: Mentions, label: L
   }
 }
 
-/** The least settled first: "Süt listede yok" must not stand above a condition with something still open. */
-const ORDER = { possible: 0, open: 1, asking: 2, low: 3, absent: 4 } as const;
+/** The least settled first: "Süt listede yok" must not stand above a condition with something still open. What is named on
+ * the list weighs more than a number the answer does not rest on. */
+const ORDER = { possible: 0, open: 1, asking: 2, absent: 3, low: 4 } as const;
 export const openOrder = (answer: OpenAnswer | null) => (answer ? ORDER[answer.kind] : 1);
 
 /** For a person or a product: what is least settled speaks for all of them. Null while something stronger was found. */

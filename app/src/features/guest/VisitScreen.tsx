@@ -28,7 +28,7 @@ export function VisitScreen({ id, onBack }: { id: string; onBack: () => void }) 
     return <Code id={id} name={person.name} conditions={person.conditions} names={conditionNames(person.conditions, catalog, remembered)} onBack={() => setWay(null)} />;
   }
   return (
-    <Screen onBack={onBack} title={t('visit.open')}>
+    <Screen background={colors.canvas} onBack={onBack} title={t('visit.open')}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.question, { color: colors.text }]}>{t('visit.question')}</Text>
       {([['code', 'visit.hasApp'], ['message', 'visit.noApp']] as const).map(([next, key]) => (
         <Pressable
@@ -37,7 +37,7 @@ export function VisitScreen({ id, onBack }: { id: string; onBack: () => void }) 
           accessibilityLabel={t(key)}
           accessibilityHint={t(`${key}Note`)}
           onPress={() => setWay(next)}
-          style={({ pressed }) => [styles.way, { backgroundColor: colors.soft }, pressed && styles.dimmed]}
+          style={({ pressed }) => [styles.way, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
         >
           <View style={styles.fill}>
             <Text style={[styles.wayTitle, { color: colors.text }]}>{t(key)}</Text>

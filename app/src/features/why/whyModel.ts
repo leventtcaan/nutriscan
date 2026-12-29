@@ -92,9 +92,10 @@ function ruleSources(reasons: readonly Reason[]): WhySource[] {
     let entry = sources.get(key);
     if (!entry) {
       entry = {
-        title: sourceTitle(source.document),
+        // The registry holds its own English title for our decisions; every other document keeps its official name.
+        title: source.source_type === 'team_decision' ? t('source.ekip-karari') : sourceTitle(source.document),
         section: displayText(source.section),
-        teamDecision: source.source_type === 'team_decision',
+        teamDecision: source.source.source_type === 'team_decision',
         url: webUrl(source.url),
         rules: [],
       };
@@ -182,7 +183,7 @@ export function viewFromWhy(
     absent: open?.kind === 'absent',
     placed: open?.placed ?? [],
     accessibilityLabel: [name, open?.headline, label].filter(Boolean).join(', '),
-    summary: open?.line && open.kind !== 'open' ? open.line : summaryInReasons ? null : summary,
+    summary: open?.kind === 'possible' || (open?.kind === 'absent' && !result.reasons.length) ? open.line : summaryInReasons ? null : summary,
     reasons,
     fullReasons: unique(fullReasons),
     otherReasons: [...otherReasons.values()],
@@ -193,7 +194,7 @@ export function viewFromWhy(
     sources: ruleSources(result.reasons),
     matched,
     unknown,
-    asking: openLines(result, response.mentions),
+    asking: openLines(result, response.mentions, open?.kind === 'absent'),
     coverageNote: coverageNoteText(result.coverage.note_tr || condition?.coverage_note_tr || ''),
     research: (result.evidence ?? []).map((record) => ({
       source: displayText(record.source),

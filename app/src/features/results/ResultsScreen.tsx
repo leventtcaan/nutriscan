@@ -131,7 +131,7 @@ const ResultBanner = memo(function ResultBanner({ card, personName, who, note, o
       <View style={styles.fill}>
         <Text maxFontSizeMultiplier={1.6} style={[typography.note, styles.rowName, { color: text }]}>{personName ? t('results.forWho', { name: personName }) : t('results.forYou')}</Text>
         <Text maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: text }]}>{card.headline ?? card.label}</Text>
-        {card.headline && <Text style={[typography.body, styles.openTitle, { color: text }]}>{card.label}</Text>}
+        {card.headline && <Text style={[typography.body, styles.under, { color: text }]}>{card.label}</Text>}
         <Text style={[typography.body, { color: text }]}>
           {[!card.headline?.includes(card.shortName) && card.shortName, note ?? shortLine(card)].filter(Boolean).join(t('results.separator'))}
         </Text>
@@ -414,7 +414,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           <View style={styles.fill}>
             <Text maxFontSizeMultiplier={1.6} style={[typography.note, styles.rowName, { color: colors.text }]}>{activeName ? t('results.forWho', { name: activeName }) : t('results.forYou')}</Text>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: colors.text }]}>{first.headline ?? first.label}</Text>
-            {first.headline && <Text style={[body, styles.openTitle]}>{first.label}</Text>}
+            {first.headline && <Text style={[body, styles.under]}>{first.label}</Text>}
             <Text style={body}>
               {noRules ? t('results.combinedNoRules', { count: cards.length }) : noteFor(first) ?? displaySentence(first.line.text)}
             </Text>
@@ -587,7 +587,9 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     const shown = openShown[absentHere ? 'absent' : 'open'];
     const names = cards.map(({ shortName, open }) => (absentHere && open?.food) || shortName).filter((name, index, all) => all.indexOf(name) === index);
     const [only] = cards;
-    const title = cards.length === 1 && only.headline ? only.headline
+    // The same words as the answer above would read as if it were said twice.
+    const repeated = view.status === 'content' && view.cards[0].headline === only.headline;
+    const title = cards.length === 1 && only.headline ? repeated ? only.shortName : only.headline
       : !absentHere ? t(also ? 'results.openAlso' : 'results.open', { count: cards.length })
         : names.length > 3 ? t('open.absentCount', { count: names.length }) : t('open.absentMany', { foods: names.join(', ') });
     const under = cards.length === 1 && only.headline ? shortLine(only) : absentHere && names.length <= 3 ? t('open.absentLine') : names.join(', ');
@@ -746,6 +748,7 @@ const styles = StyleSheet.create({
   outcomeText: { ...typography.note, fontWeight: '700' },
   openHead: { ...touchTarget, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   openTitle: { fontWeight: '600' },
+  under: { fontWeight: '600', marginTop: 4, marginBottom: 2 },
   rowAction: { paddingLeft: 60, marginBottom: spacing.xs },
   explanation: { gap: 4, paddingVertical: spacing.sm },
   unreadActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },

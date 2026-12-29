@@ -5,6 +5,12 @@ import { openAnswer, worstOpen } from '../src/features/results/openAnswer';
 import { withUnreadLines } from '../src/features/results/outcomeExplanation';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { viewFromAnalysis } from '../src/features/results/resultsModel';
+import { badge } from '../src/features/pantry/badge';
+import { evaluator } from '../src/features/pantry/evaluations';
+import type { Product } from '../src/features/pantry/pantryStore';
+import { ingredientList } from '../src/features/results/ingredientList';
+import { viewFromWhy } from '../src/features/why/whyModel';
+import type { Person } from '../src/state/people';
 import { askWords, forgetWords, uncertainWords } from '../src/features/results/wordStore';
 import { t } from '../src/i18n';
 import { updateSession } from '../src/state/session';
@@ -113,6 +119,39 @@ it('the screen says it large as soon as the words are known, with the outcome un
   await waitFor(() => expect(screen.getByText('Süt listede yok')).toBeTruthy());
   expect(screen.getByText('Doğrulanamadı')).toBeTruthy();
   expect(screen.queryByText('Engel bulunmadı')).toBeNull();
+});
+
+it('"Neden?" asks for no word that is already explained', async () => {
+  const question = { kind: 'unread', outcome: 'NOT_SUITABLE', mention_ids: ['guar gum'] };
+  const result = open('sut_alerjisi', { open_questions: [question] });
+  const mentions = [mention('un'), mention('guar gum', 'unknown')];
+  const why = () => viewFromWhy(response(mentions, result), 'sut_alerjisi', []);
+  expect(why()).toMatchObject({ absent: false, asking: [expect.stringContaining('guar gum')] });
+  await askWords(['guar gum'], teller(meaning('guar gum', [])));
+  expect(why()).toMatchObject({ absent: true, headline: 'Süt listede yok', asking: [], placed: ['guar gum'], outcome: 'UNVERIFIED' });
+});
+
+it('on a shelf each reason stands with the people it is about', async () => {
+  const people = [
+    { id: 'a', name: 'Elif', color: '#000', conditions: ['sut_alerjisi'] }, { id: 'b', name: 'Kerem', color: '#000', conditions: ['soya_alerjisi'] },
+  ] as unknown as Person[];
+  await askWords(['lesitin'], teller(meaning('lesitin', ['soy'])));
+  const product = { id: 'p', name: 'Kraker', shelf: 'buy', checkedAt: 1, ingredientsText: 'un, lesitin', basis: 'per_100g', nutrition: {}, complete: true, photo: null } as unknown as Product;
+  const conditions = ['sut_alerjisi', 'soya_alerjisi'];
+  const answer = response([mention('un'), mention('lesitin', 'unknown')], open('sut_alerjisi'), open('soya_alerjisi'));
+  evaluator.learn(product, conditions, answer);
+  const shown = badge(product, people, conditions);
+  expect(shown).toMatchObject({ outcome: 'UNVERIFIED', everyone: false, open: { kind: 'possible', headline: 'Soya olabilir' }, why: 'Listede yok: Elif' });
+  expect(shown.people.map(({ name }) => name)).toEqual(['Kerem']);
+  expect(badge(product, people.slice(0, 1), conditions)).toMatchObject({ everyone: true, open: { kind: 'absent' }, why: t('open.absentLine') });
+});
+
+it('lists an explained word with the others, and leaves out a line that is no ingredient', () => {
+  const mentions = [mention('un'), mention('guar gum', 'unknown'), mention('parti no', 'unknown'), mention('xqzt', 'unknown')];
+  const kinds: Record<string, 'ingredient' | 'other'> = { 'guar gum': 'ingredient', 'parti no': 'other' };
+  const list = ingredientList({ text: 'un, guar gum, parti no, xqzt', mentions, words: [], kindOf: (raw) => kinds[raw] ?? null });
+  expect(list.rows.map((row) => row.text)).toEqual(['Un', 'Guar gum']);
+  expect(list.unread).toEqual(['xqzt']);
 });
 
 it('uses no forbidden word', () => {

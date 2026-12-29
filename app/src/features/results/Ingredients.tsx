@@ -9,11 +9,18 @@ import { fixed, spacing, typography, useTheme } from '../../theme';
 import { ingredientList, type Piece } from './ingredientList';
 import type { MarkedWord } from './marks';
 import { productFacts } from './productFacts';
+import { meaningOf, useWordVersion } from './wordStore';
 import { SourceRow } from './SourceRow';
 
 /** So many stand open; the ones that decided a result are always among them. */
 const FIRST = 10;
 const FEW = 5;
+
+/** Not in our list, but its meaning is known: an ingredient like the others, or no ingredient at all. */
+function kindOf(raw: string) {
+  const meaning = meaningOf(raw.replace(/\s+/gu, ' ').trim());
+  return meaning?.known ? meaning.kind ?? null : null;
+}
 
 interface IngredientsProps {
   /** The text that was analysed. */
@@ -34,7 +41,11 @@ export function Ingredients({ text, mentions, words, record = null, open = false
   const { colors } = useTheme();
   const [all, setAll] = useState(false);
   const [unreadPressed, setUnreadPressed] = useState<boolean | null>(null);
-  const { rows, traces, unread, elsewhere } = useMemo(() => ingredientList({ text, mentions, words, record }), [mentions, record, text, words]);
+  const told = useWordVersion();
+  const { rows, traces, unread, elsewhere } = useMemo(() => ingredientList({ text, mentions, words, record, kindOf }),
+    // Words are explained while the list is on the screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mentions, record, text, words, told]);
   const facts = useMemo(() => productFacts({ mentions }), [mentions]);
   const raw = [record?.shown_text ?? record?.ingredients_text ?? text, ...(record?.pack_statements ?? [])].join('\n').trim();
   if (!raw) return null;

@@ -7,7 +7,7 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import type { Person } from '../../state/people';
 import { typography, useTheme } from '../../theme';
-import type { OpenAnswer } from '../results/openAnswer';
+import { type OpenAnswer, openOrder } from '../results/openAnswer';
 import { OUTCOME_SEVERITY } from '../results/outcomeExplanation';
 import { evaluator, worstFor } from './evaluations';
 import { PackPicture } from './Pack';
@@ -53,8 +53,20 @@ export function badge(product: Product, people: readonly Person[], conditions: r
   const reasons = outcome ? evaluator.reasons(product, conditions, [...new Set(about.flatMap(({ conditions: ids }) => ids))], outcome) : [];
   // Without a finding there are no words to name, and one reason for each condition would be a list of the same thing.
   const words = [...new Set(reasons.flatMap(({ reason }) => (outcome === 'UNVERIFIED' ? reason : reason.split(', '))))];
-  const open = outcome === 'UNVERIFIED' ? evaluator.open(product, conditions, about.flatMap(({ conditions: ids }) => ids)) : null;
-  const why = open ? open.kind === 'absent' ? open.line : open.brief === open.headline ? null : open.headline : (outcome === 'UNVERIFIED' && words.length > 1 ? t('pantry.nothingFound') : words.slice(0, 2).join(', ')) || null;
+  // Open for everyone, but not for the same reason: each reason stands with the people it is about.
+  const groups = new Map<string, { open: OpenAnswer; people: Person[] }>();
+  if (outcome === 'UNVERIFIED') {
+    for (const person of about) {
+      const answer = evaluator.open(product, conditions, person.conditions);
+      if (answer) groups.set(answer.brief, { open: answer, people: [...groups.get(answer.brief)?.people ?? [], person] });
+    }
+  }
+  const [first, ...rest] = [...groups.values()].sort((a, b) => openOrder(a.open) - openOrder(b.open));
+  // Somebody without a reason of their own: then the outcome itself is said for all.
+  const open = first && [first, ...rest].flatMap((group) => group.people).length === about.length ? first.open : null;
+  if (open) about = first.people;
+  const others = rest.map((group) => t('open.about', { what: group.open.brief, names: group.people.map(displayName).join(', ') })).join(t('results.separator'));
+  const why = open ? others || open.line || (open.brief === open.headline ? null : open.headline) : (outcome === 'UNVERIFIED' && words.length > 1 ? t('pantry.nothingFound') : words.slice(0, 2).join(', ')) || null;
   return { why, open, outcome, people: about, shared: people.length > 1, everyone: about.length === people.length, status, clear: people.length > 0 && !outcome && !missing };
 }
 
@@ -106,7 +118,7 @@ export function BadgeLine({ badge: { outcome, people, shared, everyone, status, 
           {[open?.brief ?? t(`outcome.${result}`), who].filter(Boolean).join(t('results.separator'))}
         </Text>
       )}
-      {why && <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[typography.note, { color: colors.muted }]}>{capitalize(why)}</Text>}
+      {(why || open) && <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[typography.note, { color: colors.muted }]}>{[open && t('outcome.UNVERIFIED'), why && capitalize(why)].filter(Boolean).join(t('results.separator'))}</Text>}
       {status && (
         <Text testID={`badge-${status}`} maxFontSizeMultiplier={1.6} style={[typography.note, { color: colors.muted }]}>{t(`pantry.${status}`)}</Text>
       )}

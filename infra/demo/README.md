@@ -12,7 +12,7 @@ Danışman demosu için: telefon evdeki bilgisayara değil bu adrese bağlanır.
 1. `bash infra/demo/kur.sh <ssh adı> <bu bilgisayardaki ürün veritabanı>`: son commit'i kurar. Tekrar çalıştırmak günceller; okunmuş paketler kalır.
 2. İlk kurulumda alan adına `A` kaydı eklenir. `nutriscan.caddy.ornek` içindeki `@ALAN_ADI@` ve `@ANAHTAR@` (sunucudaki `.env`)
    doldurulup vekilin site klasörüne konur. Önce `caddy validate`, sonra `caddy reload`: hatalı dosya öteki siteleri de durdurur.
-3. Bilinmeyen paketi yapay zekânın okuması için sunucuda `llm.env` (`chmod 600`): `NUTRISCAN_PACKS_API_KEY`, `NUTRISCAN_PACKS_MODEL`. İçindekileri bilinmeyen ürünü internette araması için aynı dosyada `NUTRISCAN_LISTS_API_KEY`, `NUTRISCAN_LISTS_MODEL`.
+3. Bilinmeyen paketi yapay zekânın okuması için sunucuda `llm.env` (`chmod 600`): `NUTRISCAN_PACKS_API_KEY`, `NUTRISCAN_PACKS_MODEL`. İçindekileri bilinmeyen ürünü internette araması için aynı dosyada `NUTRISCAN_LISTS_API_KEY`, `NUTRISCAN_LISTS_MODEL`. Tanınmayan kelimeler için `NUTRISCAN_WORDS_API_KEY`, `NUTRISCAN_WORDS_MODEL`; yoksa "listede yok" daha az çıkar.
    Günlük sınır `GUNLUK_PAKET` (200).
 
 **Geri alma:** önceki commit'te 1. adım. **Silme:** site dosyasını kaldır, vekili yeniden yükle, `bash infra/demo/sil.sh <ssh adı>`.

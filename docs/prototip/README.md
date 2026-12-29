@@ -58,6 +58,8 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
   "Doğrulanamadı" yazar. "Listede yok"un simgesi soru işareti değil liste, rengi aynı gridir; yeşil kullanılmaz. Listelerde kısa hâli "Listede yok"tur.
 - **Geri gidiş (29 Aralık):** kapatmak ve geri gitmek ekranın açıldığı yere döner (geçmiş, kayıtlı ürün, karşılaştırma); altta bir şey yoksa ana sayfaya. Kamera ve önceki ürünün
   sonucu geri giderken karşına çıkmaz. Sonuçtan açılan Aile sayfasında alt menü yerine geri düğmesi durur.
+- **Aynı kart düzeni her yerde (29 Aralık):** "Neden?", kişi, misafirlik ve "Sonuçlar ne demek?" sayfaları da gri zemin üstünde beyaz karttır. Listelerde her neden kendi kişisiyle yazar
+  ("Listede yok · Elif", altında "Tuz düşük: Kerem"). Anlaşılan kelime öbür içeriklerle birlikte durur, "Tanımadığım yazılar"da yalnız gerçekten çözülmeyen kalır.
 - **Yalnız içindekiler (29 Aralık):** kayıtta paketin bütün arka yüzü varsa ekranda yalnız liste durur, uzunsa katlanır. Sonucu belirleyen kelime listenin
   dışındaysa altında "Paketin kalanında yazıyor: yumurta" görünür.
 - **Ayarlar (29 Aralık):** açık/koyu/otomatik görünüm (yalnız uygulama için), kendiliğinden okuma, ön yüzden tanıma, ışık, kamera izni, ürün listesini yenileme, tanıtımı
