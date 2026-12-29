@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { PantryFiles } from '../pantry/pantryStore';
@@ -76,6 +77,15 @@ async function refresh(client: ApiClient, now: () => number, force: boolean) {
 export function loadCatalogue({ client = api, now = Date.now, force = false }: { client?: ApiClient; now?: () => number; force?: boolean } = {}): Promise<void> {
   running ??= refresh(client, now, force).finally(() => { running = null; });
   return running;
+}
+
+/** Now, and each time the user comes back: at the start there may have been no connection, and an app stays open for days. */
+export function keepCatalogue(client: ApiClient = api): () => void {
+  void loadCatalogue({ client });
+  const subscription = AppState.addEventListener('change', (next) => {
+    if (next === 'active') void loadCatalogue({ client });
+  });
+  return () => subscription.remove();
 }
 
 /** Null while there is no list on the phone. */

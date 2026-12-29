@@ -5,7 +5,7 @@ import { forgetPhoto } from '../modules/label-ocr';
 import { catalogueFiles, deviceFiles, settingsFile, tripFiles } from '../src/features/pantry/deviceFiles';
 import { connectPantry } from '../src/features/pantry/pantry';
 import { createPantry } from '../src/features/pantry/pantryStore';
-import { connectCatalogue, loadCatalogue } from '../src/features/products/catalogueStore';
+import { connectCatalogue, keepCatalogue } from '../src/features/products/catalogueStore';
 import { connectScan } from '../src/features/results/photo';
 import { locateText } from '../src/features/scan/locateText';
 import { clearScan, getScan, setScan, useScan } from '../src/features/scan/scanStore';
@@ -18,7 +18,7 @@ import { useReducedMotion, useTheme } from '../src/theme';
 connectSettings(settingsFile);
 connectPantry(createPantry(deviceFiles));
 connectCatalogue(catalogueFiles);
-void loadCatalogue();
+keepCatalogue();
 connectTrip(tripFiles, { onUnused: forgetPhoto });
 connectScan({ useScan, getScan, setScan, clearScan, locateText });
 
