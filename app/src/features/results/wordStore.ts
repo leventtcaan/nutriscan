@@ -24,8 +24,8 @@ function changed() {
 }
 
 const spaced = (raw: string) => raw.replace(/\s+/gu, ' ').trim();
-/** Numbers and signs alone name nothing. */
-const saysSomething = (word: string) => /\p{L}{2}/u.test(word);
+/** Amounts and signs alone name nothing; three digits or more can be the number of an additive. */
+const saysSomething = (word: string) => /\p{L}{2}|(?<![\d.,])\d{3,4}(?![\d.,])/u.test(word);
 
 /** Not in our list, or only similar to something in it. */
 export const isUncertain = ({ match }: Pick<Mention, 'match'>) => UNREAD.has(match.method) || (match.method === 'fuzzy' && (match.score ?? 0) < 1);

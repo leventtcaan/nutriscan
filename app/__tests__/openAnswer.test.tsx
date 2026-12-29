@@ -67,6 +67,13 @@ describe('"listede yok"', () => {
     expect(milk([mention('un')], { unknown_mentions: ['gone'] })).toBeNull();
   });
 
+  it('does not skip an additive that is only a code: E1105 comes from egg', () => {
+    for (const code of ['E1105', 'e 1105', 'E-1105', 'INS 1105', '1105']) {
+      expect(openAnswer(open('yumurta_alerjisi') as never, [mention('un'), mention(code, 'unknown')], String)).toMatchObject({ kind: 'open' });
+    }
+    expect(openAnswer(open('yumurta_alerjisi') as never, [mention('un'), mention('% 12', 'unknown')], String)).toMatchObject({ kind: 'absent' });
+  });
+
   it('says of a record that it rests on one', () => {
     const mentions = [mention('un')];
     const [kept] = withUnreadLines(response(mentions, open('sut_alerjisi')), 'record').results;
