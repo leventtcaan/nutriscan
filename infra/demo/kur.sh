@@ -3,7 +3,7 @@
 # Sends the committed code, the product data and nothing else. The proxy is changed by hand (README.md).
 set -euo pipefail
 sunucu=$1; kaynak=$2; kok=$(cd "$(dirname "$0")/../.." && pwd); surum=$(git -C "$kok" rev-parse --short HEAD); yer=nutriscan-demo
-pg_dump=$(command -v pg_dump || echo /opt/homebrew/opt/postgresql@18/bin/pg_dump)
+pg_dump=/opt/homebrew/opt/postgresql@18/bin/pg_dump; [ -x "$pg_dump" ] || pg_dump=pg_dump      # not older than the database (18)
 
 ssh "$sunucu" "mkdir -p -m 700 $yer"
 git -C "$kok" archive HEAD service data .dockerignore | ssh "$sunucu" "rm -rf $yer/kod && mkdir $yer/kod && tar x -C $yer/kod"
