@@ -11,6 +11,27 @@ export interface Mark {
   outcome: Outcome;
   /** Short note such as "gluten". */
   tag: string | null;
+  /** How many letters stand in the box, when all of them are known to. */
+  letters?: number;
+}
+
+/** Letters are never this many times taller than wide; the rest is room for a box that sits a little off the word. */
+const TALLEST = 4;
+const SMALL = 24;
+
+/**
+ * The box as drawn. Round a tilted word the reader's box also covers the line under it, and on tight print the
+ * margins of two marks would run into each other; the middle of the box is the word either way.
+ */
+export function markRect({ box, letters }: Pick<Mark, 'box' | 'letters'>, frame: Pick<Rect, 'width' | 'height'>) {
+  const width = box.width * frame.width;
+  const read = box.height * frame.height;
+  const height = letters ? Math.min(read, Math.max((width / letters) * TALLEST, 10)) : read;
+  const reach = Math.min(6, height * 0.2);
+  return {
+    left: box.x * frame.width - reach, top: box.y * frame.height + (read - height) / 2 - reach,
+    width: width + 2 * reach, height: height + 2 * reach,
+  };
 }
 
 function MarkView({ mark, frame, delay, reduceMotion }: { mark: Mark; frame: Rect; delay: number; reduceMotion: boolean }) {
@@ -27,19 +48,17 @@ function MarkView({ mark, frame, delay, reduceMotion }: { mark: Mark; frame: Rec
     return () => animation.stop();
   }, [delay, progress, reduceMotion]);
 
-  const { box, outcome, tag } = mark;
+  const { outcome, tag } = mark;
   const refused = outcome === 'NOT_SUITABLE';
-  const reach = refused ? 6 : 4;
-  const width = box.width * frame.width + 2 * reach;
-  const height = box.height * frame.height + 2 * reach;
+  const rect = markRect(mark, frame);
   const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [1.25, 1] });
 
   return (
     <Animated.View
       testID={`mark-${outcome}`}
-      style={[styles.mark, { left: box.x * frame.width - reach, top: box.y * frame.height - reach, width, height, opacity: progress, transform: [{ scale }] }]}
+      style={[styles.mark, { ...rect, opacity: progress, transform: [{ scale }] }]}
     >
-      <View style={[styles.fill, refused ? styles.refused : outcome === 'CAUTION' ? styles.caution : styles.open]} />
+      <View style={[styles.fill, refused ? styles.refused : outcome === 'CAUTION' ? styles.caution : styles.open, rect.height < SMALL && styles.thin]} />
       {tag && (
         <View style={styles.tagPlace}>
           <View style={[styles.tag, { backgroundColor: refused ? fixed.mark : fixed.yellow }]}>
@@ -147,6 +166,7 @@ const styles = StyleSheet.create({
   refused: { borderWidth: 3, borderColor: fixed.mark, backgroundColor: '#E5341A26' },
   caution: { borderWidth: 3, borderColor: fixed.yellow, backgroundColor: '#FFD84A4D' },
   open: { borderWidth: 3, borderColor: '#868B96' },
+  thin: { borderWidth: 2, borderRadius: 5 },
   // Wider than the mark, so the note of a short word is not broken to the width of that word.
   tagPlace: { position: 'absolute', bottom: '100%', left: -90, right: -90, alignItems: 'center', marginBottom: 3 },
   tag: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 8 },

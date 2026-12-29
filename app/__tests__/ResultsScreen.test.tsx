@@ -129,6 +129,8 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     expect(screen.queryAllByTestId('result-card')).toHaveLength(0);
     expect(within(group).getByText(t('results.combinedNoRules', { count: allIds.length }))).toBeTruthy();
     expect(within(group).getByText('Doğrulanamadı')).toBeTruthy();
+    expect(screen.queryByText(label)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t('ingredients.raw') }));
     expect(screen.getByText(label)).toBeTruthy();
     await fireEvent.press(within(group).getByRole('button', { name: t('results.why') }));
     expect(within(group).getAllByRole('button')).toHaveLength(allIds.length + 1);

@@ -149,10 +149,10 @@ export function viewFromWhy(
   const matched = unique(result.reasons.flatMap((reason) => reason.mention_ids ?? []))
     .flatMap((id): WhyMention[] => {
       const mention = mentionById.get(id);
-      const text = mentionText(mention);
+      const text = mention ? mentionName(mention) : null;
       if (!mention?.match.concept_id || !text) return [];
-      // What the word was recognised as: the right spelling of a misread one, the name behind an E number.
-      const concept = mention.match.method === 'e_code' ? displayText(mention.match.concept_name_tr) : mentionName(mention);
+      // The name behind an E number. The right spelling of a misread word is in the list of ingredients.
+      const concept = mention.match.method === 'e_code' ? displayText(mention.match.concept_name_tr) : null;
       const sameAsText = concept?.toLocaleLowerCase('tr-TR') === text.toLocaleLowerCase('tr-TR');
       return [{
         id,

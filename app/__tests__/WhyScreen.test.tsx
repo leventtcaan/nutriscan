@@ -7,7 +7,7 @@ import type { AnalysisResponse } from '../src/api/types';
 import { WhyScreen } from '../src/features/why/WhyScreen';
 import { t } from '../src/i18n';
 import { findForbidden } from '../src/i18n/forbidden';
-import { resetSession, updateSession } from '../src/state/session';
+import { getSession, resetSession, updateSession } from '../src/state/session';
 import serviceResponses from './reviewedServiceResponses.json';
 
 type JsonNode = { children?: (JsonNode | string)[] | null } | string | null;
@@ -34,7 +34,8 @@ function enriched(): AnalysisResponse {
 
 beforeEach(() => {
   resetSession();
-  updateSession({ catalog: conditionsFixture.conditions, analysis: enriched() });
+  const analysis = enriched();
+  updateSession({ catalog: conditionsFixture.conditions, analysis, draft: { ...getSession().draft, ingredientsText: analysis.mentions.map(({ raw }) => raw).join(', ') } });
 });
 
 const openRules = () => fireEvent.press(screen.getByRole('button', { name: t('why.rules') }));
@@ -47,7 +48,9 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(screen.queryByText(/bulunan:|varsayılan|beyan:/)).toBeNull();
     expect(screen.getByText('buğday unu')).toBeTruthy();
     expect(screen.getByText('gluten içeren tahıllar')).toBeTruthy();
-    expect(screen.getByRole('header', { name: t('why.unknown') })).toBeTruthy();
+    // What could not be recognised is counted, not poured out between the ingredients.
+    expect(screen.queryByText('xyzabc')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t('ingredients.unread', { count: 1 }) }));
     expect(screen.getByText('xyzabc')).toBeTruthy();
     expect(screen.getByText(t('source.eu-1169-2011'))).toBeTruthy();
     expect(screen.getByText('Ek II md. 1')).toBeTruthy();
@@ -186,7 +189,6 @@ describe('WhyScreen (07 §3 Neden?)', () => {
   it('empty sections are hidden (amount rule: no chips, no unknown, no research)', async () => {
     await render(<WhyScreen conditionId="diyabet" onBack={jest.fn()} />);
     expect(screen.getByRole('header', { name: t('why.coverage') })).toBeTruthy();
-    expect(screen.queryByRole('header', { name: t('why.unknown') })).toBeNull();
     expect(screen.queryByRole('button', { name: t('why.research') })).toBeNull();
     expect(screen.queryByText(t('why.researchNote'))).toBeNull();
   });

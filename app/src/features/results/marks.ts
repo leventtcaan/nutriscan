@@ -40,8 +40,12 @@ function sameBox(a: Box, b: Box): boolean {
 export function placeWords(words: readonly MarkedWord[], locate: (text: string) => Box[]): Mark[] {
   const marks: Mark[] = [];
   for (const { raw, outcome, tag } of words) {
-    locate(raw).forEach((box, index) => {
-      if (!marks.some((mark) => sameBox(mark.box, box))) marks.push({ box, outcome, tag: index === 0 ? tag : null });
+    const boxes = locate(raw);
+    const letters = raw.replace(/\s+/gu, ' ').length;
+    // A phrase in several boxes may be split over two lines; a single word is whole in each.
+    const whole = boxes.length === 1 || !/\s/u.test(raw);
+    boxes.forEach((box, index) => {
+      if (!marks.some((mark) => sameBox(mark.box, box))) marks.push({ box, outcome, tag: index === 0 ? tag : null, ...(whole && { letters }) });
     });
   }
   return marks;
@@ -56,31 +60,6 @@ export function wholePhrase(text: string, phrase: string, from = 0): number {
     if (!inWord(text[start - 1]) && !inWord(text[start + phrase.length])) return start;
   }
   return -1;
-}
-
-/** Splits the text for display when there is no photo to mark. */
-export function highlight(text: string, words: readonly MarkedWord[]): { text: string; outcome: Outcome | null }[] {
-  // The label's line breaks go to the service; on screen a phrase must be found across them.
-  const source = text.normalize('NFC').replace(/\s+/gu, ' ');
-  const folded = fold(source);
-  const found: { start: number; end: number; outcome: Outcome }[] = [];
-  // Lower-casing can change the length of a few characters; without a one-to-one match nothing is marked.
-  for (const { raw, outcome } of folded.length === source.length ? words : []) {
-    const phrase = raw.normalize('NFC').replace(/\s+/gu, ' ');
-    const start = wholePhrase(folded, fold(phrase));
-    const end = start + phrase.length;
-    if (start >= 0 && !found.some((other) => start < other.end && end > other.start)) found.push({ start, end, outcome });
-  }
-  found.sort((a, b) => a.start - b.start);
-  const parts: { text: string; outcome: Outcome | null }[] = [];
-  let position = 0;
-  for (const { start, end, outcome } of found) {
-    if (start > position) parts.push({ text: source.slice(position, start), outcome: null });
-    parts.push({ text: source.slice(start, end), outcome });
-    position = end;
-  }
-  if (position < source.length) parts.push({ text: source.slice(position), outcome: null });
-  return parts;
 }
 
 /** Where to look when no word is marked: the ingredients block. */
