@@ -1,0 +1,48 @@
+# The demo on a server that already runs other sites behind one Caddy: draft rules, shown as such on every screen, for the
+# people who were given the address. Not staging and not production (docs/yayin/kurulum.md). Started by kur.sh, removed by sil.sh.
+name: nutriscan-demo
+
+services:
+  servis:
+    image: nutriscan-demo:${SURUM:?started by kur.sh}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["python", "/demo/app/scripts/demo_service.py", "8000", "--lan"]
+    environment:
+      NUTRISCAN_ENV: demo
+      FORWARDED_ALLOW_IPS: ${VEKIL_AGI:?network of the proxy}
+      NUTRISCAN_PRODUCTS_DSN: "host=veritabani dbname=nutriscan_demo user=okur password=${OKUR_PAROLASI:?}"
+      NUTRISCAN_PACKS_DSN: "host=veritabani dbname=nutriscan_demo user=yazar password=${YAZAR_PAROLASI:?}"
+      NUTRISCAN_PACKS_PER_DAY: "${GUNLUK_PAKET:-200}"
+    # The key of the language model. Without this file unknown packs are not read and everything else works.
+    env_file: [{ path: ./llm.env, required: false }]
+    volumes: ["./demo_service.py:/demo/app/scripts/demo_service.py:ro"]
+    tmpfs: [/tmp]
+    mem_limit: 500m
+    pids_limit: 100
+    depends_on: { veritabani: { condition: service_healthy } }
+    networks:
+      ic: {}
+      vekil: { aliases: [nutriscan-demo] }     # no "ports": only the proxy reaches it
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
+
+  veritabani:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nutriscan_demo
+      POSTGRES_PASSWORD: ${YONETICI_PAROLASI:?}
+    volumes: ["vt:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"], interval: 3s, timeout: 3s, retries: 20 }
+    mem_limit: 400m
+    networks: [ic]
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
+
+networks:
+  ic: { internal: true }
+  vekil: { external: true, name: "${VEKIL_AG_ADI:?}" }
+
+volumes:
+  vt:

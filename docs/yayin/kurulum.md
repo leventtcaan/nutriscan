@@ -33,7 +33,7 @@ Ortam, aynı kodun ayrı ayarlarla çalıştığı yerdir.
 | Ortam | Ne için | Kurallar | Kim görür |
 |---|---|---|---|
 | `local` | Geliştirme | Onaylı tablo ya da test | Geliştirici |
-| `demo` | Danışmana gösterme | Taslak, her ekranda yazar | Aynı odadakiler |
+| `demo` | Danışmana gösterme | Taslak, her ekranda yazar | Aynı odadakiler ya da gizli adresi bilenler ([infra/demo](../../infra/demo/README.md)) |
 | `staging` | Yayının provası | Yalnız onaylı | Ekip |
 | `production` | Gerçek kullanım | Yalnız onaylı | Herkes |
 

@@ -1,0 +1,18 @@
+# One file for the server's Caddy; kur.sh fills in the name and the key. The key is the first part of every address, so the
+# draft rules and the product data are open only to phones that were built with it. No `log` directive: no access log.
+@ALAN_ADI@ {
+	request_body {
+		max_size 5MB
+	}
+	encode zstd gzip
+	header {
+		-Server
+		X-Robots-Tag "noindex, nofollow"
+	}
+	handle_path /@ANAHTAR@/* {
+		reverse_proxy nutriscan-demo:8000
+	}
+	handle {
+		respond 404
+	}
+}
