@@ -38,6 +38,30 @@ class GuardTest(unittest.TestCase):
                 self.assertEqual(self.one(answer(what=what))["what_tr"], "")
         self.assertFalse(self.one(answer(turkish="glutensiz un"))["known"])
 
+    def test_it_names_what_a_word_can_come_from(self):
+        row = self.one(answer(kind="ingredient", sources=["gluten"]))
+        self.assertEqual((row["kind"], row["sources"]), ("ingredient", ["gluten"]))
+        self.assertEqual(self.one(answer(kind="ingredient", sources=[]))["sources"], [])
+
+    def test_sources_it_cannot_trust_are_left_out_so_nobody_reads_them_as_none(self):
+        for sources in (None, "gluten", ["gluten", "uranium"], [7], {"gluten": True}):
+            with self.subTest(str(sources)):
+                self.assertNotIn("sources", self.one(answer(kind="ingredient", sources=sources)))
+        self.assertNotIn("sources", self.one(answer(sources=["gluten"], known=False)))
+        self.assertNotIn("kind", self.one(answer(kind="poison")))
+
+    def test_a_line_that_is_no_ingredient_needs_no_translation(self):
+        self.assertEqual(self.one(answer(kind="other", sources=[], turkish="", what="", language=""), "Weizenmehl"),
+                         {"word": "Weizenmehl", "known": True, "language_tr": "", "name_tr": "", "what_tr": "", "kind": "other", "sources": []})
+
+    def test_nothing_of_a_label_is_kept_for_the_next_request(self):
+        ask = mock.Mock(return_value=answer())
+        words = WordHelper(ask)
+        words.explain(["Weizenmehl"])
+        words.explain(["Weizenmehl"])
+        self.assertEqual(ask.call_count, 2)
+        self.assertNotIn("Weizenmehl", repr(vars(words)))
+
     def test_an_answer_of_the_wrong_shape_is_not_known(self):
         for text in (answer(word="Zucker"), answer(turkish=7), answer(turkish=""), answer(turkish="a" * 200),
                      answer(turkish="bkz. https://x.test"), answer(known="evet"), '{"words": 3}'):
@@ -67,7 +91,7 @@ class ApiTest(unittest.TestCase):
         return TestClient(create_app(rate_limit_per_minute=0, word_helper=words))
 
     def test_the_answer_matches_the_contract(self):
-        response = self.app(helper(answer())).post("/v1/words", json={"words": ["Weizenmehl", "xqz"]})
+        response = self.app(helper(answer(kind="ingredient", sources=["gluten"]))).post("/v1/words", json={"words": ["Weizenmehl", "xqz"]})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(validator(response_schema("/v1/words", "post", "200")).iter_errors(response.json())), [])
 

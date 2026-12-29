@@ -13,6 +13,7 @@ FOREIGN_ALIASES_FILE = "sozluk/yabanci_esanlamli.csv"
 TEAM_ALIASES_FILE = "sozluk/ekip_esanlamli.csv"
 TEAM_NAMES_FILE = "sozluk/ekip_ad.csv"
 TEAM_PARENTS_FILE = "sozluk/ekip_ust_kavram.csv"
+POSSIBLE_SOURCES_FILE = "sozluk/olasi_kaynak.csv"
 PATTERNS_FILE = "sozluk/dil_kaliplari.toml"
 THRESHOLDS_FILE = "config/esikler.toml"
 WARNING_VERB_MAX_EDITS = 2        # "ierebili" still reads as "içerebilir": a missed warning is worse than an extra one
@@ -89,6 +90,10 @@ def team_names_path(data_dir=None) -> pathlib.Path:
 
 def team_parents_path(data_dir=None) -> pathlib.Path:
     return _data_path(TEAM_PARENTS_FILE, data_dir)
+
+
+def possible_sources_path(data_dir=None) -> pathlib.Path:
+    return _data_path(POSSIBLE_SOURCES_FILE, data_dir)
 
 
 def patterns_path(data_dir=None) -> pathlib.Path:

@@ -122,7 +122,7 @@ export function ValueScreen({ field: requested, read, onPhoto, onDone, onBack }:
           </Text>
         )}
       </View>
-      {onPhoto && <Button variant="pill" label={t('value.photo')} onPress={onPhoto} />}
+      {onPhoto && <View style={styles.photo}><Button variant="pill" label={t('value.photo')} onPress={onPhoto} /></View>}
       <Pad onKey={onKey} />
       {other && (
         <Button
@@ -144,6 +144,7 @@ const styles = StyleSheet.create({
   value: { fontSize: 76, lineHeight: 88, fontWeight: '800', marginVertical: spacing.sm },
   unit: { fontSize: 28, fontWeight: '800' },
   error: { textAlign: 'center' },
+  photo: { marginBottom: 12 },
   pad: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   key: { ...touchTarget, height: 52, flexGrow: 1, flexBasis: '31%', borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   keyText: { fontSize: 25, fontWeight: '600' },

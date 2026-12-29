@@ -4,6 +4,7 @@ import { displaySentence, displayText } from '../../i18n/displayText';
 import { openLines } from './openLines';
 import { nutrientLabel } from '../review/reviewModel';
 import { additionalMissingNutrition, cardLine, fullReason, mentionName, plainReason, uncertaintyLines } from '../results/outcomeExplanation';
+import { openAnswer } from '../results/openAnswer';
 import { coverageNoteText, limitNote, resultConditionName } from '../results/resultsModel';
 
 type Reason = ConditionResult['reasons'][number];
@@ -36,6 +37,11 @@ export type WhyView = { status: 'missing' } | {
   status: 'content';
   name: string;
   outcome: Outcome;
+  /** Said large, with the outcome under it. */
+  headline: string | null;
+  absent: boolean;
+  /** The words a language model placed; the reader is told. */
+  placed: string[];
   accessibilityLabel: string;
   summary: string | null;
   reasons: string[];
@@ -86,7 +92,8 @@ function ruleSources(reasons: readonly Reason[]): WhySource[] {
     let entry = sources.get(key);
     if (!entry) {
       entry = {
-        title: sourceTitle(source.document),
+        // The registry holds its own English title for our decisions; every other document keeps its official name.
+        title: source.document.startsWith('NutriScan internal') ? t('source.ekip-karari') : sourceTitle(source.document),
         section: displayText(source.section),
         teamDecision: source.source_type === 'team_decision',
         url: webUrl(source.url),
@@ -143,6 +150,7 @@ export function viewFromWhy(
   const summarySentence = summary && displaySentence(summary);
   const summaryInReasons = reasons.some((reason) => displaySentence(reason) === summarySentence);
 
+  const open = openAnswer(result, response.mentions, nutrient);
   const missingNutrition = additionalMissingNutrition(result, nutrient);
   const action = missingNutrition?.action ?? cardLine(result, response.mentions, nutrient).action;
 
@@ -171,8 +179,11 @@ export function viewFromWhy(
     status: 'content',
     name,
     outcome: result.outcome,
-    accessibilityLabel: `${name}, ${label}`,
-    summary: summaryInReasons ? null : summary,
+    headline: open?.headline ?? null,
+    absent: open?.kind === 'absent',
+    placed: (open?.placed ?? []).flatMap((word) => displayText(word) ?? []),
+    accessibilityLabel: [name, open?.headline, label].filter(Boolean).join(', '),
+    summary: open?.kind === 'possible' || (open?.kind === 'absent' && !result.reasons.length) ? open.line : summaryInReasons ? null : summary,
     reasons,
     fullReasons: unique(fullReasons),
     otherReasons: [...otherReasons.values()],
@@ -183,7 +194,7 @@ export function viewFromWhy(
     sources: ruleSources(result.reasons),
     matched,
     unknown,
-    asking: openLines(result, response.mentions),
+    asking: openLines(result, response.mentions, open?.kind === 'absent'),
     coverageNote: coverageNoteText(result.coverage.note_tr || condition?.coverage_note_tr || ''),
     research: (result.evidence ?? []).map((record) => ({
       source: displayText(record.source),

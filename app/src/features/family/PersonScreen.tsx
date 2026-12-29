@@ -60,6 +60,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
 
   return (
     <Screen
+      background={colors.canvas}
       onBack={onBack}
       right={people.length > 1 && <RoundButton icon="trash" label={t('person.remove')} onPress={() => confirmRemove(displayName(person))} />}
     >
@@ -76,7 +77,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
               accessibilityLabel={t(key)}
               accessibilityHint={t(`${key}Note`)}
               onPress={onPress}
-              style={({ pressed }) => [styles.tile, { backgroundColor: colors.soft }, pressed && styles.dimmed]}
+              style={({ pressed }) => [styles.tile, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
             >
               <Icon name={icon} color={colors.accent} />
               <Text style={[typography.heading, { color: colors.text }]}>{t(key)}</Text>
@@ -87,7 +88,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
       )}
       {person.conditions.length > 0 && !person.guest && (
         <Pressable accessibilityRole="button" accessibilityLabel={t('visit.open')} accessibilityHint={t('visit.openNote')} onPress={onVisit}
-          style={({ pressed }) => [styles.conditions, styles.visit, { backgroundColor: colors.soft }, pressed && styles.dimmed]}
+          style={({ pressed }) => [styles.conditions, styles.visit, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
         >
           <View style={styles.row}>
             <View style={styles.fill}>
@@ -104,7 +105,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
         accessibilityLabel={t('person.conditions')}
         accessibilityHint={names.join(', ') || t('family.noCondition')}
         onPress={() => onConditions(id)}
-        style={({ pressed }) => [styles.conditions, { backgroundColor: colors.soft }, pressed && styles.dimmed]}
+        style={({ pressed }) => [styles.conditions, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
       >
         <View style={styles.row}>
           <Text style={[typography.heading, styles.fill, { color: colors.text }]}>{t('person.conditions')}</Text>
@@ -135,7 +136,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
         placeholderTextColor={colors.muted}
         value={name}
         onChangeText={(value) => { setName(value); setError(null); }}
-        style={[typography.button, styles.input, { color: colors.text, backgroundColor: colors.soft }]}
+        style={[typography.button, styles.input, { color: colors.text, backgroundColor: colors.paper }]}
       />
       {typed !== '' && typed !== person.name && (
         <Button variant="pill" align="start" label={t('person.saveName')} onPress={() => void change(() => editPerson(id, { name: typed }))} />
@@ -152,7 +153,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
             accessibilityLabel={t(`person.color.${index as 0 | 1 | 2 | 3}`)}
             accessibilityState={{ checked: person.color === color }}
             onPress={() => void change(() => editPerson(id, { color }))}
-            style={[styles.color, { backgroundColor: color, borderColor: person.color === color ? colors.text : colors.paper }]}
+            style={[styles.color, { backgroundColor: color, borderColor: person.color === color ? colors.text : colors.canvas }]}
           >
             {person.color === color && <Icon name="check" size={22} color={fixed.ink} />}
           </Pressable>

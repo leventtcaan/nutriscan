@@ -7,6 +7,7 @@ import type { ApiClient } from '../../api/client';
 import type { Outcome } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
+import { Panel } from '../../components/Panel';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
 import { PhotoStage } from '../../components/PhotoStage';
 import { RoundButton, Screen, TopBar } from '../../components/Screen';
@@ -19,7 +20,9 @@ import { Ingredients } from '../results/Ingredients';
 import { ingredientsBoxes, nutrientRow, placeWords, resultWords } from '../results/marks';
 import { locate, usePhotoLabel } from '../results/photo';
 import { answerFor, resultConditionName, resultNotice, shortConditionName, sortResults } from '../results/resultsModel';
-import { addNutrientLabel } from '../review/reviewModel';
+import { addNutrientLabel, nutrientLabel } from '../review/reviewModel';
+import { openAnswer } from '../results/openAnswer';
+import { useWordVersion } from '../results/wordStore';
 import { viewFromWhy, type WhyMention } from './whyModel';
 
 interface WhyScreenProps {
@@ -43,6 +46,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
   const [rulesOpen, setRulesOpen] = useState(false);
   const [linkError, setLinkError] = useState(false);
   const photoLabel = usePhotoLabel();
+  useWordVersion();
   const view = viewFromWhy(analysis, conditionId, catalog);
   const field = view.status === 'content' ? view.neededField : null;
 
@@ -134,9 +138,9 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
                 accessibilityLabel={`${name}, ${t(`outcome.${result.outcome}`)}`}
                 accessibilityState={{ selected: active }}
                 onPress={() => onSelect(result.condition_id)}
-                style={[styles.tab, { backgroundColor: colors.soft, borderColor: active ? colors.text : colors.soft }]}
+                style={[styles.tab, { backgroundColor: colors.paper, borderColor: active ? colors.text : colors.paper }]}
               >
-                <OutcomeIcon outcome={result.outcome} size={18} />
+                <OutcomeIcon outcome={result.outcome} size={18} absent={analysis !== null && openAnswer(result, analysis.mentions, (field) => nutrientLabel(field, true))?.kind === 'absent'} />
                 <Text style={[typography.note, styles.strong, { color: colors.text }]}>{shortConditionName(result.condition_id, name)}</Text>
               </Pressable>
             );
@@ -144,19 +148,22 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
         </ScrollView>
       )}
       <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
+        <Panel>
         <View accessible accessibilityRole="header" accessibilityLabel={view.accessibilityLabel}>
           <Text style={[typography.body, styles.strong, { color: colors.muted }]}>{view.name}</Text>
           <View style={styles.verdict}>
-            <OutcomeIcon outcome={view.outcome} size={32} />
+            <OutcomeIcon outcome={view.outcome} size={32} absent={view.absent} />
             <Text maxFontSizeMultiplier={1.25} style={[typography.title, styles.shrink, { color: view.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
-              {t(`outcome.${view.outcome}`)}
+              {view.headline ?? t(`outcome.${view.outcome}`)}
             </Text>
           </View>
+          {view.headline && <Text style={[typography.body, styles.under, { color: colors.text }]}>{t(`outcome.${view.outcome}`)}</Text>}
         </View>
-        {view.outcome === 'UNVERIFIED' && <Text style={[typography.body, styles.gap, { color: colors.muted }]}>{t('why.unverified')}</Text>}
+        {view.outcome === 'UNVERIFIED' && !view.headline && <Text maxFontSizeMultiplier={1.8} style={[typography.body, styles.gap, { color: colors.muted }]}>{t('why.unverified')}</Text>}
         {[view.summary, ...view.reasons].filter((text): text is string => Boolean(text)).map((text) => (
           <Text key={text} style={[styles.reason, { color: colors.text }]}>{displaySentence(text)}</Text>
         ))}
+        {view.placed.length > 0 && <Text style={[muted, styles.gap]}>{t('why.placed', { words: view.placed.join(', ') })}</Text>}
         {view.limitNote && <Text style={[muted, styles.gap]}>{view.limitNote}</Text>}
         {missingNutrition && <Text style={[body, styles.gap]}>{missingNutrition.text}</Text>}
         {field && absent.has(field) && <Text style={[body, styles.gap]}>{t('results.absentNutrient')}</Text>}
@@ -166,15 +173,16 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
         {/* A word alone is already quoted in the reason; the steps are worth showing when they lead somewhere. */}
         {view.matched.some(leads) && <View style={styles.gap}>{view.matched.filter(leads).map(chain)}</View>}
         {view.asking.length > 0 && (
-          <View style={[styles.asking, { backgroundColor: colors.soft }]}>
+          <View style={[styles.asking, { backgroundColor: colors.canvas }]}>
             <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('ask.heading')}</Text>
             {view.asking.map((line) => <Text key={line} style={body}>{line}</Text>)}
           </View>
         )}
+        </Panel>
         {analysis && (!record || record.ingredients_text) && (
-          <Ingredients text={record?.ingredients_text ?? session.draft.ingredientsText} mentions={analysis.mentions} words={words} record={record} open={view.outcome === 'UNVERIFIED' && view.unknown.length > 0} />
+          <Panel order={1}><Ingredients text={record?.ingredients_text ?? session.draft.ingredientsText} mentions={analysis.mentions} words={words} record={record} open={view.outcome === 'UNVERIFIED' && view.unknown.length > 0} /></Panel>
         )}
-        <View style={styles.items}>
+        <Panel order={2} style={styles.items}>
           {view.sources.map(({ title, section: passage, teamDecision, url }, index) => {
             // The section of a team decision is an internal reference; it stays in "Kural özeti".
             const section = teamDecision ? t('why.teamDecisionNote') : passage;
@@ -185,7 +193,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
               accessibilityLabel={title}
               accessibilityHint={section ?? undefined}
               onPress={() => openSource(url)}
-              style={({ pressed }) => [styles.item, touchTarget, { borderColor: colors.line }, pressed && styles.dimmed]}
+              style={({ pressed }) => [styles.item, touchTarget, index === 0 && styles.top, { borderColor: colors.line }, pressed && styles.dimmed]}
             >
               <Icon name="document" color={colors.text} />
               <View style={styles.fill}>
@@ -238,8 +246,8 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
               ))}
             </View>
           )}
-        </View>
-        {disclaimer && <Text style={[muted, styles.disclaimer, { borderColor: colors.line }]}>{disclaimer}</Text>}
+        </Panel>
+        {disclaimer && <Text style={[muted, styles.disclaimer]}>{disclaimer}</Text>}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
         {pinned && <Text maxFontSizeMultiplier={1.4} style={[muted, styles.center]}>{pinned}</Text>}
@@ -265,13 +273,13 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
           accessibilityLabel={t('results.photo')}
         />
         <View style={[styles.overPhoto, { top: insets.top + 4 }]}>{back}</View>
-        <Sheet height={height - photoHeight + 28}>{content}</Sheet>
+        <Sheet height={height - photoHeight + 28} background={colors.canvas}>{content}</Sheet>
       </View>
     );
   }
 
   return (
-    <View style={[styles.fill, { backgroundColor: colors.paper, paddingTop: insets.top }]}>
+    <View style={[styles.fill, { backgroundColor: colors.canvas, paddingTop: insets.top }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <TopBar left={back} />
       {content}
@@ -286,20 +294,22 @@ const styles = StyleSheet.create({
   gap: { marginTop: spacing.sm },
   dimmed: { opacity: 0.6 },
   overPhoto: { position: 'absolute', left: 14 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: 6, paddingBottom: spacing.lg },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.md, paddingTop: 6, paddingBottom: spacing.lg },
   tabs: { flexGrow: 0 },
-  tabsContent: { gap: 6, paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: 10 },
+  tabsContent: { gap: 6, paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: 10 },
   tab: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 22, borderWidth: 2, paddingHorizontal: 14 },
   footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   center: { textAlign: 'center' },
-  verdict: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
+  verdict: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 2 },
   reason: { fontSize: 20, lineHeight: 27, marginTop: spacing.xs },
   chain: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%' },
   chip: { fontSize: 19, lineHeight: 25, borderRadius: 12, overflow: 'hidden', paddingHorizontal: 13, paddingVertical: 8, flexShrink: 1 },
   asking: { gap: spacing.xs, borderRadius: 18, padding: spacing.md, marginTop: spacing.lg },
-  items: { marginTop: spacing.lg },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: 1 },
-  disclosure: { borderTopWidth: 1, paddingVertical: spacing.xs, marginTop: spacing.xs },
-  disclaimer: { borderTopWidth: 1, paddingTop: spacing.md, marginTop: spacing.md },
+  items: { paddingVertical: spacing.xs },
+  top: { borderTopWidth: 0 },
+  under: { fontWeight: '700', marginTop: 6 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  disclosure: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: spacing.xs, marginTop: spacing.xs },
+  disclaimer: { paddingHorizontal: spacing.md, marginTop: spacing.xs },
 });

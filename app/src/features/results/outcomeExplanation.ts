@@ -3,7 +3,7 @@ import { hasTranslation, t } from '../../i18n';
 import { displaySentence, displayText } from '../../i18n/displayText';
 import { isWater } from '../products/water';
 
-type Label = (field: string) => string;
+export type Label = (field: string) => string;
 type Mention = Pick<AnalysisResponse['mentions'][number], 'id' | 'raw' | 'kind' | 'match'>;
 type Reason = ConditionResult['reasons'][number];
 
@@ -42,7 +42,7 @@ const quoted = (words: readonly string[]) => words.map((word) => `“${word}”`
 const UNRECOGNIZED_METHODS: readonly string[] = ['ambiguous', 'unknown', 'abstain', 'noise'];
 
 /** Not one ingredient was recognised. "Gluten görünmüyor" or "Ötekilerde süt yok" would then rest on nothing. */
-const nothingKnown = (mentions: readonly Mention[]) => mentions.length > 0
+export const nothingKnown = (mentions: readonly Mention[]) => mentions.length > 0
   && !mentions.some(({ kind, match }) => kind === 'ingredient' && !UNRECOGNIZED_METHODS.includes(match.method));
 
 /** Why, in one short everyday sentence. Anything it has no words for falls back to the rule's own sentence. */
@@ -115,7 +115,13 @@ export type ReadFrom = 'photo' | 'record' | 'name' | 'water';
 
 export const readFrom = (record?: KnownProduct | null): ReadFrom => (
   !record ? 'photo' : isWater(record) ? 'water' : record.ingredients_text ? 'record' : 'name');
-type ShownResult = ConditionResult & { unreadLines?: ReadFrom };
+export type ShownResult = ConditionResult & {
+  unreadLines?: ReadFrom;
+  /** The text is not the whole label in front of the user, whatever the outcome. */
+  partial?: ReadFrom;
+  /** The label claims to be free of it ("glutensiz"), whatever became of the outcome. */
+  claimed?: boolean;
+};
 
 /**
  * A skipped "içerebilir" line looks exactly like a clean label. Until the user has checked the text, "Engel bulunmadı"
@@ -128,10 +134,11 @@ export function withUnreadLines(response: AnalysisResponse, from: ReadFrom = 'ph
     ...rest,
     results: response.results.map((result): ShownResult => {
       const reasons = result.reasons.filter(({ outcome }) => outcome !== 'NO_ISSUE_FOUND');
+      const claimed = result.reasons.some(({ rule_type }) => rule_type === 'claim');
       // A name says what is in the product, never what is not: there every open condition has the same reason. So has water.
       return result.outcome === 'NO_ISSUE_FOUND' || ((from === 'name' || from === 'water') && result.outcome === 'UNVERIFIED')
-        ? { ...result, reasons, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', unreadLines: from }
-        : { ...result, reasons };
+        ? { ...result, reasons, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', unreadLines: from, partial: from, claimed }
+        : { ...result, reasons, partial: from, claimed };
     }),
   };
 }
@@ -164,7 +171,7 @@ function mayContainPhrases(reasons: readonly Reason[], mentions: readonly Mentio
   return [...new Set(phrases.flatMap((phrase) => (phrase ? [phrase] : [])))];
 }
 
-function unverifiedCauses(result: ShownResult, mentions: readonly Mention[]): Cause[] {
+export function unverifiedCauses(result: ShownResult, mentions: readonly Mention[]): Cause[] {
   if (result.unreadLines) return [{ kind: ({ photo: 'unread_lines', record: 'record_only', name: 'name_only', water: 'water' } as const)[result.unreadLines] }];
   const causes: Cause[] = [];
   if (result.coverage.active_rules === 0) causes.push({ kind: 'no_rules' });

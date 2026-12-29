@@ -80,9 +80,11 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(screen.getByText(t('results.limitNote'))).toBeTruthy();
   });
 
-  it('says what "Doğrulanamadı" does and does not mean, only there', async () => {
+  it('says what is missing large, and explains a bare "Doğrulanamadı" only where nothing else is said', async () => {
     const first = await render(<WhyScreen conditionId="hipertansiyon" onBack={jest.fn()} />);
-    expect(screen.getByText(t('why.unverified'))).toBeTruthy();
+    expect(screen.getByText('Tuz değeri eksik')).toBeTruthy();
+    expect(screen.getByText('Doğrulanamadı')).toBeTruthy();
+    expect(screen.queryByText(t('why.unverified'))).toBeNull();
     await first.unmount();
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
     expect(screen.queryByText(t('why.unverified'))).toBeNull();
@@ -120,7 +122,7 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     updateSession({ analysis: serviceResponses.ambiguousMayContain as AnalysisResponse });
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
 
-    expect(screen.getByLabelText('Çölyak, Doğrulanamadı')).toBeTruthy();
+    expect(screen.getByLabelText(/^Çölyak, .*Doğrulanamadı$/)).toBeTruthy();
     const claim = /^Gluten kaynağı yok ve etikette 'glutensiz' beyanı var/u;
     expect(screen.getByText(/Etiketteki 1 ifade tanınmadı/u)).toBeTruthy();
     expect(screen.queryByText(claim)).toBeNull();

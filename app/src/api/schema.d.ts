@@ -229,6 +229,16 @@ export interface components {
             name_tr?: string;
             /** @description Kısa tanım; boş olabilir */
             what_tr?: string;
+            /**
+             * @description other: adres, tarih, besin tablosu gibi içerik olmayan yazı
+             * @enum {string}
+             */
+            kind?: "ingredient" | "other";
+            /**
+             * @description Bu kelimenin gelebileceği alerjen kaynakları (yapay zekânın yorumu). Boş liste "hiçbiri" demektir; alan yoksa bilinmiyordur.
+             *     Sonucu değiştirmez; uygulama yalnız "listede yok" ile "liste çözülemedi" arasında ayrım yapar.
+             */
+            sources?: ("gluten" | "milk" | "egg" | "peanut" | "soy" | "tree_nut" | "fish" | "crustacean" | "mollusc" | "sesame" | "mustard" | "celery" | "lupin" | "sulphite")[];
         };
         AnalysisRequest: {
             /** @description Kullanıcının düzelttiği içindekiler metni (OCR çıktısı değil, düzeltilmiş hali) */
@@ -295,6 +305,11 @@ export interface components {
             method: "e_code" | "exact" | "plural" | "fuzzy" | "semantic" | "ambiguous" | "noise" | "function_label" | "abstain" | "unknown";
             score?: number | null;
             matched_alias?: string | null;
+            /**
+             * @description Eşleşen kavramın gelebileceği alerjen kaynakları (yapay zekâ çıkarımı, data/sozluk/olasi_kaynak.csv). Alan yoksa bilinmiyordur.
+             *     Sonucu değiştirmez; kural sustuğunda "listede yok" yazısını engeller.
+             */
+            possible_sources?: ("gluten" | "milk" | "egg" | "peanut" | "soy" | "tree_nut" | "fish" | "crustacean" | "mollusc" | "sesame" | "mustard" | "celery" | "lupin" | "sulphite")[];
             /** @description Yalnız semantic/abstain için; şeffaflık amaçlı */
             candidates?: {
                 concept_id?: string;

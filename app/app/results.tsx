@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
+import { leave } from '../src/components/sections';
 import { confirmReplacement, getPantry, updateStored } from '../src/features/pantry/pantry';
 import { type Destination, ResultsScreen } from '../src/features/results/ResultsScreen';
 import { t } from '../src/i18n';
@@ -24,8 +25,9 @@ function open(to: Destination) {
     case 'family':
       return router.push('/family');
     case 'home':
-      return router.dismissTo('/');
+      return leave();
     case 'compare':
+      // Another product may be opened from there, and this page would then show that one underneath.
       router.dismissTo('/');
       return router.push({ pathname: '/history', params: { compare: to.id } });
     case 'save':
@@ -43,7 +45,7 @@ function open(to: Destination) {
         updateStored().then(() => {
           removeFromTrip(tripId);
           // Another product may have been opened while the photo was being copied.
-          if (getSession().revision === revision) router.dismissTo('/');
+          if (getSession().revision === revision) leave();
         }, () => Alert.alert(t('results.updateError')));
       };
       if (stored.opened) replace();
@@ -54,13 +56,11 @@ function open(to: Destination) {
     }
     case 'new':
       replaceStored(null);
-      router.dismissTo('/');
-      return router.push('/scan');
+      return router.replace('/scan');
     case 'retake':
       retake();
-      // Home stays underneath, so closing the camera never lands on the result of the previous product.
-      router.dismissTo('/');
-      return router.push('/scan');
+      // In place of this page, so closing the camera never lands on the result of the previous product.
+      return router.replace('/scan');
   }
 }
 

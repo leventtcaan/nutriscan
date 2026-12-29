@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 import RootLayout from '../app/_layout';
 import Home from '../app/index';
+import Family from '../app/family';
 import History from '../app/history';
 import StoredProduct from '../app/pantry/[id]';
 import Results from '../app/results';
@@ -11,6 +12,7 @@ import Save from '../app/save';
 import { forgetPhoto } from '../modules/label-ocr';
 import { api } from '../src/api';
 import { getPantry } from '../src/features/pantry/pantry';
+import { openFromTrip } from '../src/features/results/photo';
 import { setScan } from '../src/features/scan/scanStore';
 import { t } from '../src/i18n';
 import { INFORMATION_KEY, NAMES_KEY, PROFILE_KEY } from '../src/state/profileStorage';
@@ -34,7 +36,7 @@ jest.mock('expo-file-system', () => ({
 jest.mock('../modules/label-ocr', () => ({ canReadLabels: true, forgetPhoto: jest.fn(), cancelReading: jest.fn() }));
 jest.mock('../src/api', () => ({ api: jest.requireActual('../src/api/mock').createMockClient({ delayMs: 0, mode: 'reviewed' }) }));
 
-const routes = { _layout: RootLayout, index: Home, history: History, results: Results, review: Review, save: Save, 'pantry/[id]': StoredProduct, scan: () => null };
+const routes = { _layout: RootLayout, index: Home, history: History, family: Family, results: Results, review: Review, save: Save, 'pantry/[id]': StoredProduct, scan: () => null };
 
 /** What the camera screen does when a photo was read. */
 async function scan(name: string, text = `${name} unu, şeker`, complete = true) {
@@ -128,6 +130,8 @@ describe('several products in one shopping trip', () => {
     await press(t('product.again'));
     await scan('k', 'buğday unu');
     await press(t('results.close'));
+    // Back on the page of the product it started from.
+    await press(t('common.back'));
     expect(getPantry().get().products[0].ingredientsText).toBe('mısır');
     await fireEvent.press(await screen.findByTestId('trip-item'));
     const alert = jest.spyOn(Alert, 'alert');
@@ -292,5 +296,54 @@ describe('until midnight', () => {
     look('a');
     await restart();
     expect(texts()).toEqual(['a']);
+  });
+});
+
+describe('closing a result', () => {
+  const path = () => (screen as unknown as { getPathname: () => string }).getPathname();
+  const close = () => press(t('results.close'));
+
+  it('leads back to the page it was opened from', async () => {
+    const { router } = jest.requireActual('expo-router');
+    await start();
+    await scan('a');
+    await close();
+    expect(path()).toBe('/');
+    await act(async () => { router.push('/history'); });
+    await act(async () => { openFromTrip(getTrip()[0]); router.push('/results'); });
+    await screen.findAllByTestId(/result-card/);
+    await close();
+    expect(path()).toBe('/history');
+  });
+
+  it('never shows the camera or the typed text again', async () => {
+    const { router } = jest.requireActual('expo-router');
+    await start();
+    await act(async () => { router.push('/history'); });
+    await act(async () => { router.push('/scan'); });
+    await scan('a');
+    await close();
+    expect(path()).toBe('/history');
+    await act(async () => { router.dismissTo('/'); });
+    await press(t('home.type'));
+    await fireEvent.changeText(await screen.findByLabelText(t('text.label')), 'Buğday unu.');
+    await press(t('text.submit'));
+    await screen.findAllByTestId(/result-card/);
+    await close();
+    expect(path()).toBe('/');
+  });
+
+  it('goes back from the family page to the result it was opened from', async () => {
+    const { router } = jest.requireActual('expo-router');
+    await start();
+    await scan('a');
+    await act(async () => { router.push('/family'); });
+    // Saving a person or a guest comes back with a plain address.
+    await act(async () => { router.push('/history'); });
+    await act(async () => { router.dismissTo('/family'); });
+    expect(await screen.findByRole('button', { name: t('common.back') })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: t('section.home') })).toBeNull();
+    await press(t('common.back'));
+    expect(path()).toBe('/results');
   });
 });

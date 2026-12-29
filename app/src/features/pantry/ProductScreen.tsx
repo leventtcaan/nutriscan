@@ -56,9 +56,10 @@ function Answers({ product, client, onOpen }: { product: Product; client: ApiCli
   return (
     <View style={styles.answers}>
       {people.map((person, index) => {
-        const { outcome: found, clear, status, why } = badge(product, [person], conditions);
+        const { outcome: found, clear, status, why, open: still } = badge(product, [person], conditions);
         const outcome = found ?? (clear ? 'NO_ISSUE_FOUND' : null);
-        const lines = [outcome && t(`outcome.${outcome}`), why && capitalize(why), status && t(`pantry.${status}`)].filter(Boolean);
+        const said = outcome && (still?.headline ?? t(`outcome.${outcome}`));
+        const lines = [outcome && t(`outcome.${outcome}`), still?.headline, still ? still.line : why && capitalize(why), status && t(`pantry.${status}`)].filter(Boolean);
         return (
           <CardRow key={person.id} first={index === 0} last={index === people.length - 1}>
             <Pressable
@@ -71,11 +72,11 @@ function Answers({ product, client, onOpen }: { product: Product; client: ApiCli
               <Avatar person={person} size={40} />
               <View style={styles.fill}>
                 <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{displayName(person)}</Text>
-                {outcome && <Text maxFontSizeMultiplier={1.7} style={[typography.heading, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{t(`outcome.${outcome}`)}</Text>}
-                {why && <Text maxFontSizeMultiplier={1.7} numberOfLines={3} style={[typography.note, { color: colors.muted }]}>{capitalize(why)}</Text>}
+                {outcome && <Text maxFontSizeMultiplier={1.7} style={[typography.heading, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{said}</Text>}
+                {(why || still) && <Text maxFontSizeMultiplier={1.7} numberOfLines={3} style={[typography.note, { color: colors.muted }]}>{still ? [t('outcome.UNVERIFIED'), still.line].filter(Boolean).join(t('results.separator')) : capitalize(why!)}</Text>}
                 {status && <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{t(`pantry.${status}`)}</Text>}
               </View>
-              {outcome && <OutcomeIcon outcome={outcome} size={28} />}
+              {outcome && <OutcomeIcon outcome={outcome} size={28} absent={still?.kind === 'absent'} />}
               <Icon name="forward" size={18} color={colors.muted} />
             </Pressable>
           </CardRow>

@@ -31,6 +31,8 @@ interface Question {
   mentions: readonly Mention[];
   words: readonly MarkedWord[];
   record?: Pick<KnownProduct, 'ingredients_text' | 'shown_text' | 'pack_statements'> | null;
+  /** What a word outside our list is, when its meaning is known. */
+  kindOf?: (raw: string) => 'ingredient' | 'other' | null;
 }
 
 const LONGEST_NAME = 40;
@@ -91,7 +93,7 @@ function once<T>(items: readonly T[], key: (item: T) => string): T[] {
 }
 
 /** The text as a list, from the same pieces the rules looked at. It orders and names; it never decides. */
-export function ingredientList({ text, mentions, words, record }: Question): IngredientList {
+export function ingredientList({ text, mentions, words, record, kindOf = () => null }: Question): IngredientList {
   // Several results can stand on one word; the strongest one marks it.
   const decided = new Map([...words].filter(({ outcome }) => outcome !== 'UNVERIFIED')
     .sort((a, b) => OUTCOME_SEVERITY[b.outcome] - OUTCOME_SEVERITY[a.outcome])
@@ -125,8 +127,9 @@ export function ingredientList({ text, mentions, words, record }: Question): Ing
   }
 
   const unread: string[] = [];
-  const recognised = ({ match }: Mention) => !UNREAD.includes(match.method);
+  const recognised = ({ match, raw }: Mention) => !UNREAD.includes(match.method) || kindOf(raw) === 'ingredient';
   const setAside = ({ raw }: Mention) => {
+    if (kindOf(raw) === 'other') return;
     const said = displayText(clean(raw));
     if (said && /\p{L}{3}/u.test(said)) unread.push(said.length > LONGEST_UNREAD ? `${said.slice(0, LONGEST_UNREAD).trimEnd()}…` : said);
   };

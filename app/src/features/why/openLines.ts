@@ -26,16 +26,17 @@ function unreadWords({ open_questions = [] }: ConditionResult, mentions: Mention
   }))].slice(0, MAX_WORDS);
 }
 
-/** What would settle this result, as the engine worked it out. Never says what the answer will be. */
-export function openLines(result: ConditionResult, mentions: Mentions): string[] {
+/** What would settle this result, as the engine worked it out. Never says what the answer will be. `explained`: no word is left to ask about. */
+export function openLines(result: ConditionResult, mentions: Mentions, explained = false): string[] {
   const source = food(result);
   if (result.outcome !== 'UNVERIFIED' || result.coverage.active_rules === 0 || !source) return [];
   const words = unreadWords(result, mentions).map((word) => `“${word}”`);
   return (result.open_questions ?? []).flatMap(({ kind, outcome, text, also_unread }) => {
     if (kind === 'unread') {
+      if (explained) return [];
       return words.length > 0
         ? [t(words.length > 1 ? 'ask.unreadMany' : 'ask.unread', { words: listed(words), food: source, outcome: t(`outcome.${outcome}`) })] : [];
     }
-    return text ? [t(also_unread ? 'ask.claimToo' : 'ask.claim', { claim: text })] : [];
+    return text ? [t(also_unread && !explained ? 'ask.claimToo' : 'ask.claim', { claim: text })] : [];
   });
 }

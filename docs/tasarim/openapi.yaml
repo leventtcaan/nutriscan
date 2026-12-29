@@ -260,6 +260,13 @@ components:
         language_tr: { type: string }
         name_tr: { type: string, description: Türkçe karşılığı }
         what_tr: { type: string, description: Kısa tanım; boş olabilir }
+        kind: { type: string, enum: [ingredient, other], description: "other: adres, tarih, besin tablosu gibi içerik olmayan yazı" }
+        sources:
+          type: array
+          description: |
+            Bu kelimenin gelebileceği alerjen kaynakları (yapay zekânın yorumu). Boş liste "hiçbiri" demektir; alan yoksa bilinmiyordur.
+            Sonucu değiştirmez; uygulama yalnız "listede yok" ile "liste çözülemedi" arasında ayrım yapar.
+          items: { type: string, enum: [gluten, milk, egg, peanut, soy, tree_nut, fish, crustacean, mollusc, sesame, mustard, celery, lupin, sulphite] }
     AnalysisRequest:
       type: object
       additionalProperties: false
@@ -342,6 +349,12 @@ components:
           description: ambiguous = takma ad birden çok kavrama gidiyor (concept_id null, candidates dolu); abstain = anlamsal adaylar eşik/fark kuralını geçemedi; unknown = hiçbir adım aday bulamadı
         score: { type: [number, 'null'], minimum: 0, maximum: 1 }
         matched_alias: { type: [string, 'null'] }
+        possible_sources:
+          type: array
+          description: |
+            Eşleşen kavramın gelebileceği alerjen kaynakları (yapay zekâ çıkarımı, data/sozluk/olasi_kaynak.csv). Alan yoksa bilinmiyordur.
+            Sonucu değiştirmez; kural sustuğunda "listede yok" yazısını engeller.
+          items: { type: string, enum: [gluten, milk, egg, peanut, soy, tree_nut, fish, crustacean, mollusc, sesame, mustard, celery, lupin, sulphite] }
         candidates:
           type: array
           maxItems: 5

@@ -12,8 +12,8 @@ export function displayName({ name }: Pick<Person, 'name'>): string {
 }
 
 /** Initial on the person's colour, with the outcome at its corner. Decorative: the name is always next to it or read out. */
-export const Avatar = memo(function Avatar({ person, size = 44, outcome }: {
-  person: Pick<Person, 'name' | 'color'>; size?: number; outcome?: Outcome | null;
+export const Avatar = memo(function Avatar({ person, size = 44, outcome, absent = false }: {
+  person: Pick<Person, 'name' | 'color'>; size?: number; outcome?: Outcome | null; absent?: boolean;
 }) {
   const { colors } = useTheme();
   const mark = Math.round(size * 0.5);
@@ -27,7 +27,7 @@ export const Avatar = memo(function Avatar({ person, size = 44, outcome }: {
         {Array.from(displayName(person))[0]?.toLocaleUpperCase('tr-TR') ?? '?'}
       </Text>
       {outcome && (
-        <View style={[styles.mark, { backgroundColor: colors.paper, borderRadius: mark }]}><OutcomeIcon outcome={outcome} size={mark} /></View>
+        <View style={[styles.mark, { backgroundColor: colors.paper, borderRadius: mark }]}><OutcomeIcon outcome={outcome} size={mark} absent={absent} /></View>
       )}
     </View>
   );

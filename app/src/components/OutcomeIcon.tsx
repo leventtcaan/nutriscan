@@ -8,6 +8,7 @@ const cross = require('../../assets/icons/outcome-cross.png');
 const triangle = require('../../assets/icons/outcome-triangle.png');
 const bang = require('../../assets/icons/outcome-bang.png');
 const question = require('../../assets/icons/outcome-question.png');
+const list = require('../../assets/icons/document.png');
 const dash = require('../../assets/icons/outcome-dash.png');
 
 interface OutcomeIconProps {
@@ -15,16 +16,18 @@ interface OutcomeIconProps {
   size?: number;
   /** On the result banner the surface already has the outcome's colour, so the icon is drawn in reverse. */
   onBanner?: boolean;
+  /** The list was read and does not name it: a list instead of a question mark. The outcome beside it stays the same. */
+  absent?: boolean;
 }
 
 /** Four different shapes, so an outcome never rests on colour. Decorative: the word is always next to it. */
-export const OutcomeIcon = memo(function OutcomeIcon({ outcome, size = 22, onBanner = false }: OutcomeIconProps) {
+export const OutcomeIcon = memo(function OutcomeIcon({ outcome, size = 22, onBanner = false, absent = false }: OutcomeIconProps) {
   const { colors } = useTheme();
   const { background, text } = colors.outcome[outcome];
   const layers: [ImageSourcePropType, string][] = {
     NOT_SUITABLE: [[disc, onBanner ? text : colors.danger], [cross, onBanner ? background : colors.paper]],
     CAUTION: [[triangle, onBanner ? text : fixed.yellow], [bang, onBanner ? background : fixed.ink]],
-    UNVERIFIED: [[question, colors.text]],
+    UNVERIFIED: [[absent ? list : question, colors.text]],
     NO_ISSUE_FOUND: [[dash, colors.text]],
   }[outcome] as [ImageSourcePropType, string][];
 

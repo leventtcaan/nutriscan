@@ -74,7 +74,8 @@ export function CompareScreen({ first, second, client = api, onOpen, onBack }: C
 
   function answer(entry: Entry, person: Person) {
     const outcome = outcomeOf(entry, [person], conditions);
-    return { outcome, label: outcome ? t(`outcome.${outcome}`) : t(evaluator.isPending(entry.id) ? 'pantry.pending' : 'pantry.unavailable') };
+    const open = badge(entry.product, [person], conditions).open;
+    return { outcome, label: outcome ? [t(`outcome.${outcome}`), open?.brief].filter(Boolean).join(t('results.separator')) : t(evaluator.isPending(entry.id) ? 'pantry.pending' : 'pantry.unavailable') };
   }
 
   return (
@@ -84,13 +85,13 @@ export function CompareScreen({ first, second, client = api, onOpen, onBack }: C
           const { product } = entry;
           const outcome = outcomes[index];
           const values = ringOn ? ringOf(product, conditions) : null;
-          const { why } = badge(product, people, conditions);
+          const { why, open } = badge(product, people, conditions);
           return (
             <Pressable
               key={entry.id}
               testID="compare-product"
               accessibilityRole="button"
-              accessibilityLabel={[product.name, outcome && t(`outcome.${outcome}`), why].filter(Boolean).join('. ')}
+              accessibilityLabel={[product.name, outcome && t(`outcome.${outcome}`), open?.headline, why].filter(Boolean).join('. ')}
               onPress={() => onOpen(entry)}
               style={({ pressed }) => [styles.product, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
             >
@@ -98,8 +99,8 @@ export function CompareScreen({ first, second, client = api, onOpen, onBack }: C
               <Text maxFontSizeMultiplier={1.3} numberOfLines={3} style={[typography.body, styles.bold, styles.center, { color: colors.text }]}>{product.name}</Text>
               {outcome && (
                 <View style={styles.outcome}>
-                  <OutcomeIcon outcome={outcome} size={20} />
-                  <Text maxFontSizeMultiplier={1.1} style={[typography.note, styles.bold, styles.shrink, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{t(`outcome.${outcome}`)}</Text>
+                  <OutcomeIcon outcome={outcome} size={20} absent={open?.kind === 'absent'} />
+                  <Text maxFontSizeMultiplier={1.1} style={[typography.note, styles.bold, styles.shrink, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{[t(`outcome.${outcome}`), open?.brief].filter(Boolean).join(t('results.separator'))}</Text>
                 </View>
               )}
               {values && <Ring values={values} size={54} />}

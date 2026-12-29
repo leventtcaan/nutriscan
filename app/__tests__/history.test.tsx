@@ -162,7 +162,7 @@ describe('"Geçmiş"', () => {
     startFromRecord({ barcode: '1', name: 'Creamy Peanut Butter', brand: null, ingredients_text: null, name_foods: 'fıstık ezmesi', label: { seen_on: '2026-12-29', source: 'x', url: null } } as never);
     rememberOpen();
     await render(history());
-    expect(await screen.findByLabelText(/adından belli olmuyor/)).toBeTruthy();
+    expect(await screen.findByLabelText(/Adından belli değil/)).toBeTruthy();
     expect(screen.queryByLabelText(new RegExp(t('pantry.nothingFound')))).toBeNull();
   });
 

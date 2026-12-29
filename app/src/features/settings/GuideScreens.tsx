@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { CardRow } from '../../components/Card';
 import { Icon } from '../../components/Icon';
 import { OutcomeIcon } from '../../components/OutcomeIcon';
 import { Screen } from '../../components/Screen';
@@ -13,16 +14,18 @@ import { SOURCES } from './sources';
 export function OutcomeGuideScreen({ onBack }: { onBack: () => void }) {
   const { colors } = useTheme();
   return (
-    <Screen title={t('guide.title')} onBack={onBack}>
-      <Text style={[typography.body, { color: colors.muted }]}>{t('guide.body')}</Text>
-      {(['NOT_SUITABLE', 'CAUTION', 'UNVERIFIED', 'NO_ISSUE_FOUND'] as const).map((outcome) => (
-        <View key={outcome} style={[styles.row, { borderColor: colors.line }]}>
-          <OutcomeIcon outcome={outcome} size={32} />
+    <Screen title={t('guide.title')} wide background={colors.canvas} onBack={onBack}>
+      <Text style={[typography.body, styles.intro, { color: colors.muted }]}>{t('guide.body')}</Text>
+      {(['NOT_SUITABLE', 'CAUTION', 'UNVERIFIED', 'NO_ISSUE_FOUND'] as const).map((outcome, index, all) => (
+        <CardRow key={outcome} first={index === 0} last={index === all.length - 1}>
+        <View style={styles.guide}>
+          <OutcomeIcon outcome={outcome} size={28} />
           <View style={styles.fill}>
             <Text accessibilityRole="header" style={[typography.section, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{t(`outcome.${outcome}`)}</Text>
             <Text style={[typography.body, { color: colors.muted }]}>{t(`guide.${outcome}`)}</Text>
           </View>
         </View>
+        </CardRow>
       ))}
     </Screen>
   );
@@ -59,6 +62,8 @@ export function SourcesScreen({ onBack }: { onBack: () => void }) {
 const styles = StyleSheet.create({
   fill: { flex: 1, gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  guide: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: spacing.md },
+  intro: { marginHorizontal: spacing.lg, marginBottom: spacing.md },
   link: { ...touchTarget, minHeight: 60 },
   head: { marginTop: spacing.xl },
 });

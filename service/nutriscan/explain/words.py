@@ -1,7 +1,9 @@
 """What does a word the dictionary does not know mean? A language model tells it, for the reader only.
 
 The model receives the words and nothing else: no label, no condition, no person. Its answer never reaches the rule
-engine, so it cannot change a result (red line 1), and a sentence about health or suitability is dropped (red line 2)."""
+engine, so it cannot change a result (red line 1), and a sentence about health or suitability is dropped (red line 2).
+`sources` says which allergens a word can come from. The app uses it to tell "süt listede yok" from "listenin bir kısmı
+çözülemedi"; the result stays "Doğrulanamadı" either way."""
 import json
 import logging
 import os
@@ -12,11 +14,14 @@ from pathlib import Path
 
 from . import _lower_tr, load_settings
 
-_PROMPT = Path(__file__).with_name("prompts") / "kelime_v1.md"
+_PROMPT = Path(__file__).with_name("prompts") / "kelime_v2.md"
 _URL = "https://api.deepseek.com/chat/completions"
 _TIMEOUT_S = 8.0
 _MAX_TOKENS = 1500
 _MAX_ANSWER_BYTES = 100_000
+SOURCES = frozenset({"gluten", "milk", "egg", "peanut", "soy", "tree_nut", "fish", "crustacean", "mollusc", "sesame", "mustard",
+                     "celery", "lupin", "sulphite"})
+_KINDS = ("ingredient", "other")
 _MAX_NAME, _MAX_WHAT, _MAX_LANGUAGE = 60, 140, 20
 _log = logging.getLogger("nutriscan.api")
 
@@ -56,10 +61,17 @@ class WordHelper:
 
     def _checked(self, word: str, row: dict) -> dict:
         name = self._clean(row.get("turkish"), word, _MAX_NAME)
-        if row.get("known") is not True or not name:
+        kind, sources = row.get("kind"), row.get("sources")
+        if row.get("known") is not True or not (name or kind == "other"):
             return {"word": word, "known": False}
-        return {"word": word, "known": True, "language_tr": self._clean(row.get("language"), word, _MAX_LANGUAGE),
-                "name_tr": name, "what_tr": self._clean(row.get("what"), word, _MAX_WHAT)}
+        checked = {"word": word, "known": True, "language_tr": self._clean(row.get("language"), word, _MAX_LANGUAGE),
+                   "name_tr": name, "what_tr": self._clean(row.get("what"), word, _MAX_WHAT)}
+        if kind in _KINDS:
+            checked["kind"] = kind
+        # A code we do not know may stand for one we do: then nothing is said, which nobody may read as "none".
+        if isinstance(sources, list) and all(isinstance(code, str) and code in SOURCES for code in sources):
+            checked["sources"] = sorted(set(sources))
+        return checked
 
     def _clean(self, text, word: str, limit: int) -> str:
         """The text, or "" when it is too long, carries a link, a number the word does not have, or a banned word."""

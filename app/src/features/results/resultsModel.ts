@@ -9,6 +9,8 @@ import {
   additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, coverageText, lowAmount, OUTCOME_SEVERITY, summaryStrip,
 } from './outcomeExplanation';
 
+import { type OpenAnswer, openAnswer, openOrder } from './openAnswer';
+
 export { OUTCOME_SEVERITY } from './outcomeExplanation';
 
 export interface ResultCard {
@@ -19,6 +21,7 @@ export interface ResultCard {
   label: string;
   /** Said large in place of the outcome, which then stands right below it. */
   headline: string | null;
+  open: OpenAnswer | null;
   /** The label words that decided the result, when there are any: the shortest answer to "why". */
   words: string[];
   line: CardLine;
@@ -115,7 +118,9 @@ export function viewFromAnalysis(
     const name = resultConditionName(names.get(conditionId));
     const label = t(`outcome.${outcome}`);
     const low = lowAmount(result, mentions);
-    const headline = low && t(`results.low.${low.what}`, { amount: low.amount });
+    const open = openAnswer(result, mentions, nutrient);
+    const headline = open?.headline ?? null;
+    const line = cardLine(result, mentions, nutrient);
     return {
       conditionId,
       name,
@@ -123,15 +128,20 @@ export function viewFromAnalysis(
       outcome,
       label,
       headline,
+      open,
       words: result.outcome === 'UNVERIFIED' ? [] : [...new Set(resultWords(result, mentions)
         .map(({ name: word, mayContain }) => (mayContain ? t('results.mayContain', { word }) : word)))],
-      line: low ? { text: t('results.lowNote'), action: null } : cardLine(result, mentions, nutrient),
+      line: low ? { text: t('results.lowNote'), action: null } : { text: open?.line ?? line.text, action: open?.kind === 'absent' || open?.kind === 'asking' ? null : line.action },
       missingNutrition: additionalMissingNutrition(result, nutrient),
       scopeNote: outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null,
       limitNote: low ? t(`results.lowLimit.${low.what}`, { per: low.per }) : limitNote(result),
       accessibilityLabel: [name, headline, label].filter(Boolean).join(', '),
     };
   });
+
+  // What is found stays first; among the open ones the least settled comes before "listede yok".
+  const rank = (card: ResultCard) => OUTCOME_SEVERITY[card.outcome] * 10 + (card.outcome === 'UNVERIFIED' ? openOrder(card.open) : 0);
+  cards.sort((a, b) => rank(a) - rank(b));
 
   return {
     status: 'content',

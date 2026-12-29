@@ -156,7 +156,7 @@ describe('ResultsScreen (07 §3 Sonuç, §4)', () => {
     const onNavigate = jest.fn();
     await render(<ResultsScreen client={createMockClient({ delayMs: 0, mode: 'reviewed' })} onNavigate={onNavigate} />);
     await openRest();
-    expect(await screen.findByText('Sonuç için tuz (ya da sodyum) değeri gerekiyor.')).toBeTruthy();
+    expect(await screen.findByText(/Sonuç için tuz \(ya da sodyum\) değeri gerekiyor\./)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Tuz değerini ekle' }));
     expect(onNavigate).toHaveBeenCalledWith({ screen: 'value', field: 'salt_g' });
   });

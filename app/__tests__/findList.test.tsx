@@ -118,7 +118,7 @@ describe('the open product', () => {
     expect(screen.getByText(t('record.waterNote'))).toBeTruthy();
     expect(screen.queryByText(t('record.scan'))).toBeNull();
     expect(screen.queryByTestId('nutrition')).toBeNull();
-    expect(screen.getByText(new RegExp(t('record.waterLine')))).toBeTruthy();
+    expect(screen.getByText(t('open.water'))).toBeTruthy();
     expect(screen.queryByText('Engel bulunmadı')).toBeNull();
     expect(isWater({ ingredients_text: 'Doğal Kaynak Suyu.' })).toBe(true);
     expect(isWater({ ingredients_text: 'Su, şeker' })).toBe(false);
