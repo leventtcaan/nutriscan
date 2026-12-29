@@ -55,7 +55,7 @@ it('shows a misread word in its right spelling, but never as another food', () =
 
 it('leaves out what a record says outside its list, and names it when it decided the result', () => {
   const { text, mentions } = labels.sos;
-  const record = { shown_text: 'Glikoz şurubu, su, yağsız süt tozu', pack_statements: ['Eser miktarda gluten içerebilir.'] };
+  const record = { ingredients_text: text, shown_text: 'Glikoz şurubu, su, yağsız süt tozu', pack_statements: ['Eser miktarda gluten içerebilir.'] };
   const { rows, traces, elsewhere } = ingredientList({ text, mentions, record, words: [word('soya proteini')] });
   expect(names({ rows } as never)).toEqual(['Glikoz şurubu', 'Su', 'Yağsız süt tozu']);
   expect(traces.map(({ text: name }) => name)).toEqual(['gluten']);
@@ -68,4 +68,12 @@ it('does not take the heading of the warning for an ingredient', () => {
     { id: 'm2', raw: 'süt ürünleri', normalized: '', kind: 'ingredient', parent_id: 'm1', match: { method: 'exact' } },
   ] as AnalysisResponse['mentions'];
   expect(ingredientList({ text: '', mentions, words: [word('süt ürünleri')] }).rows).toEqual([{ text: 'Süt ürünleri', outcome: 'NOT_SUITABLE', parts: [] }]);
+});
+
+it('does not list a food that only the name of the product says', () => {
+  const mention = (id: string, raw: string) => ({ id, raw, normalized: '', kind: 'ingredient', parent_id: null, match: { method: 'exact' } });
+  const mentions = [mention('m1', 'Şeker'), mention('m2', 'gofret')] as AnalysisResponse['mentions'];
+  const record = { ingredients_text: 'Şeker, pirinç unu.', pack_statements: [] };
+  expect(names(ingredientList({ text: '', mentions, words: [], record }))).toEqual(['Şeker']);
+  expect(ingredientList({ text: '', mentions, words: [word('gofret')], record }).elsewhere).toEqual(['gofret']);
 });

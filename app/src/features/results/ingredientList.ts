@@ -30,7 +30,7 @@ interface Question {
   text: string;
   mentions: readonly Mention[];
   words: readonly MarkedWord[];
-  record?: Pick<KnownProduct, 'shown_text' | 'pack_statements'> | null;
+  record?: Pick<KnownProduct, 'ingredients_text' | 'shown_text' | 'pack_statements'> | null;
 }
 
 const LONGEST_NAME = 40;
@@ -94,7 +94,9 @@ export function ingredientList({ text, mentions, words, record }: Question): Ing
   const markOf = ({ raw, kind }: Mention) => decided.get(`${kind === 'may_contain'} ${raw.trim()}`);
   const piece = (mention: Mention, name: string): Piece => ({ text: name, outcome: markOf(mention)?.outcome ?? null });
 
-  const list = record?.shown_text ? bare(record.shown_text) : null;
+  // With a record the product's name and the warnings on the pack were analysed too; they are not on the list.
+  const own = record?.shown_text ?? record?.ingredients_text;
+  const list = own ? bare(own) : null;
   const statements = (record?.pack_statements ?? []).map(bare).join(' ');
   const elsewhere: string[] = [];
   const kept = mentions.filter((mention) => {
@@ -108,7 +110,7 @@ export function ingredientList({ text, mentions, words, record }: Question): Ing
     return stated && (Boolean(mark) || mention.kind === 'may_contain');
   });
 
-  const nested = bracketsMatch(record?.shown_text ?? text);
+  const nested = bracketsMatch(own ?? text);
   const ids = new Set(kept.map(({ id }) => id));
   const children = new Map<string, Mention[]>();
   const top: Mention[] = [];
