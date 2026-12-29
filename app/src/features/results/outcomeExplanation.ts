@@ -38,6 +38,12 @@ export function coverageText(note: string): string | null {
 
 const quoted = (words: readonly string[]) => words.map((word) => `“${word}”`).join(', ');
 
+const UNRECOGNIZED_METHODS: readonly string[] = ['ambiguous', 'unknown', 'abstain', 'noise'];
+
+/** Not one ingredient was recognised. "Gluten görünmüyor" or "Ötekilerde süt yok" would then rest on nothing. */
+const nothingKnown = (mentions: readonly Mention[]) => mentions.length > 0
+  && !mentions.some(({ kind, match }) => kind === 'ingredient' && !UNRECOGNIZED_METHODS.includes(match.method));
+
 /** Why, in one short everyday sentence. Anything it has no words for falls back to the rule's own sentence. */
 export function plainReason(result: ConditionResult, reason: Reason | undefined, mentions: readonly Mention[]): string | null {
   if (!reason || reason.rule_id === '-') return null;
@@ -58,6 +64,7 @@ export function plainReason(result: ConditionResult, reason: Reason | undefined,
     case 'claim':
       return result.condition_id === 'colyak' && reason.outcome === 'NO_ISSUE_FOUND' ? t('reason.glutenFree') : full;
     case 'default': {
+      if (nothingKnown(mentions)) return t('reason.nothingKnown');
       const key = `reason.default.${result.condition_id}`;
       const unread = result.open_questions?.find(({ kind }) => kind === 'unread')?.mention_ids?.length ?? 0;
       // "Gluten görünmüyor" would be a claim about words the app could not read.
@@ -103,15 +110,15 @@ export function summaryStrip(results: readonly ConditionResult[]): { outcome: Ou
 }
 
 /** Marks a result the app itself holds back, because part of the photo could not be read. */
-type Source = 'photo' | 'record' | 'name';
-type ShownResult = ConditionResult & { unreadLines?: Source };
+export type ReadFrom = 'photo' | 'record' | 'name';
+type ShownResult = ConditionResult & { unreadLines?: ReadFrom };
 
 /**
  * A skipped "içerebilir" line looks exactly like a clean label. Until the user has checked the text, "Engel bulunmadı"
  * becomes "Doğrulanamadı"; the other outcomes rest on what was read and stay. Applied once, before the answer is kept,
  * so every screen shows the same thing.
  */
-export function withUnreadLines(response: AnalysisResponse, from: Source = 'photo'): AnalysisResponse {
+export function withUnreadLines(response: AnalysisResponse, from: ReadFrom = 'photo'): AnalysisResponse {
   const { explanation: _, ...rest } = response;
   return {
     ...rest,
@@ -137,8 +144,6 @@ function decidingReason(result: ConditionResult): Reason | undefined {
   // A missing number is asked for in its own words; another reason explains more.
   return own.find(({ rule_type }) => rule_type !== 'missing_data') ?? own[0];
 }
-
-const UNRECOGNIZED_METHODS: readonly string[] = ['ambiguous', 'unknown', 'abstain', 'noise'];
 
 function mayContainPhrases(reasons: readonly Reason[], mentions: readonly Mention[]): string[] {
   // The engine uses uncertainty for both unreadable mentions and its may-contain fallback; only the structured
@@ -257,6 +262,7 @@ export function shortReason(result: ConditionResult, mentions: readonly Mention[
   if (reason?.rule_type === 'amount') return fullReason(reason)?.replace(/\s*\([^()]*\)$/u, '') ?? t('short.unsure');
   const key = `short.default.${result.condition_id}`;
   if (reason?.rule_type === 'default') {
+    if (nothingKnown(mentions)) return t('short.nothingKnown');
     if (hasTranslation(key)) return t(key);
     const allergen = `condition.short.${result.condition_id}`;
     if (result.condition_id.endsWith('_alerjisi') && hasTranslation(allergen)) {

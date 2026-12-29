@@ -6,7 +6,7 @@ import type { AnalysisResponse, ConditionResult, Outcome } from '../../api/types
 import type { Person } from '../../state/people';
 import { type CitedWord, citedWords } from '../notebook/notebookModel';
 import { type MarkedWord, resultWords } from '../results/marks';
-import { OUTCOME_SEVERITY, shortReason, withUnreadLines } from '../results/outcomeExplanation';
+import { OUTCOME_SEVERITY, type ReadFrom, shortReason, withUnreadLines } from '../results/outcomeExplanation';
 import { limitNote } from '../results/resultsModel';
 import { buildAnalysisRequest, nutrientLabel } from '../review/reviewModel';
 import type { Product } from './pantryStore';
@@ -43,12 +43,15 @@ export function warnedMost(people: readonly Person[], outcomes: Outcomes, shownI
   return most && severity(most) < severity(people.find(({ id }) => id === shownId)) ? most : null;
 }
 
+/** A product to ask about, with what its text came from: that is part of why a result stays open. */
+export type Asked = Product & { from?: ReadFrom };
+
 const keyOf = ({ ingredientsText, basis, nutrition, complete }: Product, conditions: readonly string[]) => (
   JSON.stringify([ingredientsText, basis, nutrition, complete, conditions])
 );
 
 interface Job {
-  product: Product;
+  product: Asked;
   conditions: readonly string[];
   client: ApiClient;
 }
@@ -78,8 +81,8 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     listeners.forEach((listener) => listener());
   }
 
-  function learn(product: Product, conditions: readonly string[], answer: AnalysisResponse) {
-    const { results } = product.complete ? answer : withUnreadLines(answer);
+  function learn(product: Asked, conditions: readonly string[], answer: AnalysisResponse) {
+    const { results } = product.complete ? answer : withUnreadLines(answer, product.from);
     failed.delete(product.id);
     publish(new Map(known).set(product.id, {
       key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }),
@@ -136,7 +139,7 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
       return () => { listeners.delete(listener); };
     },
     /** Asks for products that have no answer for exactly this text and these conditions. */
-    want(products: readonly Product[], conditions: readonly string[], client: ApiClient) {
+    want(products: readonly Asked[], conditions: readonly string[], client: ApiClient) {
       if (conditions.length === 0) return;
       const missing = products.filter((product) => {
         const key = keyOf(product, conditions);
