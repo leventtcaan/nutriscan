@@ -217,6 +217,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const scrollRef = useRef<ScrollView>(null);
   /** Its own rows open more text later; only the first look moves the page. */
   const detailsSeen = useRef(false);
+  const detailsTop = useRef(0);
   const session = useSession();
   const { ring: ringOn } = useSettings();
   const { revision, analysis: answer, draft, personName, selected, absent, catalog, personId } = session;
@@ -490,10 +491,10 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     const rest = below.filter(({ outcome }) => outcome === 'UNVERIFIED');
     // The answer comes first. Only when it is not settled yet do the lines that were missed explain it.
     const refused = first.outcome === 'NOT_SUITABLE';
-    // Of a product known by its name alone nothing was read; its back is the next step, not one number of its table.
     const ring = !ringOn ? 'off' : answer && ringAllowed(answer.results.map(({ outcome }) => outcome)) ? 'shown' : 'hidden';
     // Without a value and without a ring to fill there would be an empty card.
     const nutrition = ring === 'shown' || ringValues(draft).some(({ amount }) => amount !== null);
+    // Of a product known by its name alone nothing was read; its back is the next step, not one number of its table.
     const nameOnly = session.record && (!session.record.ingredients_text || water) && Object.keys(draft.nutrition).length === 0;
     const unreadNotice = !session.record && unreadLines(session) && (
       <Panel order={1} testID="unread-lines">
@@ -510,7 +511,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     return (
       <>
         {removed.map((line) => <Text key={line} accessibilityLiveRegion="polite" style={[muted, styles.retired]}>{line}</Text>)}
-        {old !== null && <Panel><Text accessibilityLiveRegion="polite" style={[body, styles.rowName]}>{t('product.old', { count: old })}</Text></Panel>}
+        {old !== null && <Panel><Text accessibilityLiveRegion="polite" style={[body, styles.openTitle]}>{t('product.old', { count: old })}</Text></Panel>}
         {!refused && unreadNotice}
         {view.sharedCause ? renderGroup(view.cards, view.sharedCause === 'no_rules') : (
           <>
@@ -547,6 +548,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             <NutritionCard draft={draft} ring={ring} absent={absent} onAdd={(field) => onNavigate({ screen: 'value', field })} />
           </Panel>
         )}
+        <View onLayout={({ nativeEvent: { layout } }) => { detailsTop.current = layout.y; }}>
         <Panel order={5} style={styles.rows}>
           {/* Said on the first look: the result would seem to hold for them too. */}
           {unfinished.length > 0 && (
@@ -555,12 +557,13 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           <DetailRow label={t('results.details')} icon={detailsOpen ? 'up' : 'down'} expanded={detailsOpen} line={unfinished.length > 0} onPress={() => { detailsSeen.current = false; setDetailsOpen(!detailsOpen); }} />
           {detailsOpen && (
             // Opened below the fold it would look as if nothing happened.
-            <View testID="details" onLayout={() => { if (!detailsSeen.current) { detailsSeen.current = true; scrollRef.current?.scrollToEnd({ animated: !reduceMotion }); } }}>
+            <View testID="details" onLayout={() => { if (!detailsSeen.current) { detailsSeen.current = true; scrollRef.current?.scrollTo({ y: detailsTop.current, animated: !reduceMotion }); } }}>
               {refused && unreadNotice}
               {renderDetails(view.explanation)}
             </View>
           )}
         </Panel>
+        </View>
         {disclaimer && <Text style={[muted, styles.center]}>{disclaimer}</Text>}
       </>
     );
