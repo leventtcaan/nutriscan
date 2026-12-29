@@ -158,6 +158,11 @@ export function startFromRecord(record: KnownProduct): void {
   });
 }
 
+/** The ingredients of the open product were found after its name had answered. It stays the same product in the list. */
+export function completeRecord(record: KnownProduct): void {
+  changeRequest({ record, unread: true, draft: recordedDraft(record) ?? emptyDraft });
+}
+
 /** The next scan or text takes this product's place in "Dolap"; null makes it a product of its own. */
 export function replaceStored(id: string | null, name?: string): void {
   updateSession({ stored: id === null ? null : { id, opened: false, name }, storedRevision: null, retakeOf: null });

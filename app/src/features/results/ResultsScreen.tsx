@@ -30,8 +30,9 @@ import { getPantry, usePantry } from '../pantry/pantry';
 import { evaluator, outcomesOf, warnedMost } from '../pantry/evaluations';
 import { daysSince, isOld } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
+import { isWater } from '../products/water';
 import { ingredientsBoxes, placeWords, resultWords } from './marks';
-import { withUnreadLines } from './outcomeExplanation';
+import { readFrom, withUnreadLines } from './outcomeExplanation';
 import { Misread, unreadWords, useWords, WordMeanings } from './WordHelp';
 import { Ingredients } from './Ingredients';
 import { PeopleStrip } from './PeopleStrip';
@@ -244,7 +245,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             .then((list) => updateSession({ catalog: list?.conditions ?? [] })).catch(() => undefined),
         ]);
         if (active) {
-          const response = unreadLines(current) ? withUnreadLines(received, current.record ? (current.record.ingredients_text ? 'record' : 'name') : 'photo') : received;
+          const response = unreadLines(current) ? withUnreadLines(received, readFrom(current.record)) : received;
           const empty = response.results.length === 0;
           // A new product opens on the person it says most about. Later answers (a number typed for someone) stay with them.
           const warned = current.tripId === null && !current.stored?.opened && warnedMost(readyPeople(current), outcomesOf(response.results), current.personId);
@@ -458,7 +459,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     // The answer comes first. Only when it is not settled yet do the lines that were missed explain it.
     const refused = first.outcome === 'NOT_SUITABLE';
     // Of a product known by its name alone nothing was read; its back is the next step, not one number of its table.
-    const nameOnly = session.record && !session.record.ingredients_text && Object.keys(draft.nutrition).length === 0;
+    const water = session.record !== null && isWater(session.record);
+    const nameOnly = session.record && (!session.record.ingredients_text || water) && Object.keys(draft.nutrition).length === 0;
     const unreadNotice = !session.record && unreadLines(session) && (
       <View testID="unread-lines" style={[styles.unread, { backgroundColor: colors.soft }]}>
         <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
@@ -499,7 +501,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         />}
         {/* Known by its name alone: "0 katkı" would be a claim about a list nobody read. */}
         {analysis && (!session.record || session.record.ingredients_text) && <ProductFacts analysis={analysis} />}
-        {session.record && <RecordNotice record={session.record} />}
+        {session.record && <RecordNotice record={session.record} client={client} />}
         {analysis && (!session.record || session.record.ingredients_text) && (
           <Ingredients text={session.record?.ingredients_text ?? draft.ingredientsText} mentions={analysis.mentions} words={marked} record={session.record} />
         )}
@@ -605,13 +607,14 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         ) : (
           <View style={styles.footerActions}>
             <View style={styles.footerMain}>
-              {session.record ? <Button icon="camera" label={t('record.scan')} onPress={() => onNavigate({ screen: 'retake' })} /> : <Button
+              {session.record && isWater(session.record) ? <Button icon="camera" label={t('results.newLabel')} onPress={() => onNavigate({ screen: 'new' })} />
+              : session.record ? <Button icon="camera" label={t('record.scan')} onPress={() => onNavigate({ screen: 'retake' })} /> : <Button
                 label={session.stored?.name ? t('results.updateNamed', { name: session.stored.name })
                   : t(session.stored ? 'results.updateStored' : unsuitable ? 'results.saveUnsuitable' : 'results.save')}
                 onPress={() => onNavigate({ screen: session.stored ? 'update' : 'save' })}
               />}
             </View>
-            <NextButton onPress={() => onNavigate({ screen: 'new' })} />
+            {!(session.record && isWater(session.record)) && <NextButton onPress={() => onNavigate({ screen: 'new' })} />}
           </View>
         ))}
       </View>

@@ -1,6 +1,7 @@
-import type { AnalysisResponse, ConditionResult, Outcome } from '../../api/types';
+import type { AnalysisResponse, ConditionResult, KnownProduct, Outcome } from '../../api/types';
 import { hasTranslation, t } from '../../i18n';
 import { displaySentence, displayText } from '../../i18n/displayText';
+import { isWater } from '../products/water';
 
 type Label = (field: string) => string;
 type Mention = Pick<AnalysisResponse['mentions'][number], 'id' | 'raw' | 'kind' | 'match'>;
@@ -110,7 +111,10 @@ export function summaryStrip(results: readonly ConditionResult[]): { outcome: Ou
 }
 
 /** Marks a result the app itself holds back, because part of the photo could not be read. */
-export type ReadFrom = 'photo' | 'record' | 'name';
+export type ReadFrom = 'photo' | 'record' | 'name' | 'water';
+
+export const readFrom = (record?: KnownProduct | null): ReadFrom => (
+  !record ? 'photo' : isWater(record) ? 'water' : record.ingredients_text ? 'record' : 'name');
 type ShownResult = ConditionResult & { unreadLines?: ReadFrom };
 
 /**
@@ -124,8 +128,8 @@ export function withUnreadLines(response: AnalysisResponse, from: ReadFrom = 'ph
     ...rest,
     results: response.results.map((result): ShownResult => {
       const reasons = result.reasons.filter(({ outcome }) => outcome !== 'NO_ISSUE_FOUND');
-      // A name says what is in the product, never what is not: there every open condition has the same reason.
-      return result.outcome === 'NO_ISSUE_FOUND' || (from === 'name' && result.outcome === 'UNVERIFIED')
+      // A name says what is in the product, never what is not: there every open condition has the same reason. So has water.
+      return result.outcome === 'NO_ISSUE_FOUND' || ((from === 'name' || from === 'water') && result.outcome === 'UNVERIFIED')
         ? { ...result, reasons, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', unreadLines: from }
         : { ...result, reasons };
     }),
@@ -133,7 +137,7 @@ export function withUnreadLines(response: AnalysisResponse, from: ReadFrom = 'ph
 }
 
 type Cause =
-  | { kind: 'unread_lines' | 'record_only' | 'name_only' }
+  | { kind: 'unread_lines' | 'record_only' | 'name_only' | 'water' }
   | { kind: 'no_rules' }
   | { kind: 'missing_inputs' | 'unknown_mentions'; items: readonly string[] }
   | { kind: 'may_contain'; phrases: readonly string[] }
@@ -161,7 +165,7 @@ function mayContainPhrases(reasons: readonly Reason[], mentions: readonly Mentio
 }
 
 function unverifiedCauses(result: ShownResult, mentions: readonly Mention[]): Cause[] {
-  if (result.unreadLines) return [{ kind: ({ photo: 'unread_lines', record: 'record_only', name: 'name_only' } as const)[result.unreadLines] }];
+  if (result.unreadLines) return [{ kind: ({ photo: 'unread_lines', record: 'record_only', name: 'name_only', water: 'water' } as const)[result.unreadLines] }];
   const causes: Cause[] = [];
   if (result.coverage.active_rules === 0) causes.push({ kind: 'no_rules' });
   const asked = askedInputs(result);
@@ -199,6 +203,8 @@ function describeCause(cause: Cause, label: Label): CardLine {
       return { text: t('record.line'), action: null };
     case 'name_only':
       return { text: t('record.nameLine'), action: null };
+    case 'water':
+      return { text: t('record.waterLine'), action: null };
     case 'no_rules':
       return { text: t('outcomeLine.noRules'), action: null };
     case 'missing_inputs':
@@ -286,6 +292,7 @@ function causeKey(cause: Cause): string | null {
     case 'unread_lines':
     case 'record_only':
     case 'name_only':
+    case 'water':
     case 'no_rules':
       return cause.kind;
     case 'missing_inputs':

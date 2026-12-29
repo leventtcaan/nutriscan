@@ -3,7 +3,8 @@ import base64
 from itertools import chain
 
 from .. import codes, rules
-from ..products.find import READ_SOURCE, RECORDED, from_reading, name_foods
+from ..explain.lists import WEB_SOURCE
+from ..products.find import READ_SOURCE, RECORDED, Found, from_reading, name_foods
 
 _API_NUTRIENTS = ("sugars_g", "salt_g", "sodium_g", "carbohydrate_g")   # request fields the rule table can read
 
@@ -140,8 +141,8 @@ def product_to_api(p, dictionary):
         "brand": p.brand,
         "ingredients_text": p.ingredients_text,
         "shown_text": p.shown_text,
-        # A list a machine read can miss a line, so the foods in the name still count beside it.
-        "name_foods": name_foods(p.name, dictionary) if p.from_photo or not p.ingredients_text else None,
+        # A list a machine read or found can miss a line, so the foods in the name still count beside it.
+        "name_foods": name_foods(p.name, dictionary) if p.from_photo or p.source == WEB_SOURCE or not p.ingredients_text else None,
         "from_photo": p.from_photo,
         "pack_statements": list(p.statements),
         "nutrition": _recorded_nutrition(p),
@@ -156,6 +157,13 @@ def read_pack_to_api(pack, barcode, today, dictionary):
     row = {**dict.fromkeys(RECORDED), **pack.nutrition, "barcode": barcode, "name": pack.name,
            "brand": pack.brand, "read_on": today, "ingredients_text": pack.ingredients_text, "statements": pack.statements, "basis": pack.basis}
     return product_to_api(from_reading(row), dictionary)
+
+
+def found_list_to_api(found, name, brand, today, dictionary):
+    """A list found on the web just now, in the shape of a known product."""
+    return product_to_api(Found(**dict.fromkeys((*RECORDED, "front_jpeg", "package_unit")), barcode=None, name=name, brand=brand,
+                                source=found.source, seen_on=today, ingredients_text=found.ingredients_text, from_photo=False,
+                                statements=list(found.statements), url=found.url), dictionary)
 
 
 def products_to_api(found, dictionary):

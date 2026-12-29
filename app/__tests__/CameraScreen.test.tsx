@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { AppState, Linking } from 'react-native';
 import { changeSettings, DEFAULTS, getSettings } from '../src/state/settings';
 import { answers, byBarcode, byFront, glance, sureOnFront, type Recognised } from '../src/features/products/identify';
+import { withList } from '../src/features/products/findList';
 import { readUnknown } from '../src/features/products/readUnknown';
 import * as LabelOcr from '../modules/label-ocr';
 import { CameraScreen } from '../src/features/scan/CameraScreen';
@@ -39,6 +40,7 @@ jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true
 jest.mock('../src/features/scan/barcode', () => ({ BARCODES: ['ean13'], barcodeOn: jest.fn() }));
 jest.mock('../src/features/products/identify', () => ({ answers: jest.fn(), byBarcode: jest.fn(), byFront: jest.fn(), glance: jest.fn(), sureOnFront: jest.fn(), saysBrand: () => false }));
 jest.mock('../src/features/products/readUnknown', () => ({ readUnknown: jest.fn(), byLanguageModel: () => true }));
+jest.mock('../src/features/products/findList', () => ({ withList: jest.fn(), lacksList: ({ name, found }: { name: string | null; found: unknown }) => Boolean(name) && found === null }));
 jest.mock('../src/features/scan/scanLabel', () => ({ FRONT_LETTERS: 300, scanFront: jest.fn(), scanLabel: jest.fn(), scanTable: jest.fn() }));
 
 
@@ -69,6 +71,7 @@ beforeEach(() => {
   jest.mocked(glance).mockResolvedValue(null);
   jest.mocked(sureOnFront).mockReturnValue(undefined);
   jest.mocked(readUnknown).mockResolvedValue([]);
+  jest.mocked(withList).mockResolvedValue(null);
   changeSettings(DEFAULTS);
   jest.mocked(scanFront).mockResolvedValue(null);
   jest.mocked(answers).mockResolvedValue(false);
@@ -542,6 +545,70 @@ describe('recognising the product', () => {
 
 it('uses no forbidden words', () => {
   expect(Object.values(strings).flatMap((text) => findForbidden(typeof text === 'string' ? text : (text as (value: never) => string)(2 as never)))).toEqual([]);
+});
+
+describe('a product whose ingredients nobody recorded', () => {
+  const named: Recognised = { barcode: '8690000000017', name: 'Kakaolu gofret', brand: 'Örnek', found: null };
+  const full: Recognised = { ...named, found: { in: 'record', record: { label: {} } as never } };
+  const onRecognised = jest.fn();
+  const open = (more = {}) => render(<CameraScreen {...handlers} onRecognised={onRecognised} {...more} />);
+  const see = () => act(async () => { mockBarcode(named.barcode); });
+  const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+  beforeEach(() => {
+    jest.useFakeTimers();
+    changeSettings({ autoRead: false });
+    jest.mocked(byBarcode).mockResolvedValue(named);
+  });
+  afterEach(() => { jest.useRealTimers(); });
+
+  it('says that it looks for them, keeps the camera open, and opens the product when they are there', async () => {
+    let answer: (found: Recognised | null) => void = () => {};
+    jest.mocked(withList).mockReturnValue(new Promise((done) => { answer = done; }));
+    await open();
+    await see();
+    await wait(500);
+    expect(screen.getByText(strings.packSeeking('Kakaolu gofret'))).toBeTruthy();
+    expect(screen.getByTestId('camera')).toBeTruthy();
+    expect(onRecognised).not.toHaveBeenCalled();
+    await act(async () => answer(full));
+    expect(onRecognised.mock.calls).toEqual([[full]]);
+  });
+
+  it('asks for the back when there are none to be found', async () => {
+    await open();
+    await see();
+    await wait(500);
+    expect(screen.getByText(strings.packKnown('Kakaolu gofret'))).toBeTruthy();
+    expect(onRecognised).not.toHaveBeenCalled();
+  });
+
+  it('drops the answer for a pack that was put away, and never takes over from a label being read', async () => {
+    let answer: (found: Recognised | null) => void = () => {};
+    jest.mocked(withList).mockReturnValue(new Promise((done) => { answer = done; }));
+    await open();
+    await see();
+    await wait(500);
+    await pressText(strings.notThis);
+    await act(async () => answer(full));
+    expect(onRecognised).not.toHaveBeenCalled();
+    expect(screen.getByText(strings.aim)).toBeTruthy();
+  });
+
+  it('does not look when the back was asked for', async () => {
+    await open({ last: { barcode: '', again: true, pack: { barcode: named.barcode, name: named.name } } });
+    await see();
+    await wait(500);
+    expect(withList).not.toHaveBeenCalled();
+  });
+
+  it('shows the way to what is recorded also when that settles nothing', async () => {
+    jest.mocked(byBarcode).mockResolvedValue(full);
+    await open();
+    await see();
+    expect(onRecognised).not.toHaveBeenCalled();
+    await pressText('Kakaolu gofret');
+    expect(onRecognised).toHaveBeenCalledWith(full);
+  });
 });
 
 describe('a pack nobody knows', () => {

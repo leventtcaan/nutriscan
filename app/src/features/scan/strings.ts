@@ -29,6 +29,8 @@ export const strings = {
   keptLabel: (count: number) => `${count} ürüne baktın. Hepsini gör`,
 
   packKnown: (name: string) => `${name}. Arkasını çevir, içindekileri okuyayım`,
+  packSeeking: (name: string) => `${name}. İçindekilerini arıyorum`,
+  packSeekingNote: 'İçindekilerini arıyorum',
   packNew: 'Barkod okundu. Şimdi içindekileri göster',
   packSeen: 'Buna bakmıştın',
   packRecord: 'Kayıtlı içindekilere bak',
