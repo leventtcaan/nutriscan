@@ -1,7 +1,7 @@
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { answers, byBarcode, byFront, glance, saysBrand, sureOnFront, type Glance, type Recognised } from '../products/identify';
 import { canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
@@ -12,6 +12,7 @@ import { OutcomeIcon } from '../../components/OutcomeIcon';
 import { reached } from '../../api/reach';
 import { t } from '../../i18n';
 import { changeSettings, getSettings, useSettings } from '../../state/settings';
+import { lacksList, withList } from '../products/findList';
 import { readUnknown } from '../products/readUnknown';
 import { PackPicture } from '../pantry/Pack';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
@@ -55,6 +56,8 @@ const AUTO_PHOTOS = 40;
 /** This many photos in a row with print but no ingredients and no known name: then the language model reads one. */
 const MISSES = 3;
 const UNKNOWN_READS = 3;
+/** A pack passed over on the shelf needs no search for its ingredients; one that is held still does. */
+const HELD_MS = 400;
 const PRINT_LETTERS = 6;
 /** Small print without a heading we know is no front: there the model needs the close-ups. */
 const isFront = (result: ScanResult) => result.kind === 'no_ingredients' && (result.print ?? 0) <= FRONT_LETTERS;
@@ -119,6 +122,8 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   const setPack = (next: typeof pack) => { packRef.current = next; showPack(next); };
   /** The language model is reading a pack nobody knows. */
   const [asking, setAsking] = useState(false);
+  /** The ingredients of the pack are being looked for. */
+  const [seeking, setSeeking] = useState(false);
   /** Products the user said it is not. They are not proposed again until the camera is opened anew. */
   const refused = useRef(new Set<string>());
   const wanted = (found: readonly Recognised[]) => found.filter(({ barcode }) => !refused.current.has(barcode));
@@ -269,6 +274,30 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     hurry.current = !now.asked;
     setPack(null);
   }
+
+  /** Its name is known and nothing else: the ingredients are looked for while the camera goes on, and the pack can be turned meanwhile. */
+  const unlisted = onRecognised && !last?.again && pack?.product && lacksList(pack.product) ? pack.product : null;
+  useEffect(() => {
+    if (!unlisted) return undefined;
+    let on = true;
+    const start = setTimeout(async () => {
+      setSeeking(true);
+      const full = await withList(unlisted);
+      if (!on) return;
+      setSeeking(false);
+      const now = packRef.current;
+      if (!full || now?.product !== unlisted) return;
+      seenAt.current = Date.now();
+      // Someone who chose this product is waiting for it; one that was only offered stays an offer.
+      if (now.asked && (phaseRef.current === 'aiming' || phaseRef.current === 'problem')) choose(full);
+      else setPack({ id: { ...now.id, picture: full.picture }, product: full, asked: now.asked });
+    }, HELD_MS);
+    return () => {
+      on = false;
+      clearTimeout(start);
+      setSeeking(false);
+    };
+  }, [unlisted]);
 
   const packNow = () => (packRef.current && Date.now() - seenAt.current < PACK_MS ? packRef.current.id : null);
 
@@ -540,7 +569,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   const photo = phase.is === 'aiming' ? null : phase.photo;
   const stopped = phase.is === 'problem' || phase.is === 'offline' || phase.is === 'which' || phase.is === 'consent';
   const hint = asking ? strings.unknownReading : phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : table ? strings.aimTable
-    : steady ? strings.steady : pack?.asked ? (pack.id.name ? strings.packKnown(pack.id.name) : strings.packNew) : last?.again ? strings.aimAgain : strings.aim;
+    : steady ? strings.steady : pack?.asked ? (pack.id.name ? (seeking ? strings.packSeeking : strings.packKnown)(pack.id.name) : strings.packNew) : last?.again ? strings.aimAgain : strings.aim;
   return (
     <View style={styles.screen}>
       <View style={styles.finder}>
@@ -571,7 +600,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
 
       {!stopped && (
         <View style={[styles.panel, { paddingBottom: insets.bottom + 16 }]}>
-          {phase.is === 'aiming' && pack && !pack.asked && pack.product && onRecognised && <View style={styles.card}><ProductRow key={pack.id.barcode} product={pack.product} onPress={(product) => void chooseOffered(product)} /></View>}
+          {phase.is === 'aiming' && pack?.product && (!pack.asked || pack.product.found) && onRecognised && <View style={styles.card}><ProductRow key={pack.id.barcode} product={pack.product} seeking={seeking} onPress={(product) => void chooseOffered(product)} /></View>}
           <Text accessibilityLiveRegion="polite" style={styles.hint}>{hint}</Text>
           {phase.is === 'aiming' && pack && (pack.asked || pack.product) && !asking && <QuietAction label={strings.notThis} onPress={notThisPack} onPhoto />}
           {phase.is === 'reading' ? (
@@ -630,7 +659,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
 const line = ({ who, outcome, why }: Glance) => [who, t(`outcome.${outcome}`), why].filter(Boolean).join(' · ');
 
 /** A product by name, with what a tap shows. */
-function ProductRow({ product, onPress }: { product: Recognised; onPress: (product: Recognised) => void }) {
+function ProductRow({ product, seeking = false, onPress }: { product: Recognised; seeking?: boolean; onPress: (product: Recognised) => void }) {
   const paper = usePaper();
   const [seen, setSeen] = useState<Glance | null>(null);
   // The product is there at once; what it says about the people at home follows.
@@ -640,7 +669,7 @@ function ProductRow({ product, onPress }: { product: Recognised; onPress: (produ
     return () => { shown = false; };
   }, [product]);
   const { name, brand, found } = product;
-  const more = product.read ? strings.packRead : found && (found.in === 'record' ? strings.packRecord : strings.packSeen);
+  const more = seeking ? strings.packSeekingNote : product.read ? strings.packRead : found && (found.in === 'record' ? strings.packRecord : strings.packSeen);
   return (
     <Pressable
       accessibilityRole="button"
@@ -657,7 +686,12 @@ function ProductRow({ product, onPress }: { product: Recognised; onPress: (produ
             <OutcomeIcon outcome={seen.outcome} size={22} />
             <Text numberOfLines={2} style={[styles.rowNote, styles.seenText, { color: paper.text }]}>{line(seen)}</Text>
           </View>
-        ) : more && <Text numberOfLines={1} style={[styles.rowNote, { color: paper.muted }]}>{more}</Text>}
+        ) : more && (
+          <View style={styles.seen}>
+            {seeking && <ActivityIndicator size="small" color={paper.accent} />}
+            <Text numberOfLines={1} style={[styles.rowNote, { color: paper.muted }]}>{more}</Text>
+          </View>
+        )}
       </View>
       <Icon name="forward" size={20} color={paper.accent} />
     </Pressable>

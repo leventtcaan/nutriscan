@@ -18,5 +18,6 @@ export const SOURCES: Record<'rules' | 'products', readonly (readonly [id: strin
     ['kdigo-ckd-mbd-2017', 'https://kdigo.org/wp-content/uploads/2017/02/KDIGO_CKD_MBD_Guideline_r6.pdf'],
     ['acmg-pku-2023', 'https://doi.org/10.1016/j.gim.2024.101289'],
   ],
-  products: [['off-turkiye', 'https://world.openfoodfacts.org'], ['sok-market', 'https://www.sokmarket.com.tr']],
+  products: [['off-turkiye', 'https://world.openfoodfacts.org'], ['sok-market', 'https://www.sokmarket.com.tr'],
+    ['web-arama', 'https://api-docs.deepseek.com/guides/search/']],
 };

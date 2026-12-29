@@ -60,7 +60,7 @@ def deepseek(api_key: str, model: str) -> Callable[[str, list[str]], str]:
     return ask
 
 
-def _text(value, limit):
+def clean(value, limit):
     """One clean line, or None when it says nothing or is longer than such a thing can be."""
     if not isinstance(value, str):
         return None
@@ -77,45 +77,58 @@ def _nutrition(value):
     return (value["basis"], numbers) if numbers else (None, {})
 
 
+class OverBudget(Exception):
+    pass
+
+
+class Budget:
+    """`with budget:` around each paid question: a few at a time, so many a day."""
+
+    def __init__(self, per_day, day=date.today):
+        self._per_day, self._day = per_day, day
+        self._slots, self._lock = threading.BoundedSemaphore(MAX_PARALLEL), threading.Lock()
+        self._used = (None, 0)
+
+    def __enter__(self):
+        if not self._slots.acquire(blocking=False):
+            raise OverBudget
+        with self._lock:
+            today, used = self._day(), self._used[1] if self._used[0] == self._day() else 0
+            self._used = (today, used + 1)
+        if used >= self._per_day:
+            self._slots.release()
+            raise OverBudget
+
+    def __exit__(self, *_):
+        self._slots.release()
+
+
 class PackReader:
     """`ask(instructions, photos as base64 JPEG)` returns the model's answer."""
 
     def __init__(self, ask: Callable[[str, list[str]], str], per_day=int(DEFAULT_PER_DAY), day=date.today):
-        self.ask, self._per_day, self._day = ask, per_day, day
+        self.ask, self._budget = ask, Budget(per_day, day)
         self._prompt = _PROMPT.read_text(encoding="utf-8")
-        self._slots, self._lock = threading.BoundedSemaphore(MAX_PARALLEL), threading.Lock()
-        self._used = (None, 0)
-
-    def _may_ask(self):
-        with self._lock:
-            today, used = self._day(), self._used[1] if self._used[0] == self._day() else 0
-            self._used = (today, used + 1)
-            return used < self._per_day
 
     def read(self, photos: list[str]) -> ReadPack | None:
         """What stands on the package; None when the photos show no product."""
-        if not self._slots.acquire(blocking=False):
-            raise PackUnreadable
         try:
-            if not self._may_ask():
-                _log.warning("pack reading stopped: daily limit")
-                raise PackUnreadable
-            answer = json.loads(self.ask(self._prompt, photos))
+            with self._budget:
+                answer = json.loads(self.ask(self._prompt, photos))
             if not isinstance(answer, dict):
                 raise ValueError
-        except PackUnreadable:
-            raise
+        except OverBudget:
+            _log.warning("pack reading stopped: limit")
+            raise PackUnreadable from None
         except Exception as exc:                       # never the message: it can carry the key or what was read
             _log.warning("pack reading failed: %s", type(exc).__name__)
             raise PackUnreadable from None
-        finally:
-            self._slots.release()
         printed = answer.get("ingredients_text")
-        ingredients = _text(printed, _MAX_LIST)
+        ingredients = clean(printed, _MAX_LIST)
         said = answer.get("statements")
-        statements = [text for each in (said if isinstance(said, list) else [])[:_MAX_STATEMENTS] if (text := _text(each, _MAX_STATEMENT))]
+        statements = [text for each in (said if isinstance(said, list) else [])[:_MAX_STATEMENTS] if (text := clean(each, _MAX_STATEMENT))]
         basis, nutrition = _nutrition(answer.get("nutrition"))
-        pack = ReadPack(_text(answer.get("name"), _MAX_NAME), _text(answer.get("brand"), _MAX_NAME), ingredients,
+        pack = ReadPack(clean(answer.get("name"), _MAX_NAME), clean(answer.get("brand"), _MAX_NAME), ingredients,
                         bool(ingredients) and answer.get("complete") is True and "[?]" not in printed, tuple(statements), basis, nutrition)
         return pack if pack.name or pack.ingredients_text or pack.statements or pack.nutrition else None
 

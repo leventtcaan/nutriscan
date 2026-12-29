@@ -119,6 +119,21 @@ class PacksRequest(BaseModel):
         return value
 
 
+class ListsRequest(BaseModel):
+    """One product by its name. Nothing about a person or what they scanned: anything else is refused."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    name: Annotated[str, Field(min_length=2, max_length=120)]
+    brand: Annotated[str, Field(max_length=120)] | None = None
+
+    @field_validator("name")
+    @classmethod
+    def name_has_letters(cls, value):
+        if not any(ch.isalpha() for ch in value):
+            raise PydanticCustomError("product_name", "Expected the name of a product")
+        return value
+
+
 class Problem(BaseModel):
     type: str = "about:blank"
     title: str

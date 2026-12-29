@@ -112,6 +112,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adı bilinen, içindekileri bilinmeyen ürünün listesini internette arar (Ö-30)
+         * @description Yalnız ürünün adı ve markası alınır; barkod, durum, kişi ve fotoğraf kabul edilmez. Ad ve marka arama ve yapay zekâ
+         *     hizmetine (DeepSeek) gider. Model yalnız doğru sayfayı seçer ve kopyalar: metin o sayfada harfi harfine geçmiyorsa, marka
+         *     ya da "glutensiz" gibi bir söz tutmuyorsa cevap null olur. Koşulları toplamayı yasaklayan marketler aranmaz.
+         *     Sonuç üretmez: metin öteki etiketlerle aynı kurallardan geçer ve yalnız uyarı verebilir. Bulunan metin saklanmaz.
+         *     Su tek bileşenlidir ve paketinde liste bulunmaz (Gıda Etiketleme Yönetmeliği md. 22); cevabı aramadan, adından gelir.
+         *     Kapalıysa, günlük sınır dolduysa ya da sağlayıcı cevap vermezse 503 döner; diğer uçlar bundan etkilenmez.
+         */
+        post: operations["findList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/words": {
         parameters: {
             query?: never;
@@ -437,12 +462,17 @@ export interface components {
             photos: string[];
             barcode?: string;
         };
+        ListsRequest: {
+            /** @description En az bir harf içerir */
+            name: string;
+            brand?: string | null;
+        };
         PacksResponse: {
             /** @description `barcode`, istek barkodsuzsa null */
             product: components["schemas"]["KnownProduct"] | null;
         };
         KnownProduct: {
-            /** @description Yalnız `/v1/packs` cevabında null olabilir */
+            /** @description Yalnız `/v1/packs` ve `/v1/lists` cevabında null olabilir */
             barcode: string | null;
             name: string | null;
             brand: string | null;
@@ -684,6 +714,41 @@ export interface operations {
         };
         responses: {
             /** @description Okunan paket; fotoğrafta ürün yoksa null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacksResponse"];
+                };
+            };
+            413: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    findList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Çikolatalı Gofret",
+                 *       "brand": "Deneme"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ListsRequest"];
+            };
+        };
+        responses: {
+            /** @description Listesiyle ürün; hiçbir sayfada yoksa null */
             200: {
                 headers: {
                     [name: string]: unknown;

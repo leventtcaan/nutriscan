@@ -206,6 +206,22 @@ Metni kısaltıp kurallara öyle vermek 25 üründe bir uyarıyı kaybettiriyord
 - "Laktozsuz", "glutensiz" gibi bir söz pakette var, kayıtta yoksa ürün "kesin" sayılmıyor. Böyle kayıtları tümden elemek 240 pakette 4 doğru ürünü kaybettirip hiçbir yanlışı önlemediği için yapılmadı.
 - Resimler küçük olduğu için gerçek telefonda ad daha iyi okunabilir; bu ölçülmedi.
 
+## Adı bilinen ürünün içindekileri nereden gelir?
+
+Ölçüm 29 Aralık 2026, `deepseek-flash`. İçindekilerini Şok kaydından bildiğimiz rastgele ürünler; aramada Şok kapalı. Karşılaştırma: iki listenin 19 durum için taslak kurallardan aldığı sonuç.
+
+| Yol | Liste veren | Gerçek uyarılardan yakalanan |
+|---|---|---|
+| Modelin hafızası ("bu üründe ne var?"), 120 ürün | 102 | 156 / 347 (%45) |
+| İnternette arama, aynı 120 ürün, denetimsiz ilk sürüm | 84 | 249 / 296 (%84) |
+| İnternette arama, yeni 120 ürün, uygulamadaki sürüm (marka denetimi, kapalı marketler) | 71 (%59) | 184 / 241 (%76); "Uygun değil"lerin 81 / 87'si (%93) |
+
+- **Hafıza kullanılmıyor.** Emin bir dille eksik liste yazıyor; alerjisi olan biri için en tehlikeli yanlış bu.
+- Kaçanların çoğu "eser miktarda" cümlesi: mağaza sayfaları onu sık sık yazmıyor. Bu yüzden bulunan liste "Engel bulunmadı" diyemez.
+- Aramadaki sürüm 9 uyarıyı fazladan verdi; bir kısmında Şok kaydı eksikti.
+- Süre ortanca 2,0 sn, on aramadan dokuzunda 2,8 sn altında, en uzun 4,3 sn. Kamera bu sırada açık kalır.
+- Arama Migros, Macrocenter, CarrefourSA, Getir, A101, Mopaş ve Bizim Toptan sayfalarını istemez, gelirse atar.
+
 ## Sonraki adım için öneri
 
 1. Ürün adayı yerine önce [alışveriş rehberi](alisveris-rehberi.md) gösterilsin.

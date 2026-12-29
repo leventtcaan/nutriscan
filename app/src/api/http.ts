@@ -225,17 +225,8 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
       }
       return body;
     },
-    readPack: async (question) => {
-      const body = await request<unknown>('/v1/packs', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify(question),
-      }, READING_MS);
-      if (!isRecord(body) || (body.product !== null && !isProduct(body.product))) {
-        throw new ApiError('invalid_response', 'The pack does not match the contract.');
-      }
-      return body.product;
-    },
+    readPack: (question) => askPack('/v1/packs', question),
+    findList: (product) => askPack('/v1/lists', product),
     explainWords: async (words) => {
       const body = await request<unknown>('/v1/words', {
         method: 'POST',
@@ -248,6 +239,19 @@ export function createHttpClient({ baseUrl, fetchImpl = fetch, timeoutMs = 10000
       return body.words;
     },
   };
+
+  /** Both ask somebody else, who needs a few seconds. */
+  async function askPack(path: string, question: object): Promise<ReadPack | null> {
+    const body = await request<unknown>(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify(question),
+    }, READING_MS);
+    if (!isRecord(body) || (body.product !== null && !isProduct(body.product))) {
+      throw new ApiError('invalid_response', 'The pack does not match the contract.');
+    }
+    return body.product;
+  }
 
   async function analyze(body: AnalysisRequest): Promise<AnalysisResponse> {
     const answer = await request<unknown>('/v1/analyses', {

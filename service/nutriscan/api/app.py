@@ -23,21 +23,23 @@ from .. import config, kb, pipeline, text
 from .. import rules as rule_table
 from ..explain import TemplateExplainer, vocabulary
 from ..explain.llm import DEFAULT_EFFORT, AnthropicProvider, LlmExplainer, Provider
+from ..explain.lists import ListFinder, ListUnavailable, finder_from_env
 from ..explain.packs import PackReader, PackUnreadable, reader_from_env
 from ..explain.words import WordHelper, WordHelpUnavailable, helper_from_env
 from ..matching import UNRECOGNISED_METHODS, Dictionary
 from .convert import (
     alternatives_to_api, catalogue_to_api, condition_result_to_api, mentions_to_api, nutrition_field_names, pipeline_nutrition,
-    products_to_api, read_pack_to_api,
+    found_list_to_api, products_to_api, read_pack_to_api,
 )
 from .limits import TextTooComplex, bounded, check_text, client_key
-from .schemas import AlternativesRequest, AnalysisRequest, PacksRequest, Problem, ProductsRequest, WordsRequest
+from .schemas import AlternativesRequest, AnalysisRequest, ListsRequest, PacksRequest, Problem, ProductsRequest, WordsRequest
 from .settings import SettingsError, load
 from .versions import build_versions
 
 _MAX_BODY_BYTES = 65_536
 _MAX_BODY_BYTES_AT = {"/v1/packs": 4_000_000}      # photos
 _PACKS_PER_MINUTE = 12                              # each one is paid for; a person cannot photograph faster
+_LISTS_PER_MINUTE = 20                              # paid for too; every pack held up to the camera may ask one
 _DISCLAIMER = "Bu bilgi tıbbi tavsiye değildir; teşhis ya da tedavi amacı taşımaz."
 _PROBLEM_MEDIA_TYPE = "application/problem+json"
 _PROBLEM_TITLES = {
@@ -50,6 +52,7 @@ _PROBLEM_TITLES = {
     503: "Şu an kullanılamıyor",
 }
 _NO_PACK_READING = "Paket okuma şu an kullanılamıyor; analiz çalışmaya devam ediyor."
+_NO_LIST_SEARCH = "İçindekileri arama şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _NO_PRODUCT_DATA = "Benzer ürün önerisi şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _NO_PRODUCT_LOOKUP = "Ürün tanıma şu an kullanılamıyor; analiz çalışmaya devam ediyor."
 _NO_WORD_HELP = "Kelime açıklaması şu an kullanılamıyor; analiz çalışmaya devam ediyor."
@@ -78,6 +81,7 @@ _VALIDATION_MESSAGES = {
     "string_unicode": "Geçerli bir Unicode metni olmalıdır.",
     "too_long": "En fazla 10 durum seçilebilir.",
     "jpeg": "base64 ile yazılmış bir JPEG fotoğrafı olmalıdır.",
+    "product_name": "Harf içeren bir ürün adı olmalıdır.",
     "word_list": "En az 1, en çok 8 kelime; her biri en çok 60 karakter ve harf içermelidir.",
     "too_short": "En az bir durum seçilmelidir.",
 }
@@ -279,7 +283,8 @@ def _load_conditions(path, all_rows, active_rows):
 
 def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per_minute=None,
                llm_provider: Provider | None = None, disclaimer: str = _DISCLAIMER, catalog=None,
-               word_helper: WordHelper | None = None, pack_reader: PackReader | None = None, pack_store=None) -> FastAPI:
+               word_helper: WordHelper | None = None, pack_reader: PackReader | None = None, pack_store=None,
+               list_finder: ListFinder | None = None) -> FastAPI:
     settings = load()
     if settings.is_server and (rules is not None or conditions_path is not None):
         # The demo passes draft rows as if they were reviewed. On a server only the validated product table counts.
@@ -315,11 +320,13 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
     catalog = _catalog_from_env() if catalog is None else catalog
     word_helper = helper_from_env() if word_helper is None else word_helper
     pack_reader = reader_from_env() if pack_reader is None else pack_reader
+    list_finder = finder_from_env() if list_finder is None else list_finder
     pack_store = _pack_store_from_env() if pack_store is None else pack_store
     per_minute = settings.rate_limit_per_minute if rate_limit_per_minute is None else rate_limit_per_minute
     limiters = {("POST", path): _RateLimiter(per_minute) for path in ("/v1/analyses", "/v1/alternatives", "/v1/products", "/v1/words")}
     limiters["GET", "/v1/catalogue"] = _RateLimiter(per_minute)      # the largest answer of all
     limiters["POST", "/v1/packs"] = _RateLimiter(min(per_minute, _PACKS_PER_MINUTE))
+    limiters["POST", "/v1/lists"] = _RateLimiter(min(per_minute, _LISTS_PER_MINUTE))
 
     app = FastAPI(title="NutriScan Analiz Servisi", version=versions["service"],
                   **({"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_server else {}))
@@ -414,6 +421,16 @@ def create_app(rules=None, conditions_path=None, dictionary=None, rate_limit_per
             except Exception as exc:                          # the person in front of the shelf still gets the answer
                 _log.warning("pack not kept: %s", type(exc).__name__)
         return {"product": pack and read_pack_to_api(pack, payload.barcode, date.today(), dictionary)}
+
+    @app.post("/v1/lists", operation_id="findList")
+    def find_list(payload: ListsRequest):
+        if list_finder is None:
+            return _problem(503, _NO_LIST_SEARCH)
+        try:
+            found = list_finder.find(payload.name, payload.brand)
+        except ListUnavailable:
+            return _problem(503, _NO_LIST_SEARCH)
+        return {"product": found and found_list_to_api(found, payload.name, payload.brand, date.today(), dictionary)}
 
     @app.post("/v1/words", operation_id="explainWords")
     def explain_words(payload: WordsRequest):
