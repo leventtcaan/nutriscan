@@ -80,6 +80,11 @@ function bracketsMatch(text: string): boolean {
   return depth === 0;
 }
 
+const weight = (outcome: Outcome | null) => (outcome ? OUTCOME_SEVERITY[outcome] : Infinity);
+/** One ingredient can be marked more than once; what is shown is never milder than the strongest mark. */
+const strongest = (outcomes: readonly (Outcome | null)[]) => [...outcomes].sort((a, b) => weight(a) - weight(b))[0] ?? null;
+const byMark = (a: { outcome: Outcome | null }, b: { outcome: Outcome | null }) => weight(a.outcome) - weight(b.outcome) || 0;
+
 function once<T>(items: readonly T[], key: (item: T) => string): T[] {
   const seen = new Set<string>();
   return items.filter((item) => !seen.has(key(item)) && seen.add(key(item)));
@@ -134,7 +139,14 @@ export function ingredientList({ text, mentions, words, record }: Question): Ing
       setAside(child);
       return own.length > 0 ? [{ name: own.map((each) => each.text).join(''), pieces: own }] : [];
     });
-    return once(named, ({ name }) => lower(name)).flatMap(({ pieces }, index) => (index > 0 ? [plain(', '), ...pieces] : pieces));
+    // Of two with one name the marked one stays, at the place of the first.
+    const best = new Map<string, (typeof named)[number]>();
+    for (const each of named) {
+      const before = best.get(lower(each.name));
+      const mark = (one: typeof each) => weight(strongest(one.pieces.map(({ outcome }) => outcome)));
+      if (!before || mark(each) < mark(before)) best.set(lower(each.name), each);
+    }
+    return [...best.values()].flatMap(({ pieces }, index) => (index > 0 ? [plain(', '), ...pieces] : pieces));
   }
 
   function rowsOf(mention: Mention): IngredientRow[] {
@@ -159,7 +171,7 @@ export function ingredientList({ text, mentions, words, record }: Question): Ing
   });
   return {
     rows: merge(rows),
-    traces: once([...traces].sort((a, b) => Number(b.outcome !== null) - Number(a.outcome !== null)), (trace) => lower(trace.text)),
+    traces: once([...traces].sort(byMark), (trace) => lower(trace.text)),
     unread: once(unread, lower),
     elsewhere: once(elsewhere, lower),
   };
@@ -168,16 +180,16 @@ export function ingredientList({ text, mentions, words, record }: Question): Ing
 const plain = (text: string): Piece => ({ text, outcome: null });
 
 function row(head: Piece, parts: Piece[]): IngredientRow {
-  return { ...head, outcome: head.outcome ?? parts.find(({ outcome }) => outcome === 'NOT_SUITABLE')?.outcome ?? parts.find(({ outcome }) => outcome)?.outcome ?? null, parts };
+  return { ...head, outcome: strongest([head, ...parts].map(({ outcome }) => outcome)), parts };
 }
 
-/** The same ingredient named twice, as on a label in two languages: one row, and a mark on either stays. */
+/** The same ingredient named twice, as on a label in two languages: one row, the one with the stronger mark. */
 function merge(rows: readonly IngredientRow[]): IngredientRow[] {
   const byName = new Map<string, IngredientRow>();
   for (const each of rows) {
     const key = lower(each.text) + (each.parts.length > 0 ? `|${lower(each.parts.map(({ text }) => text).join(''))}` : '');
     const before = byName.get(key);
-    byName.set(key, before ? { ...before, outcome: before.outcome ?? each.outcome } : each);
+    byName.set(key, before && weight(before.outcome) <= weight(each.outcome) ? before : each);
   }
   return [...byName.values()];
 }

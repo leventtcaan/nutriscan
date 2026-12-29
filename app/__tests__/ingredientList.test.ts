@@ -77,3 +77,24 @@ it('does not list a food that only the name of the product says', () => {
   expect(names(ingredientList({ text: '', mentions, words: [], record }))).toEqual(['Şeker']);
   expect(ingredientList({ text: '', mentions, words: [word('gofret')], record }).elsewhere).toEqual(['gofret']);
 });
+
+describe('an ingredient named twice', () => {
+  const mention = (id: string, raw: string, parent_id: string | null = null, kind = 'ingredient') => (
+    { id, raw, normalized: '', kind, parent_id, match: { method: 'exact' } }) as AnalysisResponse['mentions'][number];
+  const outcomes = (mentions: AnalysisResponse['mentions'], words: ReturnType<typeof word>[]) => ingredientList({ text: '', mentions, words });
+
+  it('keeps its mark inside another ingredient, whichever of the two decided', () => {
+    const mentions = [mention('0', 'krema'), mention('1', 'Süt tozu', '0'), mention('2', 'süt tozu', '0')];
+    for (const raw of ['Süt tozu', 'süt tozu']) {
+      expect(outcomes(mentions, [word(raw, 'CAUTION')]).rows).toMatchObject([{ outcome: 'CAUTION', parts: [{ outcome: 'CAUTION' }] }]);
+    }
+  });
+
+  it('keeps the strongest mark, in a row, in a warning, and over its parts', () => {
+    const both = [word('Süt tozu', 'CAUTION'), word('süt tozu', 'NOT_SUITABLE')];
+    expect(outcomes([mention('1', 'Süt tozu'), mention('2', 'süt tozu')], both).rows).toMatchObject([{ outcome: 'NOT_SUITABLE' }]);
+    const warned = [mention('1', 'Süt tozu', null, 'may_contain'), mention('2', 'süt tozu', null, 'may_contain')];
+    expect(outcomes(warned, both.map((each) => ({ ...each, mayContain: true }))).traces).toMatchObject([{ outcome: 'NOT_SUITABLE' }]);
+    expect(outcomes([mention('0', 'krema'), mention('1', 'süt tozu', '0')], [word('krema', 'CAUTION'), word('süt tozu')]).rows).toMatchObject([{ outcome: 'NOT_SUITABLE' }]);
+  });
+});
