@@ -1,3 +1,4 @@
+import { reached } from '../src/api/reach';
 import { createHttpClient } from '../src/api/http';
 import { ApiError } from '../src/api/errors';
 
@@ -201,5 +202,16 @@ describe('more conditions than one request may carry', () => {
     await expect(changed.client.createAnalysis({ ingredients_text: 'süt', conditions: ids })).rejects.toMatchObject({ kind: 'invalid_response' });
     const short = service((call) => (call === 2 ? { results: [] } : {}));
     await expect(short.client.createAnalysis({ ingredients_text: 'süt', conditions: ids })).rejects.toMatchObject({ kind: 'invalid_response' });
+  });
+});
+
+describe('whether the service was reached', () => {
+  it('is a no after a broken connection, and a yes after any answer, also a refusal', async () => {
+    const down = createHttpClient({ baseUrl: 'http://localhost:8000', fetchImpl: jest.fn().mockRejectedValue(new Error('x')) as never });
+    await expect(down.findProducts!({ barcode: '8690000000017' })).rejects.toBeTruthy();
+    expect(reached()).toBe(false);
+    const refuses = createHttpClient({ baseUrl: 'http://localhost:8000', fetchImpl: jest.fn().mockResolvedValue({ ok: false, status: 503, headers: { get: () => null }, json: async () => ({}) }) as never });
+    await expect(refuses.findProducts!({ barcode: '8690000000017' })).rejects.toBeTruthy();
+    expect(reached()).toBe(true);
   });
 });

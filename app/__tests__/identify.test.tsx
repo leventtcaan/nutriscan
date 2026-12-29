@@ -99,6 +99,15 @@ describe('with the list of names on the phone', () => {
 });
 
 describe('byBarcode', () => {
+  it('still knows the name from the list on the phone when the service cannot be reached', async () => {
+    connectCatalogue(null);
+    await loadCatalogue({ client: { getCatalogue: async () => ({ products: [['0076223000264', 'Kakaolu gofret', 'Örnek']], foods: [] }) } as never });
+    const down = { ...client(), findProducts: jest.fn().mockRejectedValue(new Error('x')) };
+    expect(await byBarcode('76223000264', down)).toMatchObject({ name: 'Kakaolu gofret', brand: 'Örnek', found: null });
+    expect(await byBarcode('8690000000999', down)).toBeNull();
+    connectCatalogue(null);
+  });
+
   it('knows a kept product without asking anybody, whichever way the code is written', async () => {
     await getPantry().add({ name: 'Bizim gofret', shelf: 'buy', ingredientsText: 'Şeker', basis: 'per_100g', nutrition: {}, complete: true, barcode: '0076223000264' });
     const api = client([record]);

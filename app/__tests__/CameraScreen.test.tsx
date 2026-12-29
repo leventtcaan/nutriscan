@@ -10,6 +10,7 @@ import { barcodeOn } from '../src/features/scan/barcode';
 import { scanFront, scanLabel, scanTable } from '../src/features/scan/scanLabel';
 import { clearScan, getScan, setScan } from '../src/features/scan/scanStore';
 import { strings } from '../src/features/scan/strings';
+import { noteReach } from '../src/api/reach';
 import type { ScanResult } from '../src/features/scan/types';
 import { findForbidden } from '../src/i18n/forbidden';
 
@@ -741,6 +742,40 @@ describe('a pack nobody knows', () => {
     expect(screen.getByText('Kakaolu gofret')).toBeTruthy();
     expect(screen.getByText(strings.otherBody)).toBeTruthy();
     expect(screen.getByText(strings.gallery)).toBeTruthy();
+  });
+
+  describe('without a connection', () => {
+    afterEach(() => noteReach(true));
+    const offline = async () => { noteReach(false); return null; };
+
+    it('never says that a barcode is not listed, and tries the same photo again', async () => {
+      changeSettings({ autoRead: false, readUnknown: 'yes' });
+      jest.mocked(barcodeOn).mockResolvedValue('8690000000017');
+      jest.mocked(byBarcode).mockImplementationOnce(offline);
+      await open();
+      await press(strings.capture);
+      await waitFor(() => expect(screen.getByText(strings.offlineTitle)).toBeTruthy());
+      expect(screen.queryByText(strings.notListedTitle)).toBeNull();
+      expect(readUnknown).not.toHaveBeenCalled();
+      noteReach(true);
+      jest.mocked(byBarcode).mockResolvedValue({ ...read, barcode: '8690000000017' });
+      await pressText(strings.retry);
+      await waitFor(() => expect(onRecognised).toHaveBeenCalled());
+      expect(mockTakePicture).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends the photo again without a second question when the connection broke on the way', async () => {
+      changeSettings({ autoRead: false });
+      jest.mocked(readUnknown).mockImplementationOnce(async () => { noteReach(false); return []; });
+      await open();
+      await press(strings.capture);
+      await waitFor(() => expect(screen.getByText(strings.unknownTitle)).toBeTruthy());
+      await pressText(strings.unknownYes);
+      await waitFor(() => expect(screen.getByText(strings.offlineTitle)).toBeTruthy());
+      jest.mocked(readUnknown).mockImplementationOnce(async () => { noteReach(true); return [read]; });
+      await pressText(strings.retry);
+      await waitFor(() => expect(onRecognised).toHaveBeenCalledWith(read));
+    });
   });
 
   it('without a button it sends no photo of something without print', async () => {

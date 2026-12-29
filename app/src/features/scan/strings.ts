@@ -39,6 +39,9 @@ export const strings = {
   notThis: 'Bu değil',
 
   again: 'Tekrar çek',
+  retry: 'Tekrar dene',
+  offlineTitle: 'Bağlantı kurulamadı',
+  offlineBody: 'İnternetini kontrol et. Fotoğrafın duruyor, yeniden çekmen gerekmez.',
   blurryTitle: 'Biraz bulanık çıktı',
   blurryBody: 'Paketi düzleştirip tekrar tut.',
   otherSideTitle: 'İçindekiler burada görünmüyor',
