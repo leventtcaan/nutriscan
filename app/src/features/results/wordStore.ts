@@ -42,7 +42,8 @@ export const isAsking = (words: readonly string[]) => words.some((word) => askin
 export async function askWords(words: readonly string[], client: ApiClient): Promise<void> {
   const explain = client.explainWords;
   if (!explain || words.length > MAX_WORDS) return;
-  const missing = words.filter((word) => word.length <= MAX_LENGTH && !told.has(word) && !asking.has(word) && !failed.has(word));
+  // One word the service cannot take would cost the others their answer.
+  const missing = words.filter((word) => word.length <= MAX_LENGTH && /\p{L}/u.test(word) && !told.has(word) && !asking.has(word) && !failed.has(word));
   if (missing.length === 0) return;
   missing.forEach((word) => asking.add(word));
   changed();

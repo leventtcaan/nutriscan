@@ -110,6 +110,9 @@ it('asks for the words alone, each once, and not again after a failure until a s
   await askWords(['pul biber'], down);
   await askWords(['pul biber'], down);
   expect(down.explainWords).toHaveBeenCalledTimes(1);
+  const other = teller(meaning('sirke', []));
+  await askWords(['1105', 'a'.repeat(61), 'sirke'], other);
+  expect(jest.mocked(other.explainWords!).mock.calls).toEqual([[['sirke']]]);
   expect(uncertainWords([mention('12 %', 'unknown'), mention('un')])).toEqual([]);
 });
 
