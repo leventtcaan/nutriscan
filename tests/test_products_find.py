@@ -25,10 +25,12 @@ def named(code, name, brand="Örnek", text="Şeker."):
 GOLDEN = pathlib.Path(__file__).parent / "golden" / "front-matching.json"
 SHELF = [("Kakaolu Gofret", "Deneme"), ("Tuzlu Kraker 60 Gr", "Deneme"), ("Kakaolu Gofret Fındıklı Bol Sütlü", "Deneme"), ("Dana Kavurma", "Örnekköy"),
          ("Dana Salam", "Örnekköy"), ("Piliç Salam", "Nestlé"), ("Tavuk Çeşni", "Nestlé"), ("Yulaf Ezmesi İnce Öğütülmüş", "Işıl"), ("Süt", None),
-         ("Tam Yağlı Süt", None), ("Çilekli %12 Yoğurt", "Işıl"), ("Kaymaksız Yoğurt", "Başka"), ("Kaymaksız Yoğurt", "Işıl"), (None, "Başka")]
+         ("Tam Yağlı Süt", None), ("Çilekli %12 Yoğurt", "Işıl"), ("Kaymaksız Yoğurt", "Başka"), ("Kaymaksız Yoğurt", "Işıl"), (None, "Başka"),
+         ("Deneme Minik Kek Bol Kakaolu", "Deneme"), ("Deneme Minik Kek Bol Meyveli", "Deneme")]
 FRONTS = ["DENEME\nKAKAOLU GOFRET", "Deneme\nKakaolu Gofnet\n%20 daha fazla", "NESTLE\nTAVUK ÇEŞNİSİ\n60 gr", "Nestlé\nDana Kavurma", "Dana Kavurma",
           "IŞIL\nince öğütülmüs\nYULAF EZMESİ\n350 g", "Tam yağlı süt", "Kaymaksız Yoğurt", "BAŞKA\nKaymaksız yoğurt", "Başka\nyoğrut\nkaymaksız", "",
-          "Kakaolu", "Fındıklı\nSütlü\nGofret\nBol\nKakaolu", "DENEME\nLaktozsuz\nKakaolu Gofret", *["\n".join([*["yeni lezzet"] * 12, "Deneme", "Kakaolu Gofret"])]]
+          "Kakaolu", "Fındıklı\nSütlü\nGofret\nBol\nKakaolu", "DENEME\nLaktozsuz\nKakaolu Gofret", "DENEME\nMinik Kek\nBol Kakaolu", "Deneme\nMinik Kek\nBol Meyveli",
+          *["\n".join([*["yeni lezzet"] * 12, "Deneme", "Kakaolu Gofret"])]]
 
 
 def golden():

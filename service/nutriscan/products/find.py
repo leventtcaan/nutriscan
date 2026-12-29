@@ -55,9 +55,14 @@ NAMES = f"""SELECT p.barcode, p.name, p.brand, l.seen_on, l.ingredients_text, o.
             FROM products.product p {_LATEST} {_PHOTO} WHERE p.name IS NOT NULL
             UNION ALL
             SELECT r.barcode, r.name, r.brand, r.read_on, r.ingredients_text, false FROM products.read_pack r
-            WHERE r.name IS NOT NULL AND NOT EXISTS (SELECT FROM products.product p WHERE p.barcode = r.barcode)"""
+            WHERE r.name IS NOT NULL AND NOT EXISTS (SELECT FROM products.product p WHERE p.barcode = r.barcode)
+            UNION ALL
+            SELECT s.barcode, s.name, s.brand, s.seen_on, s.ingredients_text, false FROM products.store_page s
+            WHERE NOT EXISTS (SELECT FROM products.product p WHERE p.barcode = s.barcode)"""
 READ = """SELECT barcode, name, brand, read_on, ingredients_text, statements, basis, sugars_g, salt_g, sodium_g, carbohydrate_g,
                  fat_g, saturated_fat_g FROM products.read_pack WHERE barcode = ANY(%(barcodes)s) ORDER BY read_on DESC, barcode"""
+# The shop's own words, so a list is not guessed from a photo; it is still another day's package.
+STORE = "SELECT barcode, name, brand, source, url, seen_on, ingredients_text, statements FROM products.store_page WHERE barcode = ANY(%(barcodes)s)"
 RECORDED = ("sugars_g", "salt_g", "sodium_g", "carbohydrate_g", "fat_g", "saturated_fat_g")
 READ_SOURCE = "paket-okuma"     # data/kaynaklar.csv: a language model read a photo somebody took (Ö-28)
 
@@ -80,6 +85,7 @@ class Found:
     carbohydrate_g: Decimal | None
     fat_g: Decimal | None
     saturated_fat_g: Decimal | None
+    url: str | None = None             # where the text stands, when that is not Open Food Facts
     shown_text: str | None = None      # the list alone, when the record holds more of the package than that
 
 
@@ -114,6 +120,15 @@ def from_reading(row, known=None):
                  ingredients_text=row["ingredients_text"], from_photo=row["ingredients_text"] is not None,
                  statements=list(dict.fromkeys((*(known.statements if known else ()), *row["statements"]))),
                  front_jpeg=known and known.front_jpeg, package_unit=unit, **values)
+
+
+def from_store(row, known=None):
+    """What a shop prints on its page, for a product without a record or whose record has no ingredients."""
+    values = {name: getattr(known, name, None) for name in (*RECORDED, "front_jpeg", "package_unit")}
+    return _found({**values, "barcode": known.barcode if known else row["barcode"], "name": known and known.name or row["name"],
+                   "brand": known and known.brand or row["brand"], "source": row["source"], "url": row["url"], "seen_on": row["seen_on"],
+                   "ingredients_text": row["ingredients_text"], "from_photo": False,
+                   "statements": list(dict.fromkeys((*(known.statements if known else ()), *row["statements"])))})
 
 
 def _shortened(word):
@@ -218,8 +233,16 @@ class NameIndex:
             if matched < MIN_NAME_SHARE * whole:
                 continue
             score = matched - UNSAID * (whole - matched) - UNNAMED * sum(self.weight[word] for word in large - words)
-            found.append((round(score, 6), row["barcode"], matched >= SURE_NAME_SHARE * whole and promised <= words))
-        return [Named(barcode, sure) for _, barcode, sure in sorted(found, reverse=True)[:MAX_FOUND]]
+            sure = matched >= SURE_NAME_SHARE * whole and promised <= words
+            found.append((round(score, 6), row["barcode"], sure, common, words, words - brand - common))
+        best, said = [], []                 # said: the printed words of the sure ones so far
+        for _, barcode, sure, common, words, unsaid in sorted(found, key=lambda each: each[:2], reverse=True)[:MAX_FOUND]:
+            # "Meyveli" stands on the package and in a better name, "kakaolu" only in this one: its sister, not this product.
+            sure = sure and not (unsaid and any(other - words for other in said))
+            if sure:
+                said.append(common)
+            best.append(Named(barcode, sure))
+        return best
 
     def listed(self):
         """What the app needs to do the same on the phone."""
@@ -246,7 +269,11 @@ class ProductFinder:
             read = {}
             for row in self._query(READ, asked):
                 read.setdefault(row["barcode"], row)
+            shops = {row["barcode"]: row for row in self._query(STORE, asked)}
             for barcode, found in recorded.items():
+                row = next((shops[each] for each in spellings(barcode) if each in shops), None)
+                if row and (found is None or not found.ingredients_text):
+                    recorded[barcode] = found = from_store(row, found)
                 row = next((read[each] for each in spellings(barcode) if each in read), None)
                 if row and (found is None or (not found.ingredients_text and row["ingredients_text"])):
                     recorded[barcode] = from_reading(row, found)

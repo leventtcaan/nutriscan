@@ -152,6 +152,18 @@ sayılar sonradan, tek kez bakılan **başka 240 paketin**. "Aynı seri": markas
 - **Hızlı okuma içindekiler yüzünü ön yüz sanabilir.** 60 gerçek etiketin 9'unda başlığı kaçırdı. Bu yüzden 300 harften çok yazı varsa
   kısayol kullanılmaz (ön yüzlerin onda dokuzu 222 harfin altında).
 
+### Kardeş çeşitler
+
+Ölçüm 29 Aralık 2026: listedeki 2.000 ürünün marka ve adı ön yüz yazısı gibi verildi (fotoğraf okuması değil, yalnız eşleştirme kuralı).
+
+| 2.000 ürün | Önce | Sonra |
+|---|---|---|
+| Yalnız doğru ürün kesin | 1.339 | 1.461 |
+| Doğru ürünün yanında başka ürün de kesin | 578 | 456 |
+| Yalnız yanlış ürün kesin | 3 | 3 |
+
+Kural: pakette yazan bir sözcük daha iyi eşleşen üründe var, bunda yoksa ve bunun adında pakette yazmayan bir sözcük varsa ("Meyveli" paketin yanında "Kakaolu"), kesin sayılmaz.
+
 ## Kayıtlı içindekilerin içinde ne var?
 
 Elle yazılmış 2.480 listenin 258'inde listeden fazlası var: başka diller, fabrika adresi, pişirme tarifi. Ortalama 858 harf, asıl liste 372.

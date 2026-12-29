@@ -147,7 +147,7 @@ def product_to_api(p, dictionary):
         "nutrition": _recorded_nutrition(p),
         "photo": f"data:image/jpeg;base64,{base64.b64encode(p.front_jpeg).decode()}" if p.front_jpeg else None,
         "label": {"seen_on": p.seen_on.isoformat(), "source": p.source,
-                  "url": None if p.source == READ_SOURCE else f"{_ATTRIBUTION['url']}/product/{p.barcode}"},
+                  "url": p.url if p.url or p.source == READ_SOURCE else f"{_ATTRIBUTION['url']}/product/{p.barcode}"},
     }
 
 
