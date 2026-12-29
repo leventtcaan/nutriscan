@@ -212,13 +212,13 @@ describe('the page of a kept product', () => {
     const view = await render(page(good.id));
     expect(screen.getByTestId('nutrition')).toBeTruthy();
     expect(screen.queryByTestId('ring')).toBeNull();
-    expect(screen.queryByText(t('ring.hidden'))).toBeNull();
     await act(async () => answer());
     expect(await screen.findByTestId('ring')).toBeTruthy();
     await view.unmount();
 
     await render(page(warned.id));
-    expect(await screen.findByText(t('ring.hidden'))).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Uygun değil/ })).toBeTruthy();
+    expect(screen.getByTestId('nutrition')).toBeTruthy();
     expect(screen.queryByTestId('ring')).toBeNull();
   });
 });

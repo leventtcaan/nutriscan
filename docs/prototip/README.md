@@ -8,7 +8,10 @@ Kullanıcı bu tür uygulamaları zaten biliyor (Yuka, Fig, Olive, TaraGör). Al
 
 - **Alt menü:** Ana sayfa, Geçmiş, ortada büyük **Tara**, Aile, Profil. Yerleri değişmez. İçerikler ve Ayarlar Profil'in içindedir.
 - **Liste satırı:** solda sonuç simgesi, ortada ad, sonuç ve nedeni, sağda ok. Kırpılmış etiket fotoğrafı ürünü anlatmadığı için listede yoktur. Gri zemin üstünde beyaz gruplar.
-- **Sonuç ekranı sırası:** ürün, cevap, evdeki herkes için bir satır, içindekiler, işlemler.
+- **Sonuç ekranı sırası:** ürün ve cevap tek kartta, evdekiler yan yana, öteki durumlar, içindekiler, besin değerleri, ayrıntılar. Her konu gri zeminde kendi
+  beyaz kartındadır. Bandı yalnız "Uygun değil" ve "Dikkat" doldurur.
+- **Kaynak bir kez:** ürünün nereden bilindiği içindekiler kartının altında tek satırdır ("Kaynak: ornek.com"). Yapay zekânın okuduğu, tarih, lisans ve etiketin kendi metni
+  o satıra dokununca açılır; ekranın başka yerinde tekrar edilmez. İzin ilk kullanımda sorulur.
 - **Renk:** yüzeyler nötr gri. Renk yalnız sonuçta, ana düğmede ve iki yerde lacivert zeminde: tanıtım ve ana sayfadaki büyük kart. Telefonun kendi yazı tipi kullanılır.
 - **Tanıtım:** üç sayfa, her sayfada tek cümle ve bir canlandırma. "Geç" ile atlanır. Örnek paketin cevapları servisin o metne verdiği gerçek cevaplardır; kurallar değişirse yeniden bakılır.
 - **İlk kurulum:** bir ekranda bir soru, üstte ilerleme çubuğu. Yaş, kilo, boy gibi sonuca girmeyen şey sorulmaz.
@@ -49,8 +52,8 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
   "Tuz düşük: 0 g" olur. Sonuç değişmez: hemen altında "Doğrulanamadı" ve nedeni yazar.
 - **Ön yüzden tanıma (29 Aralık):** kamera paketin ön yüzünü görünce ürünün resmi, adı ve evdekiler için bulgusu ("Elif · Uygun değil · süt") kartta çıkar. Kart kendiliğinden
   açılmaz: ad, hangi ürün olduğunun kanıtı değildir, dokunan kişi onaylar. Kart yalnız adın neredeyse tamamı okununca çıkar; başka pakete geçince değişir. Ürün tanınmazsa içindekiler eskisi gibi okunur.
-- **Ürün başlığı ve "Üründe ne var?" (29 Aralık):** sonuç ekranı ürünün resmi ve adıyla başlar. Şeker, tuz, katkı ve içerik sayısı kutularda durur. Yalnız etiketteki sayılar
-  yazar, puan ya da yargı yoktur. Okunamayan kelime varsa "0 katkı" yazılmaz.
+- **Kartlı sonuç (29 Aralık):** cevabı belirleyen içerik üstte renkli satırdır, gerisi küçük etiketler hâlinde yan yana durur; parantez içleri "Hepsini göster"dedir. Katkı ve
+  içerik sayısı başlığın yanındadır, okunamayan kelime varsa "0 katkı" yazılmaz. Kayıtlı ürün "Uygun değil" ise ana düğme "Sıradaki ürün"dür, arkasını çekmek yanında kalır.
 - **Yalnız içindekiler (29 Aralık):** kayıtta paketin bütün arka yüzü varsa ekranda yalnız liste durur, uzunsa katlanır. Sonucu belirleyen kelime listenin
   dışındaysa altında "Paketin kalanında yazıyor: yumurta" görünür.
 - **Ayarlar (29 Aralık):** açık/koyu/otomatik görünüm (yalnız uygulama için), kendiliğinden okuma, ön yüzden tanıma, ışık, kamera izni, ürün listesini yenileme, tanıtımı

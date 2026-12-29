@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type ColorValue } from 'react-native';
 import { useReducedMotion, useTheme } from '../theme';
 
 /** The panel under the photo. */
-export function Sheet({ children, height }: { children: ReactNode; height: number }) {
+export function Sheet({ children, height, background }: { children: ReactNode; height: number; background?: ColorValue }) {
   const { colors } = useTheme();
+  const surface = background ?? colors.paper;
   const reduceMotion = useReducedMotion();
   const offset = useRef(new Animated.Value(reduceMotion ? 0 : 60)).current;
 
@@ -19,11 +20,11 @@ export function Sheet({ children, height }: { children: ReactNode; height: numbe
   }, [offset, reduceMotion]);
 
   return (
-    <Animated.View style={[styles.sheet, { height, backgroundColor: colors.paper, transform: [{ translateY: offset }] }]}>
+    <Animated.View style={[styles.sheet, { height, backgroundColor: surface, transform: [{ translateY: offset }] }]}>
       <View style={[styles.handle, { backgroundColor: colors.line }]} />
       {children}
       {/* Covers the gap below while the panel slides up. */}
-      <View style={[styles.skirt, { backgroundColor: colors.paper }]} />
+      <View style={[styles.skirt, { backgroundColor: surface }]} />
     </Animated.View>
   );
 }

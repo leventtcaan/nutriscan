@@ -55,7 +55,7 @@ export const strings = {
   unknownYes: 'Evet, okusun',
   unknownNo: 'Hayır',
   unknownReading: 'Yeni bir paket, okuyorum',
-  packRead: 'Yapay zekâ okudu',
+  packRead: 'Paketten okundu',
   noValueTitle: 'Bu sayıyı tabloda bulamadım',
   noValueBody: 'Tabloyu düz tutup tekrar çek ya da sayıyı kendin yaz.',
   notListedTitle: 'Bu barkod kayıtlı değil',

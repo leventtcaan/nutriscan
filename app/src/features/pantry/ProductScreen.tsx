@@ -93,7 +93,7 @@ function Nutrition({ product }: { product: Product }) {
   useEvaluations();
   const outcomes = evaluator.outcomes(product, conditions);
   const shown = !ring || !outcomes ? 'off' : ringAllowed(conditions.map((id) => outcomes[id])) ? 'shown' : 'hidden';
-  return <NutritionCard draft={product} ring={shown} absent={NOTHING_TO_ADD} onAdd={() => {}} background={colors.paper} />;
+  return <NutritionCard draft={product} ring={shown} absent={NOTHING_TO_ADD} onAdd={() => {}} />;
 }
 
 interface ProductScreenProps {
@@ -249,7 +249,7 @@ export function ProductScreen({ id, client = api, onBack, onResult, onLookAgain 
           );
         })}
       </View>
-      <Nutrition product={product} />
+      <View style={[styles.label, { backgroundColor: colors.paper }]}><Nutrition product={product} /></View>
       <View style={[styles.label, { backgroundColor: colors.paper }]}>
         <Label product={product} />
         {!product.complete && <Text style={[typography.note, styles.strong, { color: colors.text }]}>{t('product.unread')}</Text>}

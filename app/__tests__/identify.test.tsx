@@ -168,8 +168,9 @@ describe('a recorded product', () => {
     await render(<ResultsScreen client={client()} onNavigate={onNavigate} />);
     await waitFor(() => expect(screen.getByText('Doğrulanamadı')).toBeTruthy());
     expect(screen.queryByText('Engel bulunmadı')).toBeNull();
-    expect(screen.getByTestId('record')).toBeTruthy();
-    expect(screen.getByText(t('record.source'))).toBeTruthy();
+    // The source is always in sight; its date and licence are one tap away.
+    await fireEvent.press(screen.getByRole('button', { name: t('record.from', { name: t('source.off') }) }));
+    expect(screen.getByText(new RegExp(t('record.licence')))).toBeTruthy();
     expect(screen.queryByText(t('results.save'))).toBeNull();
     expect(screen.queryByText(t('reply.open'))).toBeNull();
     expect(screen.getByLabelText(t('results.newLabel'))).toBeTruthy();
@@ -244,6 +245,13 @@ describe('a product known by its name alone', () => {
     await render(<ResultsScreen client={client()} onNavigate={jest.fn()} />);
     expect(await screen.findByRole('button', { name: t('record.scan') })).toBeTruthy();
     expect(screen.queryByTestId('nutrition')).toBeNull();
+  });
+
+  it('still names the source of the photo it shows', async () => {
+    startFromRecord({ ...named, photo: 'https://x.test/p.jpg' });
+    await render(<ResultsScreen client={client()} onNavigate={jest.fn()} />);
+    await fireEvent.press(await screen.findByRole('button', { name: t('record.from', { name: t('source.off') }) }));
+    expect(screen.getByText(new RegExp('CC BY-SA'))).toBeTruthy();
   });
 
   it('offers the camera, not an empty text, when the answer fails', async () => {
