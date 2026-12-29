@@ -87,6 +87,12 @@ export function HistoryScreen({
     return data.length > 0 ? [{ period, data }] : [];
   }), [now, shown]);
   const waiting = asksAll && entries.some(({ id }) => evaluator.isPending(id));
+  // Without an answer a product fits no such filter. Left unsaid, "Uygun değil" would look as if there were none.
+  const unanswered = asksAll ? entries.filter(({ product }) => evaluator.isUnavailable(product, conditions)).length : 0;
+  function askAgain() {
+    evaluator.want(entries.map(({ product }) => product), conditions, client);
+    evaluator.retry();
+  }
 
   const open = useCallback((entry: Entry) => {
     if (picked) {
@@ -124,7 +130,7 @@ export function HistoryScreen({
   const empty = any ? (
     <View style={styles.empty}>
       <Icon name="search" size={36} color={colors.muted} />
-      <Text accessibilityLiveRegion="polite" style={[typography.heading, styles.center, { color: colors.text }]}>{t(waiting ? 'pantry.pending' : 'history.noMatch')}</Text>
+      <Text accessibilityLiveRegion="polite" style={[typography.heading, styles.center, { color: colors.text }]}>{t(waiting ? 'pantry.pending' : unanswered > 0 ? 'pantry.unavailable' : 'history.noMatch')}</Text>
       <Button variant="text" label={t('history.showAll')} onPress={() => { setFilter('all'); setQuery(''); }} />
     </View>
   ) : status === 'loading' ? (
@@ -144,7 +150,7 @@ export function HistoryScreen({
       scroll={false}
       background={colors.canvas}
       bar={false}
-      footer={chosenIds && (
+      footer={chosenIds && (entries.length < 2 ? <Button icon="scan" label={t('compare.scan')} onPress={onScan} /> : (
         <Button
           disabled={chosenIds.length < 2}
           label={chosenIds.length < 2 ? t('compare.more', { count: 2 - chosenIds.length }) : t('compare.show')}
@@ -153,7 +159,7 @@ export function HistoryScreen({
             onCompare(chosenIds[0], chosenIds[1]);
           }}
         />
-      )}
+      ))}
       tabs={chosenIds ? undefined : <BottomBar active="history" onSection={onSection} onScan={onScan} />}
     >
       <SectionList
@@ -220,6 +226,12 @@ export function HistoryScreen({
                     <Chip key={each} label={t(`history.filter.${each}`)} outcome={outcomeFilter(each)} active={each === filter} onPress={() => setFilter(each)} />
                   ))}
                 </ScrollView>
+                {unanswered > 0 && (
+                  <View style={styles.error}>
+                    <Text accessibilityLiveRegion="polite" style={[typography.body, styles.center, { color: colors.text }]}>{t('history.unanswered', { count: unanswered })}</Text>
+                    <Button label={t('common.retry')} variant="text" onPress={askAgain} />
+                  </View>
+                )}
               </>
             )}
           </>

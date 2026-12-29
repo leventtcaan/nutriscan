@@ -440,9 +440,11 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
             />
           )}
           {error.action === 'profile' && <Button label={t('results.backToProfile')} onPress={() => onNavigate({ screen: 'profile' })} />}
-          {error.action !== 'profile' && (
+          {error.action !== 'profile' && (session.record ? (
+            <Button label={t('record.scan')} variant={error.action === 'retry' ? 'text' : 'primary'} onPress={() => onNavigate({ screen: 'retake' })} />
+          ) : (
             <Button label={t('results.checkText')} variant={error.action === 'retry' ? 'text' : 'primary'} onPress={() => onNavigate({ screen: 'text' })} />
-          )}
+          ))}
         </>,
       );
     }
@@ -455,6 +457,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     const rest = below.filter(({ outcome }) => outcome === 'UNVERIFIED');
     // The answer comes first. Only when it is not settled yet do the lines that were missed explain it.
     const refused = first.outcome === 'NOT_SUITABLE';
+    // Of a product known by its name alone nothing was read; its back is the next step, not one number of its table.
+    const nameOnly = session.record && !session.record.ingredients_text && Object.keys(draft.nutrition).length === 0;
     const unreadNotice = !session.record && unreadLines(session) && (
       <View testID="unread-lines" style={[styles.unread, { backgroundColor: colors.soft }]}>
         <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>{t('unread.title')}</Text>
@@ -487,12 +491,12 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
         )}
         {!refused && !unreadNotice && <Misread misread={unknown.misread} fix={photoLabel ? { label: t('unread.retake'), onPress: () => onNavigate({ screen: 'retake' }) }
           : { label: t('results.fixText'), onPress: () => onNavigate({ screen: 'text' }) }} />}
-        <NutritionCard
+        {!nameOnly && <NutritionCard
           draft={draft}
           ring={!ringOn ? 'off' : answer && ringAllowed(answer.results.map(({ outcome }) => outcome)) ? 'shown' : 'hidden'}
           absent={absent}
           onAdd={(field) => onNavigate({ screen: 'value', field })}
-        />
+        />}
         {/* Known by its name alone: "0 katkı" would be a claim about a list nobody read. */}
         {analysis && (!session.record || session.record.ingredients_text) && <ProductFacts analysis={analysis} />}
         {session.record && <RecordNotice record={session.record} />}
