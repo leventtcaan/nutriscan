@@ -38,7 +38,7 @@ jest.mock('../modules/label-ocr', () => ({ __esModule: true, canReadLabels: true
 jest.mock('../src/features/scan/barcode', () => ({ BARCODES: ['ean13'], barcodeOn: jest.fn() }));
 jest.mock('../src/features/products/identify', () => ({ answers: jest.fn(), byBarcode: jest.fn(), byFront: jest.fn(), glance: jest.fn(), sureOnFront: jest.fn(), saysBrand: () => false }));
 jest.mock('../src/features/products/readUnknown', () => ({ readUnknown: jest.fn(), byLanguageModel: () => true }));
-jest.mock('../src/features/scan/scanLabel', () => ({ scanFront: jest.fn(), scanLabel: jest.fn(), scanTable: jest.fn() }));
+jest.mock('../src/features/scan/scanLabel', () => ({ FRONT_LETTERS: 300, scanFront: jest.fn(), scanLabel: jest.fn(), scanTable: jest.fn() }));
 
 
 const scan = jest.mocked(scanLabel);
@@ -692,6 +692,55 @@ describe('a pack nobody knows', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe('the back of a product that is known already', () => {
+    const jif = { barcode: '', name: 'Fıstık ezmesi', picture: 'data:image/jpeg;base64,AA' };
+    const again = () => render(<CameraScreen {...handlers} onRecognised={onRecognised} last={{ barcode: '', again: true, pack: jif }} />);
+
+    it('proposes no other product for its front, and says to turn it', async () => {
+      changeSettings({ autoRead: false, readUnknown: 'yes' });
+      jest.mocked(byFront).mockResolvedValue([{ barcode: '8690000000017', name: 'Kakaolu gofret', brand: null, found: null, sure: true }]);
+      await again();
+      await press(strings.capture);
+      await waitFor(() => expect(screen.getByText(strings.otherSideTitle)).toBeTruthy());
+      expect(byFront).not.toHaveBeenCalled();
+      // What it is was known; one more photo of the front would tell nobody anything.
+      expect(readUnknown).not.toHaveBeenCalled();
+    });
+
+    it('keeps its name and picture when the language model reads the small print', async () => {
+      changeSettings({ autoRead: false, readUnknown: 'yes' });
+      scan.mockResolvedValue({ kind: 'unreadable' });
+      jest.mocked(readUnknown).mockResolvedValue([{ ...read, name: null, found: { in: 'record', record: { barcode: '', name: null, label: {} } as never } }]);
+      await again();
+      await press(strings.capture);
+      await waitFor(() => expect(onRecognised).toHaveBeenCalled());
+      expect(onRecognised.mock.lastCall![0]).toMatchObject({ name: 'Fıstık ezmesi', picture: jif.picture, found: { record: { name: 'Fıstık ezmesi', photo: jif.picture } } });
+      expect(jest.mocked(readUnknown).mock.lastCall![1]).toMatchObject({ front: false });
+    });
+  });
+
+  it('sends the close-ups too when the side is full of print, though no ingredient list was found on it', async () => {
+    changeSettings({ autoRead: false, readUnknown: 'yes' });
+    scan.mockResolvedValue({ kind: 'no_ingredients', text: 'bugday unu seker', print: 480 });
+    await open();
+    await press(strings.capture);
+    await waitFor(() => expect(readUnknown).toHaveBeenCalled());
+    expect(jest.mocked(readUnknown).mock.lastCall![1]).toMatchObject({ front: false });
+  });
+
+  it('says what is next for a product from the library when the camera is not allowed', async () => {
+    Object.assign(mockPermission, { granted: false });
+    pick.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.jpg' }] } as never);
+    jest.mocked(byFront).mockResolvedValue([{ barcode: '8690000000017', name: 'Kakaolu gofret', brand: null, found: null, sure: true }]);
+    await open();
+    await pressText(strings.gallery);
+    await waitFor(() => expect(screen.getByText('Kakaolu gofret')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText(/Kakaolu gofret/));
+    expect(screen.getByText('Kakaolu gofret')).toBeTruthy();
+    expect(screen.getByText(strings.otherBody)).toBeTruthy();
+    expect(screen.getByText(strings.gallery)).toBeTruthy();
   });
 
   it('without a button it sends no photo of something without print', async () => {

@@ -14,7 +14,7 @@ export const scanLabel: ScanLabel = async (photoUri) => {
  * More print than this is no front. Measured on real packs: nine fronts in ten have under 222 letters; the ingredient
  * sides whose heading the quick reading missed, and which then looked like another product, all had over 470.
  */
-const FRONT_LETTERS = 300;
+export const FRONT_LETTERS = 300;
 
 /** The large words on the front of a pack, before the slow reading. Null when this side can hold the ingredients. */
 export async function scanFront(photoUri: string): Promise<string | null> {

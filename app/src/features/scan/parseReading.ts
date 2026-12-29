@@ -18,7 +18,7 @@ export function parseReading(
 
   const heading = findHeading(raw.lines, 0);
   const start = heading ?? findForeignHeading(raw.lines);
-  if (!start) return { kind: 'no_ingredients', text: largest(raw.lines) };
+  if (!start) return { kind: 'no_ingredients', text: largest(raw.lines), print: letters };
 
   const block = heading ? collect(raw.lines, heading) : keepAll(raw.lines);
   if (!/\p{L}{2}/u.test(block.text)) return { kind: 'unreadable' };
