@@ -70,6 +70,16 @@
     "8690000000013",
     null,
     "Başka"
+   ],
+   [
+    "8690000000014",
+    "Deneme Minik Kek Bol Kakaolu",
+    "Deneme"
+   ],
+   [
+    "8690000000015",
+    "Deneme Minik Kek Bol Meyveli",
+    "Deneme"
    ]
   ],
   "foods": [
@@ -189,6 +199,32 @@
    "found": [
     [
      "8690000000000",
+     false
+    ]
+   ]
+  },
+  {
+   "text": "DENEME\nMinik Kek\nBol Kakaolu",
+   "found": [
+    [
+     "8690000000014",
+     true
+    ],
+    [
+     "8690000000015",
+     false
+    ]
+   ]
+  },
+  {
+   "text": "Deneme\nMinik Kek\nBol Meyveli",
+   "found": [
+    [
+     "8690000000015",
+     true
+    ],
+    [
+     "8690000000014",
      false
     ]
    ]

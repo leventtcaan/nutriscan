@@ -32,7 +32,7 @@ export function RecordNotice({ record }: { record: KnownProduct }) {
     <View testID="record" style={styles.record}>
       <Text style={[typography.note, { color: colors.muted }]}>{text}</Text>
       {url && <Pressable accessibilityRole="link" hitSlop={10} onPress={() => void Linking.openURL(url)}>
-        <Text style={[typography.note, styles.link, { color: colors.muted }]}>{t(record.photo ? 'record.sourcePhoto' : 'record.source')}</Text>
+        <Text style={[typography.note, styles.link, { color: colors.muted }]}>{t(record.label.source === 'sok-market' ? 'record.sourceStore' : record.photo ? 'record.sourcePhoto' : 'record.source')}</Text>
       </Pressable>}
     </View>
   );

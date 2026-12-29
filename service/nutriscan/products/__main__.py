@@ -1,9 +1,10 @@
-"""python -m nutriscan.products migrate | fetch | load | read | photos | report   (service/README.md › Ürün verisi)"""
+"""python -m nutriscan.products migrate | fetch | load | read | photos | store-pages | report   (service/README.md › Ürün verisi)"""
 import argparse
 import json
 import pathlib
+from datetime import date
 
-from . import db, off_source, photo_source, store
+from . import db, off_source, photo_source, store, store_pages
 from .off_record import from_off
 
 DEFAULT_FOLDER = pathlib.Path("var/products")
@@ -19,7 +20,8 @@ def _finished_download(folder, revision):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m nutriscan.products")
-    parser.add_argument("command", choices=("migrate", "fetch", "load", "read", "photos", "report"))
+    parser.add_argument("command", choices=("migrate", "fetch", "load", "read", "photos", "store-pages", "report"))
+    parser.add_argument("--file", type=pathlib.Path, help="store-pages: the collected pages, one JSON object a line")
     parser.add_argument("--folder", type=pathlib.Path, default=DEFAULT_FOLDER)
     parser.add_argument("--revision", help="commit of the export, to repeat a run exactly (default: the newest)")
     parser.add_argument("--budget-mb", type=int, default=off_source.DEFAULT_BUDGET // 1_000_000)
@@ -39,6 +41,10 @@ def main(argv=None):
             download = _finished_download(args.folder, args.revision)
             photo_source.fetch(download / "photos", off_source.fetch_fronts(download, budget=args.budget_mb * 1_000_000))
             print(f"{store.load_photos(connection, photo_source.records(download / 'photos')):,} products with photos")
+        elif args.command == "store-pages":
+            with args.file.open(encoding="utf-8") as lines:
+                pages, named = store_pages.load(connection, lines, date.fromtimestamp(args.file.stat().st_mtime))
+            print(f"{pages:,} pages with an ingredient list, {named:,} of our products named by one")
         elif args.command == "report":
             from .report import measure
             print(json.dumps(measure(connection), ensure_ascii=False, indent=1, default=int))

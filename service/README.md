@@ -32,6 +32,9 @@ bir PostgreSQL ve `NUTRISCAN_PRODUCTS_DSN` (ör. `host=127.0.0.1 dbname=nutrisca
 5. `python -m nutriscan.products photos`: paket fotoğraflarından okunmuş yazıları ve küçük ön yüz resimlerini OFF'un açık deposundan
    indirip ekler. Yarıda kalırsa kaldığı yerden sürer. Yazıyı makine okuduğu için yalnız uyarı verebilir.
 
+`python -m nutriscan.products store-pages --file <dosya>`: depo dışında toplanan market sayfalarındaki içindekileri yükler, öncekinin
+yerine geçer (`data/kaynaklar.csv` › `sok-market`; yalnız yerel demo, halka açılmadan önce yazılı izin gerekir).
+
 Sayıları yeniden ölçmek için `python -m nutriscan.products report`; son ölçüm: [docs/arastirma/urun-verisi.md](../docs/arastirma/urun-verisi.md).
 
 Tanıma ucu `POST /v1/products` (gövde: `barcode` ya da `front_text`) ürünün adını ve kayıtlı içindekilerini döner; sonuç vermez.

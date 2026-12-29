@@ -53,6 +53,14 @@ beforeEach(() => {
   connectPantry(createPantry(memoryFiles().api));
 });
 
+it('leaves out the sister of the pack it read, and keeps a record that only says more', async () => {
+  const recorded = (barcode: string, name: string) => ({ ...read, barcode, name, from_photo: false, label: { seen_on: '2026-01-02', source: 'off-turkiye', url: null } });
+  const pack = { ...read, name: 'Minik Kakaolu Kek', ingredients_text: null, name_foods: 'kek, kakao' };
+  const findProducts = jest.fn().mockResolvedValue([recorded('8690000000017', 'Deneme Minik Meyveli Kek 35 G'), recorded('8690000000024', 'Deneme Minik Kakaolu Fındıklı Kek')]);
+  const found = await readUnknown('file:///a.jpg', { front: true }, client({ readPack: jest.fn().mockResolvedValue(pack), findProducts }), copies);
+  expect(found.map(({ name }) => name)).toEqual(['Deneme Minik Kakaolu Fındıklı Kek', 'Minik Kakaolu Kek']);
+});
+
 it('sends the photo and the barcode, nothing about a person, and keeps the picture on the phone', async () => {
   const api = client();
   const [found] = await readUnknown('file:///a.jpg', { barcode: '8690000000017' }, api, copies);

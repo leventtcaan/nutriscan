@@ -127,7 +127,7 @@ export function createMatcher({ products, foods: foodWords }: Catalogue): Matche
     const large = [...words(lines.slice(0, BIG_LINES).join('\n'))].filter((word) => weight.has(word));
     const otherBrands = [...printed].filter((word) => brands.has(word));
     const promised = [...printed].filter((word) => PROMISED.test(word));
-    const best: { score: number; row: typeof rows[number]; sure: boolean }[] = [];
+    const best: { score: number; row: typeof rows[number]; sure: boolean; common: string[] }[] = [];
     const shared = new Map<number, string[]>();
     for (const word of found.keys()) for (const index of on.get(word) ?? []) push(shared, index, word);
     for (const [index, common] of shared) {
@@ -138,9 +138,17 @@ export function createMatcher({ products, foods: foodWords }: Catalogue): Matche
       const { whole } = row;
       if (matched < MIN_NAME_SHARE * whole) continue;
       const score = matched - UNSAID * (whole - matched) - UNNAMED * sum(large.filter((word) => !row.all.has(word)), weigh);
-      best.push({ score: Math.round(score * 1e6), row, sure: matched >= SURE_NAME_SHARE * whole && promised.every((word) => row.all.has(word)) });
+      best.push({ score: Math.round(score * 1e6), row, common, sure: matched >= SURE_NAME_SHARE * whole && promised.every((word) => row.all.has(word)) });
     }
+    /** The printed words of the sure ones so far. */
+    const said: string[][] = [];
     return best.sort((a, b) => b.score - a.score || (a.row.barcode < b.row.barcode ? 1 : -1)).slice(0, MAX_FOUND)
-      .map(({ row: { barcode, name, brand }, sure }) => ({ barcode, name, brand, sure }));
+      .map(({ row, common, sure: whole }) => {
+        // "Meyveli" stands on the package and in a better name, "kakaolu" only in this one: its sister, not this product.
+        const unsaid = [...row.all].some((word) => !row.brandWords.has(word) && !common.includes(word));
+        const sure = whole && !(unsaid && said.some((other) => other.some((word) => !row.all.has(word))));
+        if (sure) said.push(common);
+        return { barcode: row.barcode, name: row.name, brand: row.brand, sure };
+      });
   };
 }
