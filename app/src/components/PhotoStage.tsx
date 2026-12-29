@@ -15,8 +15,8 @@ export interface Mark {
   letters?: number;
 }
 
-/** No printed letter is taller than this many times its share of the word's width. */
-const TALLEST = 3;
+/** Letters are never this many times taller than wide; the rest is room for a box that sits a little off the word. */
+const TALLEST = 4;
 const SMALL = 24;
 
 /**
@@ -27,7 +27,7 @@ export function markRect({ box, letters }: Pick<Mark, 'box' | 'letters'>, frame:
   const width = box.width * frame.width;
   const read = box.height * frame.height;
   const height = letters ? Math.min(read, Math.max((width / letters) * TALLEST, 10)) : read;
-  const reach = Math.min(6, height * 0.15);
+  const reach = Math.min(6, height * 0.2);
   return {
     left: box.x * frame.width - reach, top: box.y * frame.height + (read - height) / 2 - reach,
     width: width + 2 * reach, height: height + 2 * reach,

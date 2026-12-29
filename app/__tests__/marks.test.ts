@@ -19,7 +19,7 @@ describe('marking words', () => {
     const frame = { width: 1000, height: 1000 };
     const box = { x: 0.1, y: 0.1, width: 0.14, height: 0.07 };
     const { top, height } = markRect({ box, letters: 14 }, frame);
-    expect(height).toBeLessThan(45);
+    expect(height).toBeLessThan(55);
     expect(top + height / 2).toBeCloseTo(135);
     // A phrase split over two lines: how much of it stands in the box is not known.
     expect(markRect({ box }, frame).height).toBeGreaterThan(70);

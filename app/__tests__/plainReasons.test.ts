@@ -104,9 +104,9 @@ describe('names', () => {
     expect(card('colyak', 'NOT_SUITABLE', [reason('presence', 'NOT_SUITABLE', 'x', ['m1', 'm3'])]).words).toEqual(['buğday unu', 'yulaf kepeği']);
   });
 
-  it('keeps what was read only in "okunan → tanınan"', () => {
+  it('names a misread word by its right spelling, without a step from one to the other', () => {
     const { matched } = why('colyak', 'NOT_SUITABLE', [reason('presence', 'NOT_SUITABLE', 'x', ['m1', 'm3'])]);
-    expect(matched.map(({ text, concept }) => [text, concept])).toEqual([['Bugday Unu', 'buğday unu'], ['yulaf kepeği', null]]);
+    expect(matched.map(({ text, concept }) => [text, concept])).toEqual([['buğday unu', null], ['yulaf kepeği', null]]);
   });
 });
 
