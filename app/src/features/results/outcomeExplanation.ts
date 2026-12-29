@@ -103,15 +103,15 @@ export function summaryStrip(results: readonly ConditionResult[]): { outcome: Ou
 }
 
 /** Marks a result the app itself holds back, because part of the photo could not be read. */
-type Source = 'photo' | 'record' | 'name';
-type ShownResult = ConditionResult & { unreadLines?: Source };
+export type ReadFrom = 'photo' | 'record' | 'name';
+type ShownResult = ConditionResult & { unreadLines?: ReadFrom };
 
 /**
  * A skipped "içerebilir" line looks exactly like a clean label. Until the user has checked the text, "Engel bulunmadı"
  * becomes "Doğrulanamadı"; the other outcomes rest on what was read and stay. Applied once, before the answer is kept,
  * so every screen shows the same thing.
  */
-export function withUnreadLines(response: AnalysisResponse, from: Source = 'photo'): AnalysisResponse {
+export function withUnreadLines(response: AnalysisResponse, from: ReadFrom = 'photo'): AnalysisResponse {
   const { explanation: _, ...rest } = response;
   return {
     ...rest,

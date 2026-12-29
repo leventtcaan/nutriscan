@@ -14,7 +14,7 @@ import { connectPantry, getPantry } from '../src/features/pantry/pantry';
 import { createPantry, type NewProduct } from '../src/features/pantry/pantryStore';
 import { ProductScreen } from '../src/features/pantry/ProductScreen';
 import { t } from '../src/i18n';
-import { getSession, resetSession, startManual, submitText, updateSession } from '../src/state/session';
+import { getSession, resetSession, startFromRecord, startManual, submitText, updateSession } from '../src/state/session';
 import { changeSettings, DEFAULTS, getSettings } from '../src/state/settings';
 import { clearTrip, getTrip, rememberOpen } from '../src/state/trip';
 import { memoryFiles } from './memoryPantryFiles';
@@ -148,6 +148,22 @@ describe('"Geçmiş"', () => {
     expect(getTrip()).toHaveLength(1);
     await act(async () => { alert.mock.lastCall![2]!.find(({ text }) => text === t('history.delete'))!.onPress!(); });
     expect(getTrip()).toHaveLength(0);
+  });
+
+  it('calls a photographed label by the right spelling of what is in it, once that is known', async () => {
+    look('Sütlüi Çikolata, fındık');
+    const mention = (id: string, raw: string, alias: string) => ({ id, raw, normalized: raw, kind: 'ingredient', parent_id: null, match: { method: 'fuzzy', concept_id: id, matched_alias: alias } });
+    const createAnalysis = jest.fn(async () => ({ ...await client.createAnalysis({ ingredients_text: '' } as never), mentions: [mention('m1', 'Sütlüi Çikolata', 'sütlü çikolata'), mention('m2', 'fındık', 'fındık')] }));
+    await render(history({ client: { ...client, createAnalysis } }));
+    await waitFor(() => expect(names()).toEqual(['Sütlü çikolata, Fındık']));
+  });
+
+  it('does not speak of a label for a product known by its name alone', async () => {
+    startFromRecord({ barcode: '1', name: 'Creamy Peanut Butter', brand: null, ingredients_text: null, name_foods: 'fıstık ezmesi', label: { seen_on: '2026-12-29', source: 'x', url: null } } as never);
+    rememberOpen();
+    await render(history());
+    expect(await screen.findByLabelText(/adından belli olmuyor/)).toBeTruthy();
+    expect(screen.queryByLabelText(new RegExp(t('pantry.nothingFound')))).toBeNull();
   });
 
   it('leads to the camera when there is nothing to compare with', async () => {

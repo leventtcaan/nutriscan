@@ -3,6 +3,8 @@ import type { Person } from '../../state/people';
 import type { TripItem } from '../../state/trip';
 import { evaluator, warnedMost } from '../pantry/evaluations';
 import { badge } from '../pantry/badge';
+import { titleFrom } from '../pantry/title';
+import { ingredientList } from '../results/ingredientList';
 import type { Product } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
 import { ringAllowed, type RingValue, ringValues } from '../nutrition/ring';
@@ -28,6 +30,25 @@ export function entriesOf(looked: readonly TripItem[], kept: readonly Product[])
     ...looked.map((item): Entry => ({ id: item.id, at: item.at, product: tripProduct(item), item, favourite: Boolean(item.favourite) })),
     ...kept.map((product): Entry => ({ id: product.id, at: product.checkedAt, product, favourite: product.shelf === 'buy' })),
   ].sort((a, b) => b.at - a.at);
+}
+
+const renamed = new WeakMap<Entry, { label: object; entry: Entry }>();
+
+/**
+ * A photographed label has no name, so it is called after the first things on it; once they were recognised, in their
+ * right spelling: "Sütlü çikolata", not "Sütlüi Çikolata". The same answer always gives the same entry.
+ */
+export function named(entry: Entry, conditions: readonly string[]): Entry {
+  const { item, product } = entry;
+  const label = item && !item.pack?.name ? evaluator.label(product, conditions) : undefined;
+  if (!label) return entry;
+  const known = renamed.get(entry);
+  if (known?.label === label) return known.entry;
+  const { rows } = ingredientList({ text: product.ingredientsText, mentions: label.mentions, words: [], record: item?.record });
+  const name = rows.length > 0 ? titleFrom(rows.slice(0, 2).map(({ text }) => text).join(', ')) : product.name;
+  const result = name === product.name ? entry : { ...entry, product: { ...product, name } };
+  renamed.set(entry, { label, entry: result });
+  return result;
 }
 
 /** Whole days between two moments by the calendar, so 23:50 is "Dün" at 00:10. */
