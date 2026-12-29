@@ -2,7 +2,7 @@ import type { Mark } from '../../components/PhotoStage';
 import type { AnalysisResponse, ConditionResult, Outcome } from '../../api/types';
 import { hasTranslation, t } from '../../i18n';
 import type { Box, ScannedLabel } from '../scan/types';
-import { mentionName } from './outcomeExplanation';
+import { mentionName, OUTCOME_SEVERITY } from './outcomeExplanation';
 
 export interface MarkedWord {
   /** As read; the place on the photo is found by it. */
@@ -32,21 +32,31 @@ export function resultWords(result: ConditionResult, mentions: AnalysisResponse[
   });
 }
 
-function sameBox(a: Box, b: Box): boolean {
-  return Math.abs(a.x - b.x) < 0.002 && Math.abs(a.y - b.y) < 0.002;
+const EDGE = 0.002;
+
+function inside(inner: Box, outer: Box): boolean {
+  return inner.x >= outer.x - EDGE && inner.y >= outer.y - EDGE
+    && inner.x + inner.width <= outer.x + outer.width + EDGE && inner.y + inner.height <= outer.y + outer.height + EDGE;
 }
 
-/** Every box of every word; the note goes to the first box only. A word two results share keeps the first one's mark. */
+/**
+ * Every box of every word. A word inside a marked phrase gets no mark of its own, unless its result is a stronger one.
+ * A note is written once, at the first mark it belongs to: "süt" three times over one label only covers the label.
+ */
 export function placeWords(words: readonly MarkedWord[], locate: (text: string) => Box[]): Mark[] {
-  const marks: Mark[] = [];
+  let marks: Mark[] = [];
   for (const { raw, outcome, tag } of words) {
     const boxes = locate(raw);
     const letters = raw.replace(/\s+/gu, ' ').length;
     // A phrase in several boxes may be split over two lines; a single word is whole in each.
     const whole = boxes.length === 1 || !/\s/u.test(raw);
-    boxes.forEach((box, index) => {
-      if (!marks.some((mark) => sameBox(mark.box, box))) marks.push({ box, outcome, tag: index === 0 ? tag : null, ...(whole && { letters }) });
-    });
+    for (const box of boxes) {
+      if (marks.some((mark) => OUTCOME_SEVERITY[mark.outcome] <= OUTCOME_SEVERITY[outcome] && inside(box, mark.box))) continue;
+      const covered = marks.filter((mark) => mark.outcome === outcome && inside(mark.box, box));
+      marks = marks.filter((mark) => !covered.includes(mark));
+      const note = covered.find((mark) => mark.tag)?.tag ?? tag;
+      marks.push({ box, outcome, tag: marks.some((mark) => mark.tag === note) ? null : note, ...(whole && { letters }) });
+    }
   }
   return marks;
 }
