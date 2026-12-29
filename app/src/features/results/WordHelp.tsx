@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { ApiClient } from '../../api/client';
 import type { AnalysisResponse, WordMeaning } from '../../api/types';
@@ -7,6 +7,9 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { displayText } from '../../i18n/displayText';
 import { spacing, typography, useTheme } from '../../theme';
+import { askWords, forgetWords, meaningOf, retryWords, useWordVersion } from './wordStore';
+
+export { forgetWords };
 
 const MAX_WORDS = 6;
 const MAX_LENGTH = 60;
@@ -21,10 +24,6 @@ export function unreadWords({ mentions, results }: AnalysisResponse): string[] {
   }))].slice(0, MAX_WORDS);
 }
 
-/** Answers of this run of the app, so opening a screen again asks nothing. Never written to the phone. */
-const told = new Map<string, WordMeaning>();
-export const forgetWords = () => told.clear();
-
 interface Words {
   known: (WordMeaning & { name: string })[];
   /** Means nothing in any language, so it was misread. */
@@ -33,23 +32,17 @@ interface Words {
 
 /** What the words outside our list mean, asked without being told to. Empty until the answer is there, or without one. */
 export function useWords(words: readonly string[], client: ApiClient): Words {
-  const [, refresh] = useReducer((count: number) => count + 1, 0);
-  const key = words.filter((word) => !told.has(word)).join('\n');
+  useWordVersion();
+  const key = words.join('\n');
 
   useEffect(() => {
-    if (!key || !client.explainWords) return undefined;
-    let active = true;
-    client.explainWords(key.split('\n')).then((meanings) => {
-      meanings.forEach((meaning) => told.set(meaning.word, meaning));
-      if (active) refresh();
-      // Nothing is lost without it: the result already says how many words it could not use.
-    }, () => undefined);
-    return () => { active = false; };
+    retryWords();
+    if (key) void askWords(key.split('\n'), client);
   }, [client, key]);
 
-  const answered = words.flatMap((word) => told.get(word) ?? []);
+  const answered = words.flatMap((word) => meaningOf(word) ?? []);
   return {
-    known: answered.flatMap((meaning) => (meaning.known && meaning.name_tr ? [{ ...meaning, name: meaning.name_tr }] : [])),
+    known: answered.flatMap((meaning) => (meaning.known && meaning.name_tr && meaning.kind !== 'other' ? [{ ...meaning, name: meaning.name_tr }] : [])),
     misread: answered.filter(({ known }) => !known).map(({ word }) => word),
   };
 }

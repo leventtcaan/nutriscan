@@ -296,7 +296,7 @@ it('types a label, fills the missing number, opens "Neden?" and starts the next 
   expect(navigation.getPathname()).toBe('/review');
   expectCleanScreen();
   await press(t('text.submit'));
-  await fireEvent.press(await screen.findByRole('button', { name: /durum doğrulanamadı\./ }));
+  await fireEvent.press(await screen.findByRole('button', { name: /değeri eksik\..*Doğrulanamadı\./ }));
   await press('Tuz değerini ekle');
   expect(await screen.findByRole('header', { name: '100 gramda kaç gram tuz?' })).toBeTruthy();
   expectCleanScreen();
@@ -370,6 +370,8 @@ it('keeps a product, opens it later with a fresh answer, and deletes it with eve
   expect(stored.get('pantry.json')).not.toMatch(/outcome|Uygun/);
 
   await press(t('results.close'));
+  expect(navigation.getPathname()).toMatch(/^\/pantry\//);
+  await press(t('common.back'));
   await fireEvent.press(await screen.findByRole('tab', { name: t('section.family') }));
   expectCleanScreen();
   await fireEvent.press(await screen.findByRole('tab', { name: t('section.me') }));

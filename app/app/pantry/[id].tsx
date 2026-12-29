@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { leave } from '../../src/components/sections';
 import { ProductScreen } from '../../src/features/pantry/ProductScreen';
 import { getPantry } from '../../src/features/pantry/pantry';
 import { openStored } from '../../src/features/results/photo';
@@ -9,7 +10,7 @@ export default function StoredProduct() {
   return (
     <ProductScreen
       id={id}
-      onBack={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))}
+      onBack={leave}
       onResult={(product) => {
         openStored(product);
         router.push('/results');

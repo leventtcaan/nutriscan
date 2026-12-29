@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { leave } from '../src/components/sections';
 import { CompareScreen } from '../src/features/compare/CompareScreen';
 import { openFromTrip } from '../src/features/results/photo';
 
@@ -8,7 +9,7 @@ export default function Compare() {
     <CompareScreen
       first={first}
       second={second}
-      onBack={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))}
+      onBack={leave}
       onOpen={({ id, item }) => {
         if (!item) return router.push({ pathname: '/pantry/[id]', params: { id } });
         openFromTrip(item);

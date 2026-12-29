@@ -54,6 +54,10 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
   açılmaz: ad, hangi ürün olduğunun kanıtı değildir, dokunan kişi onaylar. Kart yalnız adın neredeyse tamamı okununca çıkar; başka pakete geçince değişir. Ürün tanınmazsa içindekiler eskisi gibi okunur.
 - **Kartlı sonuç (29 Aralık):** cevabı belirleyen içerik üstte renkli satırdır, gerisi küçük etiketler hâlinde yan yana durur; parantez içleri "Hepsini göster"dedir. Katkı ve
   içerik sayısı başlığın yanındadır, okunamayan kelime varsa "0 katkı" yazılmaz. Kayıtlı ürün "Uygun değil" ise ana düğme "Sıradaki ürün"dür, arkasını çekmek yanında kalır.
+- **"Doğrulanamadı" yerine elde olan bilgi (29 Aralık):** büyük yazı "Süt listede yok", "Şeker değeri eksik", "Süt olabilir" ya da "Liste tam çözülemedi" olur; hemen altında
+  "Doğrulanamadı" yazar. "Listede yok"un simgesi soru işareti değil liste, rengi aynı gridir; yeşil kullanılmaz. Listelerde kısa hâli "Listede yok"tur.
+- **Geri gidiş (29 Aralık):** kapatmak ve geri gitmek ekranın açıldığı yere döner (geçmiş, kayıtlı ürün, karşılaştırma); altta bir şey yoksa ana sayfaya. Kamera ve önceki ürünün
+  sonucu geri giderken karşına çıkmaz. Sonuçtan açılan Aile sayfasında alt menü yerine geri düğmesi durur.
 - **Yalnız içindekiler (29 Aralık):** kayıtta paketin bütün arka yüzü varsa ekranda yalnız liste durur, uzunsa katlanır. Sonucu belirleyen kelime listenin
   dışındaysa altında "Paketin kalanında yazıyor: yumurta" görünür.
 - **Ayarlar (29 Aralık):** açık/koyu/otomatik görünüm (yalnız uygulama için), kendiliğinden okuma, ön yüzden tanıma, ışık, kamera izni, ürün listesini yenileme, tanıtımı

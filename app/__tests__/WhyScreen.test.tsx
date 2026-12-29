@@ -120,7 +120,7 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     updateSession({ analysis: serviceResponses.ambiguousMayContain as AnalysisResponse });
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
 
-    expect(screen.getByLabelText('Çölyak, Doğrulanamadı')).toBeTruthy();
+    expect(screen.getByLabelText(/^Çölyak, .*Doğrulanamadı$/)).toBeTruthy();
     const claim = /^Gluten kaynağı yok ve etikette 'glutensiz' beyanı var/u;
     expect(screen.getByText(/Etiketteki 1 ifade tanınmadı/u)).toBeTruthy();
     expect(screen.queryByText(claim)).toBeNull();

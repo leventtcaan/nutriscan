@@ -7,6 +7,7 @@ import { showPerson, type Person } from '../../state/people';
 import { spacing, touchTarget, typography, useTheme } from '../../theme';
 import { outcomesOf, worstFor } from '../pantry/evaluations';
 import { nutrientLabel } from '../review/reviewModel';
+import { resultsOf, worstOpen } from './openAnswer';
 import { shortReason } from './outcomeExplanation';
 
 /** Everyone at home side by side, each with their result. Choosing someone changes the answer above and needs no new request. */
@@ -22,6 +23,8 @@ export function PeopleStrip({ people, personId, answer: { results, mentions } }:
       {people.map((person) => {
         const active = person.id === personId;
         const outcome = worstFor(person, outcomes);
+        const open = worstOpen(resultsOf(person, results), mentions, (field) => nutrientLabel(field, true));
+        const said = outcome && (open?.brief ?? t(`outcome.${outcome}`));
         const deciding = results.filter((result) => person.conditions.includes(result.condition_id) && result.outcome === outcome);
         const why = !active && deciding.length > 0
           ? deciding.length > 1 && outcome === 'UNVERIFIED' ? t('pantry.nothingFound') : shortReason(deciding[0], mentions, (field) => nutrientLabel(field, true))
@@ -32,16 +35,16 @@ export function PeopleStrip({ people, personId, answer: { results, mentions } }:
             testID="person-result"
             accessibilityRole="button"
             accessibilityLabel={outcome ? `${displayName(person)}, ${t(`outcome.${outcome}`)}` : displayName(person)}
-            accessibilityHint={why ?? undefined}
+            accessibilityHint={(open && !active ? open.headline : why) ?? undefined}
             accessibilityState={{ selected: active }}
             onPress={() => { if (!active) showPerson(person); }}
             style={({ pressed }) => [styles.person, wide && styles.personWide, active && { backgroundColor: colors.soft }, pressed && styles.pressed]}
           >
-            <Avatar person={person} size={48} outcome={outcome} />
+            <Avatar person={person} size={48} outcome={outcome} absent={open?.kind === 'absent'} />
             <View style={wide ? styles.words : styles.wordsBelow}>
               <Text maxFontSizeMultiplier={1.7} numberOfLines={1} style={[typography.note, active && styles.bold, { color: colors.text }]}>{displayName(person)}</Text>
               {outcome && (
-                <Text maxFontSizeMultiplier={1.7} style={[styles.outcome, !wide && styles.centered, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.muted }]}>{t(`outcome.${outcome}`)}</Text>
+                <Text maxFontSizeMultiplier={1.7} style={[styles.outcome, !wide && styles.centered, { color: outcome === 'NOT_SUITABLE' ? colors.danger : colors.muted }]}>{said}</Text>
               )}
             </View>
           </Pressable>

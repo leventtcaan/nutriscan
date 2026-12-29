@@ -20,6 +20,7 @@ import { ingredientsBoxes, nutrientRow, placeWords, resultWords } from '../resul
 import { locate, usePhotoLabel } from '../results/photo';
 import { answerFor, resultConditionName, resultNotice, shortConditionName, sortResults } from '../results/resultsModel';
 import { addNutrientLabel } from '../review/reviewModel';
+import { useWordVersion } from '../results/wordStore';
 import { viewFromWhy, type WhyMention } from './whyModel';
 
 interface WhyScreenProps {
@@ -43,6 +44,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
   const [rulesOpen, setRulesOpen] = useState(false);
   const [linkError, setLinkError] = useState(false);
   const photoLabel = usePhotoLabel();
+  useWordVersion();
   const view = viewFromWhy(analysis, conditionId, catalog);
   const field = view.status === 'content' ? view.neededField : null;
 
@@ -147,16 +149,18 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
         <View accessible accessibilityRole="header" accessibilityLabel={view.accessibilityLabel}>
           <Text style={[typography.body, styles.strong, { color: colors.muted }]}>{view.name}</Text>
           <View style={styles.verdict}>
-            <OutcomeIcon outcome={view.outcome} size={32} />
+            <OutcomeIcon outcome={view.outcome} size={32} absent={view.absent} />
             <Text maxFontSizeMultiplier={1.25} style={[typography.title, styles.shrink, { color: view.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
-              {t(`outcome.${view.outcome}`)}
+              {view.headline ?? t(`outcome.${view.outcome}`)}
             </Text>
           </View>
+          {view.headline && <Text style={[typography.body, styles.strong, { color: colors.text }]}>{t(`outcome.${view.outcome}`)}</Text>}
         </View>
         {view.outcome === 'UNVERIFIED' && <Text style={[typography.body, styles.gap, { color: colors.muted }]}>{t('why.unverified')}</Text>}
         {[view.summary, ...view.reasons].filter((text): text is string => Boolean(text)).map((text) => (
           <Text key={text} style={[styles.reason, { color: colors.text }]}>{displaySentence(text)}</Text>
         ))}
+        {view.placed.length > 0 && <Text style={[muted, styles.gap]}>{t('why.placed', { words: view.placed.join(', ') })}</Text>}
         {view.limitNote && <Text style={[muted, styles.gap]}>{view.limitNote}</Text>}
         {missingNutrition && <Text style={[body, styles.gap]}>{missingNutrition.text}</Text>}
         {field && absent.has(field) && <Text style={[body, styles.gap]}>{t('results.absentNutrient')}</Text>}

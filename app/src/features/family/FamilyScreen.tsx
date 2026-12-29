@@ -21,6 +21,8 @@ import { conditionNames } from '../results/resultsModel';
 
 interface FamilyScreenProps {
   client?: ApiClient;
+  /** Opened from a result: the way back stands in place of the bar, so no other product is started on top of that result. */
+  onBack?: () => void;
   onPerson: (id: string) => void;
   onAdd: () => void;
   onGuest: () => void;
@@ -28,7 +30,7 @@ interface FamilyScreenProps {
   onScan: () => void;
 }
 
-export function FamilyScreen({ client = api, onPerson, onAdd, onGuest, onSection, onScan }: FamilyScreenProps) {
+export function FamilyScreen({ client = api, onBack, onPerson, onAdd, onGuest, onSection, onScan }: FamilyScreenProps) {
   const { people, catalog, conditionNames: remembered } = useSession();
   const { products } = usePantry();
   useEvaluations();
@@ -78,9 +80,10 @@ export function FamilyScreen({ client = api, onPerson, onAdd, onGuest, onSection
   return (
     <Screen
       scroll={false}
-      bar={false}
+      bar={onBack !== undefined}
       background={colors.canvas}
-      tabs={<BottomBar active="family" onSection={onSection} onScan={onScan} />}
+      onBack={onBack}
+      tabs={onBack ? undefined : <BottomBar active="family" onSection={onSection} onScan={onScan} />}
     >
       <FlatList
         data={people}

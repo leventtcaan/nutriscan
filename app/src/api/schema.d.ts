@@ -229,6 +229,16 @@ export interface components {
             name_tr?: string;
             /** @description Kısa tanım; boş olabilir */
             what_tr?: string;
+            /**
+             * @description other: adres, tarih, besin tablosu gibi içerik olmayan yazı
+             * @enum {string}
+             */
+            kind?: "ingredient" | "other";
+            /**
+             * @description Bu kelimenin gelebileceği alerjen kaynakları (yapay zekânın yorumu). Boş liste "hiçbiri" demektir; alan yoksa bilinmiyordur.
+             *     Sonucu değiştirmez; uygulama yalnız "listede yok" ile "liste çözülemedi" arasında ayrım yapar.
+             */
+            sources?: ("gluten" | "milk" | "egg" | "peanut" | "soy" | "tree_nut" | "fish" | "crustacean" | "mollusc" | "sesame" | "mustard" | "celery" | "lupin" | "sulphite")[];
         };
         AnalysisRequest: {
             /** @description Kullanıcının düzelttiği içindekiler metni (OCR çıktısı değil, düzeltilmiş hali) */

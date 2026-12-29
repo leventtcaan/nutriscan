@@ -57,7 +57,7 @@ it.each([
   ['the sugar value itself missing', answer('şekerler 0 g / 100 g (≤ 5 g)', 'UNVERIFIED', { missing_inputs: ['sugars_g'] })],
   ['a product known by its name only', withUnreadLines(answer('şekerler 0 g / 100 g (≤ 5 g)'), 'name')],
 ])('says nothing of a low amount with %s', (_, response) => {
-  expect(card(response)!.headline).toBeNull();
+  expect(card(response)!.headline ?? '').not.toMatch(/düşük/);
 });
 
 it('shows the number large and the outcome right under it', async () => {
@@ -65,6 +65,7 @@ it('shows the number large and the outcome right under it', async () => {
   const client = { listConditions: jest.fn(), createAnalysis: jest.fn(async () => answer('şekerler 0 g / 100 ml (≤ 2,5 g)')) } as unknown as ApiClient;
   await render(<ResultsScreen client={client} onNavigate={jest.fn()} />);
   expect(await screen.findByText('Şeker düşük: 0 g')).toBeTruthy();
-  expect(screen.getByText(/Diyabet · Doğrulanamadı · Uygunluğu/)).toBeTruthy();
+  expect(screen.getByText('Doğrulanamadı')).toBeTruthy();
+  expect(screen.getByText(/Diyabet · Uygunluğu/)).toBeTruthy();
   expect(JSON.stringify(screen.toJSON())).not.toContain('Engel bulunmadı');
 });

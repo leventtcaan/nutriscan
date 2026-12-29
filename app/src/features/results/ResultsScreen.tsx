@@ -33,6 +33,7 @@ import { daysSince, isOld } from '../pantry/pantryStore';
 import { tripProduct } from '../pantry/tripProduct';
 import { isWater } from '../products/water';
 import { ingredientsBoxes, placeWords, resultWords } from './marks';
+import { askWords, uncertainWords, useWordVersion } from './wordStore';
 import { readFrom, withUnreadLines } from './outcomeExplanation';
 import { Misread, unreadWords, useWords, WordMeanings } from './WordHelp';
 import { Ingredients } from './Ingredients';
@@ -126,12 +127,13 @@ const ResultBanner = memo(function ResultBanner({ card, personName, who, note, o
         styles.banner, loud ? { backgroundColor: background } : [styles.quiet, { borderColor: colors.line }], pressed && styles.dimmed,
       ]}
     >
-      <OutcomeIcon outcome={card.outcome} size={46} onBanner />
+      <OutcomeIcon outcome={card.outcome} size={46} onBanner absent={card.open?.kind === 'absent'} />
       <View style={styles.fill}>
         <Text maxFontSizeMultiplier={1.6} style={[typography.note, styles.rowName, { color: text }]}>{personName ? t('results.forWho', { name: personName }) : t('results.forYou')}</Text>
         <Text maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: text }]}>{card.headline ?? card.label}</Text>
+        {card.headline && <Text style={[typography.body, styles.openTitle, { color: text }]}>{card.label}</Text>}
         <Text style={[typography.body, { color: text }]}>
-          {[card.shortName, card.headline && card.label, note ?? shortLine(card)].filter(Boolean).join(t('results.separator'))}
+          {[!card.headline?.includes(card.shortName) && card.shortName, note ?? shortLine(card)].filter(Boolean).join(t('results.separator'))}
         </Text>
         {card.limitNote && <Text style={[typography.note, styles.gap, { color: text }]}>{card.limitNote}</Text>}
         {card.missingNutrition && <Text style={[typography.note, styles.gap, { color: text }]}>{card.missingNutrition.text}</Text>}
@@ -159,7 +161,7 @@ const ResultRow = memo(function ResultRow({ card, note, onOpen }: CardProps) {
         <View style={styles.rowHead}>
           <Text style={[typography.heading, styles.rowName, { color: colors.text }]}>{card.shortName}</Text>
           <View style={styles.rowOutcome}>
-            <OutcomeIcon outcome={card.outcome} />
+            <OutcomeIcon outcome={card.outcome} absent={card.open?.kind === 'absent'} />
             <Text style={[styles.outcomeText, styles.rowName, { color: card.outcome === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>{card.label}</Text>
           </View>
         </View>
@@ -213,7 +215,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const [cooldown, setCooldown] = useState(0);
   const [groupOpen, setGroupOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [openShown, setOpenShown] = useState(false);
+  const [openShown, setOpenShown] = useState({ open: false, absent: false });
   const scrollRef = useRef<ScrollView>(null);
   /** Its own rows open more text later; only the first look moves the page. */
   const detailsSeen = useRef(false);
@@ -223,10 +225,17 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const { revision, analysis: answer, draft, personName, selected, absent, catalog, personId } = session;
   // One answer holds everyone; changing the person only shows another part of it.
   const analysis = useMemo(() => answer && answerFor(answer, selected), [answer, selected]);
+  const wordsTold = useWordVersion();
   const view = useMemo((): ResultsView => {
     if (request.status !== 'answered') return request;
     return analysis ? viewFromAnalysis(analysis, catalog, selected) : { status: 'loading' };
-  }, [analysis, catalog, request, selected]);
+    // The meaning of a word can settle that something is not on the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analysis, catalog, request, selected, wordsTold]);
+
+  useEffect(() => {
+    if (answer?.results.some(({ outcome }) => outcome === 'UNVERIFIED')) void askWords(uncertainWords(answer.mentions), client);
+  }, [answer, client]);
   const people = readyPeople(session);
   const activeName = personName ?? (people.length > 1 ? t('who.selfShort') : null);
   const who = people.length > 1 ? activeName : null;
@@ -255,7 +264,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
     setWaiting(false);
     setGroupOpen(false);
     setDetailsOpen(false);
-    setOpenShown(false);
+    setOpenShown({ open: false, absent: false });
     updateSession({ analysis: null });
     const waitingTimer = setTimeout(() => {
       if (active) setWaiting(true);
@@ -404,7 +413,8 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
           <OutcomeIcon outcome={first.outcome} size={46} onBanner />
           <View style={styles.fill}>
             <Text maxFontSizeMultiplier={1.6} style={[typography.note, styles.rowName, { color: colors.text }]}>{activeName ? t('results.forWho', { name: activeName }) : t('results.forYou')}</Text>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: colors.text }]}>{first.label}</Text>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.8} style={[styles.verdict, { color: colors.text }]}>{first.headline ?? first.label}</Text>
+            {first.headline && <Text style={[body, styles.openTitle]}>{first.label}</Text>}
             <Text style={body}>
               {noRules ? t('results.combinedNoRules', { count: cards.length }) : noteFor(first) ?? displaySentence(first.line.text)}
             </Text>
@@ -530,7 +540,9 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
                     {renderAction(card) && <View style={styles.rowAction}>{renderAction(card)}</View>}
                   </View>
                 ))}
-                {rest.length > 0 && renderOpen(rest, first.outcome === 'UNVERIFIED', others.length > 0)}
+                {[rest.filter(({ open }) => open?.kind !== 'absent'), rest.filter(({ open }) => open?.kind === 'absent')].map((cards, index, both) => cards.length > 0 && (
+                  <View key={index ? 'absent' : 'open'}>{renderOpen(cards, first.outcome === 'UNVERIFIED', others.length > 0 || (index > 0 && both[0].length > 0))}</View>
+                ))}
               </Panel>
             )}
           </>
@@ -571,25 +583,31 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
 
   /** The conditions without a finding, in one line that opens. */
   function renderOpen(cards: ResultCard[], also: boolean, line: boolean) {
-    const names = cards.map(({ shortName }) => shortName).join(', ');
-    const title = t(also ? 'results.openAlso' : 'results.open', { count: cards.length });
+    const absentHere = cards[0].open?.kind === 'absent';
+    const shown = openShown[absentHere ? 'absent' : 'open'];
+    const names = cards.map(({ shortName, open }) => (absentHere && open?.food) || shortName).filter((name, index, all) => all.indexOf(name) === index);
+    const [only] = cards;
+    const title = cards.length === 1 && only.headline ? only.headline
+      : !absentHere ? t(also ? 'results.openAlso' : 'results.open', { count: cards.length })
+        : names.length > 3 ? t('open.absentCount', { count: names.length }) : t('open.absentMany', { foods: names.join(', ') });
+    const under = cards.length === 1 && only.headline ? shortLine(only) : absentHere && names.length <= 3 ? t('open.absentLine') : names.join(', ');
     return (
       <View testID="open-results" style={line && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${title}. ${names}. ${t('outcome.UNVERIFIED')}.`}
-          accessibilityState={{ expanded: openShown }}
-          onPress={() => setOpenShown(!openShown)}
+          accessibilityLabel={`${title}. ${under}. ${t('outcome.UNVERIFIED')}.`}
+          accessibilityState={{ expanded: shown }}
+          onPress={() => setOpenShown({ ...openShown, [absentHere ? 'absent' : 'open']: !shown })}
           style={({ pressed }) => [styles.openHead, pressed && { opacity: 0.6 }]}
         >
-          <OutcomeIcon outcome="UNVERIFIED" size={26} />
+          <OutcomeIcon outcome="UNVERIFIED" size={26} absent={absentHere} />
           <View style={styles.fill}>
             <Text maxFontSizeMultiplier={1.7} style={[typography.body, styles.openTitle, { color: colors.text }]}>{title}</Text>
-            <Text maxFontSizeMultiplier={1.4} numberOfLines={openShown ? undefined : 1} style={muted}>{names}</Text>
+            <Text maxFontSizeMultiplier={1.4} numberOfLines={shown ? undefined : 2} style={muted}>{under}</Text>
           </View>
-          <Icon name={openShown ? 'up' : 'down'} size={20} color={colors.muted} />
+          <Icon name={shown ? 'up' : 'down'} size={20} color={colors.muted} />
         </Pressable>
-        {openShown && cards.map((card) => (
+        {shown && cards.map((card) => (
           <View key={card.conditionId} style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line }}>
             <ResultRow card={card} personName={null} note={noteFor(card)} onOpen={openWhy} />
             {renderAction(card) && <View style={styles.rowAction}>{renderAction(card)}</View>}

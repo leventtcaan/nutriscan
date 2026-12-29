@@ -7,6 +7,8 @@ import type { Person } from '../../state/people';
 import { type CitedWord, citedWords } from '../notebook/notebookModel';
 import { type MarkedWord, resultWords } from '../results/marks';
 import { OUTCOME_SEVERITY, type ReadFrom, shortReason, withUnreadLines } from '../results/outcomeExplanation';
+import { type OpenAnswer, worstOpen } from '../results/openAnswer';
+import { askWords, subscribeWords, uncertainWords } from '../results/wordStore';
 import { limitNote } from '../results/resultsModel';
 import { buildAnalysisRequest, nutrientLabel } from '../review/reviewModel';
 import type { Product } from './pantryStore';
@@ -17,7 +19,7 @@ export interface ReadLabel {
   mentions: AnalysisResponse['mentions'];
   words: MarkedWord[];
 }
-export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; words: CitedWord[]; label: ReadLabel; reasons: Readonly<Record<string, { reason: string; amount: boolean }>>; disclaimer: string }>;
+export type Evaluations = ReadonlyMap<string, { key: string; outcomes: Outcomes; words: CitedWord[]; label: ReadLabel; results: readonly ConditionResult[]; reasons: Readonly<Record<string, { reason: string; amount: boolean }>>; disclaimer: string }>;
 
 /** The service takes 60 requests a minute; half stays free for what the user actually asks. */
 const PER_MINUTE = 30;
@@ -85,7 +87,7 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     const { results } = product.complete ? answer : withUnreadLines(answer, product.from);
     failed.delete(product.id);
     publish(new Map(known).set(product.id, {
-      key: keyOf(product, conditions), outcomes: outcomesOf(results), words: citedWords({ ...answer, results }),
+      key: keyOf(product, conditions), outcomes: outcomesOf(results), results, words: citedWords({ ...answer, results }),
       label: { mentions: answer.mentions, words: results.flatMap((result) => resultWords(result, answer.mentions)) },
       reasons: Object.fromEntries(results.map((result) => [
         result.condition_id,
@@ -113,6 +115,7 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
         current = null;
         if (started !== generation) continue;
         learn(product, conditions, answer);
+        if (answer.results.some(({ outcome }) => outcome === 'UNVERIFIED')) void askWords(uncertainWords(answer.mentions), client);
       } catch (error) {
         current = null;
         if (started !== generation) continue;
@@ -131,6 +134,9 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
     }
     running = false;
   }
+
+  // What a word means can turn "Eksik okundu" into "Listede yok" on a shelf that is already drawn.
+  subscribeWords(() => { if (known.size > 0) publish(); });
 
   return {
     get: () => known,
@@ -164,6 +170,12 @@ export function createEvaluator({ now = Date.now, wait = (ms: number) => new Pro
       const entry = known.get(product.id);
       if (entry?.key !== keyOf(product, conditions)) return [];
       return of.filter((id) => entry.outcomes[id] === outcome).map((conditionId) => ({ conditionId, ...entry.reasons[conditionId] }));
+    },
+    /** What the open results among these conditions can still tell; null when something was found or there is no answer. */
+    open(product: Product, conditions: readonly string[], of: readonly string[]): OpenAnswer | null {
+      const entry = known.get(product.id);
+      if (entry?.key !== keyOf(product, conditions)) return null;
+      return worstOpen(entry.results.filter(({ condition_id }) => of.includes(condition_id)), entry.label.mentions, (field) => nutrientLabel(field, true));
     },
     words(product: Product, conditions: readonly string[]): readonly CitedWord[] {
       const entry = known.get(product.id);

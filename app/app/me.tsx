@@ -13,8 +13,7 @@ export default function Me() {
       onPerson={(id) => router.push(unfinishedPeople(getSession()).some((person) => person.id === id)
         ? { pathname: '/profile', params: { from: 'family', person: id } } : { pathname: '/person/[id]', params: { id } })}
       onHistory={(filter) => {
-        // Like the bar: one section at a time on top of home.
-        router.dismissTo('/');
+        // On top of this page, so going back returns to the numbers it was opened from.
         router.push({ pathname: '/history', params: { filter } });
       }}
       onWords={() => router.push('/notebook')}

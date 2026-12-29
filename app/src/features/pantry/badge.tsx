@@ -7,6 +7,7 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import type { Person } from '../../state/people';
 import { typography, useTheme } from '../../theme';
+import type { OpenAnswer } from '../results/openAnswer';
 import { OUTCOME_SEVERITY } from '../results/outcomeExplanation';
 import { evaluator, worstFor } from './evaluations';
 import { PackPicture } from './Pack';
@@ -24,6 +25,8 @@ interface Badge {
   status: 'pending' | 'unavailable' | null;
   /** Everyone shown has an answer, and nothing was found for any of them. */
   clear: boolean;
+  /** What an open outcome can still tell, said in place of it. */
+  open: OpenAnswer | null;
   /** What the outcome rests on, in a few words: the words of the label, or what is missing. */
   why: string | null;
 }
@@ -50,15 +53,17 @@ export function badge(product: Product, people: readonly Person[], conditions: r
   const reasons = outcome ? evaluator.reasons(product, conditions, [...new Set(about.flatMap(({ conditions: ids }) => ids))], outcome) : [];
   // Without a finding there are no words to name, and one reason for each condition would be a list of the same thing.
   const words = [...new Set(reasons.flatMap(({ reason }) => (outcome === 'UNVERIFIED' ? reason : reason.split(', '))))];
-  const why = (outcome === 'UNVERIFIED' && words.length > 1 ? t('pantry.nothingFound') : words.slice(0, 2).join(', ')) || null;
-  return { why, outcome, people: about, shared: people.length > 1, everyone: about.length === people.length, status, clear: people.length > 0 && !outcome && !missing };
+  const open = outcome === 'UNVERIFIED' ? evaluator.open(product, conditions, about.flatMap(({ conditions: ids }) => ids)) : null;
+  const why = open ? open.kind === 'absent' ? open.line : open.brief === open.headline ? null : open.headline : (outcome === 'UNVERIFIED' && words.length > 1 ? t('pantry.nothingFound') : words.slice(0, 2).join(', ')) || null;
+  return { why, open, outcome, people: about, shared: people.length > 1, everyone: about.length === people.length, status, clear: people.length > 0 && !outcome && !missing };
 }
 
-export function spokenBadge({ outcome, people, status, clear, why }: Badge): string[] {
+export function spokenBadge({ outcome, people, status, clear, why, open }: Badge): string[] {
   const names = people.map(displayName).join(', ');
   return [
     ...(outcome ? [`${outcome === 'NOT_SUITABLE' ? t('pantry.notFor', { names }) : t('pantry.for', { name: names, outcome: t(`outcome.${outcome}`) })}.`] : []),
-    ...(why ? [`${why}.`] : []),
+    ...(open ? [`${open.brief}.`] : []),
+    ...(why ? [`${why.replace(/\.$/u, '')}.`] : []),
     ...(clear ? [`${t('outcome.NO_ISSUE_FOUND')}.`] : []),
     ...(status ? [`${t(`pantry.${status}`)}.`] : []),
   ];
@@ -66,14 +71,14 @@ export function spokenBadge({ outcome, people, status, clear, why }: Badge): str
 
 /** The product at the start of a row, with the result on its corner. Without a picture of the front the result fills the
  * place: a cropped piece of a label would say nothing there. */
-export function BadgeTile({ badge: { outcome, clear, status }, picture }: { badge: Badge; picture?: string }) {
+export function BadgeTile({ badge: { outcome, clear, status, open }, picture }: { badge: Badge; picture?: string }) {
   const { colors } = useTheme();
   const result = outcome ?? (clear ? 'NO_ISSUE_FOUND' : null);
   if (picture) {
     return (
       <View testID={result ? `badge-${result}` : undefined} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <PackPicture name="" uri={picture} size={TILE} />
-        {result && <View style={[styles.corner, { backgroundColor: colors.paper }]}><OutcomeIcon outcome={result} size={26} /></View>}
+        {result && <View style={[styles.corner, { backgroundColor: colors.paper }]}><OutcomeIcon outcome={result} size={26} absent={open?.kind === 'absent'} /></View>}
       </View>
     );
   }
@@ -84,13 +89,13 @@ export function BadgeTile({ badge: { outcome, clear, status }, picture }: { badg
       importantForAccessibility="no-hide-descendants"
       style={[styles.tile, { backgroundColor: result ? colors.outcome[result].background : colors.soft }]}
     >
-      {result ? <OutcomeIcon outcome={result} size={36} onBanner /> : <Icon name={status === 'pending' ? 'retry' : 'cloud-off'} size={24} color={colors.muted} />}
+      {result ? <OutcomeIcon outcome={result} size={36} onBanner absent={open?.kind === 'absent'} /> : <Icon name={status === 'pending' ? 'retry' : 'cloud-off'} size={24} color={colors.muted} />}
     </View>
   );
 }
 
 /** The outcome, whom it is about when several people live here, and below it why. */
-export function BadgeLine({ badge: { outcome, people, shared, everyone, status, clear, why } }: { badge: Badge }) {
+export function BadgeLine({ badge: { outcome, people, shared, everyone, status, clear, why, open } }: { badge: Badge }) {
   const { colors } = useTheme();
   const result = outcome ?? (clear ? 'NO_ISSUE_FOUND' : null);
   const who = outcome && shared ? (everyone ? t('pantry.everyone') : people.map(displayName).join(', ')) : null;
@@ -98,7 +103,7 @@ export function BadgeLine({ badge: { outcome, people, shared, everyone, status, 
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.lines}>
       {result && (
         <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[styles.text, { color: result === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
-          {[t(`outcome.${result}`), who].filter(Boolean).join(t('results.separator'))}
+          {[open?.brief ?? t(`outcome.${result}`), who].filter(Boolean).join(t('results.separator'))}
         </Text>
       )}
       {why && <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[typography.note, { color: colors.muted }]}>{capitalize(why)}</Text>}

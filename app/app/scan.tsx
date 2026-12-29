@@ -1,5 +1,6 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { leave } from '../src/components/sections';
 import { CameraScreen } from '../src/features/scan/CameraScreen';
 import { openRecognised } from '../src/features/products/identify';
 import { TABLE_FIELDS } from '../src/features/scan/types';
@@ -39,7 +40,7 @@ export default function Scan() {
           router.replace('/results');
         }}
         onWrite={() => (field ? router.back() : router.replace('/review?new=1'))}
-        onClose={() => (field ? router.back() : router.dismissTo('/'))}
+        onClose={leave}
       />
     </>
   );
