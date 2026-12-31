@@ -280,7 +280,8 @@ def _drop_stray_brackets(text: str) -> str:
     return "".join(chars)
 
 
-def _sentences(text: str, patterns: _Patterns):
+def _sentences_and_title(text: str, patterns: _Patterns):
+    """(sentences, the title that stood before the "İçindekiler" heading and is in none of them)."""
     body = _join_hyphenated(unicodedata.normalize("NFC", text).strip(), patterns)
     body = _drop_stray_brackets(body)
     sentences = _split_sentences(body)
@@ -292,8 +293,19 @@ def _sentences(text: str, patterns: _Patterns):
     title = normalize(sentences[0][:header.start()]) if header else ""
     if (header and not _depth(folded[:header.start()]) and not any(_top_separators(folded[:header.start()]))
             and not patterns.contains.search(title) and not patterns.may_contain_verb.search(title)):
+        dropped = sentences[0][:header.start()]
         sentences[0] = sentences[0][header.end():]
-    return sentences
+        return sentences, dropped
+    return sentences, ""
+
+
+def _sentences(text: str, patterns: _Patterns):
+    return _sentences_and_title(text, patterns)[0]
+
+
+def title_of(text: str) -> str:
+    """What split_label leaves out as the product's name. It can still name a food (pipeline._foods_in_title)."""
+    return _sentences_and_title(text, load_patterns())[1]
 
 
 def _split_sentences(body: str):
@@ -553,6 +565,8 @@ def _foreign_statement(sentence: str, patterns: _Patterns):
             for item in _split_top(_drop_stray_brackets(language.conjunction.sub(",", _MARKUP.sub(" ", sentence)[begin:end]))):
                 name = item[found_article.end():] if (found_article := language.article.match(_lower(item))) else item
                 mentions += _mentions_from_list(language.forms.get(normalize(name), name), kind, patterns)
+            if not mentions:                   # "May contain:" and the photo ends: it stays as text nobody could read
+                continue
             for mention in mentions:
                 mention.declared = kind == "ingredient"
             return sentence[:found.start()], mentions

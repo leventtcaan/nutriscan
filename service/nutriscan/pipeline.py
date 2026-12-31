@@ -8,7 +8,7 @@ from . import config
 from .matching import Dictionary, Match
 from .matching.semantic import SemanticMatcher
 from .rules import active_rules, evaluate, load_rules
-from .text import Mention, flatten, fold, is_instruction, load_patterns, normalize, partitions, split_label
+from .text import Mention, flatten, fold, is_instruction, load_patterns, normalize, partitions, split_label, title_of
 from .types import SEVERITY_BY_LABEL as SEVERITY
 
 
@@ -101,6 +101,18 @@ def _lines_before_warning(dictionary: Dictionary, may: list[Mention]) -> list[Me
     return found
 
 
+def _foods_in_title(dictionary: Dictionary, title: str) -> list[Mention]:
+    """"Marka buğday unu⏎İçindekiler: …": what a product is stands at the end of a Turkish name. The rest of a title is no
+    ingredient and stays out, so a brand leaves nothing open."""
+    found = []
+    for line in title.split("\n"):
+        words = line.split()
+        endings = (" ".join(words[start:]) for start in range(len(words)))
+        if name := next((each for each in endings if _read_whole(dictionary.match(normalize(each)))), None):
+            found.append(Mention(raw=name, norm=normalize(name)))
+    return found
+
+
 def _named_source(dictionary: Dictionary, norm: str) -> Match | None:
     """"Arpa şehriye" is not in the dictionary, but it says barley. A guess about the whole expression, so the engine lets
     it raise a result and never lets it support a positive one. Read last: earlier it would keep a joined item whole."""
@@ -122,8 +134,8 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
         if m.children:
             children = [dictionary.match(c.norm) for c in m.children]
             # Only a bare qualifier names the source: an unread child or a declaration ("buğday içerir") does not.
-            # Specialising can open an exemption, so only a head the dictionary read with certainty is specialised.
-            if (x.method in CERTAIN_HEAD_METHODS and all(c.concept_id for c in children)
+            # Specialising can open an exemption, so head and source must both have been read with certainty.
+            if (x.method in CERTAIN_HEAD_METHODS and all(c.concept_id and c.method in CERTAIN_HEAD_METHODS for c in children)
                     and not any(c.declared for c in m.children)):
                 concept_id = dictionary.specialise(x.concept_id, [c.concept_id for c in children])
                 if concept_id != x.concept_id:
@@ -148,7 +160,7 @@ def analyze(ingredients_text: str, nutrition: dict, liquid: bool, conditions: li
     rules = rules if include_drafts else active_rules(rules)       # D1 holds for supplied rows too
     mentions, may, full = split_label(ingredients_text)
     dictionary = dictionary.for_label([m.norm for m in flatten([*mentions, *may])])
-    mentions += _lines_before_warning(dictionary, may)
+    mentions += _lines_before_warning(dictionary, may) + _foods_in_title(dictionary, title_of(ingredients_text))
     matched = match_all(dictionary, mentions, semantic)
     may_matched = match_all(dictionary, may, semantic)
     results = evaluate(dictionary, matched, may_matched, full, nutrition, liquid, conditions, rules)
