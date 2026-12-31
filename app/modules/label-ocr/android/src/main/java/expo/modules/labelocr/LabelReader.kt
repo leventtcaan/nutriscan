@@ -40,7 +40,7 @@ object LabelReader {
       checkCancelled()
       val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
       try {
-        val lines = recognize(recognizer, photo.bitmap).toMutableList()
+        val lines = ReadingGeometry.inReadingOrder(recognize(recognizer, photo.bitmap)).toMutableList()
         checkCancelled()
         val wholeDone = SystemClock.elapsedRealtime()
         if (includeTiles) {

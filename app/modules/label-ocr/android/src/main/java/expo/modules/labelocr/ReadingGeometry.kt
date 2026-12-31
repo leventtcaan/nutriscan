@@ -114,6 +114,26 @@ object ReadingGeometry {
 
   private fun gap(a: OcrBox, b: OcrBox) = max(0.0, max(a.x, b.x) - min(a.right, b.right))
 
+  /** True when `line` is printed under `upper`, at the same horizontal place. */
+  private fun isUnder(line: OcrLine, upper: OcrLine): Boolean {
+    val near = upper.words.minBy { gap(it.box, line.box) }.box
+    val mine = line.words.minBy { gap(it.box, near) }.box
+    return !sameRow(near, mine) && gap(near, line.box) == 0.0 && near.midY < mine.midY
+  }
+
+  /**
+   * ML Kit gives block after block, and a line can come before the one printed above it. Such a line moves up; the rest stays
+   * as it came, so columns side by side are not mixed. "Eser miktarda süt," read after its "içerebilir." warns of nothing.
+   */
+  fun inReadingOrder(lines: List<OcrLine>): List<OcrLine> {
+    val ordered = mutableListOf<OcrLine>()
+    for (line in lines) {
+      val next = ordered.indexOfFirst { isUnder(it, line) }
+      ordered.add(if (next >= 0) next else ordered.size, line)
+    }
+    return ordered
+  }
+
   fun insert(line: OcrLine, lines: MutableList<OcrLine>) {
     var position = 0
     for ((index, other) in lines.withIndex()) {

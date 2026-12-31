@@ -70,4 +70,20 @@ class ReadingGeometryTest {
     val found = OcrLine(listOf(word("süt", 0.1, 0.4)), 0.9)
     assertEquals(1, ReadingGeometry.uncovered(found, tile, listOf(word("süt", 0.1, 0.1))).size)
   }
+
+  @Test fun readsLinesOfOneColumnFromTopToBottom() {
+    // ML Kit gives block after block: on 10 of the 20 recorded photos a line came before one printed above it.
+    val lines = listOf(
+      OcrLine(listOf(word("ENERJİ", 0.1, 0.1)), 0.9),
+      OcrLine(listOf(word("yumurta", 0.1, 0.5), word("içerebilir.", 0.25, 0.5)), 0.9),
+      OcrLine(listOf(word("Eser", 0.1, 0.45), word("miktarda", 0.25, 0.45), word("süt,", 0.4, 0.45)), 0.9),
+    )
+    assertEquals(listOf("ENERJİ", "Eser miktarda süt,", "yumurta içerebilir."), ReadingGeometry.inReadingOrder(lines).map { it.text })
+  }
+
+  @Test fun keepsColumnsThatStandSideBySideApart() {
+    val left = listOf(0.1, 0.2, 0.3).map { OcrLine(listOf(word("sol$it", 0.1, it)), 0.9) }
+    val right = listOf(0.1, 0.2, 0.3).map { OcrLine(listOf(word("sağ$it", 0.6, it)), 0.9) }
+    assertEquals(left + right, ReadingGeometry.inReadingOrder(left + right))
+  }
 }

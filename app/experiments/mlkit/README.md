@@ -17,6 +17,8 @@ Elle yazma yolu korunur. ML Kit bu araçta fotoğrafları yalnız cihazda okur; 
 - API 28 ve üstünde `ImageDecoder` boyutlandırarak çözer ve EXIF dönüşümünü uygular. API 23–27 yedeği önce
   `BitmapFactory` ile iki kuvveti kadar örnekler, sonra EXIF dönüşümünü uygular; bu yedek 3600'ün altında daha küçük
   bir görüntü üretebilir. Bildirilen `width`/`height` özgün, dik fotoğrafın boyutudur; kutular onun 0–1 oranlarıdır.
+- ML Kit satırları blok blok verir; üstündeki satırdan sonra gelen satır yukarı alınır (`inReadingOrder`). 27 Aralık kayıtları bu
+  düzeltmeden öncedir: 20 fotoğrafın 10'unda sıra değişir, uyarı sonucu değişmez.
 - Parça kenarında kesilen kelimeler alınmaz. Bütün okumadaki veya önce eklenmiş kelimelerin konumlarıyla örtüşen
   kelimeler tekrarlanmaz. Yazım düzeltmesi, etikete göre özel ayar veya yeni kelime üretimi yapılmaz.
 - ML Kit'in [metin çıktısı](https://developers.google.com/android/reference/com/google/mlkit/vision/text/Text)
