@@ -10,7 +10,7 @@ import { Text } from '../../components/Text';
 import { t, type TrKey } from '../../i18n';
 import { addGuest, PERSON_COLORS, PersonError } from '../../state/people';
 import { useSession } from '../../state/session';
-import { spacing, typography, useTheme } from '../../theme';
+import { fixed, spacing, typography, useTheme } from '../../theme';
 import { bundledConditions } from '../conditions/bundledConditions';
 import { conditionNames } from '../results/resultsModel';
 import { type GuestCode, guestId, readCode, untilText } from './guestCode';
@@ -142,5 +142,5 @@ const styles = StyleSheet.create({
   warning: { fontWeight: '700', textAlign: 'center', marginBottom: spacing.xs },
   person: { alignItems: 'center', marginVertical: spacing.lg },
   aim: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
-  finder: { flex: 1, marginHorizontal: spacing.lg, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0D0E11' },
+  finder: { flex: 1, marginHorizontal: spacing.lg, borderRadius: 24, overflow: 'hidden', backgroundColor: fixed.night },
 });

@@ -562,6 +562,8 @@
   "reply.carefulPlain": "Etiketinde dikkat etmem gereken bir şey var. Bunu almasan iyi olur.",
   "reply.unread": "Yazının bir kısmını okuyamadım. Paketi düzleştirip daha yakından çeker misin?",
   "reply.unsure": "Etiketinden emin olamadım. Bunu almasan iyi olur.",
+  "reply.absent": "İçindekileri okudum, {foods} yazmıyor. Yine de kesin yok diyemem.",
+  "reply.claim": "Paketin bir yerinde “{claim}” yazıyor mu, bakar mısın?",
   "reply.instead": "Yerine {names} olabilir, onun da arkasını bir çek.",
   "reply.yes": "Etiketine baktım, uymayan bir şey görmedim.",
   "reply.kitchen": "Etiketten mutfağı göremem, ayrı tabak ve temiz bıçak kullanırsan sevinirim.",

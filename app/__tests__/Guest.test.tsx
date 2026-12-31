@@ -218,6 +218,21 @@ describe('going to someone\'s home', () => {
     expect(getSession().people[0].shareKey).toBe(key);
   });
 
+  it('says that the code could not be prepared, and tries again', async () => {
+    await choosePerson('Deniz');
+    await secureProfileStorage.save(['colyak']);
+    await loadPeople();
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('storage failure'));
+    await render(<VisitScreen id={getSession().people[0].id} onBack={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: t('visit.hasApp') }));
+    expect(await screen.findByText(t('visit.codeError'))).toBeTruthy();
+    // The name is there already, so asking for it would lead nowhere.
+    expect(screen.queryByText(t('visit.nameFirst'))).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
+    expect(await screen.findByRole('image', { name: t('visit.codeLabel', { name: 'Deniz' }) })).toBeTruthy();
+    expect(screen.queryByText(t('visit.codeError'))).toBeNull();
+  });
+
   it('asks for the real name instead of what the family says, and on a Sunday leaves the weekend out', async () => {
     jest.setSystemTime(new Date(2026, 11, 27, 12));
     await choosePerson('Annem');
@@ -258,7 +273,7 @@ describe('the texts', () => {
   const mention = (id: string, raw: string, kind = 'ingredient') => ({ id, raw, kind, match: { concept_id: id, concept_name_tr: raw, method: 'exact' } });
   const answer = (...results: [string, string, string[]][]) => ({
     mentions: [mention('m1', 'buğday unu'), mention('m2', 'süt', 'may_contain')],
-    results: results.map(([condition_id, outcome, mention_ids]) => ({ condition_id, outcome, reasons: [{ rule_id: 'R', outcome, mention_ids, source: {} }], unknown_mentions: [] })),
+    results: results.map(([condition_id, outcome, mention_ids]) => ({ condition_id, outcome, reasons: [{ rule_id: 'R', outcome, detail: '', mention_ids, source: {} }], unknown_mentions: [], coverage: { active_rules: 1, note_tr: '' } })),
   }) as unknown as AnalysisResponse;
   const reply = (analysis: AnalysisResponse, more: Partial<Parameters<typeof replyText>[0]> = {}) => replyText({ analysis, unread: false, instead: [], notice: null, ...more });
 
@@ -270,6 +285,39 @@ describe('the texts', () => {
     expect(reply(unsure)).toBe(t('reply.unsure'));
     expect(reply(unsure, { unread: true, instead: ['Mısır patlağı'] })).toBe(t('reply.unread'));
     expect(reply(answer(['colyak', 'NO_ISSUE_FOUND', []]), { notice: 'Demo' })).toBe(`${t('reply.yes')} ${t('reply.kitchen')} (Demo)`);
+  });
+
+  describe('when the whole list was read and does not name it', () => {
+    const open = (condition_id: string, more: object = {}) => ({
+      condition_id, outcome: 'UNVERIFIED', unknown_mentions: [], coverage: { active_rules: 1, note_tr: '' },
+      reasons: [{ rule_id: 'R', rule_type: 'default', outcome: 'UNVERIFIED', detail: '', mention_ids: [], source: {} }], ...more,
+    });
+    const glutenFree = { open_questions: [{ kind: 'claim', outcome: 'NO_ISSUE_FOUND', text: 'glutensiz' }] };
+    const list = (...results: object[]) => ({
+      mentions: [{ ...mention('m1', 'pirinç'), match: { concept_id: 'm1', method: 'exact', possible_sources: [] } }], results,
+    }) as unknown as AnalysisResponse;
+
+    it('says what was read and which words would settle it, instead of turning the product down', () => {
+      const said = reply(list(open('colyak', glutenFree)), { instead: ['Mısır patlağı'] });
+      expect(said).toBe('İçindekileri okudum, gluten yazmıyor. Yine de kesin yok diyemem. Paketin bir yerinde “glutensiz” yazıyor mu, bakar mısın? Yerine Mısır patlağı olabilir, onun da arkasını bir çek.');
+    });
+
+    it('is never friendlier than the result', () => {
+      const milk = reply(list(open('sut_alerjisi'), open('colyak', glutenFree)));
+      expect(milk).toMatch(/süt ve gluten yazmıyor\. Yine de kesin yok diyemem/);
+      expect(milk).not.toMatch(/olur\b|alabilirsin|uygun|uymayan/);
+      expect(reply(list(open('sut_alerjisi')))).toBe(`İçindekileri okudum, süt yazmıyor. Yine de kesin yok diyemem. ${t('open.absentLine')}`);
+      // Only aspartame is looked for on the list, and the list says nothing about protein.
+      expect(reply(list(open('fenilketonuri')))).toContain(t('open.absentLine.fenilketonuri'));
+    });
+
+    it('stays as it was while anything else is open', () => {
+      const sugar = open('diyabet', { missing_inputs: ['sugars_g'] });
+      expect(reply(list(open('colyak', glutenFree), sugar))).toBe(t('reply.unsure'));
+      expect(reply(list(open('colyak', glutenFree)), { unread: true })).toBe(t('reply.unread'));
+      const stronger = answer(['sut_alerjisi', 'CAUTION', ['m2']]);
+      expect(reply({ ...stronger, results: [...stronger.results, open('colyak', glutenFree)] } as never)).toBe('Etiketinde süt içerebilir yazıyor. Bunu almasan iyi olur.');
+    });
   });
 
   it('never approves the food, and quotes only words that were read as printed', () => {
