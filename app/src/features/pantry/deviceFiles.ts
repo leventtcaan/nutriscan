@@ -87,7 +87,14 @@ export const tripFiles = filesIn(historyFolder, 1400, ({ uri }) => { if (uri !==
 export const catalogueFiles = filesIn(() => new Directory(Paths.cache, 'catalogue'), 0);
 
 const settings = () => new File(Paths.document, 'settings.json');
+const nextSettings = () => new File(Paths.document, 'settings.next.json');
+/** Written beside the old ones and then put in their place: half a file would read as "history not kept" and delete it. */
 export const settingsFile: SettingsFile = {
-  read: () => (settings().exists ? settings().textSync() : null),
-  write: (text) => settings().write(text),
+  // Without the old file the app was stopped between the last two steps, and the new one is complete.
+  read: () => [settings(), nextSettings()].find(({ exists }) => exists)?.textSync() ?? null,
+  write(text) {
+    nextSettings().write(text);
+    if (settings().exists) settings().delete();
+    nextSettings().move(settings());
+  },
 };
