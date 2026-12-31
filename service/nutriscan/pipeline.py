@@ -101,18 +101,6 @@ def _lines_before_warning(dictionary: Dictionary, may: list[Mention]) -> list[Me
     return found
 
 
-def _foods_in_title(dictionary: Dictionary, title: str) -> list[Mention]:
-    """"Marka buğday unu⏎İçindekiler: …": what a product is stands at the end of a Turkish name. The rest of a title is no
-    ingredient and stays out, so a brand leaves nothing open."""
-    found = []
-    for line in title.split("\n"):
-        words = line.split()
-        endings = (" ".join(words[start:]) for start in range(len(words)))
-        if name := next((each for each in endings if _read_whole(dictionary.match(normalize(each)))), None):
-            found.append(Mention(raw=name, norm=normalize(name)))
-    return found
-
-
 def _named_source(dictionary: Dictionary, norm: str) -> Match | None:
     """"Arpa şehriye" is not in the dictionary, but it says barley. A guess about the whole expression, so the engine lets
     it raise a result and never lets it support a positive one. Read last: earlier it would keep a joined item whole."""
@@ -124,6 +112,15 @@ def _named_source(dictionary: Dictionary, norm: str) -> Match | None:
     if concept_id not in dictionary.concepts:
         return None
     return Match(concept_id, "fuzzy", round(len(said[0]) / (len(norm) + 1), config.MATCH_SCORE_DECIMALS), said[0])
+
+
+def _source_in_title(dictionary: Dictionary, title: str) -> list[tuple[Mention, Match]]:
+    """"Buğday unu İçindekiler: …": a name is no ingredient, so it decides nothing. But a label whose own name says wheat
+    must not come out clear: the line joins as something nobody settled. "Ekmek" or "Glutensiz un" names no source."""
+    if _not_an_ingredient(normalize(title)):
+        return []
+    lines = [Mention(raw=line.strip(), norm=normalize(line)) for line in title.split("\n") if normalize(line)]
+    return [(line, Match(method="abstain")) for line in lines if _named_source(dictionary, line.norm)]
 
 
 def match_all(dictionary: Dictionary, mentions: list[Mention],
@@ -160,15 +157,16 @@ def analyze(ingredients_text: str, nutrition: dict, liquid: bool, conditions: li
     rules = rules if include_drafts else active_rules(rules)       # D1 holds for supplied rows too
     mentions, may, full = split_label(ingredients_text)
     dictionary = dictionary.for_label([m.norm for m in flatten([*mentions, *may])])
-    mentions += _lines_before_warning(dictionary, may) + _foods_in_title(dictionary, title_of(ingredients_text))
-    matched = match_all(dictionary, mentions, semantic)
+    mentions += _lines_before_warning(dictionary, may)
+    titled = _source_in_title(dictionary, title_of(ingredients_text))
+    matched = match_all(dictionary, mentions, semantic) + titled
     may_matched = match_all(dictionary, may, semantic)
     results = evaluate(dictionary, matched, may_matched, full, nutrition, liquid, conditions, rules)
     if semantic is not None:
         # Method B may raise risk, never lower it (red lines 1 and 3): per condition, method A's result stands when
         # B's is milder (on a tie B's reasons are kept: they also name what C5 matched). This holds whatever the
         # rule table's defaults and dependencies are.
-        lexical = evaluate(dictionary, match_all(dictionary, mentions), match_all(dictionary, may), full, nutrition,
+        lexical = evaluate(dictionary, match_all(dictionary, mentions) + titled, match_all(dictionary, may), full, nutrition,
                            liquid, conditions, rules)
         results = {cond: results[cond] if SEVERITY[results[cond]["sonuc"]] >= SEVERITY[lexical[cond]["sonuc"]]
                    else lexical[cond] for cond in results}

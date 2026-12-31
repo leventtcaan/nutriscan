@@ -304,7 +304,7 @@ def _sentences(text: str, patterns: _Patterns):
 
 
 def title_of(text: str) -> str:
-    """What split_label leaves out as the product's name. It can still name a food (pipeline._foods_in_title)."""
+    """What split_label leaves out as the product's name. It can still name a source (pipeline._source_in_title)."""
     return _sentences_and_title(text, load_patterns())[1]
 
 

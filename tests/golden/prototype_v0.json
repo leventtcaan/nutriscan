@@ -2910,14 +2910,6 @@
     "",
     "unknown",
     0.0
-   ],
-   [
-    "Kek",
-    "kek",
-    "ingredient",
-    "en:cake",
-    "exact",
-    1.0
    ]
   ],
   "results": {
@@ -13001,14 +12993,6 @@
     "",
     "noise",
     0.0
-   ],
-   [
-    "KETÇAP",
-    "ketçap",
-    "ingredient",
-    "en:ketchup",
-    "exact",
-    1.0
    ]
   ],
   "results": {
@@ -13551,14 +13535,6 @@
     "",
     "unknown",
     0.0
-   ],
-   [
-    "HOMOJENİZE YOĞURT",
-    "homojenize yoğurt",
-    "ingredient",
-    "en:yogurt",
-    "exact",
-    1.0
    ]
   ],
   "results": {
@@ -13630,12 +13606,11 @@
      {
       "kural_id": "LAK-01",
       "sonuc": "Dikkat",
-      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Pastörize inek sütü, HOMOJENİZE YOĞURT)",
+      "neden": "Süt/laktoz var; miktar etikette yok. Çoğunluk tek seferde 12 g'a kadar tolere eder, kişiden kişiye değişir (bulunan: Pastörize inek sütü)",
       "kaynak": "efsa-laktoz-2010",
       "dogrulama": "EUR-Lex 22.10.2026 doğrulandı; TR karşılığı teyit bekliyor. Önceki kaynak kaydı: Reg. (EU) 1169/2011 Ek II md. 7; EFSA Journal 2010;8(9):1777",
       "ifadeler": [
-       0,
-       3
+       0
       ]
      }
     ]
