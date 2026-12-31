@@ -6,7 +6,7 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { useAskedConditions } from '../../state/people';
 import { useSession } from '../../state/session';
-import { typography } from '../../theme';
+import { typography, useTheme } from '../../theme';
 import { evaluator, useEvaluations, worstFor } from '../pantry/evaluations';
 import { getPantry, usePantry } from '../pantry/pantry';
 import { isOld } from '../pantry/pantryStore';
@@ -25,6 +25,7 @@ export function ReplyScreen({ client = api, onBack }: { client?: ApiClient; onBa
   const conditions = useAskedConditions();
   const answers = useEvaluations();
   const words = useWordVersion();
+  const { colors } = useTheme();
   const shelf = useMemo(() => products.filter((product) => product.shelf === 'buy' && !isOld(product) && !product.name.startsWith(t('save.unnamed'))), [products]);
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function ReplyScreen({ client = api, onBack }: { client?: ApiClient; onBa
   }, [analysis, answers, client, conditions, selected, shelf, unread, words]);
 
   if (gone) {
-    return <Screen onBack={onBack}><Text accessibilityLiveRegion="polite" style={typography.body}>{t('reply.gone')}</Text></Screen>;
+    return <Screen onBack={onBack}><Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.text }]}>{t('reply.gone')}</Text></Screen>;
   }
   return <Draft title={t('reply.title')} note={t('reply.note')} send={t('reply.send')} start={start} onBack={onBack} />;
 }

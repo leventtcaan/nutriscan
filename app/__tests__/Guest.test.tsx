@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { scanFromURLAsync } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
-import { Share } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
 import qrcode from 'qrcode-generator';
 import conditions from '../src/api/mock/conditions.json';
 import type { AnalysisResponse } from '../src/api/types';
@@ -339,7 +339,8 @@ describe('the texts', () => {
     expect(screen.getByLabelText(t('reply.title')).props.value).toMatch(/buğday unu var/);
     await act(async () => { await dropExpiredGuests(deniz.until); });
     expect(screen.queryByLabelText(t('reply.title'))).toBeNull();
-    expect(screen.getByText(t('reply.gone'))).toBeTruthy();
+    // Without a colour of its own the text is black, on a dark page too.
+    expect(StyleSheet.flatten(screen.getByText(t('reply.gone')).props.style).color).toBeTruthy();
   });
 
   it('offers something from the user\'s own shelf that nothing was found in, never an unsuitable one', async () => {

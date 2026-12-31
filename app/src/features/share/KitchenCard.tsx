@@ -59,7 +59,7 @@ export function KitchenCard({ language, foods, answers, onAnswers }: {
           {QUESTIONS.map((question) => (
             <Text key={question} style={[styles.text, !answers[question] && styles.open]}>{t(`kitchen.${question}.${answers[question] ?? 'open'}`)}</Text>
           ))}
-          <Text style={typography.note}>{t('kitchen.notChecked')}</Text>
+          <Text style={[typography.note, { color: fixed.ink }]}>{t('kitchen.notChecked')}</Text>
           <Pressable accessibilityRole="button" onPress={() => onAnswers({})} style={styles.again}>
             <Text style={styles.againText}>{t('kitchen.again')}</Text>
           </Pressable>
