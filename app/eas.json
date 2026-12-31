@@ -1,0 +1,12 @@
+{
+  "build": {
+    "staging": {
+      "distribution": "internal",
+      "env": { "APP_ENV": "staging", "EXPO_PUBLIC_TEST_RULES": "0" }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": { "APP_ENV": "production", "EXPO_PUBLIC_TEST_RULES": "0" }
+    }
+  }
+}
