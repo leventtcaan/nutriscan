@@ -117,12 +117,14 @@ export function viewFromWhy(
   response: AnalysisResponse | null,
   conditionId: string,
   catalog: readonly ConditionInfo[],
+  /** Names from an earlier start, for when the list of conditions could not be fetched. */
+  remembered: Readonly<Record<string, string>> = {},
 ): WhyView {
   const result = response?.results.find((row) => row.condition_id === conditionId);
   if (!response || !result) return { status: 'missing' };
 
   const condition = catalog.find((row) => row.condition_id === conditionId);
-  const name = resultConditionName(condition?.name_tr);
+  const name = resultConditionName(condition?.name_tr ?? remembered[conditionId]);
   const label = t(`outcome.${result.outcome}`);
   const mentionById = new Map(response.mentions.map((mention) => [mention.id, mention]));
   const nutrient = (id: string) => nutrientLabel(id, true);

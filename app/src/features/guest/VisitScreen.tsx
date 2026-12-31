@@ -5,7 +5,7 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Screen } from '../../components/Screen';
 import { t } from '../../i18n';
-import { shareKeyOf } from '../../state/people';
+import { isFamilyWord, shareKeyOf } from '../../state/people';
 import { useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
 import { conditionNames } from '../results/resultsModel';
@@ -54,11 +54,11 @@ function Code({ id, name: known, conditions, names, onBack }: {
   id: string; name: string | null; conditions: readonly string[]; names: readonly string[]; onBack: () => void;
 }) {
   const { colors } = useTheme();
-  // "Annem" is what the family calls her; the host has to see who is coming.
-  const relative = [t('who.mother'), t('who.father'), t('who.child')].includes(known ?? '');
-  const [name, setName] = useState(relative ? '' : known ?? '');
+  const [name, setName] = useState(isFamilyWord(known) ? '' : known ?? '');
   const [stay, setStay] = useState<Stay>('today');
   const [key, setKey] = useState<string | null>(null);
+  const [keyFailed, setKeyFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   /** When this code was made. Every change makes a newer one, and so does coming back to the page another day. */
   const [madeAt, setMadeAt] = useState(() => Date.now());
@@ -67,9 +67,10 @@ function Code({ id, name: known, conditions, names, onBack }: {
 
   useEffect(() => {
     let active = true;
-    shareKeyOf(id).then((next) => { if (active) setKey(next); }, () => { if (active) setFailed(true); });
+    setKeyFailed(false);
+    shareKeyOf(id).then((next) => { if (active) setKey(next); }, () => { if (active) setKeyFailed(true); });
     return () => { active = false; };
-  }, [id]);
+  }, [attempt, id]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') setMadeAt(Date.now()); });
@@ -144,7 +145,12 @@ function Code({ id, name: known, conditions, names, onBack }: {
           <Text style={[typography.body, { color: colors.text }]}>{t('visit.sees', { name: typed, conditions: names.join(', '), until: untilText(until) })}</Text>
           <Text style={[typography.note, styles.gap, { color: colors.muted }]}>{t('visit.change')}</Text>
         </>
-      ) : <Text style={[typography.body, styles.gap, { color: failed ? colors.danger : colors.muted }]}>{t(failed ? 'visit.error' : 'visit.nameFirst')}</Text>}
+      ) : keyFailed ? (
+        <>
+          <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={[typography.body, styles.gap, { color: colors.danger }]}>{t('visit.codeError')}</Text>
+          <Button variant="text" align="start" label={t('common.retry')} onPress={() => setAttempt(attempt + 1)} />
+        </>
+      ) : !typed && <Text style={[typography.body, styles.gap, { color: colors.muted }]}>{t('visit.nameFirst')}</Text>}
     </Screen>
   );
 }

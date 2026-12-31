@@ -34,6 +34,7 @@ const LIMIT = { keep: 100, night: 30 };
 const VERSION = 1;
 const FILE = 'trip.json';
 const NEXT = 'trip.next.json';
+const RECOVERY = 'trip.recovery.json';
 
 const isToday = ({ at }: Pick<TripItem, 'at'>) => new Date(at).toDateString() === new Date(now()).toDateString();
 
@@ -83,12 +84,15 @@ async function store() {
   });
   // The old list goes only once the new one stands; `loadTrip` takes NEXT when the app was stopped in between.
   const present = device.list();
-  if (present.includes(NEXT)) device.remove(NEXT);
-  device.write(NEXT, text);
+  const recovering = !present.includes(FILE) && present.includes(NEXT);
+  const staged = recovering ? RECOVERY : NEXT;
+  if (present.includes(staged)) device.remove(staged);
+  device.write(staged, text);
   if (present.includes(FILE)) device.remove(FILE);
-  device.move(NEXT, FILE);
+  device.move(staged, FILE);
+  if (recovering) device.remove(NEXT);
   const used = new Set(current.map(({ label }) => label && copies.get(label)));
-  present.filter((name) => name !== FILE && name !== NEXT && !used.has(name)).forEach((name) => device.remove(name));
+  present.filter((name) => name !== FILE && name !== NEXT && name !== staged && !used.has(name)).forEach((name) => device.remove(name));
 }
 
 /** Brings back the products after the app was closed. What should not have outlived its day is deleted. Never rejects. */
@@ -136,6 +140,7 @@ export function rememberOpen(): TripItem | null {
   const before = items.find(({ id }) => id === tripId)
     // Two products known by name alone can say the same food; their names tell them apart.
     ?? items.find((other) => tripId === null && !stored && !other.stored && other.draft.ingredientsText.trim() === draft.ingredientsText.trim()
+      && !(pack?.barcode && other.pack?.barcode && pack.barcode !== other.pack.barcode)
       && !(pack?.name && other.pack?.name && pack.name !== other.pack.name));
   const item: TripItem = { draft, label, unread, textEdited, absent, stored, pack, record, id: before?.id ?? `trip-${now()}-${count++}`, at: before && tripId !== null ? before.at : now(), ...(before?.favourite && { favourite: true }) };
   publish(before ? (tripId === null ? [item, ...items.filter((other) => other !== before)] : items.map((other) => (other === before ? item : other))) : trim([item, ...items]));

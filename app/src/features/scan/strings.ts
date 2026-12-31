@@ -15,6 +15,7 @@ export const strings = {
   aim: 'Ön yüzü, barkodu ya da içindekileri göster',
   aimAgain: 'İçindekiler listesini göster',
   steady: 'Sabit tut, okuyorum',
+  idle: 'Okuyamadım. Düğmeye basıp çek',
   back: 'Çok yakın. Biraz uzaklaştır',
   nearer: 'Yazı küçük kaldı. Biraz yaklaştır',
   aimTable: 'Besin değerleri tablosunu göster',

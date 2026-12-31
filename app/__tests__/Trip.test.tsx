@@ -1,4 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { render } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 import RootLayout from '../app/_layout';
@@ -11,10 +12,14 @@ import Review from '../app/review';
 import Save from '../app/save';
 import { forgetPhoto } from '../modules/label-ocr';
 import { api } from '../src/api';
+import type { ApiClient } from '../src/api/client';
 import { getPantry } from '../src/features/pantry/pantry';
 import { openFromTrip } from '../src/features/results/photo';
+import { askWords, forgetWords, meaningOf } from '../src/features/results/wordStore';
 import { setScan } from '../src/features/scan/scanStore';
+import { SettingsScreen } from '../src/features/settings/SettingsScreen';
 import { t } from '../src/i18n';
+import { LocalPreferencesProvider } from '../src/state/localPreferences';
 import { INFORMATION_KEY, NAMES_KEY, PROFILE_KEY } from '../src/state/profileStorage';
 import { getSession, resetSession } from '../src/state/session';
 import { changeSettings, DEFAULTS } from '../src/state/settings';
@@ -180,8 +185,8 @@ describe('until midnight', () => {
     connectTrip(memory.api, { clock: () => time });
     await loadTrip();
   }
-  const look = (name: string) => {
-    startFromLabel({ photo: { uri: `file:///cache/${name}.jpg`, width: 10, height: 20 }, lines: [], ingredientsText: name, nutrition: { salt_g: '1' }, basis: 'per_100g', complete: false });
+  const look = (name: string, barcode?: string) => {
+    startFromLabel({ photo: { uri: `file:///cache/${name}.jpg`, width: 10, height: 20 }, lines: [], ingredientsText: name, nutrition: { salt_g: '1' }, basis: 'per_100g', complete: false, pack: barcode === undefined ? undefined : { name, barcode } });
     rememberOpen();
   };
   beforeEach(() => {
@@ -267,6 +272,34 @@ describe('until midnight', () => {
     expect(getTrip()[0]).toMatchObject({ at: time, favourite: true });
   });
 
+  it.each([['8690000000024', 2], ['8690000000017', 1], ['', 1], [undefined, 1]] as const)(
+    'with barcode %p, keeps %i history entries for the same name and ingredients', async (barcode, count) => {
+      look('a', '8690000000017');
+      look('a', barcode);
+      expect(getTrip()).toHaveLength(count);
+      await tripStored();
+    },
+  );
+
+  it('keeps the recovered copy when its replacement cannot be written', async () => {
+    look('a');
+    await tripStored();
+    const original = memory.files.get('trip.json')!;
+    memory.files.set('trip.next.json', original);
+    memory.files.delete('trip.json');
+    const write = memory.api.write;
+    memory.api.write = (name) => { write(name, '{'); throw new Error('full'); };
+    await restart();
+    await tripStored();
+    expect(texts()).toEqual(['a']);
+    expect(memory.files.get('trip.next.json')).toBe(original);
+    memory.api.write = write;
+    await restart();
+    await tripStored();
+    expect(texts()).toEqual(['a']);
+    expect(memory.files.has('trip.json')).toBe(true);
+  });
+
   it('"Her şeyi sil" also deletes a list it cannot read, and says when it could not delete', async () => {
     memory.files.set('trip.json', '{').set('old.jpg', 'x');
     await loadTrip();
@@ -296,6 +329,44 @@ describe('until midnight', () => {
     look('a');
     await restart();
     expect(texts()).toEqual(['a']);
+  });
+});
+
+describe('erasing words from settings', () => {
+  const word = { word: 'gellan', known: true };
+  const explain = (explainWords: ApiClient['explainWords']) => ({ ...api, explainWords });
+  const no = () => {};
+
+  async function erase() {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    try {
+      await render(<LocalPreferencesProvider><SettingsScreen onBack={no} onGuide={no} onSources={no} onPrivacy={no} onTour={no} onAbout={no} /></LocalPreferencesProvider>);
+      await press(t('settings.delete'));
+      const confirm = alert.mock.lastCall?.[2]?.find(({ style }) => style === 'destructive');
+      expect(confirm).toBeDefined();
+      await act(async () => { confirm!.onPress?.(); });
+    } finally {
+      alert.mockRestore();
+    }
+  }
+
+  beforeEach(forgetWords);
+  afterEach(forgetWords);
+
+  it('clears a cached explanation', async () => {
+    await askWords([word.word], explain(async () => [word]));
+    expect(meaningOf(word.word)).toEqual(word);
+    await erase();
+    expect(meaningOf(word.word)).toBeUndefined();
+  });
+
+  it('does not cache a reply to an explanation requested before erasing', async () => {
+    let reply!: (rows: typeof word[]) => void;
+    const pending = askWords([word.word], explain(() => new Promise((done) => { reply = done; })));
+    await erase();
+    reply([word]);
+    await pending;
+    expect(meaningOf(word.word)).toBeUndefined();
   });
 });
 

@@ -65,6 +65,9 @@ function Week({ entries, now, client, onHistory }: { entries: readonly Entry[]; 
   const most = Math.max(1, ...days);
   const good = week.filter((entry) => isGood(entry, conditions));
   const best = good[0];
+  // "Şimdilik yok" is only true once every product has its answer.
+  const open = good.length > 0 ? null : week.some(({ id }) => evaluator.isPending(id)) ? 'pantry.pending'
+    : week.some(({ product }) => evaluator.isUnavailable(product, conditions)) ? 'pantry.unavailable' : null;
   const values = best && ringOf(best.product, conditions);
   const number = [styles.number, { color: colors.text }];
   const muted = [typography.note, { color: colors.muted }];
@@ -88,13 +91,13 @@ function Week({ entries, now, client, onHistory }: { entries: readonly Entry[]; 
       {ring && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${t('history.filter.good')}. ${t('history.count', { count: good.length })}`}
+          accessibilityLabel={`${t('history.filter.good')}. ${open ? t(open) : t('history.count', { count: good.length })}`}
           onPress={() => onHistory('good')}
           style={({ pressed }) => [styles.card, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
         >
           <Text maxFontSizeMultiplier={1.4} style={[muted, styles.bold]}>{t('history.filter.good')}</Text>
-          <Text maxFontSizeMultiplier={1.4} style={number}>{good.length}</Text>
-          <Text maxFontSizeMultiplier={1.4} style={muted}>{t(best ? 'home.products' : 'home.goodNone')}</Text>
+          <Text maxFontSizeMultiplier={1.4} style={number}>{open ? '–' : good.length}</Text>
+          <Text maxFontSizeMultiplier={1.4} style={muted}>{t(open ?? (best ? 'home.products' : 'home.goodNone'))}</Text>
           {best && values && (
             <View style={styles.best}>
               <PackPicture name={best.product.name} uri={best.product.picture ?? null} size={38} />
@@ -111,6 +114,7 @@ function Tip({ now }: { now: number }) {
   const { colors } = useTheme();
   const today = tipOfDay(now);
   const [step, setStep] = useState(0);
+  const [failed, setFailed] = useState(false);
   const tip = TIPS[(today + step) % TIPS.length];
   return (
     <>
@@ -120,9 +124,10 @@ function Tip({ now }: { now: number }) {
         <View style={styles.fill}>
           <Text maxFontSizeMultiplier={1.7} style={[typography.heading, { color: colors.text }]}>{t(`tip.${tip.key}`)}</Text>
           <Text maxFontSizeMultiplier={1.7} style={[typography.body, { color: colors.muted }]}>{t(`tip.${tip.key}Body`)}</Text>
-          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(tip.url)} style={styles.source}>
+          <Pressable accessibilityRole="link" onPress={() => { setFailed(false); Linking.openURL(tip.url).catch(() => setFailed(true)); }} style={styles.source}>
             <Text maxFontSizeMultiplier={1.7} style={[typography.note, styles.underline, { color: colors.muted }]}>{t('tip.source', { name: t(`tip.${tip.key}Source`) })}</Text>
           </Pressable>
+          {failed && <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.danger }]}>{t('sources.error')}</Text>}
         </View>
       </View>
     </>
@@ -181,7 +186,7 @@ export function HomeScreen({ client = api, onScan, onType, onOpen, onOpenTrip, o
         <>
           <Head title={t('home.lookingFor')} />
           {people.map((person, index) => {
-            const about = conditionNames(person.conditions, session.catalog).join(', ');
+            const about = conditionNames(person.conditions, session.catalog, session.conditionNames).join(', ');
             return (
               <CardRow key={person.id} first={index === 0} last={index === people.length - 1}>
                 <Pressable

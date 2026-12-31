@@ -429,16 +429,17 @@ it('reaches the words and the settings from the profile, and comes back to it', 
   }
 });
 
-it('compares two products from the history and opens one of them', async () => {
+it('compares an open product with one from the history and opens one of them', async () => {
   localValues.set(INFORMATION_KEY, '1');
   localValues.set(PROFILE_KEY, '["colyak"]');
   await getPantry().load();
   const biscuit = { shelf: 'buy', basis: 'per_100g', complete: true } as const;
   await getPantry().add({ ...biscuit, name: 'Bir', ingredientsText: 'Pirinç unu', nutrition: { sugars_g: '2' } });
   await getPantry().add({ ...biscuit, name: 'İki', ingredientsText: 'Mısır', nutrition: { sugars_g: '9' } });
-  const navigation = await renderRouter(routes, { initialUrl: '/history' });
-  await press(t('compare.start'));
-  for (const row of await screen.findAllByTestId('pantry-item')) await fireEvent.press(row);
+  const [{ id }] = getPantry().get().products;
+  const navigation = await renderRouter(routes, { initialUrl: `/history?compare=${id}` });
+  const other = (await screen.findAllByTestId('pantry-item')).find((row) => !row.props.accessibilityState?.checked && !row.props.accessibilityState?.selected);
+  await fireEvent.press(other!);
   await press(t('compare.show'));
   await waitFor(() => expect(navigation.getPathname()).toBe('/compare'));
   expectCleanScreen();
@@ -521,4 +522,18 @@ it('remembers the names of chosen conditions for a start without a connection, a
   await press(t('settings.delete'));
   await answerAlert(alert, t('settings.deleteConfirm'));
   await waitFor(() => expect(localValues.size).toBe(0));
+});
+
+it('edits another person without changing whose results are shown, and opens the editor when the phone cannot be written', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PEOPLE_KEY, JSON.stringify({
+    activeId: '1', people: [{ id: '1', name: 'Elif', conditions: ['colyak'] }, { id: '2', name: 'Annem', conditions: ['diyabet'] }],
+  }));
+  const navigation = await renderRouter(routes, { initialUrl: '/person/2' });
+  await screen.findByRole('button', { name: t('person.conditions') });
+  jest.mocked(SecureStore.setItemAsync).mockRejectedValue(new Error('storage failure'));
+  await press(t('person.conditions'));
+  expect(await screen.findByRole('header', { name: 'Annem neye dikkat ediyor?' })).toBeTruthy();
+  expect(navigation.getPathname()).toBe('/profile');
+  expect(getSession()).toMatchObject({ personId: '1', personName: 'Elif', selected: ['colyak'] });
 });

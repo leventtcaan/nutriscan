@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
-import { Avatar, displayName } from '../../components/Avatar';
+import { displayName } from '../../components/Avatar';
 import { Button } from '../../components/Button';
+import { Chip } from '../../components/Chip';
 import { RoundButton, Screen } from '../../components/Screen';
 import { t } from '../../i18n';
 import { readyPeople, useAskedConditions } from '../../state/people';
 import { useSession } from '../../state/session';
-import { colors as palettes, fixed, spacing, touchTarget, typography, useTheme } from '../../theme';
+import { colors as palettes, fixed, spacing, typography, useTheme } from '../../theme';
 import { useFavourites } from '../history/useEntries';
 import { evaluator, useEvaluations } from '../pantry/evaluations';
 import { getPantry, usePantry } from '../pantry/pantry';
@@ -51,7 +52,8 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
   const session = useSession();
   const people = readyPeople(session);
   const [chosen, setChosen] = useState(personId ?? null);
-  const person = people.find(({ id }) => id === chosen) ?? (people.length === 1 ? people[0] : undefined);
+  // A guest can leave while the page is open; someone else's list must not take that place.
+  const person = chosen === null && people.length === 1 ? people[0] : people.find(({ id }) => id === chosen);
   const { status } = usePantry();
   useEvaluations();
   const conditions = useAskedConditions();
@@ -104,26 +106,19 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
     >
       {people.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('list.whose')} style={styles.people} contentContainerStyle={styles.peopleContent}>
-          {people.map((item) => {
-            const active = item.id === person?.id;
-            return (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={displayName(item)}
-                accessibilityState={{ selected: active }}
-                onPress={() => setChosen(item.id)}
-                style={[styles.chip, { backgroundColor: active ? colors.text : colors.paper }]}
-              >
-                <Avatar person={item} size={30} />
-                <Text style={[typography.body, styles.strong, { color: active ? colors.paper : colors.text }]}>{displayName(item)}</Text>
-              </Pressable>
-            );
-          })}
+          {people.map((item) => (
+            <Chip key={item.id} label={displayName(item)} person={item} active={item.id === person?.id} onPress={() => setChosen(item.id)} />
+          ))}
         </ScrollView>
       )}
       <ScrollView contentContainerStyle={styles.content}>
-        {!person && <Text accessibilityRole="header" style={[typography.title, styles.message, { color: colors.text }]}>{t('list.whose')}</Text>}
+        {!person && <Text accessibilityRole="header" style={[typography.title, styles.message, { color: colors.text }]}>{t(chosen === null ? 'list.whose' : 'person.missing')}</Text>}
+        {person && status === 'error' && (
+          <View>
+            <Text accessibilityLiveRegion="polite" style={[typography.body, styles.center, { color: colors.text }]}>{t('pantry.loadError')}</Text>
+            <Button variant="text" label={t('common.retry')} onPress={() => void getPantry().load()} />
+          </View>
+        )}
         {person && status === 'ready' && list && isEmpty(list) && (
           <View style={styles.message}>
             <Text accessibilityRole="header" style={[typography.title, styles.center, { color: colors.text }]}>{t('list.empty')}</Text>
@@ -158,11 +153,9 @@ export function ListScreen({ personId, client = api, onClose, onPantry }: ListSc
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  strong: { fontWeight: '700' },
   center: { textAlign: 'center' },
   people: { flexGrow: 0 },
   peopleContent: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
-  chip: { ...touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 22, paddingLeft: 7, paddingRight: 14 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.lg, gap: spacing.sm },
   message: { textAlign: 'center', marginTop: 70, gap: spacing.xs },
   paper: { backgroundColor: fixed.white, borderRadius: 16, padding: spacing.lg, gap: 4 },
@@ -170,6 +163,6 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 82, borderBottomWidth: 1, borderColor: paper.line },
   group: { ...typography.note, fontWeight: '700', alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 10, marginTop: spacing.md, overflow: 'hidden' },
   careful: { backgroundColor: fixed.yellow, color: fixed.ink },
-  check: { backgroundColor: '#C4301C', color: fixed.white },
+  check: { backgroundColor: paper.danger, color: fixed.white },
   reminder: { marginTop: spacing.md, fontWeight: '700' },
 });

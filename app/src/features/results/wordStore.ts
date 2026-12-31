@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { ApiClient } from '../../api/client';
 import type { AnalysisResponse, WordMeaning } from '../../api/types';
+import { getSettings } from '../../state/settings';
 
 type Mention = Pick<AnalysisResponse['mentions'][number], 'raw' | 'match'>;
 
@@ -17,6 +18,7 @@ const asking = new Set<string>();
 const failed = new Set<string>();
 const listeners = new Set<() => void>();
 let version = 0;
+let erased = 0;
 
 function changed() {
   version += 1;
@@ -64,17 +66,21 @@ export async function askInBackground(words: readonly string[], client: ApiClien
 /** Asks what is not known yet, the words and nothing else. Never rejects: without an answer nothing is claimed. */
 export async function askWords(words: readonly string[], client: ApiClient): Promise<void> {
   const explain = client.explainWords;
-  if (!explain || words.length > MAX_WORDS) return;
+  if (!explain || words.length > MAX_WORDS || getSettings().readUnknown === 'off') return;
   // One word the service cannot take would cost the others their answer.
   const missing = words.filter((word) => word.length <= MAX_LENGTH && /\p{L}/u.test(word) && !told.has(word) && !asking.has(word) && !failed.has(word));
   if (missing.length === 0) return;
+  const before = erased;
   missing.forEach((word) => asking.add(word));
   changed();
   const parts = Array.from({ length: Math.ceil(missing.length / PER_REQUEST) }, (_, index) => missing.slice(index * PER_REQUEST, (index + 1) * PER_REQUEST));
   await Promise.all(parts.map(async (part) => {
     try {
-      (await explain(part)).forEach((meaning) => told.set(meaning.word, meaning));
+      const meanings = await explain(part);
+      if (before !== erased) return;
+      meanings.forEach((meaning) => told.set(meaning.word, meaning));
     } catch {
+      if (before !== erased) return;
       part.forEach((word) => failed.add(word));
     }
     part.forEach((word) => asking.delete(word));
@@ -86,6 +92,7 @@ export async function askWords(words: readonly string[], client: ApiClient): Pro
 export const retryWords = () => failed.clear();
 
 export function forgetWords() {
+  erased++;
   told.clear();
   asking.clear();
   failed.clear();

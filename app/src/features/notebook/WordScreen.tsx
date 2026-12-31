@@ -28,7 +28,7 @@ interface WordScreenProps {
 }
 
 export function WordScreen({ conditionId, word: concept, client = api, onBack, onProduct }: WordScreenProps) {
-  const { catalog } = useSession();
+  const { catalog, conditionNames: remembered } = useSession();
   const { pages, waiting, error, retry } = useNotebook(client);
   const { colors } = useTheme();
   const [linkError, setLinkError] = useState(false);
@@ -81,7 +81,7 @@ export function WordScreen({ conditionId, word: concept, client = api, onBack, o
               <OutcomeIcon outcome={word.outcome} size={24} />
               <Text style={[typography.body, styles.fill, { color: colors.text }]}>
                 {t(word.traceOnly ? 'notebook.markedTrace' : 'notebook.marked', {
-                  condition: conditionNames([conditionId], catalog)[0], outcome: t(`outcome.${word.outcome}`),
+                  condition: conditionNames([conditionId], catalog, remembered)[0], outcome: t(`outcome.${word.outcome}`),
                 })}
               </Text>
             </View>

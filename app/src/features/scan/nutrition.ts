@@ -15,10 +15,14 @@ const PER_100 = /\b100\s*(g|gr|ml)\b/;
 /** The header names another amount next to 100 g, so a row holds a number for each and we cannot tell which is which. */
 const OTHER_AMOUNT = /porsiyon|serving|(?<!\d)(?!100\b)\d{1,3}\s*(?:g|gr|ml)\b/;
 const NUMBER = /(?<![\d.,%])(\d{1,3}(?:[.,]\d{1,2})?)(?![\d.,%])/;
+const GREATER_THAN = /[>≥]\s*=?\s*$/;
+const ROW_UNIT = /\(\s*(mg|gr?)\s*\)/i;
+const unitAt = (text: string) => /^\s*(mg|gr?)\b/i.exec(text)?.[1];
 
 interface Cell {
   value: string;
   box: Box;
+  unit?: string;
 }
 
 /** A name that wraps: the "yağ" on the next line belongs to it and is not the total fat. */
@@ -63,24 +67,37 @@ export function readNutrition(lines: RawLine[]): Pick<ScannedLabel, 'nutrition' 
 
 const toNumber = (text: string) => Number(text.replace(',', '.'));
 
-function accept(text: string): string | null {
-  return toNumber(text) <= 100 ? text.replace('.', ',') : null;
+function accept(text: string, unit?: string): string | null {
+  const mg = unit?.toLowerCase() === 'mg';
+  const grams = mg ? toNumber(text) / 1000 : toNumber(text);
+  return grams <= 100 ? (mg ? String(grams) : text).replace('.', ',') : null;
 }
 
 /**
  * "Şekerler (g) 6,0" or "Şekerler 36 g". The unit in parentheses is dropped first: "(g)" is often read as "(0)". When the
- * table has a 100 g column, the number must stand in it; "<0,5" is a limit and not a number.
+ * table has a 100 g column, the number must stand in it. A limit is left out.
  */
 function inlineValue(line: RawLine, from: number, column: Box | undefined, mixed: boolean): string | null {
-  const text = line.text.slice(from).replace(/\([^)]{0,3}\)/g, ' ');
+  const row = line.text.slice(from);
+  const text = row.replace(/\([^)]{0,3}\)/g, ' ');
   const lead = /^[^\d]{0,40}/.exec(text)?.[0] ?? '';
   const number = NUMBER.exec(text.slice(lead.length));
-  if (number?.index !== 0 || /[<≤]\s*$/.test(lead)) return null;
-  if (mixed && NUMBER.test(text.slice(lead.length + number[0].length))) return null;
-  if (!column) return accept(number[1]);
-  const inColumn = line.words.filter((word) => word.box.x > line.box.x && inside(word.box, column))
-    .flatMap((word) => NUMBER.exec(word.text)?.index === 0 ? [NUMBER.exec(word.text)![1]] : []);
-  return inColumn.length === 1 ? accept(inColumn[0]) : null;
+  if (number?.index !== 0 || /[<≤]\s*$/.test(lead) || GREATER_THAN.test(lead)) return null;
+  const tail = text.slice(lead.length + number[0].length);
+  const rowUnit = ROW_UNIT.exec(row.slice(0, row.search(/\d/)))?.[1];
+  if (mixed && NUMBER.test(tail)) return null;
+  if (!column) return accept(number[1], unitAt(tail) ?? rowUnit);
+  const inColumn = line.words.flatMap((word, index) => {
+    if (word.box.x <= line.box.x || !inside(word.box, column)) return [];
+    const amount = NUMBER.exec(word.text);
+    return amount?.index === 0 ? [{ amount, word, index }] : [];
+  });
+  if (inColumn.length !== 1) return null;
+  const [{ amount, word, index }] = inColumn;
+  const before = line.words.slice(0, index).map(({ text }) => text).join(' ');
+  if (GREATER_THAN.test(before)) return null;
+  const unit = unitAt(`${word.text.slice(amount[0].length)} ${line.words[index + 1]?.text ?? ''}`);
+  return accept(amount[1], unit ?? rowUnit);
 }
 
 const inside = (box: Box, column: Box) => Math.abs(middleX(box) - middleX(column)) < Math.max(column.width, 0.08);
@@ -88,7 +105,8 @@ const inside = (box: Box, column: Box) => Math.abs(middleX(box) - middleX(column
 function numberCell(line: RawLine): Cell[] {
   const text = line.text.trim();
   const number = NUMBER.exec(text);
-  return number?.index === 0 && /^[\d.,]+\s*(?:g|gr|9|0)?$/i.test(text) ? [{ value: number[1], box: line.box }] : [];
+  return number?.index === 0 && /^[\d.,]+\s*(?:mg|g|gr|9|0)?$/i.test(text)
+    ? [{ value: number[1], box: line.box, unit: unitAt(text.slice(number[0].length)) }] : [];
 }
 
 /** How much a row sinks per unit of width: photos are rarely straight and table rows are close together. */
@@ -107,5 +125,5 @@ function cellValue(label: RawLine, cells: Cell[], header: Box, slope: number): s
     .filter((cell) => cell.off < 0.8 * Math.min(cell.box.height, last.height));
   const column = row.filter((cell) => inside(cell.box, header));
   const best = column.sort((a, b) => a.off - b.off)[0];
-  return best && right(best.box) > right(last) ? accept(best.value) : null;
+  return best && right(best.box) > right(last) ? accept(best.value, best.unit ?? ROW_UNIT.exec(label.text)?.[1]) : null;
 }
