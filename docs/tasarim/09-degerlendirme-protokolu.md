@@ -126,6 +126,6 @@ yazildi: 2026-12-02
 
 ## 6. Çıktı ve tekrarlanabilirlik
 
-`python -m eval run --method A|B --split test` komutu, `eval/raporlar/<tarih>-<yöntem>.json` ve `.md` üretir.
+`python -m eval.kod run --method A|B --split test` komutu, `eval/raporlar/<tarih>-<yöntem>.json` ve `.md` üretir.
 Raporun başında `versions` (KB, kurallar, eşikler, model), ayrım karmaları ve komut satırı bulunur. İki çalıştırma
 aynı sürümlerle aynı sayıyı verir (NFR-1).
