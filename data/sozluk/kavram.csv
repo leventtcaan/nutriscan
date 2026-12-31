@@ -200,7 +200,7 @@ E365,katki_maddesi,,Sodium fumarate,E365,,,OFF additives.txt @14cbdc68
 E366,katki_maddesi,,Potassium fumarate,E366,Q723321,,OFF additives.txt @14cbdc68
 E367,katki_maddesi,,Calcium fumarate,E367,Q836445,,OFF additives.txt @14cbdc68
 E368,katki_maddesi,,ammonium fumarate,E368,Q2882202,,OFF additives.txt @14cbdc68
-E370,katki_maddesi,1,1\,E370,,,OFF additives.txt @14cbdc68
+E370,katki_maddesi,,"1,4-Heptonolactone",E370,,,OFF additives.txt @14cbdc68
 E375,katki_maddesi,,Nicotinic acid,E375,,,OFF additives.txt @14cbdc68
 E380,katki_maddesi,,Triammonium citrate,E380,Q13081798,,OFF additives.txt @14cbdc68
 E381,katki_maddesi,,ferric ammonium citrate,E381,Q473522,,OFF additives.txt @14cbdc68
@@ -216,7 +216,7 @@ E401,katki_maddesi,,sodium alginate,E401,Q1187513,,OFF additives.txt @14cbdc68
 E402,katki_maddesi,,Potassium alginate,E402,Q16038950,,OFF additives.txt @14cbdc68
 E403,katki_maddesi,,Ammonium alginate,E403,Q16038948,,OFF additives.txt @14cbdc68
 E404,katki_maddesi,,Calcium alginate,E404,Q2034064,,OFF additives.txt @14cbdc68
-E405,katki_maddesi,,Propane-1\,E405,Q2474785,,OFF additives.txt @14cbdc68
+E405,katki_maddesi,,"Propane-1,2-diol alginate",E405,Q2474785,,OFF additives.txt @14cbdc68
 E406,katki_maddesi,Agar,Agar,E406,Q177998,,OFF additives.txt @14cbdc68
 E407,katki_maddesi,Karagenan,Carrageenan,E407,Q421991,,OFF additives.txt @14cbdc68
 E407A,katki_maddesi,,Processed eucheuma seaweed,E407A,Q421991,,OFF additives.txt @14cbdc68
@@ -299,7 +299,7 @@ E473A,katki_maddesi,,Oligoesters of sucrose type I,E473A,Q32418,,OFF additives.t
 E474,katki_maddesi,,Sucroglycerides,E474,Q18608931,,OFF additives.txt @14cbdc68
 E475,katki_maddesi,,Polyglycerol esters of fatty acids,E475,Q4037764,,OFF additives.txt @14cbdc68
 E476,katki_maddesi,,Polyglycerol polyricinoleate,E476,Q168686,,OFF additives.txt @14cbdc68
-E477,katki_maddesi,,Propane-1\,E477,Q18944660,,OFF additives.txt @14cbdc68
+E477,katki_maddesi,,"Propane-1,2-diol esters of fatty acids",E477,Q18944660,,OFF additives.txt @14cbdc68
 E478,katki_maddesi,,Lactylated fatty acid esters of glycerol and propane-1,E478,Q18935693,,OFF additives.txt @14cbdc68
 E479B,katki_maddesi,,Thermally oxidised soya bean oil interacted with mono- and diglycerides of fatty acids,E479B,,,OFF additives.txt @14cbdc68
 E481,katki_maddesi,,Sodium stearoyl-2-lactylate,E481,Q416058,,OFF additives.txt @14cbdc68

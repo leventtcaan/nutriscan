@@ -1,5 +1,6 @@
 import type { AnalysisResponse } from '../../api/types';
 import { t } from '../../i18n';
+import { UNREAD } from './wordStore';
 
 export interface Fact {
   key: string;
@@ -7,13 +8,11 @@ export interface Fact {
   label: string;
 }
 
-const UNREAD: readonly string[] = ['unknown', 'ambiguous', 'abstain'];
-
 /** Additives and ingredients as the label gives them. A count that may be too low says so with a "+". */
 export function productFacts({ mentions }: Pick<AnalysisResponse, 'mentions'>): Fact[] {
   const facts: Fact[] = [];
   const parts = mentions.filter(({ kind, match }) => kind === 'ingredient' && match.method !== 'noise');
-  const unread = parts.some(({ match }) => UNREAD.includes(match.method));
+  const unread = parts.some(({ match }) => UNREAD.has(match.method));
   const additives = new Set(parts.flatMap(({ match }) => (/^E\d{3}/u.test(match.concept_id ?? '') ? [match.concept_id] : [])));
   const whole = parts.filter(({ parent_id }) => !parent_id);
   // "0 katkı" beside a word nobody could read would be a claim about that word.

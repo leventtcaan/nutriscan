@@ -213,7 +213,6 @@ E150C,baker's caramel,en,SAME_AS,OFF additives.txt @14cbdc68
 E150C,confectioner's caramel,en,SAME_AS,OFF additives.txt @14cbdc68
 E150C,beer caramel,en,SAME_AS,OFF additives.txt @14cbdc68
 E150C,Caramel Color Ammonia,en,SAME_AS,OFF additives.txt @14cbdc68
-E150C,Ammonia caramel,en,SAME_AS,OFF additives.txt @14cbdc68
 E150D,E150d,tr,SAME_AS,OFF additives.txt @14cbdc68
 E150D,Sülfit amonyak karamel,tr,SAME_AS,OFF additives.txt @14cbdc68
 E150D,E150d,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -221,7 +220,6 @@ E150D,Sulphite ammonia caramel,en,SAME_AS,OFF additives.txt @14cbdc68
 E150D,Sulfite ammonia caramel,en,SAME_AS,OFF additives.txt @14cbdc68
 E150D,Caramel Colour Ammonium Sulphite Process,en,SAME_AS,OFF additives.txt @14cbdc68
 E150D,Colour Sulphite Ammonia Caramel,en,SAME_AS,OFF additives.txt @14cbdc68
-E150D,Sulfite ammonia caramel,en,SAME_AS,OFF additives.txt @14cbdc68
 E150D,Colour E150d,en,SAME_AS,OFF additives.txt @14cbdc68
 E150D,Food Colour 150d,en,SAME_AS,OFF additives.txt @14cbdc68
 E150D,CAS 8028-89-5,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -304,14 +302,8 @@ E160C,E160c(ii),en,IS_A,OFF additives.txt @14cbdc68
 E160D,E160d,en,SAME_AS,OFF additives.txt @14cbdc68
 E160D,Lycopene,en,SAME_AS,OFF additives.txt @14cbdc68
 E160D,E160d(i),en,IS_A,OFF additives.txt @14cbdc68
-E160D,Lycopene\,en,IS_A,OFF additives.txt @14cbdc68
-E160D,synthetic,en,IS_A,OFF additives.txt @14cbdc68
 E160D,E160d(ii),en,IS_A,OFF additives.txt @14cbdc68
-E160D,Lycopene\,en,IS_A,OFF additives.txt @14cbdc68
-E160D,tomato,en,IS_A,OFF additives.txt @14cbdc68
 E160D,E160d(iii),en,IS_A,OFF additives.txt @14cbdc68
-E160D,Lycopene\,en,IS_A,OFF additives.txt @14cbdc68
-E160D,Blakeslea trispora,en,IS_A,OFF additives.txt @14cbdc68
 E160E,E160e,en,SAME_AS,OFF additives.txt @14cbdc68
 E160E,Beta-apo-8′-carotenal (c30),en,SAME_AS,OFF additives.txt @14cbdc68
 E160E,Apocarotenal,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -361,8 +353,6 @@ E161H,Zeaksantin,tr,SAME_AS,OFF additives.txt @14cbdc68
 E161H,E161h,en,SAME_AS,OFF additives.txt @14cbdc68
 E161H,Zeaxanthin,en,SAME_AS,OFF additives.txt @14cbdc68
 E161H,E161h(i),en,IS_A,OFF additives.txt @14cbdc68
-E161H,Zeaxanthin\,en,IS_A,OFF additives.txt @14cbdc68
-E161H,synthetic,en,IS_A,OFF additives.txt @14cbdc68
 E161H,E161h(ii),en,IS_A,OFF additives.txt @14cbdc68
 E161,E161i,tr,IS_A,OFF additives.txt @14cbdc68
 E161,Sitranaksantin,tr,IS_A,OFF additives.txt @14cbdc68
@@ -471,9 +461,6 @@ E200,E200,en,SAME_AS,OFF additives.txt @14cbdc68
 E200,Sorbic acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E201,E201,en,SAME_AS,OFF additives.txt @14cbdc68
 E201,Sodium sorbate,en,SAME_AS,OFF additives.txt @14cbdc68
-E201,sodium (E\,en,SAME_AS,OFF additives.txt @14cbdc68
-E201,E)-hexa-2\,en,SAME_AS,OFF additives.txt @14cbdc68
-E201,4-dienoate,en,SAME_AS,OFF additives.txt @14cbdc68
 E202,E202,tr,SAME_AS,OFF additives.txt @14cbdc68
 E202,Potasyum sorbat,tr,SAME_AS,OFF additives.txt @14cbdc68
 E202,Sorbik asit potasyum tuzu,tr,SAME_AS,OFF additives.txt @14cbdc68
@@ -498,7 +485,6 @@ E214,Ethyl p-hydroxybenzoate,en,SAME_AS,OFF additives.txt @14cbdc68
 E214,Ethylparaben,en,SAME_AS,OFF additives.txt @14cbdc68
 E214,ethyl para-hydroxybenzoate,en,SAME_AS,OFF additives.txt @14cbdc68
 E215,E215,en,SAME_AS,OFF additives.txt @14cbdc68
-E215,Sodium ethyl p-hydroxybenzoate,en,SAME_AS,OFF additives.txt @14cbdc68
 E215,Sodium ethyl p-hydroxybenzoate,en,SAME_AS,OFF additives.txt @14cbdc68
 E216,E216,tr,SAME_AS,OFF additives.txt @14cbdc68
 E216,Propil para-hidroksibenzoat,tr,SAME_AS,OFF additives.txt @14cbdc68
@@ -671,7 +657,6 @@ E267,E267,en,SAME_AS,OFF additives.txt @14cbdc68
 E267,Buffered vinegar,en,SAME_AS,OFF additives.txt @14cbdc68
 E280,E280,en,SAME_AS,OFF additives.txt @14cbdc68
 E280,Propionic acid,en,SAME_AS,OFF additives.txt @14cbdc68
-E280,Propionic acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E280,Propanoic acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E280,CH3CH2COOH,en,SAME_AS,OFF additives.txt @14cbdc68
 E281,E281,tr,SAME_AS,OFF additives.txt @14cbdc68
@@ -684,7 +669,6 @@ E282,calcium propanoate,en,SAME_AS,OFF additives.txt @14cbdc68
 E282,cal. pro.,en,SAME_AS,OFF additives.txt @14cbdc68
 E282,cal.pro.,en,SAME_AS,OFF additives.txt @14cbdc68
 E283,E283,en,SAME_AS,OFF additives.txt @14cbdc68
-E283,Potassium propionate,en,SAME_AS,OFF additives.txt @14cbdc68
 E283,Potassium propionate,en,SAME_AS,OFF additives.txt @14cbdc68
 E283,Potassium propanoate,en,SAME_AS,OFF additives.txt @14cbdc68
 E284,E284,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -764,10 +748,8 @@ E307,E307,en,SAME_AS,OFF additives.txt @14cbdc68
 E307,Alpha-tocopherol,en,SAME_AS,OFF additives.txt @14cbdc68
 E310,E310,en,SAME_AS,OFF additives.txt @14cbdc68
 E310,Propyl gallate,en,SAME_AS,OFF additives.txt @14cbdc68
-E310,Propyl gallate,en,SAME_AS,OFF additives.txt @14cbdc68
 E310,Propyl ester of gallic acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E311,E311,en,SAME_AS,OFF additives.txt @14cbdc68
-E311,Octyl gallate,en,SAME_AS,OFF additives.txt @14cbdc68
 E311,Octyl gallate,en,SAME_AS,OFF additives.txt @14cbdc68
 E311,Octyl ester of gallic acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E312,E312,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -793,8 +775,6 @@ E318,E318,en,SAME_AS,OFF additives.txt @14cbdc68
 E318,Calcium erythorbin,en,SAME_AS,OFF additives.txt @14cbdc68
 E319,E319,en,SAME_AS,OFF additives.txt @14cbdc68
 E319,Tertiary-butylhydroquinone (tbhq),en,SAME_AS,OFF additives.txt @14cbdc68
-E319,Tert-butyl-1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E319,4-benzenediol,en,SAME_AS,OFF additives.txt @14cbdc68
 E319,Butylhydroxinon,en,SAME_AS,OFF additives.txt @14cbdc68
 E319,TBHQ,en,SAME_AS,OFF additives.txt @14cbdc68
 E319,Tert-Butylhydroquinone,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -809,9 +789,6 @@ E321,Butillendirilmiş hidroksitoluen,tr,SAME_AS,OFF additives.txt @14cbdc68
 E321,E321,en,SAME_AS,OFF additives.txt @14cbdc68
 E321,Butylated hydroxytoluene,en,SAME_AS,OFF additives.txt @14cbdc68
 E321,BHT,en,SAME_AS,OFF additives.txt @14cbdc68
-E321,2\,en,SAME_AS,OFF additives.txt @14cbdc68
-E321,6-Ditertiary-butyl-p-cresol,en,SAME_AS,OFF additives.txt @14cbdc68
-E321,Butylated hydroxytoluene,en,SAME_AS,OFF additives.txt @14cbdc68
 E321,bht added to preserve freshness,en,SAME_AS,OFF additives.txt @14cbdc68
 E322,E322,en,SAME_AS,OFF additives.txt @14cbdc68
 E322,Lecithins,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -823,8 +800,6 @@ E322,Lecithin,en,IS_A,OFF additives.txt @14cbdc68
 E322,E322(ii),en,IS_A,OFF additives.txt @14cbdc68
 E322,Partially hydrolyzed lecithin,en,IS_A,OFF additives.txt @14cbdc68
 E322,E322(iii),en,IS_A,OFF additives.txt @14cbdc68
-E322,Lecithin\,en,IS_A,OFF additives.txt @14cbdc68
-E322,hydroxylated,en,IS_A,OFF additives.txt @14cbdc68
 E322A,E322a,tr,SAME_AS,OFF additives.txt @14cbdc68
 E322A,Yulaf lesitini,tr,SAME_AS,OFF additives.txt @14cbdc68
 E322A,E322a,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -884,10 +859,6 @@ E334,Tartarik asit,tr,SAME_AS,OFF additives.txt @14cbdc68
 E334,E334,en,SAME_AS,OFF additives.txt @14cbdc68
 E334,L(+)-tartaric acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E334,tartaric acid,en,SAME_AS,OFF additives.txt @14cbdc68
-E334,2\,en,SAME_AS,OFF additives.txt @14cbdc68
-E334,3-dihydroxybutanedioic acid,en,SAME_AS,OFF additives.txt @14cbdc68
-E334,2\,en,SAME_AS,OFF additives.txt @14cbdc68
-E334,3-dihydroxysuccinic acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E334,threaric acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E334,racemic acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E334,uvic acid,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -1107,8 +1078,6 @@ E370,E370,tr,SAME_AS,OFF additives.txt @14cbdc68
 E370,1,tr,SAME_AS,OFF additives.txt @14cbdc68
 E370,4-Heptonolakton,tr,SAME_AS,OFF additives.txt @14cbdc68
 E370,E370,en,SAME_AS,OFF additives.txt @14cbdc68
-E370,1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E370,4-Heptonolactone,en,SAME_AS,OFF additives.txt @14cbdc68
 E375,E375,en,SAME_AS,OFF additives.txt @14cbdc68
 E375,Nicotinic acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E375,Niacin,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -1128,7 +1097,6 @@ E385,Calcium disodium EDTA,en,SAME_AS,OFF additives.txt @14cbdc68
 E385,Calcium disodium ethylene diamine tetra-acetate,en,SAME_AS,OFF additives.txt @14cbdc68
 E385,calcium disodium EDTA,en,SAME_AS,OFF additives.txt @14cbdc68
 E385,calcium-dinatrium-EDTA,en,SAME_AS,OFF additives.txt @14cbdc68
-E385,Calcium disodium ethylenediaminetetraacetate,en,SAME_AS,OFF additives.txt @14cbdc68
 E385,E-385,en,SAME_AS,OFF additives.txt @14cbdc68
 E385,E 385,en,SAME_AS,OFF additives.txt @14cbdc68
 E388,E388,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -1151,8 +1119,6 @@ E403,Ammonium alginate,en,SAME_AS,OFF additives.txt @14cbdc68
 E404,E404,en,SAME_AS,OFF additives.txt @14cbdc68
 E404,Calcium alginate,en,SAME_AS,OFF additives.txt @14cbdc68
 E405,E405,en,SAME_AS,OFF additives.txt @14cbdc68
-E405,Propane-1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E405,2-diol alginate,en,SAME_AS,OFF additives.txt @14cbdc68
 E405,Propylene glycol alginate,en,SAME_AS,OFF additives.txt @14cbdc68
 E406,E406,tr,SAME_AS,OFF additives.txt @14cbdc68
 E406,Agar,tr,SAME_AS,OFF additives.txt @14cbdc68
@@ -1377,8 +1343,6 @@ E542,E542,tr,SAME_AS,OFF additives.txt @14cbdc68
 E542,Kemik fosfat,tr,SAME_AS,OFF additives.txt @14cbdc68
 E542,E542,en,SAME_AS,OFF additives.txt @14cbdc68
 E542,Bone phosphate,en,SAME_AS,OFF additives.txt @14cbdc68
-E542,Bone phosphate (Essentiale Calcium Phosphate\,en,SAME_AS,OFF additives.txt @14cbdc68
-E542,Tribasic),en,SAME_AS,OFF additives.txt @14cbdc68
 E543,E543,en,SAME_AS,OFF additives.txt @14cbdc68
 E543,E543 food additive,en,SAME_AS,OFF additives.txt @14cbdc68
 E544,E544,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -1390,9 +1354,6 @@ E550,E550,tr,SAME_AS,OFF additives.txt @14cbdc68
 E550,Sodyum silikat,tr,SAME_AS,OFF additives.txt @14cbdc68
 E550,E550,en,SAME_AS,OFF additives.txt @14cbdc68
 E550,Sodium silicate,en,SAME_AS,OFF additives.txt @14cbdc68
-E550,Sodium Silicates (i)\,en,SAME_AS,OFF additives.txt @14cbdc68
-E550,Sodium silicate (ii)\,en,SAME_AS,OFF additives.txt @14cbdc68
-E550,Sodium metasilicate,en,SAME_AS,OFF additives.txt @14cbdc68
 E550,E550(i),en,IS_A,OFF additives.txt @14cbdc68
 E550,E550(ii),en,IS_A,OFF additives.txt @14cbdc68
 E550,Sodium metasilicate,en,IS_A,OFF additives.txt @14cbdc68
@@ -1422,7 +1383,6 @@ E450,Tetrasodium diphosphate,en,IS_A,OFF additives.txt @14cbdc68
 E450,Tetrasodium pyrophosphate,en,IS_A,OFF additives.txt @14cbdc68
 E450,Tetrasodiumpyrophosphate,en,IS_A,OFF additives.txt @14cbdc68
 E450,Tetrasodium disphosphate,en,IS_A,OFF additives.txt @14cbdc68
-E450,Tetrasodium diphosphate,en,IS_A,OFF additives.txt @14cbdc68
 E450,sodium pyrophosphate,en,IS_A,OFF additives.txt @14cbdc68
 E450,TSPP,en,IS_A,OFF additives.txt @14cbdc68
 E450,e450iii,en,IS_A,OFF additives.txt @14cbdc68
@@ -1480,7 +1440,6 @@ E452,Potassium polyphosphate,en,IS_A,OFF additives.txt @14cbdc68
 E452,Potassium metaphosphate,en,IS_A,OFF additives.txt @14cbdc68
 E452,Potassium polymetaphosphate,en,IS_A,OFF additives.txt @14cbdc68
 E452,E452(iii),en,IS_A,OFF additives.txt @14cbdc68
-E452,Sodium calcium polyphosphate,en,IS_A,OFF additives.txt @14cbdc68
 E452,Sodium calcium polyphosphate,en,IS_A,OFF additives.txt @14cbdc68
 E452,E452(iv),tr,IS_A,OFF additives.txt @14cbdc68
 E452,Kalsiyum polifosfat,tr,IS_A,OFF additives.txt @14cbdc68
@@ -1562,7 +1521,6 @@ E470,E470(ii),en,IS_A,OFF additives.txt @14cbdc68
 E470,E470(iii),en,IS_A,OFF additives.txt @14cbdc68
 E470A,E470a,en,SAME_AS,OFF additives.txt @14cbdc68
 E470A,Sodium/potassium and calcium salts of fatty acids,en,SAME_AS,OFF additives.txt @14cbdc68
-E470A,Sodium/potassium and calcium salts of fatty acids,en,SAME_AS,OFF additives.txt @14cbdc68
 E470A,E470a(i),tr,IS_A,OFF additives.txt @14cbdc68
 E470A,Yağ asitlerinin sodyum tuzları,tr,IS_A,OFF additives.txt @14cbdc68
 E470A,E470a(i),en,IS_A,OFF additives.txt @14cbdc68
@@ -1628,7 +1586,6 @@ E473A,E473a,en,SAME_AS,OFF additives.txt @14cbdc68
 E473A,Oligoesters of sucrose type I,en,SAME_AS,OFF additives.txt @14cbdc68
 E473A,Oligoesters of sucrose type II,en,SAME_AS,OFF additives.txt @14cbdc68
 E473A,Oligoesters of sucrose,en,SAME_AS,OFF additives.txt @14cbdc68
-E473A,Oligoesters of sucrose,en,SAME_AS,OFF additives.txt @14cbdc68
 E474,E474,en,SAME_AS,OFF additives.txt @14cbdc68
 E474,Sucroglycerides,en,SAME_AS,OFF additives.txt @14cbdc68
 E474,Sucroglyceride,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -1639,10 +1596,6 @@ E476,E476,en,SAME_AS,OFF additives.txt @14cbdc68
 E476,Polyglycerol polyricinoleate,en,SAME_AS,OFF additives.txt @14cbdc68
 E476,PGPR,en,SAME_AS,OFF additives.txt @14cbdc68
 E477,E477,en,SAME_AS,OFF additives.txt @14cbdc68
-E477,Propane-1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E477,2-diol esters of fatty acids,en,SAME_AS,OFF additives.txt @14cbdc68
-E477,Propane-1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E477,2-diol esters of fatty acids,en,SAME_AS,OFF additives.txt @14cbdc68
 E478,E478,en,SAME_AS,OFF additives.txt @14cbdc68
 E478,Lactylated fatty acid esters of glycerol and propane-1,en,SAME_AS,OFF additives.txt @14cbdc68
 E479B,E479b,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -1877,8 +1830,6 @@ E553,E553,en,SAME_AS,OFF additives.txt @14cbdc68
 E553,Magnesium silicates,en,SAME_AS,OFF additives.txt @14cbdc68
 E553,magnesium silicate,en,SAME_AS,OFF additives.txt @14cbdc68
 E553,E553(i),en,IS_A,OFF additives.txt @14cbdc68
-E553,Magnesium silicate\,en,IS_A,OFF additives.txt @14cbdc68
-E553,synthetic,en,IS_A,OFF additives.txt @14cbdc68
 E553,E553(ii),en,IS_A,OFF additives.txt @14cbdc68
 E553,E553(iii),en,IS_A,OFF additives.txt @14cbdc68
 E553A,E553a,tr,SAME_AS,OFF additives.txt @14cbdc68
@@ -1976,8 +1927,6 @@ E585,Ferrous lactate,en,SAME_AS,OFF additives.txt @14cbdc68
 E585,Iron-II lactate,en,SAME_AS,OFF additives.txt @14cbdc68
 E586,E586,en,SAME_AS,OFF additives.txt @14cbdc68
 E586,4-hexylresorcinol,en,SAME_AS,OFF additives.txt @14cbdc68
-E586,4-Hexyl-1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E586,3-benzenediol,en,SAME_AS,OFF additives.txt @14cbdc68
 E620,E620,en,SAME_AS,OFF additives.txt @14cbdc68
 E620,Glutamic acid,en,SAME_AS,OFF additives.txt @14cbdc68
 E620,L-Glutamic acid,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -1988,8 +1937,6 @@ E621,E621,en,SAME_AS,OFF additives.txt @14cbdc68
 E621,Monosodium glutamate,en,SAME_AS,OFF additives.txt @14cbdc68
 E621,monosodium l-glutamate,en,SAME_AS,OFF additives.txt @14cbdc68
 E621,Sodium glutamate,en,SAME_AS,OFF additives.txt @14cbdc68
-E621,L-Glutamic acid\,en,SAME_AS,OFF additives.txt @14cbdc68
-E621,monosodium salt,en,SAME_AS,OFF additives.txt @14cbdc68
 E621,Glutamate,en,SAME_AS,OFF additives.txt @14cbdc68
 E621,MSG Fine,en,SAME_AS,OFF additives.txt @14cbdc68
 E622,E622,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -2601,9 +2548,6 @@ E1504,ethyl acetate,en,SAME_AS,OFF additives.txt @14cbdc68
 E1504,ethyl ethanoate,en,SAME_AS,OFF additives.txt @14cbdc68
 E1505,E1505,en,SAME_AS,OFF additives.txt @14cbdc68
 E1505,Triethyl citrate,en,SAME_AS,OFF additives.txt @14cbdc68
-E1505,triethyl 2-hydroxypropane-1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E1505,2\,en,SAME_AS,OFF additives.txt @14cbdc68
-E1505,3-tricarboxylate,en,SAME_AS,OFF additives.txt @14cbdc68
 E1510,E1510,en,SAME_AS,OFF additives.txt @14cbdc68
 E1510,Ethanol,en,SAME_AS,OFF additives.txt @14cbdc68
 E1510,ethyl alcohol,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -2616,9 +2560,6 @@ E1518,E1518,en,SAME_AS,OFF additives.txt @14cbdc68
 E1518,Glyceryl triacetate,en,SAME_AS,OFF additives.txt @14cbdc68
 E1518,Triacetin,en,SAME_AS,OFF additives.txt @14cbdc68
 E1518,glycerin triacetate,en,SAME_AS,OFF additives.txt @14cbdc68
-E1518,1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E1518,2\,en,SAME_AS,OFF additives.txt @14cbdc68
-E1518,3-triacetoxypropane,en,SAME_AS,OFF additives.txt @14cbdc68
 E1519,E1519,tr,SAME_AS,OFF additives.txt @14cbdc68
 E1519,Benzil alkol,tr,SAME_AS,OFF additives.txt @14cbdc68
 E1519,E1519,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -2630,14 +2571,6 @@ E1520,E1520,tr,SAME_AS,OFF additives.txt @14cbdc68
 E1520,Propilen glikol,tr,SAME_AS,OFF additives.txt @14cbdc68
 E1520,E1520,en,SAME_AS,OFF additives.txt @14cbdc68
 E1520,Propylene glycol,en,SAME_AS,OFF additives.txt @14cbdc68
-E1520,Propane-1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E1520,2-diol,en,SAME_AS,OFF additives.txt @14cbdc68
-E1520,Propan-1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E1520,2-diol,en,SAME_AS,OFF additives.txt @14cbdc68
-E1520,1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E1520,2-propanediol,en,SAME_AS,OFF additives.txt @14cbdc68
-E1520,1\,en,SAME_AS,OFF additives.txt @14cbdc68
-E1520,2-dihydroxypropane,en,SAME_AS,OFF additives.txt @14cbdc68
 E1520,α-propylene glycol,en,SAME_AS,OFF additives.txt @14cbdc68
 E1520,methyl ethyl glycol,en,SAME_AS,OFF additives.txt @14cbdc68
 E1520,methylethylene glycol,en,SAME_AS,OFF additives.txt @14cbdc68
@@ -3124,12 +3057,10 @@ en:goat-milk,goat's milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:goat-milk,goats milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:goat-milk,goats' milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:whole-goat-milk,whole goat milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:whole-goat-milk,whole goat milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:whole-goat-milk,raw goat milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:goat's-milk-yogurt,goat's milk yogurt,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:plain-goat's-milk-yogurt-with-around-5%-fat,plain goat's milk yogurt with around 5% fat,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:semi-skimmed-goat-milk,semi-skimmed goat milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:skimmed-goat-milk,skimmed goat milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:skimmed-goat-milk,skimmed goat milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:pasteurised-goat-milk,pasteurised goat milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:pasteurised-goat-milk,pasteurized goat milk,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -4686,7 +4617,6 @@ en:orange-blossom-flavouring,orange blossom flavouring,en,SAME_AS,OFF ingredient
 en:natural-orange-blossom-flavouring,natural orange blossom flavouring,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:seafood-flavouring,seafood flavouring,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:fruit-flavouring,fruit flavouring,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:passion-fruit-flavouring,passion fruit flavouring,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:passion-fruit-flavouring,passion fruit flavour,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:celery-flavouring,celery flavouring,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:laurel-flavouring,laurel flavouring,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -4815,7 +4745,6 @@ en:einkorn-wheat,einkorn,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:einkorn-flour,einkorn flour,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:whole-grain-einkorn-flour,whole grain einkorn flour,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:wheat-groats,wheat groats,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:whole-wheat-kernels,whole wheat kernels,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:soft-wheat,soft wheat,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:soft-wheat,tender wheat,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:soft-white-wheat,soft white wheat,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -4950,7 +4879,6 @@ en:foxtail-millet,foxtail millet,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:finger-millet,finger millet,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:finger-millet,Ragi,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:kodo-millet,kodo millet,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:little-millet,little millet,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:barnyard-millet,barnyard millet,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:amaranth,amaranthus,tr,SAME_AS,OFF ingredients.txt @14cbdc68
 en:amaranth,amaranth,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -5759,7 +5687,6 @@ en:spring-water,spring water,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:carbonated-spring-water,carbonated spring water,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:natural-spring-water,natural spring water,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:mountain-spring-water,mountain spring water,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:carbonated-spring-water,carbonated spring water,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:mineral-water,Maden suyu,tr,SAME_AS,OFF ingredients.txt @14cbdc68
 en:mineral-water,mineral water,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:natural-mineral-water,natural mineral water,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -5800,8 +5727,6 @@ en:white-soybean,yellow soybean,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:sprouted-soybeans,sprouted soybeans,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:hulled-soya-bean,hulled soya bean,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:gmo-free-hulled-soya-bean,GMO-free hulled soya bean,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:black-soy-bean,black soy bean,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:green-soy-bean,green soy bean,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:soya-bean-paste,soya bean paste,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:soy-bran,soy bran,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:soy-bran,soya bran,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -6368,7 +6293,6 @@ en:bilberry,huckleberries,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:bilberry,whortleberry,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:bilberry,whortleberries,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:cultivated-blueberry,cultivated blueberry,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:wild-blueberry,wild blueberry,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:wild-blueberry,wild blueberries,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:blueberry-juice,blueberry juice,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:concentrated-blueberry-juice,concentrated blueberry juice,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -6864,7 +6788,6 @@ en:sprouted-vegetable,sprouted vegetable,en,SAME_AS,OFF ingredients.txt @14cbdc6
 en:leaf-vegetable,leaf vegetable,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:leaf-vegetable,leafy vegetable,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:agathi-leaves,agathi leaves,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:amaranth-leaves,amaranth leaves,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:green-amaranth-leaves,green amaranth leaves,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:red-amaranth-leaves,red amaranth leaves,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:green-spined-amaranth-leaves,green spined amaranth leaves,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -7107,7 +7030,6 @@ en:bamboo-shoot,bamboo shoot,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:bamboo-shoot,bamboo sprouts,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:sasa-veitchii,sasa veitchii,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:taro-shoots,taro shoots,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:beet-greens,beet greens,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:beetroot,beetroot,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:beetroot,beet,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:beetroot,beet root,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -7124,47 +7046,24 @@ en:beetroot-sprouts,beetroot sprouts,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:broccoli-raab,broccoli raab,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:broccoli-raab,broccolii rabe,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:broccoli-raab,rapini,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:broccoli,Brokoli,tr,SAME_AS,OFF ingredients.txt @14cbdc68
-en:broccoli,broccoli,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:broccoli,broccoli cuts,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:broccoli-floret,broccoli floret,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:broccoli-floret,broccoli top,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:broccoli-leaves,broccoli leaves,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:broccoli-stalks,broccoli stalks,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:broccoli-stalks,broccoli stalk,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:broccoli-cress,broccoli cress,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:romanesco-broccoli,romanesco broccoli,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:romanesco-broccoli,Broccolo Romanesco,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:romanesco-broccoli,Romanesque cauliflower,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:romanesco-broccoli,Romanesco,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:brussels-sprouts,brüksel lahanası,tr,SAME_AS,OFF ingredients.txt @14cbdc68
-en:brussels-sprouts,brussels sprouts,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:burdock-root,burdock root,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:burdock-root,gobō,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:celtuce,celtuce,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:celtuce,stem lettuce,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:celtuce,celery lettuce,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:celtuce,Chinese lettuce,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:gai-lan,gai lan,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:gai-lan,chinese broccoli,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:gai-lan,chinese kale,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:gai-lan,gai-lan,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:gai-lan,kailan,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:gai-lan,kai-lan,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:chinese-cabbage,chinese cabbage,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:napa-cabbage,çin lahanası,tr,SAME_AS,OFF ingredients.txt @14cbdc68
 en:napa-cabbage,Napa cabbage,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:napa-cabbage,kimchi cabbage,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:napa-cabbage,wombok,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:pak-choi,pak choi,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:pak-choi,bok choy,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:pak-choi,pok choi,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:fuki,fuki,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:mustard-cabbage,mustard cabbage,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:mustard-cabbage,gai choy,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:mustard-cabbage,Chinese mustard,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:red-cabbage,kırmızı lahana,tr,SAME_AS,OFF ingredients.txt @14cbdc68
-en:red-cabbage,red cabbage,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:heart-of-palm,heart of palm,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:heart-of-palm,Hearts of palm,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:heart-of-palm,palm heart,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -7811,10 +7710,6 @@ en:brown-beans,brown beans,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:flageolets,flageolets,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:flageolets,flageolet beans,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:green-flageolets,green flageolets,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:hyacinth-bean,hyacinth bean,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:hyacinth-bean,lablab beans,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:hyacinth-bean,dolichos beans,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:hyacinth-bean,Egyptian beans,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:hyacinth-bean,safed val,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:hyacinth-bean,sem,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:white-hyacinth-bean,white hyacinth bean,en,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -8460,8 +8355,6 @@ en:perilla-oil,perilla oil,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:perilla-oil,perilla seed oil,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:sumac,sumak,tr,SAME_AS,OFF ingredients.txt @14cbdc68
 en:sumac,sumac,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:summer-savory,summer savory,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:summer-savory,savory,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:tarragon,tarhun,tr,SAME_AS,OFF ingredients.txt @14cbdc68
 en:tarragon,tarragon,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:thyme,kekik,tr,SAME_AS,OFF ingredients.txt @14cbdc68
@@ -9859,7 +9752,6 @@ en:vegetable-fiber,vegetable fibers,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:vegetable-fiber,plant fiber,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:vegetable-fiber,plant fibre,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:fiber-from-vegetables,fiber from vegetables,en,SAME_AS,OFF ingredients.txt @14cbdc68
-en:acacia-fibre,acacia fibre,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:acacia-fibre,acacia fibre,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:agave-fiber,agave fiber,en,SAME_AS,OFF ingredients.txt @14cbdc68
 en:apple-fiber,apple fiber,en,SAME_AS,OFF ingredients.txt @14cbdc68

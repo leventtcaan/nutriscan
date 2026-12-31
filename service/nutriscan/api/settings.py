@@ -64,9 +64,9 @@ def load(environ: Mapping[str, str] | None = None) -> Settings:
         if environment in SERVERS and rate_limit == 0:
             problems.append("NUTRISCAN_RATE_LIMIT_PER_MINUTE must not be 0 (off) on a server")
 
-    dsn = environ.get("NUTRISCAN_PRODUCTS_DSN", "")
-    if any(f"nutriscan_{other}" in dsn for other in ENVIRONMENTS if other != environment):
-        problems.append("NUTRISCAN_PRODUCTS_DSN points to the database of another environment")
+    for name in ("NUTRISCAN_PRODUCTS_DSN", "NUTRISCAN_PACKS_DSN"):
+        if any(f"nutriscan_{other}" in environ.get(name, "") for other in ENVIRONMENTS if other != environment):
+            problems.append(f"{name} points to the database of another environment")
 
     if environment in SERVERS:
         if environ.get("NUTRISCAN_GIT_REVISION", "").strip() in ("", "nogit"):

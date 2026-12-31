@@ -11,7 +11,9 @@ from .. import config
 from .closest import ClosestAlias
 from ..text import e_code, fold, load_patterns, normalize
 
-UNRECOGNISED_METHODS = frozenset({"unknown", "ambiguous", "abstain"})
+# "function_label" is a head nobody has read: that it names the job of its E-numbers is a guess from its place ("arpa şehriye
+# (E300)" has the same shape). The jobs we know ("renklendirici") are concepts of their own.
+UNRECOGNISED_METHODS = frozenset({"unknown", "ambiguous", "abstain", "function_label"})
 _NAMED_E_NUMBER = re.compile(r"(?P<name>.+?)[\s,:-]+(?P<code>e\s*-?\s*\d{3,4}[a-z]?)|(?P<code2>e\s*-?\s*\d{3,4}[a-z]?)[\s,:-]+(?P<name2>.+)")
 LINK, LINK_SELF, NO_LINK = "IS_A", "IS_A_KENDISI", "YOK"      # ekip_ust_kavram.csv iliski; YOK: looked at, no link
 SEMANTIC_METHOD = "semantic"     # accepted C5 match: may raise risk, never grants an exemption (rules/engine.py)

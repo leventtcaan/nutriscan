@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from itertools import batched
 
 from .. import config, pipeline, text
-from ..matching import UNRECOGNISED_METHODS, Dictionary, lexical
+from ..matching import UNRECOGNISED_METHODS, Dictionary, closest, lexical
 from .off_record import NUTRIENT_COLUMNS, SOURCE
 from .pack_text import read_pack
 
@@ -81,11 +81,11 @@ class Reading:
 
 
 def read_label(dictionary, ingredients_text):
-    """The scan pipeline's own split and match, reduced to what the store keeps."""
-    mentions, may, _ = text.split_label(ingredients_text)
+    """What a scan reads on this text, reduced to what the store keeps."""
+    analysis = pipeline.analyze(ingredients_text, {}, False, [], dictionary=dictionary, rules=[])
     pairs = [(relation, mention, match)
-             for relation, group in (("contains", mentions), ("may_contain", may))
-             for mention, match in pipeline.match_all(dictionary, group) if match.method != "noise"]
+             for relation, group in (("contains", analysis.matched), ("may_contain", analysis.may_matched))
+             for mention, match in group if match.method != "noise"]
     return Reading(
         phrase_count=len(pairs),
         unread=[mention.norm for _, mention, match in pairs if match.method in UNRECOGNISED_METHODS],
@@ -95,7 +95,7 @@ def read_label(dictionary, ingredients_text):
 
 def reader_version():
     """Changes whenever the dictionary, a threshold or the code that reads a label changes."""
-    modules = (text, pipeline, lexical, config)
+    modules = (text, pipeline, lexical, closest, config)
     paths = [*sorted(p for p in config.concepts_path().parent.iterdir() if p.suffix in (".csv", ".toml")),
              config.thresholds_path(), *(pathlib.Path(m.__file__) for m in modules), pathlib.Path(__file__)]
     digests = [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]

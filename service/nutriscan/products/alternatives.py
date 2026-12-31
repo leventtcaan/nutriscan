@@ -3,7 +3,8 @@
 A candidate is never a result. The stored label can be old or wrong, so the shopper reads the package again, and every
 candidate carries its label date and source for that reason. A label is left out whenever we cannot tell:
   - no ingredient text, or text that is not Turkish (a package from another market may have another recipe);
-  - even one phrase the dictionary could not read: on real labels that phrase can be "durum buğdayı irmiği" (wheat);
+  - even one phrase the dictionary could not read, on the label or in a warning on the photos: on real labels that phrase
+    can be "durum buğdayı irmiği" (wheat);
   - a phrase that was only read by similarity ("Eker", a brand, is close to "şeker"), or a food that is itself made of
     others and does not list them ("kek" does not say flour);
   - a product name that names what the label does not ("Çilekli Yoğurt" with no milk in the text);
@@ -17,18 +18,18 @@ from dataclasses import dataclass
 from datetime import date
 
 from .. import pipeline
-from ..matching import Match
+from ..matching import UNRECOGNISED_METHODS, Match
 from ..rules import evaluate
 from ..text import Mention, normalize
 from ..types import SEVERITY_BY_LABEL, Outcome
 from . import db
-from .find import ProductFinder
+from .find import ProductFinder, Unavailable
 
 MAX_CANDIDATES = 20
 MAX_SCREENED = 200              # labels put through the rule engine in one request
 MAX_PARALLEL = 4                # a slow database may hold this many requests, never the threads that serve /v1/analyses
 STATEMENT_TIMEOUT_MS = 2_000
-CERTAIN_METHODS = frozenset({"exact", "plural", "e_code", "noise", "function_label"})
+CERTAIN_METHODS = frozenset({"exact", "plural", "e_code", "noise"})
 COMPOUND_FOODS = frozenset({"en:cake", "en:biscuit", "en:neapolitan-wafer", "en:bread", "en:dough", "en:chocolate", "en:ice-cream",
                             "en:sauce", "en:condiment"})
 MAX_NAME_PHRASE_WORDS = 3
@@ -61,10 +62,6 @@ _LABELS = """
     LEFT JOIN products.pack_photo o ON o.product_id = p.id
     WHERE c.category = %(category)s
     ORDER BY l.seen_on DESC, p.barcode"""
-
-
-class Unavailable(Exception):
-    """The product database cannot answer now. Carries no detail: the cause may hold a connection string."""
 
 
 @dataclass(frozen=True)
@@ -159,8 +156,11 @@ def passes(label, conditions, dictionary, rules):
     if any(declared) and _has_finding(evaluate(dictionary, *declared, "", nutrition, True, conditions, rules), rules):
         return None
     # A typed list often leaves out "Eser miktarda süt içerebilir"; what the photos of the package say counts too.
-    if label["statements"] and _has_finding(analyze(".\n".join(label["statements"])).results, rules):
-        return None
+    if label["statements"]:
+        said = analyze(".\n".join(label["statements"]))
+        unread = any(match.method in UNRECOGNISED_METHODS or match.is_guess for _, match in (*said.matched, *said.may_matched))
+        if unread or _has_finding(said.results, rules):
+            return None
     if (foods := _foods_in(label["name"], dictionary)) and _has_finding(analyze(foods).results, rules):
         return None
     return {condition: result["sonuc"] for condition, result in analysis.results.items()}

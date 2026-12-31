@@ -75,16 +75,18 @@ _VALIDATION_MESSAGES = {
     "model_attributes_type": "Bir JSON nesnesi olmalıdır.",
     "model_type": "Bir JSON nesnesi olmalıdır.",
     "string_pattern_mismatch": "Yalnızca küçük ASCII harfler ve alt çizgi kullanılabilir.",
-    "string_too_long": "Metin en fazla 8.000 karakter olabilir.",
-    "string_too_short": "Metin en az bir karakter içermelidir.",
+    "one_of": "Barkod ve ön yüz yazısından yalnız biri gönderilmelidir.",
+    "string_too_long": "Metin en fazla {max_length} karakter olabilir.",
+    "string_too_short": "Metin en az {min_length} karakter içermelidir.",
     "string_type": "Bir metin olmalıdır.",
     "string_unicode": "Geçerli bir Unicode metni olmalıdır.",
-    "too_long": "En fazla 10 durum seçilebilir.",
+    "too_long": "En fazla {max_length} öğe gönderilebilir.",
     "jpeg": "base64 ile yazılmış bir JPEG fotoğrafı olmalıdır.",
     "product_name": "Harf içeren bir ürün adı olmalıdır.",
     "word_list": "En az 1, en çok 8 kelime; her biri en çok 60 karakter ve harf içermelidir.",
-    "too_short": "En az bir durum seçilmelidir.",
+    "too_short": "En az {min_length} öğe gereklidir.",
 }
+_PATTERN_MESSAGES = {"barcode": "8-14 rakam olmalıdır.", "category": "Kaynağın kategori kimliği olmalıdır (en:biscuits gibi)."}
 
 
 def _body_limit(path):
@@ -172,6 +174,10 @@ async def _validation_problem(_request: Request, exc: RequestValidationError):
             location = location[:-1]  # The extra field's name belongs to the request body.
         field = ".".join(map(str, location))
         message = _VALIDATION_MESSAGES.get(kind, "Geçersiz değer.")
+        if kind == "string_pattern_mismatch":
+            message = _PATTERN_MESSAGES.get(location[-1], message)
+        limits = {name: f"{value:,}".replace(",", ".") for name, value in error.get("ctx", {}).items() if isinstance(value, int)}
+        message = message.format(**limits)
         details.append(f"{field} · {message}")
     return _problem(422, " ".join(details))
 

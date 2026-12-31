@@ -7,6 +7,7 @@ from pydantic_core import PydanticCustomError
 
 Grams = Annotated[float, Field(ge=0, le=100)]
 ProductCategory = Annotated[str, Field(pattern=r"^[a-z]{2,3}:[^\s\x00-\x1f\x7f]+$", max_length=100)]
+MAX_CONDITIONS = 10
 ConditionId = Annotated[str, Field(pattern=r"^[a-z_]+$")]
 
 
@@ -35,7 +36,7 @@ class AnalysisRequest(BaseModel):
 
     ingredients_text: Annotated[str, Field(min_length=1, max_length=8000)]
     nutrition: Nutrition | None = None
-    conditions: Annotated[list[ConditionId], Field(min_length=1, max_length=10, json_schema_extra={"uniqueItems": True})]
+    conditions: Annotated[list[ConditionId], Field(min_length=1, max_length=MAX_CONDITIONS, json_schema_extra={"uniqueItems": True})]
     locale: Literal["tr-TR"] = "tr-TR"
     explain: bool = True
 
@@ -56,7 +57,7 @@ class AlternativesRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     category: ProductCategory
-    conditions: Annotated[list[ConditionId], Field(min_length=1, max_length=10, json_schema_extra={"uniqueItems": True})]
+    conditions: Annotated[list[ConditionId], Field(min_length=1, max_length=MAX_CONDITIONS, json_schema_extra={"uniqueItems": True})]
 
     @field_validator("conditions")
     @classmethod

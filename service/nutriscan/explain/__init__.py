@@ -94,12 +94,21 @@ def guard(text, results, condition_names, settings=None, mentions=None, vocabula
     if len(text) > settings.max_length:
         violations.append("too_long")
 
+    reasons = [reason for result in results for reason in result["reasons"]]
+    details = [_lower_tr(reason["detail"]) for reason in reasons]
+    # A reason quoted word for word is the rule table's reviewed text ("ürün uygunluğunu göstermez"), not a claim of the
+    # writer. An outcome label inside it still counts: it can come from the package.
+    own = normalized
+    for quoted in sorted((detail.removesuffix(".") for detail in details), key=len, reverse=True):
+        if quoted:
+            own = own.replace(quoted, " ".join(_OUTCOME_LABEL.findall(quoted)))
+
     names = {_lower_tr(name): condition_id for condition_id, name in condition_names.items()}
     expected = {result["condition_id"]: _lower_tr(result["outcome_label_tr"]) for result in results}
 
     if names:
         alternatives = "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
-        parts = re.split(f"({alternatives})", normalized)
+        parts = re.split(f"({alternatives})", own)
         if _OUTCOME_LABEL.search(parts[0]):
             violations.append("outcome_mismatch")       # a label before the first condition binds to nothing
         if any(names[name] not in expected for name in parts[1::2]):
@@ -113,13 +122,11 @@ def guard(text, results, condition_names, settings=None, mentions=None, vocabula
                 violations.append("outcome_mismatch")
                 break
 
-    without_labels = _OUTCOME_LABEL.sub("", normalized)
+    without_labels = _OUTCOME_LABEL.sub("", own)
     if any(_lower_tr(synonym) in without_labels for synonym in settings.outcome_synonyms):
         violations.append("outcome_synonym")
     if any(re.search(r"\b" + re.escape(_lower_tr(root)), normalized) for root in settings.banned):
         violations.append("banned_word")
-    reasons = [reason for result in results for reason in result["reasons"]]
-    details = [_lower_tr(reason["detail"]) for reason in reasons]
     documents = {_lower_tr(reason["source"]["document"]) for reason in reasons}
     without_documents = normalized
     for document in sorted(documents, key=len, reverse=True):

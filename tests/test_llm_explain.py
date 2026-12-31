@@ -3,11 +3,14 @@
 The LLM only rewords the structured result. Whatever it returns must pass the same guard as the templates; any failure,
 timeout or refusal falls back to the template text. The provider never sees raw label text.
 """
+import csv
 import logging
 import os
+import threading
 import time
 import types
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 from api_fixtures import CONDITIONS_ROWS, DICTIONARY, DRAFT_ROWS, conditions_file, reviewed_rows
@@ -84,6 +87,22 @@ class LlmExplainerTest(unittest.TestCase):
         e = explainer.explain(self.body["results"], mentions=self.body["mentions"])
         self.assertLess(time.perf_counter() - start, 0.4)
         self.assertEqual(e.generator, "template")
+
+    def test_a_question_nobody_waits_for_any_more_is_not_sent(self):
+        """While all workers are busy, later questions wait in line; after their deadline they must not reach the provider."""
+        go_on, asked = threading.Event(), []
+
+        class Stuck(FakeProvider):
+            def complete(self, system, user, timeout_s):
+                asked.append(user)
+                go_on.wait(20)
+                return ""
+        with ThreadPoolExecutor(1) as one, mock.patch("nutriscan.explain.llm._EXECUTOR", one):
+            explainer = LlmExplainer(Stuck(), self.template, NAMES, vocabulary=vocabulary(DICTIONARY), timeout_s=0.1)
+            for _ in range(3):
+                self.assertEqual(explainer.explain(self.body["results"], mentions=self.body["mentions"]).generator, "template")
+            go_on.set()
+        self.assertEqual(len(asked), 1)
 
     def test_may_contain_is_not_presented_as_an_ingredient(self):
         body = results_for(self.c, "İçindekiler: şeker. Eser miktarda süt içerebilir.", ["laktoz_intoleransi"])
@@ -284,6 +303,16 @@ class GuardReportTest(unittest.TestCase):
         self.assertAlmostEqual(r["pass_rate"], 0.5)
         self.assertEqual(set(r["latency_ms"]), {"p50", "p90", "max"})
         self.assertEqual(r["model"], "fake-model")
+
+    def test_more_conditions_than_one_request_takes(self):
+        """The command measures every condition of the product table, and a request holds ten."""
+        from nutriscan import config
+        from nutriscan.explain.report import guard_report
+        with config.conditions_path().open(encoding="utf-8", newline="") as file:
+            conditions = [row["durum_id"] for row in csv.DictReader(file)]
+        self.assertGreater(len(conditions), 10)
+        r = guard_report(FakeProvider(""), [{"icindekiler": "Su."}], conditions, dictionary=DICTIONARY)
+        self.assertEqual((r["n"], r["llm_passed"]), (2, 0))
 
     def test_report_sends_nutrition_and_basis(self):
         from nutriscan.explain.report import request_body

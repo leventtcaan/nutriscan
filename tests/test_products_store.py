@@ -184,6 +184,13 @@ class StoreTest(DatabaseCase):
             "SELECT phrase_count, unread_count, unread_phrases FROM products.label_reading").fetchone()
         self.assertEqual((phrases, unread, words), (4, 1, ["qxzvjwq"]))
 
+    def test_a_label_is_read_as_the_scan_reads_it(self):
+        """"Son" is a leftover of "son tüketim", not the French word for bran, and the warning covers its own line only."""
+        reading = store.read_label(DICTIONARY, "Şeker, su, son")
+        self.assertEqual((reading.unread, reading.concepts), (["son"], {("en:sugar", "contains"), ("en:water", "contains")}))
+        reading = store.read_label(DICTIONARY, "Buğday unu\nSüt içerebilir.")
+        self.assertEqual(reading.concepts, {("en:wheat-flour", "contains"), ("en:milk", "may_contain")})
+
     def test_labels_are_read_again_only_when_the_dictionary_changes(self):
         self.load(row())
         self.assertEqual([self.read(), self.read(), self.read("v2")], [1, 0, 1])

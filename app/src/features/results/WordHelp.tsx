@@ -7,13 +7,12 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { displayText } from '../../i18n/displayText';
 import { spacing, typography, useTheme } from '../../theme';
-import { askWords, forgetWords, meaningOf, retryWords, useWordVersion } from './wordStore';
+import { askWords, forgetWords, meaningOf, retryWords, UNREAD, useWordVersion } from './wordStore';
 
 export { forgetWords };
 
 const MAX_WORDS = 6;
 const MAX_LENGTH = 60;
-const UNREAD = new Set(['unknown', 'abstain', 'ambiguous']);
 
 /** The words nobody recognised, as printed, while a result is open. Numbers and long garbled lines cannot be explained. */
 export function unreadWords({ mentions, results }: AnalysisResponse): string[] {

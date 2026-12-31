@@ -221,6 +221,13 @@ class ScreeningTest(unittest.TestCase):
         self.assertIsNone(alternatives.passes(label, ["fenilketonuri"], DICTIONARY, RULES))
         self.assertIsNotNone(alternatives.passes({**label, "ingredients_text": "Su, şeker."}, ["fenilketonuri"], DICTIONARY, RULES))
 
+    def test_an_unread_warning_on_the_photos_is_not_an_absent_one(self):
+        label = {"name": None, "ingredients_text": CLEAN, "sugars_g": None, "carbohydrate_g": None, "salt_g": None, "sodium_g": None,
+                 "declared_allergens": [], "declared_traces": []}
+        passes = lambda *said: alternatives.passes({**label, "statements": list(said)}, ["colyak"], DICTIONARY, RULES)      # noqa: E731
+        self.assertIsNotNone(passes("Eser miktarda fındık içerebilir."))
+        self.assertIsNone(passes("Eser miktarda fındık ve bugdqy içerebilir."))
+
 
 class WithoutDatabaseTest(unittest.TestCase):
     ANALYSIS = {"ingredients_text": "Buğday unu.", "conditions": ["colyak"]}

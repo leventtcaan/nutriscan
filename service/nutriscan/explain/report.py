@@ -5,10 +5,12 @@ import json
 import math
 import os
 import time
+from itertools import batched
 from pathlib import Path
 
 from .. import config
 from ..api import create_app
+from ..api.schemas import MAX_CONDITIONS
 from .llm import DEFAULT_EFFORT, AnthropicProvider
 
 
@@ -33,12 +35,13 @@ def guard_report(provider, labels, conditions, rules=None, conditions_path=None,
     passed = 0
     with TestClient(app) as client:
         for label in labels:
-            payload = request_body(label, conditions)
-            start = time.perf_counter()
-            response = client.post("/v1/analyses", json=payload)
-            latencies.append((time.perf_counter() - start) * 1000)
-            response.raise_for_status()
-            passed += response.json()["explanation"]["generator"] == "llm"
+            for some in batched(conditions, MAX_CONDITIONS):
+                payload = request_body(label, list(some))
+                start = time.perf_counter()
+                response = client.post("/v1/analyses", json=payload)
+                latencies.append((time.perf_counter() - start) * 1000)
+                response.raise_for_status()
+                passed += response.json()["explanation"]["generator"] == "llm"
 
     latencies.sort()
     n = len(latencies)

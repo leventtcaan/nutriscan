@@ -1,13 +1,17 @@
 """A package nobody knows is read from its photo by a language model (Ö-28). It copies what is printed; the rules decide."""
 import base64
 import json
+import threading
+import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
 from api_fixtures import DICTIONARY, conditions_file, reviewed_rows
 from fastapi.testclient import TestClient
 from nutriscan.api import create_app
 from nutriscan.api.settings import SettingsError, load
+from nutriscan.explain import packs
 from nutriscan.explain.packs import PackReader, PackUnreadable, reader_from_env
 from test_api_contract import response_schema, validator
 from test_api_settings import SERVER
@@ -83,6 +87,34 @@ class ReaderTest(unittest.TestCase):
             load({**SERVER, "NUTRISCAN_PACKS_MODELL": "m"})
 
 
+class DrippingHandler(BaseHTTPRequestHandler):
+    """Sends blank lines without end, as some providers do while the model is still busy."""
+
+    def do_POST(self):
+        self.send_response(200)
+        self.end_headers()
+        try:
+            for _ in range(200):
+                self.wfile.write(b"\n")
+                time.sleep(0.05)
+        except OSError:
+            pass
+
+    def log_message(self, *_):
+        pass
+
+
+class DeadlineTest(unittest.TestCase):
+    def test_an_answer_that_drips_is_given_up(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), DrippingHandler)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        with mock.patch.object(packs, "_URL", f"http://127.0.0.1:{server.server_port}/"), mock.patch.object(packs, "_TIMEOUT_S", 0.5):
+            with self.assertRaises(TimeoutError):
+                packs.deepseek("k", "m")("", [JPEG])
+
+
 class EndpointTest(unittest.TestCase):
     def app(self, pack_reader=None, pack_store=None, **options):
         path = conditions_file()
@@ -138,6 +170,24 @@ class EndpointTest(unittest.TestCase):
             with self.subTest(str(body)[:40]):
                 self.ask(client, 422, **body)
 
+    def test_a_refusal_names_the_limit_that_was_passed(self):
+        client = self.app(reader())
+        for path, body, said in ((URL, {"photos": []}, "En az 1 "), (URL, {"photos": [JPEG] * 6}, "En fazla 5 "),
+                                 (URL, {"photos": ["a" * 2_000_001]}, "en fazla 2.000.000 karakter"),
+                                 (URL, {"photos": [JPEG], "barcode": "abc"}, "8-14 rakam"),
+                                 ("/v1/products", {"front_text": "x" * 2001}, "en fazla 2.000 karakter"),
+                                 ("/v1/products", {"front_text": "x"}, "en az 2 karakter"),
+                                 ("/v1/products", {}, "yalnız biri"),
+                                 ("/v1/lists", {"name": "x" * 121}, "en fazla 120 karakter"),
+                                 ("/v1/alternatives", {"category": "bisküvi", "conditions": ["colyak"]}, "en:biscuits"),
+                                 ("/v1/analyses", {"ingredients_text": "x" * 8001, "conditions": ["colyak"]}, "en fazla 8.000 karakter"),
+                                 ("/v1/analyses", {"ingredients_text": "x", "conditions": []}, "En az 1 "),
+                                 ("/v1/analyses", {"ingredients_text": "x", "conditions": ["Çö"]}, "küçük ASCII harfler")):
+            with self.subTest(path, body=str(body)[:40]):
+                response = client.post(path, json=body)
+                self.assertEqual(response.status_code, 422)
+                self.assertIn(said, response.json()["detail"])
+
     def test_a_photo_may_be_larger_than_other_requests_but_not_without_end(self):
         client = self.app(reader())
         large = base64.b64encode(b"\xff\xd8\xff" + b"a" * 600_000).decode()
@@ -190,6 +240,32 @@ else:
             self.known(ingredients_text=None, statements=[], nutrition=None, name="Gofret")
             [product] = self.ask(barcode="8690000000017")
             self.assertEqual((product["ingredients_text"], product["name"], product["pack_statements"]), ("Şeker, mısır unu.", "Gofret", []))
+
+        def test_a_half_read_list_does_not_replace_a_whole_one(self):
+            self.known(statements=[])
+            self.known(ingredients_text="Şeker, [?], tuz", statements=["Eser miktarda susam içerebilir."])
+            [product] = self.ask(barcode="8690000000017")
+            self.assertEqual(product["ingredients_text"], "Şeker, buğday unu, süt tozu.")
+            self.assertEqual(product["pack_statements"], ["Eser miktarda susam içerebilir."], "a warning is kept wherever it was read")
+            self.known("8690000000024", ingredients_text="Şeker, [?]")
+            self.known("8690000000024", ingredients_text="Şeker, tuz, [?]")
+            self.assertEqual(self.ask(barcode="8690000000024")[0]["ingredients_text"], "Şeker, tuz")
+
+        def test_a_warning_on_another_side_is_added_once(self):
+            self.known()
+            for _ in range(2):
+                self.known(ingredients_text=None, statements=["Eser miktarda susam içerebilir."])
+            self.assertEqual(self.ask(barcode="8690000000017")[0]["pack_statements"],
+                             ["Eser miktarda fındık içerebilir.", "Eser miktarda susam içerebilir."])
+
+        def test_a_front_does_not_make_an_old_list_new(self):
+            self.known()
+            with db.connect(self.dsn, autocommit=True) as connection:
+                connection.execute("UPDATE products.read_pack SET read_on = '2024-01-01'")
+            self.known(ingredients_text=None, statements=[], nutrition=None)
+            self.assertEqual(self.ask(barcode="8690000000017")[0]["label"]["seen_on"], "2024-01-01")
+            self.known()
+            self.assertNotEqual(self.ask(barcode="8690000000017")[0]["label"]["seen_on"], "2024-01-01")
 
         def test_the_table_holds_nothing_about_who_asked(self):
             with db.connect(self.dsn) as connection:

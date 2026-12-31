@@ -35,11 +35,38 @@ class MergeTest(unittest.TestCase):
             self.assertEqual([row[0] for row in load_builder().ekip_kavramlari(path)], ["ekip:y"])
 
 
+class ReadTest(unittest.TestCase):
+    def test_an_escaped_comma_belongs_to_the_name(self):
+        """OFF writes "Lycopene\\, tomato" for one name. Split there, "tomato" would become a name of the colour E160d."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "additives.txt"
+            path.write_text("en: E160d(ii), Lycopene\\, tomato, Lycopene\ne_number:en: 160d\n", encoding="utf-8")
+            [block] = load_builder().parse(path)
+        self.assertEqual(block["ad"]["en"], ["E160d(ii)", "Lycopene, tomato", "Lycopene"])
+
+
+class AliasTableTest(unittest.TestCase):
+    def test_no_half_names(self):
+        with (DATA / "sozluk" / "esanlamli.csv").open(encoding="utf-8", newline="") as file:
+            self.assertEqual([row["metin"] for row in csv.DictReader(file) if row["metin"].endswith("\\")], [])
+
+    def test_a_food_is_no_additive(self):
+        self.assertEqual(Dictionary().match("tomato").concept_id, "en:tomato")
+        for word in ("synthetic", "hydroxylated", "blakeslea trispora"):
+            self.assertEqual(Dictionary().match(word).concept_id, "", word)
+
+
 class ConceptTableTest(unittest.TestCase):
     def test_every_concept_has_one_row(self):
         with (DATA / "sozluk" / "kavram.csv").open(encoding="utf-8", newline="") as file:
             count = collections.Counter(row["kavram_id"] for row in csv.DictReader(file))
         self.assertEqual([concept for concept, rows in count.items() if rows > 1], [])
+
+    def test_no_half_names(self):
+        dictionary = Dictionary()
+        self.assertEqual([c for c, row in dictionary.concepts.items() if row["ad_en"].endswith("\\")], [])
+        self.assertIsNone(dictionary.name_tr("E370"), "the app showed this additive as \"1\"")
 
     def test_merged_concepts_keep_the_parents_of_both_rows(self):
         parents = {c: set(row["parents"]) for c, row in Dictionary().concepts.items()}

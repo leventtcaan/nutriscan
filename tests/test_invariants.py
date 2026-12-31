@@ -235,5 +235,20 @@ def insert_ingredient(text, token, rng):
     return f"{head}{sep}{rest}" if sep else rest.lstrip()
 
 
+class UnreadHeadTest(unittest.TestCase):
+    """D3: "ekmek harcı (E300)" is taken for the job of the additive, but nobody has read the words "ekmek harcı"."""
+
+    def test_an_unread_head_of_e_numbers_keeps_the_label_uncertain(self):
+        self.assertEqual(outcome("Şeker, su. Glutensiz.", "colyak"), "Engel bulunmadı")
+        for head in ("ekmek harcı", "arpa şehriye", "zxqv"):
+            with self.subTest(head):
+                result = run(f"Şeker, {head} (E300). Glutensiz.")["colyak"]
+                self.assertEqual(result["sonuc"], "Doğrulanamadı")
+                self.assertIn(head, result["kurallar"][-1]["neden"])
+
+    def test_a_job_the_dictionary_knows_is_read(self):
+        self.assertEqual(outcome("Şeker, renklendirici (E102). Glutensiz.", "colyak"), "Engel bulunmadı")
+
+
 if __name__ == "__main__":
     unittest.main()
