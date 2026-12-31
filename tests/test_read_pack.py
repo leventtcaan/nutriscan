@@ -170,6 +170,24 @@ class EndpointTest(unittest.TestCase):
             with self.subTest(str(body)[:40]):
                 self.ask(client, 422, **body)
 
+    def test_a_refusal_names_the_limit_that_was_passed(self):
+        client = self.app(reader())
+        for path, body, said in ((URL, {"photos": []}, "En az 1 "), (URL, {"photos": [JPEG] * 6}, "En fazla 5 "),
+                                 (URL, {"photos": ["a" * 2_000_001]}, "en fazla 2.000.000 karakter"),
+                                 (URL, {"photos": [JPEG], "barcode": "abc"}, "8-14 rakam"),
+                                 ("/v1/products", {"front_text": "x" * 2001}, "en fazla 2.000 karakter"),
+                                 ("/v1/products", {"front_text": "x"}, "en az 2 karakter"),
+                                 ("/v1/products", {}, "yalnız biri"),
+                                 ("/v1/lists", {"name": "x" * 121}, "en fazla 120 karakter"),
+                                 ("/v1/alternatives", {"category": "bisküvi", "conditions": ["colyak"]}, "en:biscuits"),
+                                 ("/v1/analyses", {"ingredients_text": "x" * 8001, "conditions": ["colyak"]}, "en fazla 8.000 karakter"),
+                                 ("/v1/analyses", {"ingredients_text": "x", "conditions": []}, "En az 1 "),
+                                 ("/v1/analyses", {"ingredients_text": "x", "conditions": ["Çö"]}, "küçük ASCII harfler")):
+            with self.subTest(path, body=str(body)[:40]):
+                response = client.post(path, json=body)
+                self.assertEqual(response.status_code, 422)
+                self.assertIn(said, response.json()["detail"])
+
     def test_a_photo_may_be_larger_than_other_requests_but_not_without_end(self):
         client = self.app(reader())
         large = base64.b64encode(b"\xff\xd8\xff" + b"a" * 600_000).decode()
