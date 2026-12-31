@@ -100,4 +100,13 @@ class ReadingGeometryTest {
     assertEquals(0.0, ReadingGeometry.line(words, words[0].second, Double.NaN)!!.confidence, 0.0)
     assertEquals(1.0, ReadingGeometry.line(words, words[0].second, 1.2)!!.confidence, 0.0)
   }
+
+  @Test fun decodesAsLittleAsPossibleButNeverBelowTheSizeThatIsRead() {
+    // A 12 MP photo must not shrink to 2000 pixels on the way: small print would be half as high as on newer phones.
+    assertEquals(1, ReadingGeometry.sampleSize(4000, 3000))
+    assertEquals(1, ReadingGeometry.sampleSize(3000, 4000))
+    assertEquals(1, ReadingGeometry.sampleSize(1200, 1600))
+    assertEquals(2, ReadingGeometry.sampleSize(8000, 6000))
+    assertEquals(4, ReadingGeometry.sampleSize(16000, 100))
+  }
 }

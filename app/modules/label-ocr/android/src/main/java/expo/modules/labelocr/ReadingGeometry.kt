@@ -79,6 +79,13 @@ object ReadingGeometry {
     }
   }
 
+  /** The power of two a decoder may shrink by and still give the size we read; the rest is scaled afterwards. */
+  fun sampleSize(width: Int, height: Int): Int {
+    var sample = 1
+    while (max(width, height) / (sample * 2) >= MAX_PHOTO_SIDE) sample *= 2
+    return sample
+  }
+
   /** A word that was read is never dropped: without a place of its own it stands at the place of its line. */
   fun line(words: List<Pair<String, OcrBox?>>, place: OcrBox, confidence: Double): OcrLine? {
     val read = words.filter { (text) -> text.isNotBlank() }.map { (text, box) -> OcrWord(text, box ?: place) }
