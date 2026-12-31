@@ -30,13 +30,14 @@ beforeEach(() => {
 });
 
 describe('"Profil"', () => {
-  it('shows whose phone this is, and leaves the others to "Aile" next to it', async () => {
+  it('shows whose phone this is, and the others at home below', async () => {
     const handlers = props();
     await render(<MeScreen client={client()} {...handlers} />);
     await fireEvent.press(screen.getByRole('button', { name: t('me.editLabel', { name: t('who.selfShort') }) }));
     expect(handlers.onPerson).toHaveBeenCalledWith('1');
-    expect(screen.queryByRole('button', { name: /^Annem\./ })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: `${t('me.family')}. Annem, Elif` }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Annem\./ }));
+    expect(handlers.onPerson).toHaveBeenLastCalledWith('2');
+    await fireEvent.press(screen.getByRole('button', { name: t('me.family') }));
     expect(handlers.onSection).toHaveBeenCalledWith('family');
   });
 

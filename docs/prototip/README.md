@@ -65,9 +65,7 @@ Uygulamaya geçirirken bire bir HTML/CSS çevirisi beklenmez; yerel bileşenler,
 - **Ayarlar (29 Aralık):** açık/koyu/otomatik görünüm (yalnız uygulama için), kendiliğinden okuma, ön yüzden tanıma, ışık, kamera izni, ürün listesini yenileme, tanıtımı
   yeniden izleme.
 - **Resimli listeler (29 Aralık):** Ürünler'de paketin resmi, köşesinde sonuç işareti vardır. Resimler Open Food Facts'ten gelir (CC BY-SA), ürün ekranında kaynağı yazar.
-- **Profil ve Aile (31 Aralık):** kişi listesi yalnız Aile'dedir. Profil'de telefonun sahibi ve "Aileyi yönet" satırı (altında ötekilerin adları) durur.
 - **Eksik sayı söylenir (31 Aralık):** ana sayfadaki kart ve Profil'deki dört sayı, cevap beklerken ya da alınamadığında bunu yazar; sıfır "bir şey çıkmadı" diye okunmaz.
-  "Değerleri iyi" yerine "Çoğu değer düşük" yazar: yağ, doymuş yağ, şeker ve tuzdan en az üçü düşüktür.
 - **Her sonucun nedeni yanında (28 Aralık):** listelerde ve kişi satırlarında sonucun altında hangi kelimeye dayandığı yazar. Adı olmayan ürüne ilk iki içeriği ad olur.
 - **İçerikler (28 Aralık):** hastalık sekmeleri yerine tek liste; her durum kendi başlığında, kimin için olduğu altında. Bugün bakılanlar da sayılır.
 - **Ayarlar (28 Aralık):** "Sonuçlar ne demek?" ve "Kaynaklar" eklendi. Kaynak listesini kural tablosuyla karşılaştıran bir test vardır (`app/__tests__/sources.test.ts`).

@@ -46,7 +46,7 @@ export function MeScreen({ client = api, onSection, onScan, onPerson, onHistory,
   const people = readyPeople(session);
   // The one without a name is whoever holds the phone.
   const self = session.people.find(({ name, guest }) => name === null && !guest) ?? session.people.find(({ guest }) => !guest);
-  const others = session.people.filter((person) => person !== self).map(displayName).join(', ');
+  const others = session.people.filter((person) => person !== self);
   const outcomes = entries.map((entry) => outcomeOf(entry, people, conditions));
   // Without these two lines the numbers would read as the whole.
   const waiting = entries.filter(({ id }) => evaluator.isPending(id)).length;
@@ -78,20 +78,28 @@ export function MeScreen({ client = api, onSection, onScan, onPerson, onHistory,
           <Button variant="soft" label={t('me.edit')} accessibilityLabel={t('me.editLabel', { name: displayName(self) })} onPress={() => onPerson(self.id)} />
         </View>
       )}
-      <View style={styles.gap} />
-      <CardRow first last>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={[t('me.family'), others].filter(Boolean).join('. ')}
-          onPress={() => onSection('family')}
-          style={({ pressed }) => [styles.row, pressed && styles.dimmed]}
-        >
-          <View style={styles.icon}><Icon name="family" color={colors.text} /></View>
-          <View style={styles.fill}>
-            <Text style={[typography.heading, { color: colors.text }]}>{t('me.family')}</Text>
-            {others !== '' && <Text maxFontSizeMultiplier={1.7} style={muted}>{others}</Text>}
-          </View>
-          <Icon name="forward" size={18} color={colors.muted} />
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.section, styles.head, { color: colors.text }]}>{t('me.home')}</Text>
+      {others.map((person, index) => (
+        <CardRow key={person.id} first={index === 0} last={false}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${displayName(person)}. ${names(person.conditions)}`}
+            onPress={() => onPerson(person.id)}
+            style={({ pressed }) => [styles.row, pressed && styles.dimmed]}
+          >
+            <Avatar person={person} size={40} />
+            <View style={styles.fill}>
+              <Text style={[typography.heading, { color: colors.text }]}>{displayName(person)}</Text>
+              <Text maxFontSizeMultiplier={1.7} style={muted}>{names(person.conditions)}</Text>
+            </View>
+            <Icon name="forward" size={18} color={colors.muted} />
+          </Pressable>
+        </CardRow>
+      ))}
+      <CardRow first={others.length === 0} last>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('me.family')} onPress={() => onSection('family')} style={({ pressed }) => [styles.row, pressed && styles.dimmed]}>
+          <View style={styles.icon}><Icon name="family" color={colors.accent} /></View>
+          <Text style={[typography.heading, styles.fill, { color: colors.accent }]}>{t('me.family')}</Text>
         </Pressable>
       </CardRow>
       {entries.length > 0 && (
