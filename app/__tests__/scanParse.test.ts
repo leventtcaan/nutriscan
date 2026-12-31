@@ -215,6 +215,25 @@ describe('nutrition table', () => {
     expect(label(table(['100 g', 0.3, 0.5, 0.1], ['Tuz (g) <0,01', 0.33, 0.1, 0.5])).nutrition).toEqual({});
   });
 
+  it.each([
+    ['Tuz 80 mg', '0,08'], ['Tuz 80mg', '0,08'], ['Tuz (mg) 80', '0,08'],
+    ['Tuz 80 g', '80'], ['Tuz 80', '80'], ['Tuz >0,5 g', undefined], ['Tuz ≥0,5 g', undefined], ['Tuz <0,5 g', undefined],
+  ])('reads the explicit unit and respects limits in %s', (salt, expected) => {
+    expect(label(rows('İçindekiler: Un.', 'Besin değerleri', '100 g ürün başına ortalama', salt)).nutrition.salt_g).toBe(expected);
+  });
+
+  it.each([['80 mg', '0,08'], ['> 0,5 g', undefined], ['≥0,5 g', undefined]])('reads the table cell %s', (salt, expected) => {
+    expect(label(table(['100 g', 0.3, 0.5, 0.1], ['Tuz', 0.33, 0.1, 0.2], [salt, 0.33, 0.5, 0.1])).nutrition.salt_g).toBe(expected);
+  });
+
+  it('uses the unit and comparison sign of the chosen column within a row', () => {
+    const row = line('Tuz 50 mg > 0,5 g', 0.33, 0.1, 0.8);
+    const title = (index: number) => line('100 g', 0.3, row.words[index].box.x, row.words[index].box.width);
+    const salt = (index: number) => label(reading([line('İçindekiler: Un.', 0.1), title(index), row])).nutrition.salt_g;
+    expect(salt(4)).toBeUndefined();
+    expect(salt(1)).toBe('0,05');
+  });
+
   describe('fat', () => {
     const at100 = (...cells: [string, number, number, number][]) => label(table(['100 g', 0.3, 0.5, 0.1], ...cells)).nutrition;
 

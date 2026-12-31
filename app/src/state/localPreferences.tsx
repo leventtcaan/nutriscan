@@ -6,6 +6,7 @@ import { deviceFiles } from '../features/pantry/deviceFiles';
 import { evaluator } from '../features/pantry/evaluations';
 import { getPantry } from '../features/pantry/pantry';
 import { forgetEverything } from '../features/results/photo';
+import { forgetWords } from '../features/results/wordStore';
 import { updateSession, useSession } from './session';
 import { changeSettings, DEFAULTS } from './settings';
 import { dropExpiredGuests, loadPeople } from './people';
@@ -118,6 +119,7 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
 
   async function erase() {
     setErasing(true);
+    forgetWords();
     try {
       await deviceStorage.clearProfile();
       await getPantry().erase();
@@ -125,6 +127,8 @@ export function LocalPreferencesProvider({ children }: { children: ReactNode }) 
       forgetEverything();
       await eraseTrip();
       await deviceStorage.clearInformation();
+      // A screen may have asked for more words while the files were being cleared.
+      forgetWords();
       changeSettings(DEFAULTS);
       setStatus('pending');
     } finally {

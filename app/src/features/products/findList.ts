@@ -7,29 +7,36 @@ import { byBarcode, type Recognised } from './identify';
 
 /** The contract's limit (openapi.yaml). */
 const LONGEST = 120;
+const RETRY_MS = 60_000;
 
 /** True for a product we can name while nobody recorded what is in it. */
 export const lacksList = ({ name, found }: Pick<Recognised, 'name' | 'found'>): boolean => (
   /\p{L}{2}/u.test(name ?? '') && (found === null || (found.in === 'record' && !found.record.ingredients_text)));
 
 /** One search for one product, however many screens ask for it. */
-let searches = new Map<string, Promise<Recognised | null>>();
-export const forgetSearches = () => { searches = new Map(); };
+const searches = new Map<string, { answer: Promise<Recognised | null>; until: number }>();
+export const forgetSearches = () => searches.clear();
 
 /**
  * The same product with its ingredients: from our own list, else from a page on the web. Only the name and the brand leave
- * the phone. Null when there are none to be found, or no connection; the next one to ask then tries again. Never rejects.
+ * the phone. A miss is tried again after a minute, a failed request at the next ask. Never rejects.
  */
 export function withList(product: Recognised, client: ApiClient = api): Promise<Recognised | null> {
   const key = [product.barcode, product.brand, product.name].join('|');
   const running = searches.get(key);
-  if (running) return running;
-  const search = find(product, client).catch(() => {
-    searches.delete(key);
-    return null;
-  });
+  if (running && Date.now() < running.until) return running.answer;
+  const search = {
+    until: Infinity,
+    answer: find(product, client).then((found) => {
+      if (!found) search.until = Date.now() + RETRY_MS;
+      return found;
+    }, () => {
+      if (searches.get(key) === search) searches.delete(key);
+      return null;
+    }),
+  };
   searches.set(key, search);
-  return search;
+  return search.answer;
 }
 
 async function find(product: Recognised, client: ApiClient): Promise<Recognised | null> {
