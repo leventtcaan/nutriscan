@@ -17,6 +17,7 @@ const asking = new Set<string>();
 const failed = new Set<string>();
 const listeners = new Set<() => void>();
 let version = 0;
+let erased = 0;
 
 function changed() {
   version += 1;
@@ -68,13 +69,17 @@ export async function askWords(words: readonly string[], client: ApiClient): Pro
   // One word the service cannot take would cost the others their answer.
   const missing = words.filter((word) => word.length <= MAX_LENGTH && /\p{L}/u.test(word) && !told.has(word) && !asking.has(word) && !failed.has(word));
   if (missing.length === 0) return;
+  const before = erased;
   missing.forEach((word) => asking.add(word));
   changed();
   const parts = Array.from({ length: Math.ceil(missing.length / PER_REQUEST) }, (_, index) => missing.slice(index * PER_REQUEST, (index + 1) * PER_REQUEST));
   await Promise.all(parts.map(async (part) => {
     try {
-      (await explain(part)).forEach((meaning) => told.set(meaning.word, meaning));
+      const meanings = await explain(part);
+      if (before !== erased) return;
+      meanings.forEach((meaning) => told.set(meaning.word, meaning));
     } catch {
+      if (before !== erased) return;
       part.forEach((word) => failed.add(word));
     }
     part.forEach((word) => asking.delete(word));
@@ -86,6 +91,7 @@ export async function askWords(words: readonly string[], client: ApiClient): Pro
 export const retryWords = () => failed.clear();
 
 export function forgetWords() {
+  erased++;
   told.clear();
   asking.clear();
   failed.clear();

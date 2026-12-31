@@ -8,7 +8,7 @@ from . import config
 from .matching import Dictionary, Match
 from .matching.semantic import SemanticMatcher
 from .rules import active_rules, evaluate, load_rules
-from .text import Mention, flatten, fold, is_instruction, load_patterns, normalize, partitions, split_label
+from .text import Mention, flatten, fold, is_instruction, load_patterns, normalize, partitions, split_label, title_of
 from .types import SEVERITY_BY_LABEL as SEVERITY
 
 
@@ -114,6 +114,15 @@ def _named_source(dictionary: Dictionary, norm: str) -> Match | None:
     return Match(concept_id, "fuzzy", round(len(said[0]) / (len(norm) + 1), config.MATCH_SCORE_DECIMALS), said[0])
 
 
+def _source_in_title(dictionary: Dictionary, title: str) -> list[tuple[Mention, Match]]:
+    """"Buğday unu İçindekiler: …": a name is no ingredient, so it decides nothing. But a label whose own name says wheat
+    must not come out clear: the line joins as something nobody settled. "Ekmek" or "Glutensiz un" names no source."""
+    if _not_an_ingredient(normalize(title)):
+        return []
+    lines = [Mention(raw=line.strip(), norm=normalize(line)) for line in title.split("\n") if normalize(line)]
+    return [(line, Match(method="abstain")) for line in lines if _named_source(dictionary, line.norm)]
+
+
 def match_all(dictionary: Dictionary, mentions: list[Mention],
               semantic: SemanticMatcher | None = None) -> list[tuple[Mention, Match]]:
     out = []
@@ -122,8 +131,8 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
         if m.children:
             children = [dictionary.match(c.norm) for c in m.children]
             # Only a bare qualifier names the source: an unread child or a declaration ("buğday içerir") does not.
-            # Specialising can open an exemption, so only a head the dictionary read with certainty is specialised.
-            if (x.method in CERTAIN_HEAD_METHODS and all(c.concept_id for c in children)
+            # Specialising can open an exemption, so head and source must both have been read with certainty.
+            if (x.method in CERTAIN_HEAD_METHODS and all(c.concept_id and c.method in CERTAIN_HEAD_METHODS for c in children)
                     and not any(c.declared for c in m.children)):
                 concept_id = dictionary.specialise(x.concept_id, [c.concept_id for c in children])
                 if concept_id != x.concept_id:
@@ -149,14 +158,15 @@ def analyze(ingredients_text: str, nutrition: dict, liquid: bool, conditions: li
     mentions, may, full = split_label(ingredients_text)
     dictionary = dictionary.for_label([m.norm for m in flatten([*mentions, *may])])
     mentions += _lines_before_warning(dictionary, may)
-    matched = match_all(dictionary, mentions, semantic)
+    titled = _source_in_title(dictionary, title_of(ingredients_text))
+    matched = match_all(dictionary, mentions, semantic) + titled
     may_matched = match_all(dictionary, may, semantic)
     results = evaluate(dictionary, matched, may_matched, full, nutrition, liquid, conditions, rules)
     if semantic is not None:
         # Method B may raise risk, never lower it (red lines 1 and 3): per condition, method A's result stands when
         # B's is milder (on a tie B's reasons are kept: they also name what C5 matched). This holds whatever the
         # rule table's defaults and dependencies are.
-        lexical = evaluate(dictionary, match_all(dictionary, mentions), match_all(dictionary, may), full, nutrition,
+        lexical = evaluate(dictionary, match_all(dictionary, mentions) + titled, match_all(dictionary, may), full, nutrition,
                            liquid, conditions, rules)
         results = {cond: results[cond] if SEVERITY[results[cond]["sonuc"]] >= SEVERITY[lexical[cond]["sonuc"]]
                    else lexical[cond] for cond in results}

@@ -429,16 +429,17 @@ it('reaches the words and the settings from the profile, and comes back to it', 
   }
 });
 
-it('compares two products from the history and opens one of them', async () => {
+it('compares an open product with one from the history and opens one of them', async () => {
   localValues.set(INFORMATION_KEY, '1');
   localValues.set(PROFILE_KEY, '["colyak"]');
   await getPantry().load();
   const biscuit = { shelf: 'buy', basis: 'per_100g', complete: true } as const;
   await getPantry().add({ ...biscuit, name: 'Bir', ingredientsText: 'Pirinç unu', nutrition: { sugars_g: '2' } });
   await getPantry().add({ ...biscuit, name: 'İki', ingredientsText: 'Mısır', nutrition: { sugars_g: '9' } });
-  const navigation = await renderRouter(routes, { initialUrl: '/history' });
-  await press(t('compare.start'));
-  for (const row of await screen.findAllByTestId('pantry-item')) await fireEvent.press(row);
+  const [{ id }] = getPantry().get().products;
+  const navigation = await renderRouter(routes, { initialUrl: `/history?compare=${id}` });
+  const other = (await screen.findAllByTestId('pantry-item')).find((row) => !row.props.accessibilityState?.checked && !row.props.accessibilityState?.selected);
+  await fireEvent.press(other!);
   await press(t('compare.show'));
   await waitFor(() => expect(navigation.getPathname()).toBe('/compare'));
   expectCleanScreen();
