@@ -35,6 +35,15 @@ describe('keeping products on the phone', () => {
     expect(new Set(pantry.get().products.map(({ id }) => id)).size).toBe(2);
   });
 
+  it('does not show the front of another pack after the product was replaced', async () => {
+    const pantry = createPantry(memoryFiles().api);
+    const { id } = await pantry.add({ ...product, barcode: '1', picture: 'data:image/jpeg;base64,AA' });
+    await pantry.update(id, { barcode: '1', ingredientsText: 'Pirinç' });
+    expect(pantry.get().products[0].picture).toBe('data:image/jpeg;base64,AA');
+    await pantry.update(id, { barcode: '2' });
+    expect(pantry.get().products[0]).toMatchObject({ barcode: '2', picture: undefined });
+  });
+
   it('updates in place, replaces the photo copy and moves shelves', async () => {
     const { api, files } = memoryFiles();
     const pantry = createPantry(api);

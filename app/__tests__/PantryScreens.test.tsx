@@ -142,6 +142,23 @@ describe('"Hangi rafa?"', () => {
     else expect(same).toEqual(original);
   });
 
+  it.each([
+    ['the name the user typed', 'Yeni ad', 'Yeni ad'],
+    ['the stored name when none was typed', null, 'Işık Bisküvi'],
+  ])('after "Değiştir" the product has %s', async (_, typed, expected) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await getPantry().add({ ...product, name: 'Işık Bisküvi', barcode: '869' });
+    startFromLabel({ ...label, pack: { barcode: '869', name: 'ISIK BISKUVI 100 G' } });
+    const onSaved = jest.fn();
+    await render(<SaveScreen onSaved={onSaved} onCancel={jest.fn()} />);
+    if (typed) await fireEvent.changeText(screen.getByLabelText(t('save.nameLabel')), typed);
+    await fireEvent.press(screen.getByRole('button', { name: 'Favoriler' }));
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    await act(async () => { alert.mock.lastCall![2]!.find(({ text }) => text === t('save.replace'))!.onPress?.(); });
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(getPantry().get().products.map(({ name }) => name)).toEqual([expected]);
+  });
+
   it('cannot be left halfway, and does not navigate once it is gone', async () => {
     startFromLabel(label);
     let copied!: () => void;
@@ -225,6 +242,29 @@ describe('a product in "Dolap"', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('says that the list could not be opened, not that the product is gone, and tries again', async () => {
+    const { id } = await getPantry().add(product);
+    const stored = memory.files.get('pantry.json')!;
+    memory.files.set('pantry.json', '{"version":2,"products":[]}');
+    connectPantry(createPantry(memory.api, () => clock));
+    await render(<ProductScreen id={id} {...props()} />);
+    expect(await screen.findByText(t('pantry.loadError'))).toBeTruthy();
+    expect(screen.queryByText(t('product.missing'))).toBeNull();
+    memory.files.set('pantry.json', stored);
+    await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
+    expect(await screen.findByRole('header', { name: product.name })).toBeTruthy();
+  });
+
+  it('reads out a picture only when there is one', async () => {
+    const { id } = await getPantry().add(product);
+    const view = await render(<ProductScreen id={id} {...props()} />);
+    expect(screen.queryByRole('image')).toBeNull();
+    await view.unmount();
+    const front = await getPantry().add({ ...product, name: 'Süt', picture: 'data:image/jpeg;base64,AA' });
+    await render(<ProductScreen id={front.id} {...props()} />);
+    expect(screen.getByRole('image', { name: t('product.photo', { name: 'Süt' }) })).toBeTruthy();
   });
 
   it('puts looking at the label again first at 60 days', async () => {
