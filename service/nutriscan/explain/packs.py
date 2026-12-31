@@ -10,6 +10,7 @@ import math
 import os
 import re
 import threading
+import time
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -55,9 +56,21 @@ def deepseek(api_key: str, model: str) -> Callable[[str, list[str]], str]:
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
         request = urllib.request.Request(_URL, json.dumps(body).encode(), {"Authorization": f"Bearer {api_key}",
                                                                            "Content-Type": "application/json"})
+        give_up = time.monotonic() + _TIMEOUT_S
         with urllib.request.urlopen(request, timeout=_TIMEOUT_S) as response:
-            return json.loads(response.read(_MAX_ANSWER_BYTES))["choices"][0]["message"]["content"]
+            return json.loads(read_until(give_up, response, _MAX_ANSWER_BYTES))["choices"][0]["message"]["content"]
     return ask
+
+
+def read_until(give_up: float, response, most: int) -> bytes:
+    """At most `most` bytes of the answer. The timeout of a connection starts again with every byte, so an answer that drips
+    would hold its slot without end."""
+    body = b""
+    while len(body) < most and (part := response.read1(most - len(body))):
+        body += part
+        if time.monotonic() > give_up:
+            raise TimeoutError
+    return body
 
 
 def clean(value, limit):

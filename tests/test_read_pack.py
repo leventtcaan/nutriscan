@@ -1,13 +1,17 @@
 """A package nobody knows is read from its photo by a language model (Ö-28). It copies what is printed; the rules decide."""
 import base64
 import json
+import threading
+import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
 from api_fixtures import DICTIONARY, conditions_file, reviewed_rows
 from fastapi.testclient import TestClient
 from nutriscan.api import create_app
 from nutriscan.api.settings import SettingsError, load
+from nutriscan.explain import packs
 from nutriscan.explain.packs import PackReader, PackUnreadable, reader_from_env
 from test_api_contract import response_schema, validator
 from test_api_settings import SERVER
@@ -81,6 +85,34 @@ class ReaderTest(unittest.TestCase):
         self.assertTrue(load({**SERVER, "NUTRISCAN_PACKS_API_KEY": "k", "NUTRISCAN_PACKS_MODEL": "m", "NUTRISCAN_PACKS_DSN": "d"}).is_server)
         with self.assertRaises(SettingsError):
             load({**SERVER, "NUTRISCAN_PACKS_MODELL": "m"})
+
+
+class DrippingHandler(BaseHTTPRequestHandler):
+    """Sends blank lines without end, as some providers do while the model is still busy."""
+
+    def do_POST(self):
+        self.send_response(200)
+        self.end_headers()
+        try:
+            for _ in range(200):
+                self.wfile.write(b"\n")
+                time.sleep(0.05)
+        except OSError:
+            pass
+
+    def log_message(self, *_):
+        pass
+
+
+class DeadlineTest(unittest.TestCase):
+    def test_an_answer_that_drips_is_given_up(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), DrippingHandler)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        with mock.patch.object(packs, "_URL", f"http://127.0.0.1:{server.server_port}/"), mock.patch.object(packs, "_TIMEOUT_S", 0.5):
+            with self.assertRaises(TimeoutError):
+                packs.deepseek("k", "m")("", [JPEG])
 
 
 class EndpointTest(unittest.TestCase):
