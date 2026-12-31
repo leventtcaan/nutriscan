@@ -11,7 +11,9 @@ import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { findForbidden } from '../src/i18n/forbidden';
 import { t } from '../src/i18n';
 import { getSession, resetSession, startFromRecord, updateSession } from '../src/state/session';
+import { changeSettings, DEFAULTS } from '../src/state/settings';
 import { clearTrip, getTrip } from '../src/state/trip';
+import { askWords } from '../src/features/results/wordStore';
 import { memoryFiles } from './memoryPantryFiles';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
@@ -39,6 +41,19 @@ beforeEach(() => {
   resetSession();
   clearTrip();
   forgetSearches();
+});
+
+it('asks nobody on the web once the language model is switched off, and still looks in our own list', async () => {
+  changeSettings({ readUnknown: 'off' });
+  const api = client();
+  expect(await withList(product, api)).toBeNull();
+  expect(api.findList).not.toHaveBeenCalled();
+  await askWords(['laktalbumin'], { ...api, explainWords: api.findList } as never);
+  expect(api.findList).not.toHaveBeenCalled();
+  changeSettings({ readUnknown: 'no' });
+  forgetSearches();
+  expect(await withList(product, api)).not.toBeNull();
+  changeSettings(DEFAULTS);
 });
 
 it('knows which product still needs its ingredients', () => {
@@ -75,6 +90,30 @@ describe('looking for the ingredients', () => {
 
   it('gives nothing where the service has no search', async () => {
     expect(await withList(product, client({ findList: undefined }))).toBeNull();
+  });
+
+  it('shares a pending search, retries a miss after a minute and keeps a hit', async () => {
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(0);
+    try {
+      let finish!: (value: null) => void;
+      const api = client({ findList: jest.fn().mockReturnValueOnce(new Promise((done) => { finish = done; })).mockResolvedValue(listed) });
+      const first = withList(product, api);
+      clock.mockReturnValue(70_000);
+      expect(withList(product, api)).toBe(first);
+      finish(null);
+      await expect(first).resolves.toBeNull();
+      clock.mockReturnValue(129_999);
+      await expect(withList(product, api)).resolves.toBeNull();
+      expect(api.findList).toHaveBeenCalledTimes(1);
+      clock.mockReturnValue(130_000);
+      const hit = await withList(product, api);
+      expect(hit).toMatchObject({ found: { record: { ingredients_text: listed.ingredients_text } } });
+      clock.mockReturnValue(200_000);
+      await expect(withList(product, api)).resolves.toBe(hit);
+      expect(api.findList).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
   });
 });
 

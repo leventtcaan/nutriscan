@@ -17,14 +17,16 @@ export function TextScreen({ onSubmit, onBack }: { onSubmit: () => void; onBack:
   const [focused, setFocused] = useState(false);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   // Kept outside React state: typing must not redraw the screen on every key.
-  const text = useRef(session.unsentText ?? session.draft.ingredientsText);
+  // A product known by its name alone has no list yet. Its name must not stand here to be confirmed as one.
+  const nameOnly = session.record !== null && !session.record.ingredients_text;
+  const text = useRef(session.unsentText ?? (nameOnly ? '' : session.draft.ingredientsText));
   const initial = useRef(text.current).current;
   const submitted = useRef(false);
-  const unread = unreadLines(session);
-  const unknown = unknownMentionTexts(session.analysis);
+  const unread = !nameOnly && unreadLines(session);
+  const unknown = nameOnly ? [] : unknownMentionTexts(session.analysis);
 
   useEffect(() => () => {
-    if (!submitted.current && text.current !== getSession().draft.ingredientsText) updateSession({ unsentText: text.current });
+    if (!submitted.current && text.current !== initial) updateSession({ unsentText: text.current });
   }, []);
 
   function submit() {

@@ -65,6 +65,8 @@ export function CompareScreen({ first, second, client = api, onOpen, onBack }: C
   const known = rows.filter((row) => row.first !== null && row.second !== null).length;
   const [title, body] = refused.length === 2 ? [t('compare.neither'), t('compare.refusedBody')]
     : refused.length === 1 ? [t('compare.refused', { name: refused[0].product.name }), t('compare.refusedBody')]
+      // Until both are answered, fewer grams must not read as the better choice.
+      : outcomes.some((outcome) => !outcome) ? [t('compare.waiting'), t('compare.waitingBody')]
       : !alike ? [t('compare.unlike'), t('compare.unlikeBody')]
         : known === 0 ? [t('compare.unknown'), t('compare.unknownBody')]
           : lower('first') === lower('second') ? [t('compare.even'), t('compare.numbersBody')]

@@ -6,7 +6,7 @@ import { displayText } from '../../i18n/displayText';
 import { nutrientLabel } from '../review/reviewModel';
 import { resultWords } from './marks';
 import {
-  additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, coverageText, lowAmount, OUTCOME_SEVERITY, summaryStrip,
+  additionalMissingNutrition, allUnverifiedSameCause, type CardLine, cardLine, coverageText, lowAmount, OUTCOME_SEVERITY, type ShownResult, summaryStrip,
 } from './outcomeExplanation';
 
 import { type OpenAnswer, openAnswer, openOrder } from './openAnswer';
@@ -119,7 +119,11 @@ export function viewFromAnalysis(
     const label = t(`outcome.${outcome}`);
     const low = lowAmount(result, mentions);
     const open = openAnswer(result, mentions, nutrient);
-    const headline = open?.headline ?? null;
+    const words = outcome === 'UNVERIFIED' ? [] : [...new Set(resultWords(result, mentions)
+      .map(({ name: word, mayContain }) => (mayContain ? t('results.mayContain', { word }) : word)))];
+    // Nobody has seen the list yet. The outcome stands, and what it rests on is said before it.
+    const named = (result as ShownResult).partial === 'name' && words.length > 0;
+    const headline = open?.headline ?? (named ? t('record.nameHas', { word: words[0] }) : null);
     const line = cardLine(result, mentions, nutrient);
     return {
       conditionId,
@@ -129,9 +133,8 @@ export function viewFromAnalysis(
       label,
       headline,
       open,
-      words: result.outcome === 'UNVERIFIED' ? [] : [...new Set(resultWords(result, mentions)
-        .map(({ name: word, mayContain }) => (mayContain ? t('results.mayContain', { word }) : word)))],
-      line: low ? { text: t('results.lowNote'), action: null } : { text: open?.line ?? line.text, action: open?.kind === 'absent' || open?.kind === 'asking' ? null : line.action },
+      words: named ? [] : words,
+      line: named ? { text: t('record.nameFound'), action: null } : low ? { text: t('results.lowNote'), action: null } : { text: open?.line ?? line.text, action: open?.kind === 'absent' || open?.kind === 'asking' ? null : line.action },
       missingNutrition: additionalMissingNutrition(result, nutrient),
       scopeNote: outcome === 'NO_ISSUE_FOUND' ? t('results.noIssueScope') : null,
       limitNote: low ? t(`results.lowLimit.${low.what}`, { per: low.per }) : limitNote(result),

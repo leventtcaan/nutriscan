@@ -6,7 +6,8 @@
 ## Yayını durduranlar
 | | Ne | Bugün | Ne yapılmalı |
 |---|---|---|---|
-| ⛔ | **Onaylı kural** | Etkin kural yok, her sonuç "Doğrulanamadı" | İki kişilik inceleme (PLAN › Kural onayı) |
+| ⛔ | **Onaylı kural** | Yalnız çölyak ve laktoz satırları etkin; öteki durumlar "Doğrulanamadı" | İki kişilik inceleme (PLAN › Kural onayı) |
+| ⛔ | **Yapay zekâya gönderim** ([5.1.2](https://developer.apple.com/app-store/review/guidelines/): üçüncü taraf yapay zekâya veri için açık izin) | Fotoğraf izinle gidiyor. Ürün adı ve tanınmayan kelimeler **ayrıca sorulmadan** gidiyor | Tek bir açık izin ekranı ve Ayarlar'da hepsini kapatan bir seçenek |
 | ⛔ | **Xcode 26 ve iOS 26 SDK** zorunlu ([28 Nisan 2026'dan beri](https://developer.apple.com/news/upcoming-requirements/)) | Mac'te Xcode 16.1 var; buradan mağazaya yükleme kabul edilmez | Ya Xcode yükseltilir ya da Expo'nun bulut derlemesi kullanılır: [SDK 54 orada Xcode 26 ile derlenir](https://expo.dev/changelog/sdk-54), [ücretsiz planda 15 iOS derlemesi](https://expo.dev/pricing) yazıyor. `plugins/withoutInterfaceBuilder` Xcode 16.1 içindi, önce kaldırılıp denenmeli |
 | ⛔ | **Yayında çalışan servis** ([2.1](https://developer.apple.com/app-store/review/guidelines/): inceleme sırasında sunucu açık olmalı) | Yalnız bir Mac'te | `infra/yayin/` ve barındırma kararı |
 | ⛔ | **Açık rıza.** Sağlık verisi özel niteliklidir ve açık rıza ya da kanundaki başka bir şart ister ([6698, madde 6](https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6698.pdf)); "işleme" tanımı saklamadan yapılan işlemleri de kapsayacak kadar geniş (madde 3) | Uygulama rıza sormuyor | Hukukçuya sor; büyük olasılıkla ilk seçimden önce ayrı bir onay ekranı |
@@ -22,24 +23,25 @@
 | ⚠️ | Aynı kural | Dolap dosyaları uygulamanın belge klasöründe, yani **iCloud yedeğine girebilir**. Ürün adı ve rafı sağlık bilgisi sayılır mı, hukukçuya sor; en temizi klasörü yedek dışı bırakmak |
 | ❓ | [Tıbbi cihaz beyanı](https://developer.apple.com/help/app-store-connect/manage-app-information/declare-regulated-medical-device-status) | Kategori "Yiyecek ve İçecek" ve yalnız Türkiye'de yayımlanırsa beyan koşulu oluşmuyor görünüyor. Türk tıbbi cihaz mevzuatına **bakılmadı** |
 | ❓ | [Yaş derecelendirmesi](https://developer.apple.com/help/app-store-connect/reference/age-ratings/): "Medical or Treatment Information" ve "Health or Wellness Topics" | Dürüst cevap: ikisinden en az biri "var". Seyrek mi sık mı olduğuna kişi karar verir; derecelendirme 9+ ile 16+ arasında değişir |
-| ✅ | Üçüncü taraf yapay zekâya veri gönderilecekse açık izin (5.1.2) | Gönderilmiyor. LLM açıklaması açılırsa bu satır ⛔ olur |
 
 ## Gizlilik etiketi cevapları
 Apple "toplama"yı, verinin isteği anlık karşılamak için gerekenden **uzun süre** erişilebilir tutulması diye tanımlar; yalnız cihazda işlenen
 ya da isteğe yanıt verilip atılan veri bildirilmez ([tanım](https://developer.apple.com/app-store/app-privacy-details/)).
 
-**Cevap: "Veri toplanmıyor" (Data Not Collected).** Dayanağı:
+**"Veri toplanmıyor" cevabı artık doğru değil.** Listemizde olmayan paketin fotoğrafı bir yapay zekâ hizmetine gidiyor ve o hizmet saklayabilir.
+Önerilen bildirim: "Fotoğraflar" ve "Diğer kullanıcı içeriği" · uygulama işlevi · kimliğe bağlı değil · izleme için kullanılmıyor. Göndermeden
+önce hizmetin güncel koşullarıyla karşılaştırılmalı.
 
 | Veri | Uygulama gerçekten ne yapıyor? | Kod |
 |---|---|---|
-| Fotoğraf | Cihazda okunur, gönderilmez | `app/modules/label-ocr/ios/LabelReader.swift` |
+| Fotoğraf | Cihazda okunur. Tanınmayan paketinki izinle yapay zekâ hizmetine gider, bizde saklanmaz | `app/modules/label-ocr/`; `app/src/features/products/readUnknown.ts` |
+| Ürün adı, tanınmayan kelimeler | Aynı hizmete gider, kişi bilgisi olmadan | `service/nutriscan/explain/lists.py`, `words.py` |
 | Ad | Yalnız cihazda | `app/src/state/profileStorage.ts` |
 | Durumlar, metin, sayılar | Gönderilir, yanıttan sonra tutulmaz, günlüğe yazılmaz | `service/nutriscan/api/app.py`; `tests/test_api.py` › `PrivacyTest` |
 | IP adresi | Hız sınırı için birkaç dakika bellekte | `_RateLimiter` |
 | Analiz, reklam, çökme kaydı | Böyle bir paket yok | `app/package.json` |
 
-Bu cevap şu üçünden biri olursa **yanlış olur** ve değiştirilmelidir: sunucuda istek kaydı açılırsa, çökme ya da kullanım ölçüm paketi
-eklenirse, LLM açıklaması açılırsa. IP'nin birkaç dakika tutulması Apple'ın "anlık" tanımına girer mi sorusu ❓ açık; şüphede kalınırsa
+Sunucuda istek kaydı açılırsa ya da çökme ve kullanım ölçüm paketi eklenirse bildirim yeniden yazılmalıdır. IP'nin birkaç dakika tutulması Apple'ın "anlık" tanımına girer mi sorusu ❓ açık; şüphede kalınırsa
 "Diğer veriler · uygulama işlevi · kimliğe bağlı değil" diye bildirmek en dürüst yoldur.
 
 ⚠️ [Gizlilik bildirimi dosyası](https://docs.expo.dev/guides/apple-privacy/) (`PrivacyInfo.xcprivacy`): bugün üretilen iOS projesinde yok. Bazı sistem

@@ -94,10 +94,6 @@ export const removePerson = async (id: string) => apply(await deviceStorage.chan
   return { activeId: stored.activeId === id ? people[0].id : stored.activeId, people };
 }));
 
-export const activatePerson = async (id: string) => apply(await deviceStorage.changePeople((stored) => (
-  stored.activeId === id || !stored.people.some((person) => person.id === id) ? stored : { ...stored, activeId: id }
-)));
-
 /**
  * Takes conditions the service no longer knows out of every profile, and tells whose they were. A guest leaves instead:
  * the host cannot know that something is missing from what the guest gave them.
@@ -125,6 +121,11 @@ export function showPerson({ id, name, conditions }: Person): void {
     stored.activeId === id || !stored.people.some((person) => person.id === id) ? stored : { ...stored, activeId: id }
   )).catch(() => undefined);
 }
+
+/** "Annem" is what the family calls someone, not the name a stranger should read. */
+export const isFamilyWord = (name: string | null | undefined): boolean => (
+  [t('who.mother'), t('who.father'), t('who.child')].includes(name ?? '')
+);
 
 /** People the app can answer for; someone just added has no condition yet. */
 export function readyPeople({ people }: Pick<Session, 'people'>): Person[] {

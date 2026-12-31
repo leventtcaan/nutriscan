@@ -1,15 +1,11 @@
 import type { AnalysisResponse, ConditionResult } from '../../api/types';
 import { hasTranslation, t } from '../../i18n';
-import { displayText } from '../../i18n/displayText';
+import { displayText, listed } from '../../i18n/displayText';
 
 type Mentions = AnalysisResponse['mentions'];
 
 const MAX_WORDS = 3;
 const MAX_LENGTH = 40;
-
-const listed = (items: readonly string[]) => (
-  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ve ${items.at(-1)}`
-);
 
 /** What the open words could turn out to be; null where the question is how much and not whether. */
 const food = ({ condition_id }: ConditionResult): string | null => {

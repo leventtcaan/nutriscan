@@ -3,7 +3,7 @@
 headers = ["içindekiler", "bileşenler", "ingredients", "zutaten", "ingrédients", "ingredienti", "ingredientes", "ingrediënten",
            "składniki", "ingrediente", "состав", "съставки", "ingredienser"]
 claim_suffixes = ["ürün", "üründür"]
-negations = ["değil", "değildir"]
+negations = ["değil", "değildir", "olmayan", "olmadığı", "sayılmaz"]
 may_contain_verbs = ["içerebilir", "bulunabilir"]
 may_contain_prefix = ["eser miktarda", "eser miktarlarda", "iz miktarda", "iz miktarlarda"]
 list_conjunctions = ["ve", "veya"]

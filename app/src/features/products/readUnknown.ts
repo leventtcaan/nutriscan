@@ -93,6 +93,7 @@ export interface PackQuestion {
   front?: boolean;
   /** Barcodes of products the user said it is not. */
   not?: ReadonlySet<string>;
+  cancelled?: () => boolean;
 }
 
 /**
@@ -111,13 +112,13 @@ export async function readUnknown(uri: string, question: PackQuestion = {}, clie
   }
 }
 
-async function read(uri: string, { barcode, front = false, not }: PackQuestion, client: ApiClient, copies: typeof copiesOf, late: () => boolean): Promise<Recognised[]> {
+async function read(uri: string, { barcode, front = false, not, cancelled }: PackQuestion, client: ApiClient, copies: typeof copiesOf, late: () => boolean): Promise<Recognised[]> {
   try {
-    if (!client.readPack) return [];
+    if (!client.readPack || cancelled?.()) return [];
     const { photos, picture } = await copies(uri, front);
-    if (late()) return [];
+    if (late() || cancelled?.()) return [];
     const pack = await client.readPack({ photos, ...(barcode && { barcode }) });
-    if (!pack) return [];
+    if (!pack || late() || cancelled?.()) return [];
     const record: KnownProduct = { ...pack, barcode: pack.barcode ?? '', photo: picture };
     const own: Recognised = { barcode: record.barcode, name: record.name, brand: record.brand, picture, found: recordedDraft(record) ? { in: 'record', record } : null, read: true };
     if (pack.ingredients_text || barcode || !pack.name) return [own];

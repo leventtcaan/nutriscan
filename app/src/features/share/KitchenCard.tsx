@@ -59,7 +59,7 @@ export function KitchenCard({ language, foods, answers, onAnswers }: {
           {QUESTIONS.map((question) => (
             <Text key={question} style={[styles.text, !answers[question] && styles.open]}>{t(`kitchen.${question}.${answers[question] ?? 'open'}`)}</Text>
           ))}
-          <Text style={typography.note}>{t('kitchen.notChecked')}</Text>
+          <Text style={[typography.note, { color: fixed.ink }]}>{t('kitchen.notChecked')}</Text>
           <Pressable accessibilityRole="button" onPress={() => onAnswers({})} style={styles.again}>
             <Text style={styles.againText}>{t('kitchen.again')}</Text>
           </Pressable>
@@ -85,5 +85,5 @@ const styles = StyleSheet.create({
   replyTitle: { fontSize: 21, lineHeight: 27, fontWeight: '800', color: fixed.ink },
   open: { fontWeight: '700' },
   again: { ...touchTarget, justifyContent: 'center' },
-  againText: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: '#2438B8' },
+  againText: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: fixed.brand },
 });

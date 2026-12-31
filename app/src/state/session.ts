@@ -203,8 +203,11 @@ export function startFromLabel(label: ScannedLabel): void {
   });
 }
 
-export function submitText(ingredientsText: string): void {
-  const { draft, label, textEdited } = session;
+export function submitText(text: string): void {
+  const { draft, label, textEdited, record } = session;
+  // "Süt içerebilir" was known before anybody typed the list; what is typed must not make it go away.
+  const known = record && !record.ingredients_text ? record.pack_statements ?? [] : [];
+  const ingredientsText = [text, ...known.filter((statement) => !text.includes(statement.trim()))].join('\n');
   changeRequest({
     draft: { ...draft, ingredientsText },
     unread: false,

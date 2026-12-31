@@ -120,7 +120,7 @@ export function WhoScreen({ adding = false, onDone, onBack }: WhoScreenProps) {
 const styles = StyleSheet.create({
   first: { marginTop: 22, marginBottom: spacing.sm, borderRadius: 20 },
   row: { ...touchTarget, minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md },
-  rowText: { flex: 1, fontSize: 21, lineHeight: 27, fontWeight: '700' },
+  rowText: { ...typography.section, flex: 1 },
   dimmed: { opacity: 0.6 },
   indent: { paddingHorizontal: spacing.md, gap: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },

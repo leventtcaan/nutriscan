@@ -62,7 +62,7 @@ class IdentifyTest(ProductCase):
         self.assertNotIn("results", product, "a recorded label is never a result")
 
     def test_a_product_without_ingredients_says_the_foods_its_name_names(self):
-        names = {"Yağsız Taze Örgü Peyniri": "peynir", "Yarım Yağlı UHT İçme Sütü": "süt", "Pirinç Sütü": "pirinç", "Ton Balığı": "ton balığı", "Fındıklı Gofret": "gofret, fındık",
+        names = {"Yağsız Taze Örgü Peyniri": "taze örgü peyniri", "Yarım Yağlı UHT İçme Sütü": "süt", "Pirinç Sütü": "pirinç", "Ton Balığı": "ton balığı", "Fındıklı Gofret": "gofret, fındık",
                  "Hindistan Cevizli Bar": None, "Portakal Kremalı Gofret": "gofret", "Laktozsuz Süt": None, "Badem Sütü": "badem sütü",
                  "Süt Aromalı Şeker": None, "Lezzet Topları": None}
         self.store(*(named(f"869000000{i:04d}", name, text=None) for i, name in enumerate(names)))
@@ -81,7 +81,7 @@ class IdentifyTest(ProductCase):
         [product] = self.ask(barcode="8690000000017")["products"]
         self.assertEqual(product["ingredients_text"], "Peynir altı suyu, tuz. Eser miktarda yumurta içerebilir.")
         self.assertTrue(product["from_photo"])
-        self.assertEqual(product["name_foods"], "peynir", "a machine can miss a line of the list")
+        self.assertEqual(product["name_foods"], "lor peyniri", "a machine can miss a line of the list")
 
     def test_a_typed_list_stays_and_the_warning_it_leaves_out_is_added(self):
         self.store(named("8690000000017", "Kakaolu Gofret", text="Buğday unu, şeker."))
