@@ -5,6 +5,7 @@ belong to another recipe. The app therefore shows it as a warning at most, and a
 """
 import math
 import re
+import threading
 import time
 import unicodedata
 from collections import Counter
@@ -30,6 +31,7 @@ UNNAMED = 0.5                   # how much a large word on the package that is n
 MIN_BRAND_PRODUCTS = 2          # a brand on one product alone can be a mistake in the record
 MIN_FOOD_TEXTS = 3              # a word on this many ingredient lists is a food, not a name
 INDEX_SECONDS = 3_600           # names are read again after this, so a new load shows up without a restart
+RETRY_SECONDS = 60              # and after this when the database did not answer
 _WORD = re.compile(r"[^\W\d_]{2,}")
 # The size and the kind of package are on every shelf; as rare "words" they would decide which product it is.
 _NOT_A_NAME = frozenset({"gr", "kg", "ml", "lt", "cl", "li", "lu", "adet", "paket", "pet", "net", "ve", "ile", "the"})
@@ -65,6 +67,10 @@ READ = """SELECT barcode, name, brand, read_on, ingredients_text, statements, ba
 STORE = "SELECT barcode, name, brand, source, url, seen_on, ingredients_text, statements FROM products.store_page WHERE barcode = ANY(%(barcodes)s)"
 RECORDED = ("sugars_g", "salt_g", "sodium_g", "carbohydrate_g", "fat_g", "saturated_fat_g")
 READ_SOURCE = "paket-okuma"     # data/kaynaklar.csv: a language model read a photo somebody took (Ö-28)
+
+
+class Unavailable(Exception):
+    """The product database cannot answer now. Carries no detail: the cause may hold a connection string."""
 
 
 @dataclass(frozen=True)
@@ -255,7 +261,7 @@ class ProductFinder:
 
     def __init__(self, query, clock=time.monotonic):
         self._query, self._clock = query, clock
-        self._names = None               # (read at, NameIndex)
+        self._names, self._renewing = None, threading.Lock()               # (good until, NameIndex)
 
     def by_barcode(self, barcode):
         return self._known([barcode])
@@ -280,9 +286,20 @@ class ProductFinder:
         return [found for found in recorded.values() if found]
 
     def names(self):
+        """One request at a time reads the names again. Meanwhile, or while the database does not answer, the old ones are used."""
         now = self._clock()
-        if self._names is None or now - self._names[0] > INDEX_SECONDS:
-            self._names = (now, NameIndex(self._query(NAMES)))
+        if self._names is None or now > self._names[0]:
+            if self._renewing.acquire(blocking=False):
+                try:
+                    self._names = (now + INDEX_SECONDS, NameIndex(self._query(NAMES)))
+                except Unavailable:
+                    if self._names is None:
+                        raise
+                    self._names = (now + RETRY_SECONDS, self._names[1])
+                finally:
+                    self._renewing.release()
+            elif self._names is None:
+                raise Unavailable
         return self._names[1]
 
     def by_front(self, text):

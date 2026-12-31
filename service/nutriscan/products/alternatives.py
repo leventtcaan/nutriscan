@@ -23,7 +23,7 @@ from ..rules import evaluate
 from ..text import Mention, normalize
 from ..types import SEVERITY_BY_LABEL, Outcome
 from . import db
-from .find import ProductFinder
+from .find import ProductFinder, Unavailable
 
 MAX_CANDIDATES = 20
 MAX_SCREENED = 200              # labels put through the rule engine in one request
@@ -62,10 +62,6 @@ _LABELS = """
     LEFT JOIN products.pack_photo o ON o.product_id = p.id
     WHERE c.category = %(category)s
     ORDER BY l.seen_on DESC, p.barcode"""
-
-
-class Unavailable(Exception):
-    """The product database cannot answer now. Carries no detail: the cause may hold a connection string."""
 
 
 @dataclass(frozen=True)

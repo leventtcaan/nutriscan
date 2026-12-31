@@ -2,6 +2,7 @@
 import json
 import pathlib
 import sys
+import threading
 import unittest
 from datetime import date
 from unittest import mock
@@ -214,6 +215,57 @@ class IndexTest(unittest.TestCase):
                      "pictured": False})
         self.assertEqual(finder._names[1].search("kakaolu gofret"), [])
         self.assertEqual(find.NameIndex(rows).search("kakaolu gofret"), [find.Named("8690000000017", True)])
+
+    ROW = {"barcode": "8690000000017", "name": "Kakaolu Gofret", "brand": None, "seen_on": date(2024, 1, 1), "ingredients_text": None, "pictured": False}
+
+    def test_names_are_renewed_once_while_others_use_the_old_ones(self):
+        now, started, go_on, reads = [0.0], threading.Event(), threading.Event(), []
+
+        def query(sql, _=()):
+            reads.append(sql)
+            if len(reads) > 1:
+                started.set()
+                go_on.wait(20)
+            return [self.ROW]
+        finder = find.ProductFinder(query, clock=lambda: now[0])
+        old = finder.names()
+        now[0] = find.INDEX_SECONDS + 1
+        renewing = threading.Thread(target=finder.names)
+        renewing.start()
+        self.assertTrue(started.wait(20))
+        self.assertIs(finder.names(), old)
+        go_on.set()
+        renewing.join(20)
+        self.assertEqual(len(reads), 2)
+        self.assertIsNot(finder.names(), old)
+
+    def test_a_first_read_in_progress_holds_no_second_request(self):
+        started, go_on = threading.Event(), threading.Event()
+
+        def query(sql, _=()):
+            started.set()
+            go_on.wait(20)
+            return [self.ROW]
+        finder = find.ProductFinder(query)
+        reading = threading.Thread(target=finder.names)
+        reading.start()
+        self.assertTrue(started.wait(20))
+        with self.assertRaises(alternatives.Unavailable):
+            finder.names()
+        go_on.set()
+        reading.join(20)
+        self.assertEqual(finder.names().listed()["products"], [["8690000000017", "Kakaolu Gofret", None]])
+
+    def test_the_old_names_stay_when_the_database_does_not_answer(self):
+        now, query = [0.0], mock.Mock(return_value=[self.ROW])
+        finder = find.ProductFinder(query, clock=lambda: now[0])
+        old = finder.names()
+        now[0], query.side_effect = find.INDEX_SECONDS + 1, alternatives.Unavailable
+        self.assertIs(finder.names(), old)
+        self.assertIs(finder.names(), old)
+        self.assertEqual(query.call_count, 2, "a database that is down is not asked again at once")
+        now[0], query.side_effect = now[0] + find.RETRY_SECONDS + 1, None
+        self.assertIsNot(finder.names(), old)
 
 
 if __name__ == "__main__":
