@@ -28,9 +28,11 @@ export function markRect({ box, letters }: Pick<Mark, 'box' | 'letters'>, frame:
   const read = box.height * frame.height;
   const height = letters ? Math.min(read, Math.max((width / letters) * TALLEST, 10)) : read;
   const reach = Math.min(6, height * 0.2);
+  // A space in print is about a quarter of the letters' height: a wider margin would cover the letters next to the word.
+  const side = Math.min(4, height * 0.12);
   return {
-    left: box.x * frame.width - reach, top: box.y * frame.height + (read - height) / 2 - reach,
-    width: width + 2 * reach, height: height + 2 * reach,
+    left: box.x * frame.width - side, top: box.y * frame.height + (read - height) / 2 - reach,
+    width: width + 2 * side, height: height + 2 * reach,
   };
 }
 
@@ -169,6 +171,6 @@ const styles = StyleSheet.create({
   thin: { borderWidth: 2, borderRadius: 5 },
   // Wider than the mark, so the note of a short word is not broken to the width of that word.
   tagPlace: { position: 'absolute', bottom: '100%', left: -90, right: -90, alignItems: 'center', marginBottom: 3 },
-  tag: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 8 },
-  tagText: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  tag: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 6 },
+  tagText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
 });

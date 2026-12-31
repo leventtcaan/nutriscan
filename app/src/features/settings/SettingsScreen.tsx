@@ -62,7 +62,7 @@ function Toggle({ label, note, divided = false, value, onChange }: { label: stri
         <Text style={[typography.button, { color: colors.text }]}>{label}</Text>
         {note && <Text maxFontSizeMultiplier={1.7} style={[typography.note, { color: colors.muted }]}>{note}</Text>}
       </View>
-      <Switch accessibilityLabel={label} accessibilityHint={note} value={value} trackColor={{ true: colors.accent }} onValueChange={onChange} />
+      <Switch style={styles.switch} accessibilityLabel={label} accessibilityHint={note} value={value} trackColor={{ true: colors.accent }} onValueChange={onChange} />
     </View>
   );
 }
@@ -244,6 +244,8 @@ const styles = StyleSheet.create({
   segment: { ...touchTarget, flex: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontWeight: '600' },
   group: { borderRadius: 16, paddingHorizontal: spacing.md, marginHorizontal: -4 },
+  // React Native puts a switch at the top of its row unless told otherwise.
+  switch: { alignSelf: 'center' },
   row: { ...touchTarget, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.xs },
   dimmed: { opacity: 0.6 },
   fact: { flexDirection: 'row', gap: 14, paddingVertical: 18, borderBottomWidth: 1 },
