@@ -11,9 +11,8 @@ import pathlib
 import sys
 
 from nutriscan.matching import Dictionary
-from nutriscan.pipeline import match_all
-from nutriscan.rules import evaluate, load_rules
-from nutriscan.text import split_label
+from nutriscan.pipeline import analyze
+from nutriscan.rules import load_rules
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONDITIONS = {"colyak": "Çölyak", "diyabet": "Diyabet", "kronik_bobrek": "Kronik böbrek hastalığı", "hipertansiyon": "Hipertansiyon",
@@ -30,14 +29,14 @@ def main(src, dst, include_drafts=False):
     labels = list(csv.DictReader(open(src, encoding="utf-8")))
     stats, unknown_terms, lines = collections.Counter(), collections.Counter(), []
     for lab in labels:
-        mentions, may, full = split_label(lab["icindekiler"])
-        matched, may_matched = match_all(d, mentions), match_all(d, may)
+        nutrition = {"sekerler_g_100": num(lab.get("sekerler_g_100")), "tuz_g_100": num(lab.get("tuz_g_100"))}
+        result = analyze(lab["icindekiler"], nutrition, lab.get("sivi") == "evet", list(CONDITIONS), dictionary=d, rules=rules,
+                         include_drafts=include_drafts)
+        matched, may_matched, res = result.matched, result.may_matched, result.results
         for m, x in matched:
             stats[x.method] += 1
             if x.method == "unknown":
                 unknown_terms[m.norm] += 1
-        nutrition = {"sekerler_g_100": num(lab.get("sekerler_g_100")), "tuz_g_100": num(lab.get("tuz_g_100"))}
-        res = evaluate(d, matched, may_matched, full, nutrition, lab.get("sivi") == "evet", list(CONDITIONS), rules)
         tag = " *(örnek etiket)*" if lab.get("ornek_mi") == "evet" else ""
         lines += [f"## {lab['urun']}{tag}", "", f"> {lab['icindekiler']}", ""]
         lines += ["| Etiketteki ifade | Eşleşen kavram | Yöntem |", "|---|---|---|"]
