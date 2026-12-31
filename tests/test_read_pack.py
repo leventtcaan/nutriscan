@@ -11,7 +11,7 @@ from api_fixtures import DICTIONARY, conditions_file, reviewed_rows
 from fastapi.testclient import TestClient
 from nutriscan.api import create_app
 from nutriscan.api.settings import SettingsError, load
-from nutriscan.explain import packs
+from nutriscan.explain import lists, packs, words
 from nutriscan.explain.packs import PackReader, PackUnreadable, reader_from_env
 from test_api_contract import response_schema, validator
 from test_api_settings import SERVER
@@ -110,9 +110,16 @@ class DeadlineTest(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        with mock.patch.object(packs, "_URL", f"http://127.0.0.1:{server.server_port}/"), mock.patch.object(packs, "_TIMEOUT_S", 0.5):
+        here = f"http://127.0.0.1:{server.server_port}/"
+        with mock.patch.object(packs, "_URL", here), mock.patch.object(packs, "_TIMEOUT_S", 0.5):
             with self.assertRaises(TimeoutError):
                 packs.deepseek("k", "m")("", [JPEG])
+        with mock.patch.object(words, "_URL", here), mock.patch.object(words, "_TIMEOUT_S", 0.5):
+            with self.assertRaises(TimeoutError):
+                words.deepseek("k", "m")("", "")
+        with mock.patch.object(lists, "_ASK_URL", here), mock.patch.object(lists, "_ASK_TIMEOUT_S", 0.5):
+            with self.assertRaises(TimeoutError):
+                lists.deepseek("k", "m")[1]("", "")
 
 
 class EndpointTest(unittest.TestCase):

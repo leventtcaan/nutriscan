@@ -143,7 +143,7 @@ def match_all(dictionary: Dictionary, mentions: list[Mention],
             continue
         if x.method == "unknown" and semantic is not None and not _not_an_ingredient(m.norm):
             x = semantic.match(m.norm)
-        if x.method in ("unknown", "abstain"):
+        if x.method in ("unknown", "abstain", "function_label"):
             x = _named_source(dictionary, m.norm) or x
         out.append((m, x))
     return out

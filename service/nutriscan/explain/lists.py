@@ -9,7 +9,6 @@ import json
 import logging
 import os
 import re
-import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
@@ -17,7 +16,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from ..text import fold, normalize
-from .packs import DEFAULT_PER_DAY, Budget, OverBudget, clean
+from .packs import DEFAULT_PER_DAY, Budget, OverBudget, clean, post
 
 _PROMPT = Path(__file__).with_name("prompts") / "liste_v1.md"
 _SEARCH_URL = "https://api.deepseek.com/v1/tools/search"
@@ -48,21 +47,15 @@ class FoundList:
     url: str
 
 
-def _post(url, body, api_key, timeout):
-    request = urllib.request.Request(url, json.dumps(body).encode(), {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.loads(response.read(_MAX_ANSWER_BYTES))
-
-
 def deepseek(api_key: str, model: str) -> tuple[Callable[[str], list[dict]], Callable[[str, str], str]]:
     def search(query):
-        return _post(_SEARCH_URL, {"query": query, "count": _RESULTS}, api_key, _SEARCH_TIMEOUT_S)["results"]
+        return post(_SEARCH_URL, {"query": query, "count": _RESULTS}, api_key, _SEARCH_TIMEOUT_S, _MAX_ANSWER_BYTES)["results"]
 
     def ask(system, user):
         body = {"model": model, "temperature": 0, "max_tokens": _MAX_TOKENS, "thinking": {"type": "disabled"},
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-        return _post(_ASK_URL, body, api_key, _ASK_TIMEOUT_S)["choices"][0]["message"]["content"]
+        return post(_ASK_URL, body, api_key, _ASK_TIMEOUT_S, _MAX_ANSWER_BYTES)["choices"][0]["message"]["content"]
     return search, ask
 
 
