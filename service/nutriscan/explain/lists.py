@@ -141,6 +141,10 @@ class ListFinder:
             return None
         if brand and not set(_plain(brand).split()) & set(f"{page} {_plain(url)}".split()):
             return None
+        # The model can choose another product of the same brand. Then not one word of the name is on the page.
+        named = {word for word in _plain(product).split() if len(word) > 2} - set(_plain(brand or "").split())
+        if named and not any(word in page for word in named):
+            return None
         if set(_PROMISED.findall(_plain(product))) != set(_PROMISED.findall(_plain(title))):
             return None
         said = answer.get("statements")

@@ -13,12 +13,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import _lower_tr, load_settings
+from .packs import Budget, OverBudget
 
 _PROMPT = Path(__file__).with_name("prompts") / "kelime_v2.md"
 _URL = "https://api.deepseek.com/chat/completions"
 _TIMEOUT_S = 8.0
 _MAX_TOKENS = 1500
 _MAX_ANSWER_BYTES = 100_000
+DEFAULT_PER_DAY = "2000"                 # for everybody together; a question costs far less than a photo
 SOURCES = frozenset({"gluten", "milk", "egg", "peanut", "soy", "tree_nut", "fish", "crustacean", "mollusc", "sesame", "mustard",
                      "celery", "lupin", "sulphite"})
 _KINDS = ("ingredient", "other")
@@ -43,8 +45,8 @@ def deepseek(api_key: str, model: str) -> Callable[[str, str], str]:
 
 
 class WordHelper:
-    def __init__(self, ask: Callable[[str, str], str], settings=None):
-        self.ask = ask
+    def __init__(self, ask: Callable[[str, str], str], settings=None, per_day=int(DEFAULT_PER_DAY)):
+        self.ask, self._budget = ask, Budget(per_day)
         settings = settings or load_settings()
         self._banned = re.compile(r"\b(?:" + "|".join(
             re.escape(_lower_tr(word)) for word in (*settings.banned, *settings.outcome_synonyms, *settings.word_banned)) + ")")
@@ -52,7 +54,11 @@ class WordHelper:
 
     def explain(self, words: list[str]) -> list[dict]:
         try:
-            rows = json.loads(self.ask(self._prompt, json.dumps(words, ensure_ascii=False)))["words"]
+            with self._budget:
+                rows = json.loads(self.ask(self._prompt, json.dumps(words, ensure_ascii=False)))["words"]
+        except OverBudget:
+            _log.warning("word help stopped: limit")
+            raise WordHelpUnavailable from None
         except Exception as exc:                       # never the message: it can carry the words or the key
             _log.warning("word help failed: %s", type(exc).__name__)
             raise WordHelpUnavailable from None
@@ -89,4 +95,4 @@ def helper_from_env() -> WordHelper | None:
     model = (os.environ.get("NUTRISCAN_WORDS_MODEL") or "").strip()
     if not model:
         raise RuntimeError("NUTRISCAN_WORDS_MODEL must name the model when NUTRISCAN_WORDS_API_KEY is set.")
-    return WordHelper(deepseek(key, model))
+    return WordHelper(deepseek(key, model), per_day=int(os.environ.get("NUTRISCAN_WORDS_PER_DAY") or DEFAULT_PER_DAY))
