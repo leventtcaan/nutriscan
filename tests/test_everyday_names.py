@@ -15,7 +15,7 @@ class EverydayNamesTest(unittest.TestCase):
 
     def test_the_source_behind_the_name_is_found(self):
         for condition, words in {
-            "sut_alerjisi": ("ayran", "lor", "çökelek", "labne", "kaşar", "tulum peyniri", "süt serumu", "kondanse süt"),
+            "sut_alerjisi": ("ayran", "lor", "lor peyniri", "taze örgü peyniri", "çökelek", "labne", "kaşar", "tulum peyniri", "süt serumu", "kondanse süt"),
             "colyak": ("siyez unu", "kavılca", "karakılçık unu", "firik bulguru", "yufka", "erişte", "tarhana"),
             "balik_alerjisi": ("levrek", "çipura", "lüfer", "palamut"),
             "kereviz_alerjisi": ("kereviz kökü",),
