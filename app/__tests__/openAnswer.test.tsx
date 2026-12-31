@@ -5,7 +5,7 @@ import { openAnswer, worstOpen } from '../src/features/results/openAnswer';
 import { withUnreadLines } from '../src/features/results/outcomeExplanation';
 import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { viewFromAnalysis } from '../src/features/results/resultsModel';
-import { badge } from '../src/features/pantry/badge';
+import { badge, BadgeLine } from '../src/features/pantry/badge';
 import { evaluator } from '../src/features/pantry/evaluations';
 import type { Product } from '../src/features/pantry/pantryStore';
 import { ingredientList } from '../src/features/results/ingredientList';
@@ -172,6 +172,11 @@ it('on a shelf each reason stands with the people it is about', async () => {
   expect(shown).toMatchObject({ outcome: 'UNVERIFIED', everyone: false, open: { kind: 'possible', headline: 'Soya olabilir' }, why: 'Listede yok: Elif' });
   expect(shown.people.map(({ name }) => name)).toEqual(['Kerem']);
   expect(badge(product, people.slice(0, 1), conditions)).toMatchObject({ everyone: true, open: { kind: 'absent' }, why: t('open.absentLine') });
+  // A row says what is not listed; the remark that would be cut in the middle is on the product's page.
+  await render(<BadgeLine badge={badge(product, people.slice(0, 1), conditions)} />);
+  const hidden = { includeHiddenElements: true };
+  expect(screen.getByText('Süt listede yok', hidden)).toBeTruthy();
+  expect(screen.getByText(t('outcome.UNVERIFIED'), hidden)).toBeTruthy();
 });
 
 it('lists an explained word with the others, and leaves out a line that is no ingredient', () => {

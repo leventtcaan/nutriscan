@@ -29,6 +29,8 @@ interface Badge {
   open: OpenAnswer | null;
   /** What the outcome rests on, in a few words: the words of the label, or what is missing. */
   why: string | null;
+  /** `why` is only the standing remark under "listede yok". A row has no room for it and would cut it in the middle. */
+  remark: boolean;
 }
 
 /** The strongest known result and, separately, whether anyone is still missing an answer. */
@@ -69,7 +71,7 @@ export function badge(product: Product, people: readonly Person[], conditions: r
   if (open) about = first.people;
   const others = rest.map((group) => t('open.about', { what: group.open.brief, names: group.people.map(displayName).join(', ') })).join(t('results.separator'));
   const why = open ? others || open.line || (open.brief === open.headline ? null : open.headline) : (outcome === 'UNVERIFIED' && words.length > 1 ? t('pantry.nothingFound') : words.slice(0, 2).join(', ')) || null;
-  return { why, open, outcome, people: about, shared: people.length > 1, everyone: about.length === people.length, status, clear: people.length > 0 && !outcome && !missing };
+  return { why, remark: open?.kind === 'absent' && !others, open, outcome, people: about, shared: people.length > 1, everyone: about.length === people.length, status, clear: people.length > 0 && !outcome && !missing };
 }
 
 export function spokenBadge({ outcome, people, status, clear, why, open }: Badge): string[] {
@@ -109,7 +111,7 @@ export function BadgeTile({ badge: { outcome, clear, status, open }, picture }: 
 }
 
 /** The outcome, whom it is about when several people live here, and below it why. */
-export function BadgeLine({ badge: { outcome, people, shared, everyone, status, clear, why, open } }: { badge: Badge }) {
+export function BadgeLine({ badge: { outcome, people, shared, everyone, status, clear, why, remark, open } }: { badge: Badge }) {
   const { colors } = useTheme();
   const result = outcome ?? (clear ? 'NO_ISSUE_FOUND' : null);
   const who = outcome && shared ? (everyone ? t('pantry.everyone') : people.map(displayName).join(', ')) : null;
@@ -117,10 +119,10 @@ export function BadgeLine({ badge: { outcome, people, shared, everyone, status, 
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.lines}>
       {result && (
         <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[styles.text, { color: result === 'NOT_SUITABLE' ? colors.danger : colors.text }]}>
-          {[open?.brief ?? t(`outcome.${result}`), who].filter(Boolean).join(t('results.separator'))}
+          {[(open?.kind === 'absent' ? open.headline : open?.brief) ?? t(`outcome.${result}`), who].filter(Boolean).join(t('results.separator'))}
         </Text>
       )}
-      {(why || open) && <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[typography.note, { color: colors.muted }]}>{[open && t('outcome.UNVERIFIED'), why && capitalize(why)].filter(Boolean).join(t('results.separator'))}</Text>}
+      {(why || open) && <Text maxFontSizeMultiplier={1.6} numberOfLines={2} style={[typography.note, { color: colors.muted }]}>{[open && t('outcome.UNVERIFIED'), why && !remark && capitalize(why)].filter(Boolean).join(t('results.separator'))}</Text>}
       {status && (
         <Text testID={`badge-${status}`} maxFontSizeMultiplier={1.6} style={[typography.note, { color: colors.muted }]}>{t(`pantry.${status}`)}</Text>
       )}

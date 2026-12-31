@@ -43,6 +43,14 @@ describe('marking words', () => {
     expect(markRect({ box }, frame).height).toBeGreaterThan(70);
   });
 
+  it('leaves the letters beside the word readable', () => {
+    const frame = { width: 1000, height: 1000 };
+    const { left, width } = markRect({ box: { x: 0.3, y: 0.3, width: 0.1, height: 0.02 } }, frame);
+    // The space before the next word is about 5 points wide here.
+    expect(300 - left).toBeLessThan(3);
+    expect(left + width - 400).toBeLessThan(3);
+  });
+
   it('counts the letters only where the whole word stands in the box', () => {
     const box = (y: number) => ({ x: 0.1, y, width: 0.2, height: 0.02 });
     expect(placeWords([word('süt tozu')], () => [box(0.1), box(0.2)]).map(({ letters }) => letters)).toEqual([undefined, undefined]);

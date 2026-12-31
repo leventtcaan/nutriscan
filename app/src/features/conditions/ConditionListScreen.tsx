@@ -191,7 +191,8 @@ export function ConditionListScreen({
   const allergiesOpen = opened || chosenAllergies > 0 || (presence.length + amount.length === 0 && allergies.length > 0);
 
   // The names, not only a number: someone looking for "peanut" has to see that this is where it is.
-  const examples = allergies.slice(0, 3).map(({ condition_id, name_tr }) => shortConditionName(condition_id, displayText(name_tr) ?? ''));
+  const examples = allergies.slice(0, 3).map(({ condition_id, name_tr }) => shortConditionName(condition_id, displayText(name_tr) ?? ''))
+    .map((name, index) => (index === 0 ? name : name.toLocaleLowerCase('tr-TR')));
   const allergiesHint = allergies.length > 3
     ? t('conditions.allergiesHint', { names: examples.join(', '), count: allergies.length - 3 })
     : examples.join(', ');

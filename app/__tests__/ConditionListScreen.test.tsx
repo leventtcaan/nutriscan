@@ -78,7 +78,7 @@ describe('ConditionListScreen', () => {
         'Kronik böbrek hastalığı', 'Fenilketonüri',
       ]);
       // Someone looking for a peanut allergy has to see that this is the place.
-      expect(screen.getByText('Yumurta alerjisi, Yer fıstığı alerjisi, Soya alerjisi ve 9 tane daha')).toBeTruthy();
+      expect(screen.getByText('Yumurta alerjisi, yer fıstığı alerjisi, soya alerjisi ve 9 tane daha')).toBeTruthy();
       await fireEvent.press(group);
       expect(screen.getAllByRole('checkbox')).toHaveLength(19);
       await fireEvent.press(screen.getByRole('checkbox', { name: 'Susam alerjisi' }));
