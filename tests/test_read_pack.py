@@ -191,6 +191,32 @@ else:
             [product] = self.ask(barcode="8690000000017")
             self.assertEqual((product["ingredients_text"], product["name"], product["pack_statements"]), ("Şeker, mısır unu.", "Gofret", []))
 
+        def test_a_half_read_list_does_not_replace_a_whole_one(self):
+            self.known(statements=[])
+            self.known(ingredients_text="Şeker, [?], tuz", statements=["Eser miktarda susam içerebilir."])
+            [product] = self.ask(barcode="8690000000017")
+            self.assertEqual(product["ingredients_text"], "Şeker, buğday unu, süt tozu.")
+            self.assertEqual(product["pack_statements"], ["Eser miktarda susam içerebilir."], "a warning is kept wherever it was read")
+            self.known("8690000000024", ingredients_text="Şeker, [?]")
+            self.known("8690000000024", ingredients_text="Şeker, tuz, [?]")
+            self.assertEqual(self.ask(barcode="8690000000024")[0]["ingredients_text"], "Şeker, tuz")
+
+        def test_a_warning_on_another_side_is_added_once(self):
+            self.known()
+            for _ in range(2):
+                self.known(ingredients_text=None, statements=["Eser miktarda susam içerebilir."])
+            self.assertEqual(self.ask(barcode="8690000000017")[0]["pack_statements"],
+                             ["Eser miktarda fındık içerebilir.", "Eser miktarda susam içerebilir."])
+
+        def test_a_front_does_not_make_an_old_list_new(self):
+            self.known()
+            with db.connect(self.dsn, autocommit=True) as connection:
+                connection.execute("UPDATE products.read_pack SET read_on = '2024-01-01'")
+            self.known(ingredients_text=None, statements=[], nutrition=None)
+            self.assertEqual(self.ask(barcode="8690000000017")[0]["label"]["seen_on"], "2024-01-01")
+            self.known()
+            self.assertNotEqual(self.ask(barcode="8690000000017")[0]["label"]["seen_on"], "2024-01-01")
+
         def test_the_table_holds_nothing_about_who_asked(self):
             with db.connect(self.dsn) as connection:
                 columns = {name for name, in connection.execute(
