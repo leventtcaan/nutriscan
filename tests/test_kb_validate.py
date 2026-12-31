@@ -124,6 +124,22 @@ class ValidatorTest(unittest.TestCase):
         self.copy.write("kurallar/kurallar.csv", header, [{k: r[k] for k in header} for r in rows])
         self.assertError("missing_column")
 
+    def test_missing_column_in_every_other_table(self):
+        for rel, column in (("kurallar/durumlar.csv", "gereken_besin"), ("kurallar/turetilen_alanlar.csv", "bolen"),
+                            ("sozluk/kavram.csv", "ust_kavramlar"), ("sozluk/esanlamli.csv", "dil"),
+                            ("sozluk/ekip_esanlamli.csv", "durum")):
+            with self.subTest(rel):
+                header, rows = self.copy.rows(rel)
+                self.copy.write(rel, [c for c in header if c != column], [{k: v for k, v in r.items() if k != column} for r in rows])
+                self.assertError("missing_column")
+                self.copy.write(rel, header, rows)
+
+    def test_an_active_row_that_waits_for_a_draft_is_named(self):
+        """The service leaves such a row out (D1), and nothing else says so."""
+        self.write_sources()
+        self.copy.rule("PKU-02", **REVIEW)
+        self.assertWarning("dependency_not_active")
+
     def test_duplicate_rule_id(self):
         _, rows = self.copy.rows("kurallar/kurallar.csv")
         self.copy.append("kurallar/kurallar.csv", rows[0])
@@ -174,6 +190,13 @@ class ValidatorTest(unittest.TestCase):
     def test_band_limits_must_increase(self):
         self.copy.rule("HT-01", bantlar="her_ikisi:0.12=Engel bulunmadı|0.04=Engel bulunmadı|>=Dikkat")
         self.assertError("band_order")
+
+    def test_bands_must_cover_solids_and_liquids(self):
+        """A liquid without a band would pass the rule by without a word, whatever its sugar."""
+        for bands in ("kati:5=Engel bulunmadı|>=Dikkat", "sivi:2.5=Engel bulunmadı|>=Dikkat"):
+            with self.subTest(bands):
+                self.copy.rule("DM-01", bantlar=bands)
+                self.assertError("band_missing")
 
     def test_band_must_end_with_open_step(self):
         self.copy.rule("HT-01", bantlar="her_ikisi:0.04=Engel bulunmadı|0.12=Dikkat")

@@ -24,6 +24,13 @@ _TEAM_PARENTS = config.TEAM_PARENTS_FILE
 _RULE_COLUMNS = """kural_id durum kural_turu hedef muaf bantlar bagimlilik sonuc aciklama_tr kaynak_id
     kaynak_bolum kaynak_turu surum durum_satir yazan kontrol_eden_1 kontrol_eden_2 kontrol_tarihi not""".split()
 _TEAM_PARENT_COLUMNS = "kavram_id ust_id iliski gerekce durum onaylayan_1 onaylayan_2".split()
+_TABLE_COLUMNS = {      # tables without which nothing else can be checked; the others are checked where they are read
+    _CONDITIONS: "durum_id ad_tr kapsam_notu_tr gereken_besin",
+    _DERIVED_FIELDS: "alan kaynak_alan bolen",
+    _CONCEPTS: "kavram_id tur ad_tr ad_en ust_kavramlar kaynak",
+    _ALIASES: "kavram_id metin dil kaynak",
+    _TEAM_ALIASES: "kavram_id metin dil durum onaylayan_1 onaylayan_2",
+}
 _SOURCE_COLUMNS = "kaynak_id baslik url surum_tarihi lisans lisans_durumu alinan_alanlar tur kontrol_eden".split()
 
 
@@ -268,6 +275,8 @@ def _check_bands(rule_id, spec, path, report):
                     report._add("band_last_step", path, rule_id, f"{key!r} bandının son adımı '>' olmalı.")
     if "her_ikisi" in keys and len(keys) > 1:
         report._add("band_syntax", path, rule_id, "'her_ikisi' bandı tek başına kullanılmalı.")
+    if len(keys) == 1 and "her_ikisi" not in keys:
+        report._add("band_missing", path, rule_id, "Bantlar hem katıyı hem sıvıyı kapsamalı; eksik olanda kural sessizce çalışmaz.")
 
 
 def _check_review(row, path, report):
@@ -318,7 +327,9 @@ def _check_rules(rows, conditions, concepts, sources, sources_missing, path, rep
         by_id.setdefault(rule_id, row)
 
     may_contain = {row["durum"] for row in rows if row["kural_turu"] == "icerebilir"}
-    active_may_contain = {row["durum"] for row in rule_table.active_rules(rows) if row["kural_turu"] == "icerebilir"}
+    active = rule_table.active_rules(rows)
+    active_ids = {row["kural_id"] for row in active}
+    active_may_contain = {row["durum"] for row in active if row["kural_turu"] == "icerebilir"}
     for row in rows:
         rule_id, condition = row["kural_id"], row["durum"]
         _check_rule_values(row, conditions, concepts, sources, path, report)
@@ -338,6 +349,8 @@ def _check_rules(rows, conditions, concepts, sources, sources_missing, path, rep
                 report._add("dependency_other_condition", path, rule_id, f"{dependency} başka bir sağlık durumuna ait.")
             if _parts(target["bagimlilik"]) or target["kural_turu"] == "varsayilan":
                 report._add("dependency_not_first_pass", path, rule_id, f"{dependency} ilk geçişte değerlendirilmiyor.")
+            if status == "etkin" and dependency not in active_ids:
+                report._add("dependency_not_active", path, rule_id, f"{dependency} etkin değil; bu satır da çalışmaz.", warning=True)
         required_may_contain = active_may_contain if status == "etkin" else may_contain
         if (row["kural_turu"] == "varsayilan" and row["sonuc"] == Outcome.NO_ISSUE_FOUND.value
                 and status in ("etkin", "taslak") and condition not in required_may_contain):
@@ -367,6 +380,9 @@ def _check_patterns(data_dir, report):
 def validate(data_dir: Path) -> Report:
     """Report problems without changing or filtering any CSV rows."""
     report = Report()
+    complete = [_check_columns(_read_csv(data_dir / path)[0], columns.split(), path, report) for path, columns in _TABLE_COLUMNS.items()]
+    if not all(complete):
+        return report
     sources_path = data_dir / _SOURCES
     sources_missing = not sources_path.is_file()
     if sources_missing:
