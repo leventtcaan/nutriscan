@@ -55,9 +55,7 @@ def check(answers, photos):
 
 
 def _kappa(pairs):
-    """Without a second category there is no chance agreement to correct for, so kappa says nothing: None."""
-    kappa = cohen_kappa(pairs) if len({label for pair in pairs for label in pair}) > 1 else None
-    return {"n": len(pairs), "ayni": sum(a == b for a, b in pairs), "kappa": kappa}
+    return {"n": len(pairs), "ayni": sum(a == b for a, b in pairs), "kappa": cohen_kappa(pairs) if pairs else None}
 
 
 def _tokens(text):
