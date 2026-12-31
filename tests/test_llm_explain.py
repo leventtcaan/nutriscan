@@ -3,6 +3,7 @@
 The LLM only rewords the structured result. Whatever it returns must pass the same guard as the templates; any failure,
 timeout or refusal falls back to the template text. The provider never sees raw label text.
 """
+import csv
 import logging
 import os
 import threading
@@ -302,6 +303,16 @@ class GuardReportTest(unittest.TestCase):
         self.assertAlmostEqual(r["pass_rate"], 0.5)
         self.assertEqual(set(r["latency_ms"]), {"p50", "p90", "max"})
         self.assertEqual(r["model"], "fake-model")
+
+    def test_more_conditions_than_one_request_takes(self):
+        """The command measures every condition of the product table, and a request holds ten."""
+        from nutriscan import config
+        from nutriscan.explain.report import guard_report
+        with config.conditions_path().open(encoding="utf-8", newline="") as file:
+            conditions = [row["durum_id"] for row in csv.DictReader(file)]
+        self.assertGreater(len(conditions), 10)
+        r = guard_report(FakeProvider(""), [{"icindekiler": "Su."}], conditions, dictionary=DICTIONARY)
+        self.assertEqual((r["n"], r["llm_passed"]), (2, 0))
 
     def test_report_sends_nutrition_and_basis(self):
         from nutriscan.explain.report import request_body
