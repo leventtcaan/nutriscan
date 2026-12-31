@@ -46,7 +46,8 @@ def parse(path):
                 continue
             m = re.match(r"^([a-z]{2}(?:_[a-z]{2})?):\s*(.*)$", satir)
             if m:
-                k["ad"][m.group(1)] = [x.strip() for x in m.group(2).split(",") if x.strip()]
+                # "Lycopene\, tomato" tek addır: OFF adın içindeki virgülü ters bölüyle yazar.
+                k["ad"][m.group(1)] = [ad for x in re.split(r"(?<!\\),", m.group(2)) if (ad := x.replace("\\,", ",").strip())]
                 continue
             m = re.match(r"^([a-z0-9_]+):([a-z]{2}):\s*(.*)$", satir)
             if m:
@@ -156,7 +157,7 @@ def main(klasor, commit):
     with open(out / "esanlamli.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["kavram_id", "metin", "dil", "iliski", "kaynak"])
-        w.writerows(esler)
+        w.writerows(dict.fromkeys(map(tuple, esler)))                     # OFF aynı adı bir kavrama iki kez yazabiliyor
 
     with open(out / "yabanci_esanlamli.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
