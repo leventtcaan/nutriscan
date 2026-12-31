@@ -218,7 +218,9 @@ export function createPantry(files: PantryFiles, now: () => number = Date.now) {
       if (!before) throw new Error('No such product.');
       // When the new photo cannot be copied there is none: the old one would show another label than the text.
       const photo = photoUri === undefined ? before.photo : photoUri && await copyPhoto(id, photoUri);
-      save(state.products.map((product) => (product.id === id ? { ...product, ...patch, photo } : product)));
+      // The front belongs to a barcode; beside another one it would show the wrong pack.
+      const picture = patch.barcode && patch.barcode !== before.barcode ? patch.picture : patch.picture ?? before.picture;
+      save(state.products.map((product) => (product.id === id ? { ...product, ...patch, picture, photo } : product)));
       if (photo !== before.photo) dropPhoto(before.photo);
     }),
     remove: (id: string) => inOrder(async () => {
