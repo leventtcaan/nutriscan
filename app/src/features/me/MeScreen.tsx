@@ -46,8 +46,15 @@ export function MeScreen({ client = api, onSection, onScan, onPerson, onHistory,
   const people = readyPeople(session);
   // The one without a name is whoever holds the phone.
   const self = session.people.find(({ name, guest }) => name === null && !guest) ?? session.people.find(({ guest }) => !guest);
-  const others = session.people.filter((person) => person !== self);
+  const others = session.people.filter((person) => person !== self).map(displayName).join(', ');
   const outcomes = entries.map((entry) => outcomeOf(entry, people, conditions));
+  // Without these two lines the numbers would read as the whole.
+  const waiting = entries.filter(({ id }) => evaluator.isPending(id)).length;
+  const unanswered = entries.filter(({ product }) => evaluator.isUnavailable(product, conditions)).length;
+  function askAgain() {
+    evaluator.want(entries.map(({ product }) => product), conditions, client);
+    evaluator.retry();
+  }
   const names = (ids: readonly string[]) => (ids.length > 0 ? conditionNames(ids, session.catalog, session.conditionNames).join(', ') : t('family.noCondition'));
   const muted = [typography.note, { color: colors.muted }];
   const links: { icon: IconName; label: string; note?: string; onPress: () => void }[] = [
@@ -71,33 +78,32 @@ export function MeScreen({ client = api, onSection, onScan, onPerson, onHistory,
           <Button variant="soft" label={t('me.edit')} accessibilityLabel={t('me.editLabel', { name: displayName(self) })} onPress={() => onPerson(self.id)} />
         </View>
       )}
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.section, styles.head, { color: colors.text }]}>{t('me.home')}</Text>
-      {others.map((person, index) => (
-        <CardRow key={person.id} first={index === 0} last={false}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${displayName(person)}. ${names(person.conditions)}`}
-            onPress={() => onPerson(person.id)}
-            style={({ pressed }) => [styles.row, pressed && styles.dimmed]}
-          >
-            <Avatar person={person} size={40} />
-            <View style={styles.fill}>
-              <Text style={[typography.heading, { color: colors.text }]}>{displayName(person)}</Text>
-              <Text maxFontSizeMultiplier={1.7} style={muted}>{names(person.conditions)}</Text>
-            </View>
-            <Icon name="forward" size={18} color={colors.muted} />
-          </Pressable>
-        </CardRow>
-      ))}
-      <CardRow first={others.length === 0} last>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('me.family')} onPress={() => onSection('family')} style={({ pressed }) => [styles.row, pressed && styles.dimmed]}>
-          <View style={styles.icon}><Icon name="family" color={colors.accent} /></View>
-          <Text style={[typography.heading, styles.fill, { color: colors.accent }]}>{t('me.family')}</Text>
+      <View style={styles.gap} />
+      <CardRow first last>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={[t('me.family'), others].filter(Boolean).join('. ')}
+          onPress={() => onSection('family')}
+          style={({ pressed }) => [styles.row, pressed && styles.dimmed]}
+        >
+          <View style={styles.icon}><Icon name="family" color={colors.text} /></View>
+          <View style={styles.fill}>
+            <Text style={[typography.heading, { color: colors.text }]}>{t('me.family')}</Text>
+            {others !== '' && <Text maxFontSizeMultiplier={1.7} style={muted}>{others}</Text>}
+          </View>
+          <Icon name="forward" size={18} color={colors.muted} />
         </Pressable>
       </CardRow>
       {entries.length > 0 && (
         <>
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.section, styles.head, { color: colors.text }]}>{t('me.soFar', { count: entries.length })}</Text>
+          {waiting > 0 && <Text style={[muted, styles.note]}>{t('list.waiting', { count: waiting })}</Text>}
+          {unanswered > 0 && (
+            <View style={styles.note}>
+              <Text accessibilityLiveRegion="polite" style={muted}>{t('me.unanswered', { count: unanswered })}</Text>
+              <Button variant="text" align="start" label={t('common.retry')} onPress={askAgain} />
+            </View>
+          )}
           {OUTCOMES.map((outcome, index) => {
             const count = outcomes.filter((each) => each === outcome).length;
             return (
@@ -144,6 +150,7 @@ const styles = StyleSheet.create({
   row: { ...touchTarget, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
   small: { minHeight: 52, paddingVertical: spacing.xs },
   icon: { width: 40, alignItems: 'center' },
+  note: { paddingHorizontal: spacing.lg, marginBottom: 10 },
   gap: { height: spacing.xl },
   dimmed: { opacity: 0.6 },
   privacy: { textAlign: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.lg },

@@ -223,6 +223,25 @@ describe('the page of a kept product', () => {
   });
 });
 
+describe('the counter on the home page', () => {
+  it('waits for the answers before it says that there is none', async () => {
+    await getPantry().add(base);
+    let answer!: () => void;
+    const ask = jest.mocked(client.createAnalysis);
+    const real = ask.getMockImplementation()!;
+    ask.mockImplementationOnce(async (request) => {
+      await new Promise<void>((done) => { answer = done; });
+      return real(request);
+    });
+    await render(<HomeScreen client={client} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onHistory={no} />);
+    const card = (text: string) => screen.findByRole('button', { name: `${t('history.filter.good')}. ${text}` });
+    expect(await card(t('pantry.pending'))).toBeTruthy();
+    expect(screen.queryByText(t('home.goodNone'))).toBeNull();
+    await act(async () => answer());
+    expect(await card(t('history.count', { count: 1 }))).toBeTruthy();
+  });
+});
+
 describe('the question about the history', () => {
   const home = <HomeScreen client={client} onScan={no} onType={no} onOpen={no} onOpenTrip={no} onSection={no} onHistory={no} />;
 
