@@ -19,8 +19,8 @@ import sozluk_kapsam
 from nutriscan import pipeline
 from nutriscan.matching import Dictionary
 from nutriscan.matching.lexical import LINK, LINK_SELF, NO_LINK
-from nutriscan.rules import active_rules, evaluate, load_rules
-from nutriscan.text import fold, normalize, split_label
+from nutriscan.rules import active_rules, load_rules
+from nutriscan.text import fold, normalize
 
 STEPS = (0, 25, 50, 100, 200, 300, 400)
 EXAMPLES = 2
@@ -43,20 +43,16 @@ def _rules():
 
 def _read(text):
     """One label: [(alias, concept, raw)] of what was read, and the rules that fired."""
-    dictionary = _dictionary()
-    mentions, may, full = split_label(text)
-    matched, may_matched = pipeline.match_all(dictionary, mentions), pipeline.match_all(dictionary, may)
-    results = evaluate(dictionary, matched, may_matched, full, {}, True, sorted({r["durum"] for r in _rules()}), _rules())
-    return ([(x.alias, x.concept_id, m.raw) for m, x in (*matched, *may_matched) if x.concept_id],
-            sorted({reason["kural_id"] for result in results.values() for reason in result["kurallar"]}))
+    analysis = pipeline.analyze(text, {}, True, sorted({r["durum"] for r in _rules()}), dictionary=_dictionary(), rules=_rules())
+    return ([(x.alias, x.concept_id, m.raw) for m, x in (*analysis.matched, *analysis.may_matched) if x.concept_id],
+            sorted({reason["kural_id"] for result in analysis.results.values() for reason in result["kurallar"]}))
 
 
 def _rates(job):
     folder, text = job
     read = total = 0
-    mentions, may, _ = split_label(text)
-    dictionary = _dictionary(folder)
-    for _, match in pipeline.match_all(dictionary, mentions) + pipeline.match_all(dictionary, may):
+    analysis = pipeline.analyze(text, {}, False, [], dictionary=_dictionary(folder), rules=[])
+    for _, match in analysis.matched + analysis.may_matched:
         if match.method != "noise":
             total += 1
             read += bool(match.concept_id or match.method == "function_label")
