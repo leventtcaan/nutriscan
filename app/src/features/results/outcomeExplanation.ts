@@ -57,7 +57,7 @@ export function plainReason(result: ConditionResult, reason: Reason | undefined,
     case 'presence':
       if (names.length === 0) return full;
       return [
-        t(repaired ? 'reason.presenceRead' : 'reason.presence', { words: quoted(names) }),
+        t((result as ShownResult).partial === 'name' ? 'reason.presenceName' : repaired ? 'reason.presenceRead' : 'reason.presence', { words: quoted(names) }),
         reason.outcome === 'UNVERIFIED' && t('reason.unclear'),
       ].filter(Boolean).join(' ');
     case 'may_contain':

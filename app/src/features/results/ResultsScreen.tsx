@@ -646,7 +646,7 @@ export function ResultsScreen({ client = api, onNavigate }: ResultsScreenProps) 
   const water = session.record !== null && isWater(session.record);
   const unsuitable = view.status === 'content' && view.cards[0].outcome === 'NOT_SUITABLE';
   // The back of the pack could only confirm it: the next product is what someone in front of a shelf wants.
-  const settled = session.record !== null && (unsuitable || water);
+  const settled = session.record !== null && ((unsuitable && Boolean(session.record.ingredients_text)) || water);
   // Large text needs more of the screen; the photo gives way but never disappears.
   const share = fontScale > 1.3 ? 0.74 : view.status === 'content' && view.cards.length > 2 ? 0.6 : 0.54;
   const sheetHeight = Math.round(height * share);

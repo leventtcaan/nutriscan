@@ -86,10 +86,10 @@ describe('"listede yok"', () => {
     const mentions = [mention('mısır')];
     const claim = { rule_id: 'CEL-03', rule_version: '1', rule_type: 'claim', outcome: 'NO_ISSUE_FOUND', detail: '', mention_ids: [], source: { document: 'x' } };
     const said = (reasons: object[]) => openAnswer(open('colyak', { reasons: [...open('colyak').reasons, ...reasons] }) as never, mentions, String)?.line;
-    expect(said([])).toContain('Glutensiz');
+    expect(said([])).toContain('“glutensiz”');
     expect(said([claim])).toBe(t('open.absentLine'));
     const [record] = withUnreadLines(response(mentions, open('colyak', { outcome: 'NO_ISSUE_FOUND', reasons: [claim] })), 'record').results;
-    expect(openAnswer(record, mentions, String)?.line).not.toContain('Glutensiz');
+    expect(openAnswer(record, mentions, String)?.line).not.toContain('“glutensiz”');
   });
 
   it('says of a record that it rests on one', () => {
