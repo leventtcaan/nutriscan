@@ -94,10 +94,6 @@ export const removePerson = async (id: string) => apply(await deviceStorage.chan
   return { activeId: stored.activeId === id ? people[0].id : stored.activeId, people };
 }));
 
-export const activatePerson = async (id: string) => apply(await deviceStorage.changePeople((stored) => (
-  stored.activeId === id || !stored.people.some((person) => person.id === id) ? stored : { ...stored, activeId: id }
-)));
-
 /**
  * Takes conditions the service no longer knows out of every profile, and tells whose they were. A guest leaves instead:
  * the host cannot know that something is missing from what the guest gave them.

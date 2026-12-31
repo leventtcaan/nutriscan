@@ -16,7 +16,7 @@ import { conditionNames } from '../results/resultsModel';
 interface PersonScreenProps {
   id: string;
   onBack: () => void;
-  onConditions: (id: string) => void;
+  onConditions: () => void;
   onCard: () => void;
   onList: () => void;
   onVisit: () => void;
@@ -104,7 +104,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
         disabled={Boolean(person.guest)}
         accessibilityLabel={t('person.conditions')}
         accessibilityHint={names.join(', ') || t('family.noCondition')}
-        onPress={() => onConditions(id)}
+        onPress={onConditions}
         style={({ pressed }) => [styles.conditions, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
       >
         <View style={styles.row}>
