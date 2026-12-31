@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { AppState, Linking } from 'react-native';
+import { AccessibilityInfo, AppState, Linking } from 'react-native';
 import { changeSettings, DEFAULTS, getSettings } from '../src/state/settings';
 import { answers, byBarcode, byFront, glance, sureOnFront, type Recognised } from '../src/features/products/identify';
 import { withList } from '../src/features/products/findList';
@@ -340,6 +340,15 @@ describe('reading without the button', () => {
     await wait();
     expect(handlers.onScanned.mock.lastCall![0].label.ingredientsText).toBe('Buğday unu, şeker, tuz');
     expect(LabelOcr.forgetPhoto).toHaveBeenCalledWith('file:///2.jpg');
+  });
+
+  it('says its hints aloud on an iPhone, where a live region is silent', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    scan.mockResolvedValue(partial('Buğday', 'file:///1.jpg'));
+    await show();
+    await wait(400);
+    expect(said.mock.calls.flat()).toEqual([strings.aim, strings.steady]);
+    said.mockRestore();
   });
 
   it('drops a partial label when the live barcode changes', async () => {

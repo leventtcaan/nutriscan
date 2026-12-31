@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { ApiClient } from '../../api/client';
 import type { AnalysisResponse, WordMeaning } from '../../api/types';
+import { getSettings } from '../../state/settings';
 
 type Mention = Pick<AnalysisResponse['mentions'][number], 'raw' | 'match'>;
 
@@ -65,7 +66,7 @@ export async function askInBackground(words: readonly string[], client: ApiClien
 /** Asks what is not known yet, the words and nothing else. Never rejects: without an answer nothing is claimed. */
 export async function askWords(words: readonly string[], client: ApiClient): Promise<void> {
   const explain = client.explainWords;
-  if (!explain || words.length > MAX_WORDS) return;
+  if (!explain || words.length > MAX_WORDS || getSettings().readUnknown === 'off') return;
   // One word the service cannot take would cost the others their answer.
   const missing = words.filter((word) => word.length <= MAX_LENGTH && /\p{L}/u.test(word) && !told.has(word) && !asking.has(word) && !failed.has(word));
   if (missing.length === 0) return;
