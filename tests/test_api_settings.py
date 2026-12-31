@@ -60,6 +60,11 @@ class LoadTest(unittest.TestCase):
         self.assertNotIn("gizli-parola", message)
         self.assertEqual(load({**SERVER, "NUTRISCAN_ENV": "staging", "NUTRISCAN_PRODUCTS_DSN": dsn}).environment, "staging")
 
+    def test_the_pack_store_of_another_environment(self):
+        dsn = "host=db dbname=nutriscan_staging user=yazar"           # this account writes: a mistake here changes data
+        self.assertRefused("NUTRISCAN_PACKS_DSN", NUTRISCAN_PACKS_DSN=dsn)
+        self.assertEqual(load({**SERVER, "NUTRISCAN_ENV": "staging", "NUTRISCAN_PACKS_DSN": dsn}).environment, "staging")
+
     def test_every_problem_is_listed_at_once(self):
         message = self.assertRefused("FORWARDED_ALLOW_IPS", FORWARDED_ALLOW_IPS=None, NUTRISCAN_GIT_REVISION=None)
         self.assertIn("NUTRISCAN_GIT_REVISION", message)
