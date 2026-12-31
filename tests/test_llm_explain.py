@@ -5,9 +5,11 @@ timeout or refusal falls back to the template text. The provider never sees raw 
 """
 import logging
 import os
+import threading
 import time
 import types
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 from api_fixtures import CONDITIONS_ROWS, DICTIONARY, DRAFT_ROWS, conditions_file, reviewed_rows
@@ -84,6 +86,22 @@ class LlmExplainerTest(unittest.TestCase):
         e = explainer.explain(self.body["results"], mentions=self.body["mentions"])
         self.assertLess(time.perf_counter() - start, 0.4)
         self.assertEqual(e.generator, "template")
+
+    def test_a_question_nobody_waits_for_any_more_is_not_sent(self):
+        """While all workers are busy, later questions wait in line; after their deadline they must not reach the provider."""
+        go_on, asked = threading.Event(), []
+
+        class Stuck(FakeProvider):
+            def complete(self, system, user, timeout_s):
+                asked.append(user)
+                go_on.wait(20)
+                return ""
+        with ThreadPoolExecutor(1) as one, mock.patch("nutriscan.explain.llm._EXECUTOR", one):
+            explainer = LlmExplainer(Stuck(), self.template, NAMES, vocabulary=vocabulary(DICTIONARY), timeout_s=0.1)
+            for _ in range(3):
+                self.assertEqual(explainer.explain(self.body["results"], mentions=self.body["mentions"]).generator, "template")
+            go_on.set()
+        self.assertEqual(len(asked), 1)
 
     def test_may_contain_is_not_presented_as_an_ingredient(self):
         body = results_for(self.c, "İçindekiler: şeker. Eser miktarda süt içerebilir.", ["laktoz_intoleransi"])

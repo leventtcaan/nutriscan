@@ -121,6 +121,7 @@ class LlmExplainer:
             try:
                 text = future.result(timeout=timeout_s).strip()
             except BaseException:
+                future.cancel()             # still waiting in line: then it is never sent
                 self.status = "unavailable"
                 raise
             self.status = "ok"
