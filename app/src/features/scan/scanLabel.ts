@@ -7,8 +7,22 @@ import type { LabelNutrient, ScanLabel, ScannedLabel } from './types';
 export const scanLabel: ScanLabel = async (photoUri) => {
   const reading = await readLabel(photoUri);
   if (__DEV__) console.log(`label read: ${reading.wholeMs} ms whole + ${reading.tilesMs} ms tiles, ${reading.lines.length} lines`);
-  return parseReading(reading, photoUri);
+  const result = parseReading(reading, photoUri);
+  return result.kind !== 'label' && isTiny(reading) ? { ...result, tiny: true } : result;
 };
+
+/**
+ * Below this height in pixels words are lost. Measured on 22 photos of packs made smaller step by step, on a Mac with the phone's
+ * reader: half of them kept over 80 of 100 words at 22 pixels, over 72 at 16, and only 45 at 12.
+ */
+export const TINY_PX = 14;
+/** A few words say nothing about the distance: the front of a pack has small print too. */
+const TINY_WORDS = 12;
+
+function isTiny({ height, lines }: Awaited<ReturnType<typeof readLabel>>): boolean {
+  const heights = lines.flatMap(({ words }) => words).filter(({ text }) => text.length >= 4).map(({ box }) => box.height * height).sort((a, b) => a - b);
+  return heights.length >= TINY_WORDS && heights[heights.length >> 1] < TINY_PX;
+}
 
 /**
  * More print than this is no front. Measured on real packs: nine fronts in ten have under 222 letters; the ingredient

@@ -1,5 +1,5 @@
-import { readQuick, type RawReading } from '../modules/label-ocr';
-import { scanFront } from '../src/features/scan/scanLabel';
+import { readLabel, readQuick, type RawReading } from '../modules/label-ocr';
+import { scanFront, scanLabel, TINY_PX } from '../src/features/scan/scanLabel';
 
 jest.mock('../modules/label-ocr', () => ({ readQuick: jest.fn(), readLabel: jest.fn() }));
 
@@ -26,4 +26,22 @@ it('leaves a side with ingredients, or with too much print for a front, to the f
 
 it('leaves everything to the full reading where the phone has no quick one', async () => {
   expect(await front(null)).toBeNull();
+});
+
+describe('print that is too small on the photo', () => {
+  const read = (pixels: number, words = 20) => {
+    const value = reading(Array(words).fill('gramaj').join(' '));
+    value.lines[0].words.forEach(({ box }) => { box.height = pixels / value.height; });
+    jest.mocked(readLabel).mockResolvedValue(value);
+    return scanLabel('file:///a.jpg');
+  };
+
+  it('is told apart from print that is large enough', async () => {
+    expect(await read(TINY_PX - 2)).toMatchObject({ kind: 'no_ingredients', tiny: true });
+    expect(await read(TINY_PX + 2)).not.toHaveProperty('tiny');
+  });
+
+  it('is no matter of a few words: a front has small print too', async () => {
+    expect(await read(TINY_PX - 2, 5)).not.toHaveProperty('tiny');
+  });
 });

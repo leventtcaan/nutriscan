@@ -1,3 +1,4 @@
+import AVFoundation
 import ExpoModulesCore
 
 public class LabelOcrModule: Module {
@@ -47,8 +48,36 @@ public class LabelOcrModule: Module {
     }
     .runOnQueue(Self.queue)
 
+    AsyncFunction("aimCamera") { (close: Bool) -> Bool in
+      guard let (_, device) = await Self.camera() else { return false }
+      try CameraFocus.aim(device, close: close)
+      return true
+    }
+
+    // `x` and `y` are parts of the picture as it is seen on the screen.
+    AsyncFunction("focusCamera") { (x: Double, y: Double) -> Bool in
+      guard let (preview, device) = await Self.camera() else { return false }
+      let point = await MainActor.run {
+        preview.captureDevicePointConverted(fromLayerPoint: CGPoint(x: x * preview.bounds.width, y: y * preview.bounds.height))
+      }
+      try CameraFocus.focus(device, at: point)
+      return true
+    }
+
+    AsyncFunction("settleCamera") { (patienceMs: Int) -> [String: Bool]? in
+      guard let (_, device) = await Self.camera() else { return nil }
+      let settled = await CameraFocus.settle(device, patience: Double(patienceMs) / 1000)
+      return ["settled": settled, "nearest": device.lensPosition <= CameraFocus.nearEnd]
+    }
+
     AsyncFunction("readQuick") { (url: URL) -> [String: Any] in Self.answer(try LabelReader.readQuick(url: url)) }
       .runOnQueue(Self.queue)
+  }
+
+  @MainActor
+  private static func camera() -> (AVCaptureVideoPreviewLayer, AVCaptureDevice)? {
+    guard let preview = CameraFocus.preview(), let device = CameraFocus.device(of: preview) else { return nil }
+    return (preview, device)
   }
 
   private static func answer(_ reading: LabelReading) -> [String: Any] {

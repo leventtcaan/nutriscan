@@ -30,6 +30,13 @@ export interface Copies {
   height: number;
 }
 
+export interface Settled {
+  /** The lens and the light came to rest in time. */
+  settled: boolean;
+  /** The lens is as near as it goes: what stands before it may be nearer still. */
+  nearest: boolean;
+}
+
 interface LabelOcrModule {
   readLabel(photoUri: string, number: number): Promise<RawReading>;
   /** iPhone only; missing on Android. */
@@ -40,6 +47,10 @@ interface LabelOcrModule {
   copies?(photoUri: string, side: number, share: number, quality: number): Promise<Copies>;
   /** iPhone only; missing on Android. */
   keepOutOfBackup?(folderUri: string): boolean;
+  /** iPhone only, like the two below; missing on Android. */
+  aimCamera?(close: boolean): Promise<boolean>;
+  focusCamera?(x: number, y: number): Promise<boolean>;
+  settleCamera?(patienceMs: number): Promise<Settled | null>;
   cancelReading(upTo: number): void;
   forgetPhoto(photoUri: string): void;
 }
@@ -73,6 +84,24 @@ export async function readBarcode(photoUri: string): Promise<string | null> {
  */
 export async function makeCopies(photoUri: string, side: number, share: number, quality: number): Promise<Copies | null> {
   return await module?.copies?.(photoUri, side, share, quality) ?? null;
+}
+
+/** True where this phone lets us focus and zoom the open camera. */
+export const canFocusCamera = Boolean(module?.settleCamera);
+
+/** Looks at the middle again; `close` for small print. False without an open camera. Never rejects, like the two below. */
+export async function aimCamera(close: boolean): Promise<boolean> {
+  return await module?.aimCamera?.(close).catch(() => false) ?? false;
+}
+
+/** Focuses on a place in the picture on the screen; `x` and `y` are parts of its width and height. */
+export async function focusCamera(x: number, y: number): Promise<boolean> {
+  return await module?.focusCamera?.(x, y).catch(() => false) ?? false;
+}
+
+/** Resolves when the lens has stopped moving, at the latest after `patienceMs`. Null where that cannot be known. */
+export async function settleCamera(patienceMs: number): Promise<Settled | null> {
+  return await module?.settleCamera?.(patienceMs).catch(() => null) ?? null;
 }
 
 /** Leaves a folder and everything in it out of the phone's backup. False when that is not possible here. */

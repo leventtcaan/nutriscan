@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { answers, byBarcode, byFront, glance, saysBrand, sureOnFront, type Glance, type Recognised } from '../products/identify';
-import { canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
+import { canFocusCamera, canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
 import { Icon } from '../../components/Icon';
 import { BARCODES, barcodeOn } from './barcode';
 import { camera as look, usePaper } from './look';
@@ -15,6 +15,7 @@ import { changeSettings, getSettings, useSettings } from '../../state/settings';
 import { lacksList, withList } from '../products/findList';
 import { readUnknown } from '../products/readUnknown';
 import { PackPicture } from '../pantry/Pack';
+import { FocusRing } from './FocusRing';
 import { MainAction, Notice, QuietAction, RoundButton } from './parts';
 import { PermissionScreen } from './PermissionScreen';
 import { nextSample } from './samples';
@@ -22,6 +23,7 @@ import { FRONT_LETTERS, scanFront, scanLabel, scanTable, type TableValue } from 
 import { ScanLine } from './ScanLine';
 import { strings } from './strings';
 import type { LabelNutrient, PackId, Photo, ScanResult } from './types';
+import { useLens } from './useLens';
 
 type Problem = 'no_value' | 'not_listed' | 'unreadable' | 'no_ingredients' | 'failed' | 'unavailable' | 'other';
 /** A photo for the language model. */
@@ -120,6 +122,9 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   /** The same, for the readings that run while the screen is drawn again. */
   const packRef = useRef(pack);
   const setPack = (next: typeof pack) => { packRef.current = next; showPack(next); };
+  /** Small print is next: a table, or the ingredients of a product that is known. A front or a barcode is large. */
+  const lens = useLens({ ready, close: Boolean(table || last?.again || pack?.asked), pack: pack?.id.barcode ?? null });
+  const [finder, setFinder] = useState({ width: 0, height: 0 });
   /** The language model is reading a pack nobody knows. */
   const [asking, setAsking] = useState(false);
   /** The ingredients of the pack are being looked for. */
@@ -202,6 +207,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   /** One photo at a time: the camera refuses a second one while the first is being taken. */
   function take(quiet: boolean) {
     const next = taking.current.catch(() => undefined)
+      .then(lens.settle)
       .then(() => cameraRef.current?.takePictureAsync({ quality: 0.9, shutterSound: !quiet }) ?? null);
     taking.current = next;
     return next;
@@ -333,6 +339,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     let photos = 0;
     let misses = 0;
     let unknownReads = 0;
+    let tiny = false;
     // A product offered by its front gives way to the next pack; one known by its barcode stays.
     const offering = () => knowsFronts && onRecognised !== undefined && !last?.again && (!packRef.current || (!packRef.current.asked && packRef.current.product !== null));
 
@@ -409,6 +416,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       }
       const result = await scanLabel(photo);
       if (!on || result.kind !== 'label') {
+        tiny = result.kind !== 'label' && result.tiny === true;
         const offered = on && result.kind === 'no_ingredients' && await offer(result.text);
         if (offered) misses = 0;
         const stopped = on && !offered && result.kind === 'no_ingredients' && letters(result.text) >= PRINT_LETTERS && await readNewPack(photo, isFront(result));
@@ -439,7 +447,12 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
           const photo = (await take(true))?.uri;
           if (!photo) continue;
           if (!on || picking.current) forgetPhoto(photo);
-          else if (await look(photo)) return;
+          else {
+            tiny = false;
+            const done = await look(photo);
+            if (on) lens.note(done || part !== null || packRef.current?.asked === false, tiny);
+            if (done) return;
+          }
           failures = 0;
         } catch {
           // Stopped for the shutter or the library, or this one photo failed: the next one tries again.
@@ -569,7 +582,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
   const photo = phase.is === 'aiming' ? null : phase.photo;
   const stopped = phase.is === 'problem' || phase.is === 'offline' || phase.is === 'which' || phase.is === 'consent';
   const hint = asking ? strings.unknownReading : phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : table ? strings.aimTable
-    : steady ? strings.steady : pack?.asked ? (pack.id.name ? (seeking ? strings.packSeeking : strings.packKnown)(pack.id.name) : strings.packNew) : last?.again ? strings.aimAgain : strings.aim;
+    : steady ? strings.steady : lens.move ? strings[lens.move] : pack?.asked ? (pack.id.name ? (seeking ? strings.packSeeking : strings.packKnown)(pack.id.name) : strings.packNew) : last?.again ? strings.aimAgain : strings.aim;
   return (
     <View style={styles.screen}>
       <View style={styles.finder}>
@@ -583,6 +596,22 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
           <Image source={{ uri: photo }} resizeMode="contain" blurRadius={stopped ? 12 : 0} style={StyleSheet.absoluteFill} />
         )}
         {phase.is === 'aiming' && <Corners />}
+        {phase.is === 'aiming' && ready && canFocusCamera && (
+          <Pressable testID="focus" accessible={false} style={StyleSheet.absoluteFill}
+            onLayout={({ nativeEvent }) => setFinder(nativeEvent.layout)}
+            onPress={({ nativeEvent: { locationX, locationY } }) => {
+              if (finder.width > 0 && finder.height > 0) lens.focusAt(locationX / finder.width, locationY / finder.height);
+            }}
+          />
+        )}
+        {phase.is === 'aiming' && lens.spot && <FocusRing key={lens.spot.key} x={lens.spot.x} y={lens.spot.y} />}
+        {phase.is === 'aiming' && ready && canFocusCamera && (
+          <Pressable accessibilityRole="button" accessibilityLabel={strings.zoom} accessibilityState={{ selected: lens.zoomed }} hitSlop={6}
+            onPress={lens.toggleZoom} style={({ pressed }) => [styles.zoom, lens.zoomed && styles.zoomed, pressed && { opacity: 0.6 }]}
+          >
+            <Text maxFontSizeMultiplier={1.4} style={[styles.zoomText, lens.zoomed && { color: look.ink }]}>{lens.zoomed ? '2×' : '1×'}</Text>
+          </Pressable>
+        )}
         {phase.is === 'reading' && photo && <ScanLine />}
       </View>
 
@@ -715,6 +744,9 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', left: 14, right: 14, top: 0, flexDirection: 'row', justifyContent: 'space-between' },
   kept: { minHeight: 44, minWidth: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: look.overPhoto },
   keptText: { color: look.white, fontSize: 16, lineHeight: 21, fontWeight: '700' },
+  zoom: { position: 'absolute', bottom: 40, alignSelf: 'center', minWidth: 48, height: 44, borderRadius: 22, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: look.overPhoto },
+  zoomed: { backgroundColor: look.yellow },
+  zoomText: { color: look.white, fontSize: 16, lineHeight: 21, fontWeight: '700' },
   panel: { backgroundColor: look.night, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -28, paddingTop: 16, gap: 14 },
   hint: { color: look.white, fontSize: 19, lineHeight: 25, fontWeight: '700', textAlign: 'center', paddingHorizontal: 20 },
   card: { paddingHorizontal: 16 },
