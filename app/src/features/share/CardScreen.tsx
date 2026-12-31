@@ -5,6 +5,7 @@ import { Text } from '../../components/Text';
 import { ConditionImage } from '../../components/ConditionImage';
 import { RoundButton } from '../../components/Screen';
 import { hasTranslation, t } from '../../i18n';
+import { isFamilyWord } from '../../state/people';
 import { useSession } from '../../state/session';
 import { fixed, spacing, touchTarget, typography, useInsets } from '../../theme';
 import { resultConditionName, shortConditionName } from '../results/resultsModel';
@@ -26,8 +27,6 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
   const language = CARD_LANGUAGES.find((item) => item.code === code);
   const person = people.find((item) => item.id === id);
   const names = new Map(catalog.map(({ condition_id, name_tr }) => [condition_id, name_tr]));
-  // "Annem" is what the family calls her, not how she would introduce herself.
-  const relative = [t('who.mother'), t('who.father'), t('who.child')].includes(person?.name ?? '');
   const large = (person?.conditions.length ?? 0) === 1;
 
   const foods = (person?.conditions ?? []).filter(isFood);
@@ -90,7 +89,7 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
   function renderTurkish() {
     return (
       <>
-        {person?.name && !relative && <Text style={styles.more}>{t('card.hello', { name: person.name })}</Text>}
+        {person?.name && !isFamilyWord(person.name) && <Text style={styles.more}>{t('card.hello', { name: person.name })}</Text>}
         {person?.conditions.map((condition) => {
           const sentence = words(`card.${condition}.tr`);
           const more = words(`card.${condition}.moreTr`);
@@ -111,7 +110,7 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
       <StatusBar style="dark" />
       <View style={styles.bar}>
         <RoundButton icon="close" label={t('common.close')} color={fixed.ink} onPress={onClose} />
-        <Pressable
+        {person && <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('card.languageLabel', { name: language?.nameTr ?? 'Türkçe' })}
           accessibilityState={{ expanded: choosing }}
@@ -119,11 +118,11 @@ export function CardScreen({ id, onClose }: { id: string; onClose: () => void })
           style={({ pressed }) => [styles.language, pressed && styles.dimmed]}
         >
           <Text maxFontSizeMultiplier={1.6} style={[typography.body, styles.languageText]}>{language ? language.name : t('card.language')}</Text>
-        </Pressable>
+        </Pressable>}
       </View>
       {/* The key starts every view at its top; an answer does not change it. */}
       <ScrollView key={choosing ? 'choosing' : code ?? 'tr'} style={styles.scroll} contentContainerStyle={[styles.content, (language || choosing) && styles.fromTop, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
-        {choosing ? renderChoice() : language ? renderForeign(language) : renderTurkish()}
+        {!person ? <Text accessibilityLiveRegion="polite" style={styles.more}>{t('person.missing')}</Text> : choosing ? renderChoice() : language ? renderForeign(language) : renderTurkish()}
         <Text style={styles.source}>NutriScan</Text>
       </ScrollView>
     </View>

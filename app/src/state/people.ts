@@ -122,6 +122,11 @@ export function showPerson({ id, name, conditions }: Person): void {
   )).catch(() => undefined);
 }
 
+/** "Annem" is what the family calls someone, not the name a stranger should read. */
+export const isFamilyWord = (name: string | null | undefined): boolean => (
+  [t('who.mother'), t('who.father'), t('who.child')].includes(name ?? '')
+);
+
 /** People the app can answer for; someone just added has no condition yet. */
 export function readyPeople({ people }: Pick<Session, 'people'>): Person[] {
   return people.filter(({ conditions }) => conditions.length > 0);

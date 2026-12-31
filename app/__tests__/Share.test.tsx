@@ -156,6 +156,13 @@ describe('the card', () => {
     expect(screen.getByRole('header', { name: 'Kivi alerjisi' })).toBeTruthy();
   });
 
+  it('says so when the guest it was opened for has left', async () => {
+    await render(<CardScreen id="1" onClose={jest.fn()} />);
+    await act(async () => updateSession({ people: [people[1]] }));
+    expect(screen.getByText(t('person.missing'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('common.close') })).toBeTruthy();
+  });
+
   it('keeps to the allowed words', () => {
     const lines = Object.entries(tr).filter(([key]) => key.startsWith('card.')).map(([, text]) => text);
     expect(lines.length).toBeGreaterThan(20);
@@ -267,6 +274,30 @@ describe('sending the list', () => {
     expect(screen.getByText('Elif için alışveriş')).toBeTruthy();
     expect(screen.queryByText(t('list.whose'))).toBeNull();
     expect(screen.queryByLabelText(t('list.whose'))).toBeNull();
+  });
+
+  it('never puts someone else\'s list in place of a guest who has left', async () => {
+    await open('2');
+    await screen.findByText('Annem için alışveriş');
+    await act(async () => updateSession({ people: [people[0]] }));
+    expect(screen.getByText(t('person.missing'))).toBeTruthy();
+    expect(screen.queryByText('Elif için alışveriş')).toBeNull();
+    expect(screen.queryByRole('button', { name: t('list.send') })).toBeNull();
+  });
+
+  it('says that kept products could not be opened, and tries again', async () => {
+    const memory = memoryFiles();
+    const first = createPantry(memory.api);
+    await first.add(product);
+    const stored = memory.files.get('pantry.json')!;
+    memory.files.set('pantry.json', '{"version":2,"products":[]}');
+    connectPantry(createPantry(memory.api));
+    await render(<ListScreen personId="2" client={client()} onClose={jest.fn()} onPantry={jest.fn()} />);
+    expect(await screen.findByText(t('pantry.loadError'))).toBeTruthy();
+    memory.files.set('pantry.json', stored);
+    await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
+    expect(await screen.findByText('Annem için alışveriş')).toBeTruthy();
+    expect(screen.queryByText(t('pantry.loadError'))).toBeNull();
   });
 
   it('says so when the shelf has nothing to buy', async () => {
