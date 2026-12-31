@@ -23,7 +23,8 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
   const { label, pack, draft } = useSession();
   const fallback = titleFrom(draft.ingredientsText);
   const { colors } = useTheme();
-  const [name, setName] = useState(pack?.name?.slice(0, 40).trim() ?? '');
+  const suggested = pack?.name?.slice(0, 40).trim() ?? '';
+  const [name, setName] = useState(suggested);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const working = useRef(false);
@@ -70,7 +71,9 @@ export function SaveScreen({ onSaved, onSaving, onCancel, keepSeparateFrom }: Sa
         return;
       }
       if (decision?.replace) {
-        await pantry.update(decision.replace, { ...fields, shelf, checkedAt: Date.now(), photoUri: fields.photoUri ?? null });
+        // The product keeps the name it is known by at home, unless another one was typed just now.
+        const renamed = trimmed && trimmed !== suggested ? { name: trimmed } : {};
+        await pantry.update(decision.replace, { ...fields, ...renamed, shelf, checkedAt: Date.now(), photoUri: fields.photoUri ?? null });
       } else {
         await pantry.add({ ...fields, name: title, shelf });
       }
