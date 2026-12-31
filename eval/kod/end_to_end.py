@@ -14,9 +14,8 @@ from pathlib import Path
 from nutriscan import pipeline, rules as rule_table
 from nutriscan.api.versions import build_versions
 from nutriscan.matching import Dictionary
-from nutriscan.text import split_label
 
-from . import metrics, reading
+from . import metrics, reading, served
 
 UNVERIFIED, NO_ISSUE = "Doğrulanamadı", "Engel bulunmadı"
 SET_NOTES = {
@@ -29,8 +28,7 @@ SET_NOTES = {
 
 def _concepts(dictionary, text):
     """Concepts the matcher finds, and how many mentions it read and could not name."""
-    mentions, may, _ = split_label(text)
-    pairs = pipeline.match_all(dictionary, mentions) + pipeline.match_all(dictionary, may)
+    pairs = served.read(dictionary, text)
     return {x.concept_id for _, x in pairs if x.concept_id}, sum(x.method == "unknown" for _, x in pairs), len(pairs)
 
 
@@ -91,12 +89,12 @@ def _source(photos, gold, readings, analyze, dictionary):
 
 
 def measure(gold, labellers, readers, photos, include_drafts=False, rules=None, dictionary=None):
-    if dictionary is None:
-        dictionary = Dictionary()
-        dictionary.match = functools.cache(dictionary.match)       # every source repeats the same words; fuzzy search is slow
     mode = "taslak kurallar açık (kuru koşu)" if include_drafts else "ürün (yalnız etkin kurallar)" if rules is None else "verilen kurallar"
     include_drafts = include_drafts or rules is not None
     rules = rule_table.load_rules(include_drafts=include_drafts) if rules is None else rules
+    if dictionary is None:
+        dictionary = Dictionary(include_drafts=include_drafts)
+        dictionary.match = functools.cache(dictionary.match)       # every source repeats the same words; fuzzy search is slow
 
     def analyze(text, conditions):
         return pipeline.analyze(text, {}, False, conditions, dictionary=dictionary, rules=rules, include_drafts=include_drafts).results
@@ -115,7 +113,8 @@ def measure(gold, labellers, readers, photos, include_drafts=False, rules=None, 
                       "olculmeyen": {c: sum(c not in gold[p["id"]]["durumlar"] for p in chosen) for c in ("colyak", "laktoz_intoleransi")},
                       "zor_okunan": sum(bool(gold[p["id"]]["zor"]) for p in chosen),
                       "kaynaklar": {key: _source(chosen, gold, readings, analyze, dictionary) for key, readings in sources.items()}}
-    return {"mod": mode, "taslak": include_drafts, "versions": build_versions(rules),
+    return {"mod": mode, "taslak": include_drafts, "sozluk_taslak": dictionary.include_drafts,
+            "versions": build_versions(rules, drafts=dictionary.include_drafts),
             "okuyucular": {key: f"{reader['okuyucu']} · {reader['ortam']}" for key, reader in readers.items()},
             "elenen": dict(Counter(e["uygunluk"] for e in gold.values() if e["uygunluk"] != "girer")),
             "etiketleyenler": labellers, "kumeler": sets}
@@ -140,7 +139,8 @@ def _table(head, rows):
 
 def markdown(result):
     result = {"kisi_karari": 0, **result}
-    lines = ["# Uçtan uca ölçüm", "", f"Ölçülen sürüm: `{result['versions']['kb'].split('-')[0]}`. Kural modu: **{result['mod']}**. Elenen fotoğraf: {result['elenen'] or 'yok'}.", ""]
+    lines = ["# Uçtan uca ölçüm", "", f"Ölçülen sürüm: `{result['versions']['kb'].split('-')[0]}`. Kural modu: **{result['mod']}**. "
+             f"Sözlük: **{served.DICTIONARY_LABELS[result['sozluk_taslak']]}**. Elenen fotoğraf: {result['elenen'] or 'yok'}.", ""]
     lines += [f"- `{key}`: {text}" for key, text in result["okuyucular"].items()]
     lines += ["", "Hücreler pay/payda, oran ve %95 güven aralığıdır. Tek \"doğruluk\" sayısı bilerek yok (ön kayıt §1).", ""]
     lines += [f"**Referans yapay zekâ desteklidir:** iki yapay zekâ modeli ({' ve '.join(result['etiketleyenler'])}) fotoğrafları bağımsız etiketledi. "

@@ -106,7 +106,9 @@ class RunTest(unittest.TestCase):
         self.assertEqual(result["mode"], "product")
         self.assertEqual(result["rules_used"], load_rules())
         self.assertTrue(all(row["durum_satir"] == "etkin" for row in result["rules_used"]))
-        self.assertEqual(scenarios.run(self.scenarios, include_drafts=True)["mode"], "drafts (dry run)")
+        self.assertFalse(result["dictionary_drafts"])                            # a server leaves draft dictionary rows out too
+        dry = scenarios.run(self.scenarios, include_drafts=True)
+        self.assertEqual((dry["mode"], dry["dictionary_drafts"]), ("drafts (dry run)", True))
 
     def test_run_reports_what_was_used(self):
         result = scenarios.run(self.scenarios, rules=reviewed())
@@ -128,6 +130,7 @@ class RunTest(unittest.TestCase):
                 names[label] = out.name
                 data = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
                 self.assertEqual(data["versions"]["rules"], build_versions(result["rules_used"])["rules"])
+                self.assertEqual(data["versions"]["kb"].endswith("+taslak"), label != "product")
                 self.assertEqual((data["n_scenarios"], data["scenarios_sha256"]), (1, result["scenarios_sha256"]))
             self.assertRegex(names["product"], r"-kural-sinavi$")
             self.assertRegex(names["dry"], r"-kural-sinavi-taslak$")
@@ -140,7 +143,7 @@ class RunTest(unittest.TestCase):
                  for c, e, a in (("a", "Dikkat", "Doğrulanamadı"), ("b", "Engel bulunmadı", "Dikkat"),
                                  ("c", "Uygun değil", "Uygun değil"), ("d", "Engel bulunmadı", "Engel bulunmadı"))]
         from eval.kod import metrics
-        result = {"mode": "product", "cases": cases, "rules_used": [], "n_scenarios": 1, "scenarios_sha256": "x",
+        result = {"mode": "product", "dictionary_drafts": False, "cases": cases, "rules_used": [], "n_scenarios": 1, "scenarios_sha256": "x",
                   "metrics": metrics.scenario_report([{"expected": c["expected"], "actual": c["actual"]} for c in cases])}
         with tempfile.TemporaryDirectory() as d:
             out = scenarios.write_report(pathlib.Path(d), result)
