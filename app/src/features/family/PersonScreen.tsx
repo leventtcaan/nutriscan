@@ -35,6 +35,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
   }
   const names = conditionNames(person.conditions, catalog, remembered);
   const typed = name.trim();
+  const renamed = typed !== '' && typed !== person.name;
 
   async function change(action: () => Promise<unknown>) {
     if (working.current) return false;
@@ -50,6 +51,8 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
       working.current = false;
     }
   }
+
+  const saveName = () => change(() => editPerson(id, { name: typed }));
 
   function confirmRemove(shown: string) {
     Alert.alert(t('person.removeTitle', { name: shown }), t('person.removeBody'), [
@@ -103,7 +106,7 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
         accessibilityRole="button"
         disabled={Boolean(person.guest)}
         accessibilityLabel={t('person.conditions')}
-        accessibilityHint={names.join(', ') || t('family.noCondition')}
+        accessibilityValue={{ text: names.join(', ') || t('family.noCondition') }}
         onPress={onConditions}
         style={({ pressed }) => [styles.conditions, { backgroundColor: colors.paper }, pressed && styles.dimmed]}
       >
@@ -134,13 +137,13 @@ export function PersonScreen({ id, onBack, onConditions, onCard, onList, onVisit
         maxLength={16}
         placeholder={t('who.selfShort')}
         placeholderTextColor={colors.muted}
+        returnKeyType="done"
+        onSubmitEditing={() => { if (renamed) void saveName(); }}
         value={name}
         onChangeText={(value) => { setName(value); setError(null); }}
         style={[typography.button, styles.input, { color: colors.text, backgroundColor: colors.paper }]}
       />
-      {typed !== '' && typed !== person.name && (
-        <Button variant="pill" align="start" label={t('person.saveName')} onPress={() => void change(() => editPerson(id, { name: typed }))} />
-      )}
+      {renamed && <Button variant="pill" align="start" label={t('person.saveName')} onPress={() => void saveName()} />}
       </>
       )}
       {error && <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={[typography.note, styles.strong, { color: colors.danger }]}>{t(error)}</Text>}
