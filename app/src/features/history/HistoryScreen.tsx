@@ -174,12 +174,8 @@ export function HistoryScreen({
           <>
             <View style={styles.head}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.largeTitle, styles.title, { color: colors.text }]}>{t(chosenIds ? 'compare.pick' : 'section.history')}</Text>
-              {chosenIds ? <RoundButton icon="close" label={t('common.cancel')} onPress={() => setPicked(null)} /> : (
-                <>
-                  {entries.length > 1 && <RoundButton icon="compare" label={t('compare.start')} onPress={() => setPicked([])} />}
-                  {entries.some(({ favourite }) => favourite) && <RoundButton icon="share" label={t('list.screen')} onPress={() => onSend(chosen?.id)} />}
-                </>
-              )}
+              {chosenIds ? <RoundButton icon="close" label={t('common.cancel')} onPress={() => setPicked(null)} />
+                : entries.some(({ favourite }) => favourite) && <RoundButton icon="share" label={t('list.screen')} onPress={() => onSend(chosen?.id)} />}
             </View>
             {status === 'error' && (
               <View style={styles.error}>

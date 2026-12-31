@@ -10,7 +10,6 @@ const sources = {
   down: require('../../assets/icons/down.png'),
   up: require('../../assets/icons/up.png'),
   document: require('../../assets/icons/document.png'),
-  compare: require('../../assets/icons/compare.png'),
   heart: require('../../assets/icons/heart.png'),
   'heart-full': require('../../assets/icons/heart-full.png'),
   history: require('../../assets/icons/history.png'),
