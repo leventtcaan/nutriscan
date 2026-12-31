@@ -240,11 +240,17 @@ class UnreadHeadTest(unittest.TestCase):
 
     def test_an_unread_head_of_e_numbers_keeps_the_label_uncertain(self):
         self.assertEqual(outcome("Şeker, su. Glutensiz.", "colyak"), "Engel bulunmadı")
-        for head in ("ekmek harcı", "arpa şehriye", "zxqv"):
+        for head in ("ekmek harcı", "zxqv"):
             with self.subTest(head):
                 result = run(f"Şeker, {head} (E300). Glutensiz.")["colyak"]
                 self.assertEqual(result["sonuc"], "Doğrulanamadı")
                 self.assertIn(head, result["kurallar"][-1]["neden"])
+
+    def test_a_source_named_in_the_head_is_not_lost(self):
+        for head in ("arpa şehriye", "modifiye buğday nişastalı karışım"):
+            with self.subTest(head):
+                self.assertEqual(outcome(f"Şeker, {head} (E300). Glutensiz.", "colyak"), outcome(f"Şeker, {head}. Glutensiz.", "colyak"))
+        self.assertEqual(outcome("Şeker, arpa şehriye (E300).", "colyak"), "Uygun değil")
 
     def test_a_job_the_dictionary_knows_is_read(self):
         self.assertEqual(outcome("Şeker, renklendirici (E102). Glutensiz.", "colyak"), "Engel bulunmadı")

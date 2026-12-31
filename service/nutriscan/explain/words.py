@@ -8,12 +8,11 @@ import json
 import logging
 import os
 import re
-import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
 from . import _lower_tr, load_settings
-from .packs import Budget, OverBudget
+from .packs import Budget, OverBudget, post
 
 _PROMPT = Path(__file__).with_name("prompts") / "kelime_v2.md"
 _URL = "https://api.deepseek.com/chat/completions"
@@ -37,10 +36,7 @@ def deepseek(api_key: str, model: str) -> Callable[[str, str], str]:
         body = {"model": model, "temperature": 0, "max_tokens": _MAX_TOKENS, "thinking": {"type": "disabled"},
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-        request = urllib.request.Request(_URL, json.dumps(body).encode(), {"Authorization": f"Bearer {api_key}",
-                                                                           "Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=_TIMEOUT_S) as response:
-            return json.loads(response.read(_MAX_ANSWER_BYTES))["choices"][0]["message"]["content"]
+        return post(_URL, body, api_key, _TIMEOUT_S, _MAX_ANSWER_BYTES)["choices"][0]["message"]["content"]
     return ask
 
 

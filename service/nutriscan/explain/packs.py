@@ -54,23 +54,21 @@ def deepseek(api_key: str, model: str) -> Callable[[str, list[str]], str]:
         body = {"model": model, "temperature": 0, "max_tokens": _MAX_TOKENS, "thinking": {"type": "disabled"},
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
-        request = urllib.request.Request(_URL, json.dumps(body).encode(), {"Authorization": f"Bearer {api_key}",
-                                                                           "Content-Type": "application/json"})
-        give_up = time.monotonic() + _TIMEOUT_S
-        with urllib.request.urlopen(request, timeout=_TIMEOUT_S) as response:
-            return json.loads(read_until(give_up, response, _MAX_ANSWER_BYTES))["choices"][0]["message"]["content"]
+        return post(_URL, body, api_key, _TIMEOUT_S, _MAX_ANSWER_BYTES)["choices"][0]["message"]["content"]
     return ask
 
 
-def read_until(give_up: float, response, most: int) -> bytes:
-    """At most `most` bytes of the answer. The timeout of a connection starts again with every byte, so an answer that drips
-    would hold its slot without end."""
-    body = b""
-    while len(body) < most and (part := response.read1(most - len(body))):
-        body += part
-        if time.monotonic() > give_up:
-            raise TimeoutError
-    return body
+def post(url: str, body: dict, api_key: str, timeout: float, most: int):
+    """The JSON answer, of at most `most` bytes. The timeout of a connection starts again with every byte, so an answer that
+    drips would hold its slot without end: the whole answer has the same limit."""
+    request = urllib.request.Request(url, json.dumps(body).encode(), {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"})
+    give_up, answer = time.monotonic() + timeout, b""
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        while len(answer) < most and (part := response.read1(most - len(answer))):
+            answer += part
+            if time.monotonic() > give_up:
+                raise TimeoutError
+    return json.loads(answer)
 
 
 def clean(value, limit):
