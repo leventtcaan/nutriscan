@@ -11,8 +11,8 @@ from collections import Counter
 
 from nutriscan import pipeline, rules as rule_table
 from nutriscan.matching import Dictionary
-from nutriscan.text import split_label
 
+from . import served
 from .labels import ROOT
 from .reading import distance, normalize
 
@@ -74,8 +74,7 @@ class Engine:
         return {condition: results[condition]["sonuc"] for condition in CONDITIONS}
 
     def mentions(self, text):
-        listed, may, _ = split_label(text)
-        return [m.raw for part in (listed, may) for m, _ in pipeline.match_all(self.dictionary, part)]
+        return [m.raw for m, _ in served.read(self.dictionary, text)]
 
     def alone(self, mention):
         """The outcome if this were the only telling word on the label."""
@@ -102,6 +101,7 @@ def fragile_words(engine, first, second):
 
 def main():
     engine, dump = Engine(), json.loads(DUMP.read_text(encoding="utf-8"))
+    print(f"Kural: taslaklar dahil ({len(engine.rules)} satır). Sözlük: {served.DICTIONARY_LABELS[engine.dictionary.include_drafts]}.")
     kinds, flips = Counter(), Counter()
     for file in FOOD:
         mac, ios = (dump[file][key]["t"] for key in ("mac", "sim"))

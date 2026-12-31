@@ -4,12 +4,16 @@ import json
 import math
 import random
 from collections import defaultdict
+from itertools import chain
 from operator import itemgetter
 from pathlib import Path
 
+from nutriscan.text import normalize
+
 
 def build(records, seed, dev_fraction=0.3):
-    strata = defaultdict(list)
+    """The unit is the expression, not the record: every copy of "şeker" goes to the same side (data leakage)."""
+    strata, stratum_of = defaultdict(lambda: defaultdict(list)), {}
     dev, test = [], []
     seen = set()
     for record in records:
@@ -19,18 +23,21 @@ def build(records, seed, dev_fraction=0.3):
         if record["label_source"].startswith("saha:"):
             if "stratum" not in record:
                 raise ValueError(f"{record['id']}: saha record without stratum")
-            strata[record["stratum"]].append(record)
+            expression = normalize(record["raw"])
+            if stratum_of.setdefault(expression, record["stratum"]) != record["stratum"]:
+                raise ValueError(f"{record['id']}: {expression!r} is in two strata")
+            strata[record["stratum"]][expression].append(record)
         else:
             dev.append(record)
 
     by_id = itemgetter("id")
     rng = random.Random(seed)
     for stratum in sorted(strata):
-        group = sorted(strata[stratum], key=by_id)
+        group = sorted((sorted(copies, key=by_id) for copies in strata[stratum].values()), key=lambda copies: copies[0]["id"])
         rng.shuffle(group)
         dev_count = math.floor(len(group) * dev_fraction + 0.5)
-        dev.extend(group[:dev_count])
-        test.extend(group[dev_count:])
+        dev.extend(chain.from_iterable(group[:dev_count]))
+        test.extend(chain.from_iterable(group[dev_count:]))
     return sorted(dev, key=by_id), sorted(test, key=by_id)
 
 

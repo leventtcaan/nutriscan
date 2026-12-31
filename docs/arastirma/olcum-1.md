@@ -1,6 +1,6 @@
 # İlk uçtan uca ölçüm
 
-> 27 Aralık 2026 · ölçülen sürüm `9ab75c8` · taslak kurallar açık (kuru koşu) · kurallar önceden yazıldı: [ön kayıt](../../eval/onkayit-uctan-uca.md)
+> 27 Aralık 2026 · ölçülen sürüm `9ab75c8` · taslak kurallar **ve taslak sözlük satırları** açık (kuru koşu) · kurallar önceden yazıldı: [ön kayıt](../../eval/onkayit-uctan-uca.md)
 >
 > **Referans insan etiketi değildir.** İki yapay zekâ modeli (Claude ve Codex) fotoğrafları bağımsız etiketledi; uyuşmazlıkları bir kişi çözecek.
 > İki modelin anlaşması doğru olduklarını kanıtlamaz.

@@ -5,6 +5,7 @@ TARGET = 0.80
 
 
 def cohen_kappa(pairs):
+    """None when both annotators gave one and the same label throughout: chance agreement is 1 and kappa is 0/0."""
     first_counts, second_counts = Counter(), Counter()
     n = agreements = 0
     for first, second in pairs:
@@ -19,7 +20,7 @@ def cohen_kappa(pairs):
     expected = sum(count * second_counts[label] for label, count in first_counts.items())
     total = n * n
     if expected == total:
-        return 1.0
+        return None
     return (n * agreements - expected) / (total - expected)
 
 
@@ -39,4 +40,4 @@ def annotation_report(records):
 
     kappa = cohen_kappa(pairs)
     return {"n": len(pairs), "kappa": kappa, "disagreements": disagreements,
-            "target": TARGET, "meets_target": kappa >= TARGET}
+            "target": TARGET, "meets_target": None if kappa is None else kappa >= TARGET}

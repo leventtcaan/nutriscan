@@ -10,6 +10,10 @@ import unittest
 from eval.kod import __main__ as cli
 from eval.kod import agreement, matching_run, splits
 from eval.kod.metrics import MatchItem
+from nutriscan import pipeline
+from nutriscan.matching import Dictionary
+
+METHOD_A = matching_run.DictionaryMethod(Dictionary())          # draft rows included: the tests need Turkish names
 
 
 def record(i, raw, stratum="tr_ad", source="saha:antalya-01", a1=("eslesti", "en:salt"), a2=("eslesti", "en:salt"),
@@ -29,7 +33,9 @@ class AgreementTest(unittest.TestCase):
 
     def test_perfect_agreement_and_single_category(self):
         self.assertEqual(agreement.cohen_kappa([("a", "a"), ("b", "b")]), 1.0)
-        self.assertEqual(agreement.cohen_kappa([("a", "a"), ("a", "a")]), 1.0)   # p_e = 1: defined as full agreement
+        # One label for everything: p_e = 1 and kappa is 0/0. Not 1.0: it shows no agreement beyond chance.
+        self.assertIsNone(agreement.cohen_kappa([("a", "a"), ("a", "a")]))
+        self.assertIsNone(agreement.annotation_report([record(1, "tuz"), record(2, "tuz")])["meets_target"])
 
     def test_labels_combine_status_and_concept(self):
         # 09 §3: kappa over the combined (status, concept_id) label, uncorrected.
@@ -67,6 +73,17 @@ class SplitTest(unittest.TestCase):
             n_test = sum(r["stratum"] == stratum for r in test)
             self.assertEqual(n_test, 14)                                            # 70 % of 20, per stratum
         self.assertEqual(len(dev) + len(test), 45)
+
+    def test_the_same_expression_never_falls_on_both_sides(self):
+        # Food labels repeat "şeker" and "Tuz": tuning on one copy and testing on the other would be leakage.
+        rows = [record(i, f"{'X' if i % 3 else 'x'}{i // 4}") for i in range(80)]
+        dev, test = splits.build(rows, seed=7)
+        self.assertFalse({r["raw"].lower() for r in dev} & {r["raw"].lower() for r in test})
+        self.assertEqual((len(dev), len(test)), (24, 56))                           # 30 % of the 20 expressions
+
+    def test_one_expression_in_two_strata_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "s-0002"):
+            splits.build([record(1, "E 330", stratum="e_kodu"), record(2, "e 330", stratum="tr_ad")], seed=1)
 
     def test_pilot_study_never_enters_the_test_split(self):
         _, test = splits.build(self.records(), seed=7)
@@ -156,7 +173,7 @@ class MethodARunTest(unittest.TestCase):
                    record(2, "qxzvjwq", gold=("taksonomide_yok", None)),
                    record(3, "buğday unu", gold=("eslesti", "en:wheat-flour")),
                    record(4, "belki", gold=("belirsiz", None))]
-        items = matching_run.run(records, matching_run.dictionary_method())
+        items = matching_run.run(records, METHOD_A)
         self.assertEqual([i.id for i in items], ["s-0001", "s-0002", "s-0003", "s-0004"])
         self.assertIsInstance(items[0], MatchItem)
         self.assertEqual((items[0].accepted_concept, items[0].gold_status), ("en:salt", "eslesti"))
@@ -165,45 +182,78 @@ class MethodARunTest(unittest.TestCase):
         self.assertIn("en:wheat-flour", items[2].candidates[:5])
 
     def test_fuzzy_candidates_feed_recall_at_5(self):
-        items = matching_run.run([record(1, "bugday unuu", gold=("eslesti", "en:wheat-flour"))], matching_run.dictionary_method())
+        items = matching_run.run([record(1, "bugday unuu", gold=("eslesti", "en:wheat-flour"))], METHOD_A)
         self.assertLessEqual(len(items[0].candidates), 5)
         self.assertIn("en:wheat-flour", items[0].candidates)
 
     def test_record_with_two_top_level_mentions_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "s-0001"):
-            matching_run.run([record(1, "tuz, şeker")], matching_run.dictionary_method())
+            matching_run.run([record(1, "tuz, şeker")], METHOD_A)
 
     def test_single_mention_with_children_is_kept(self):
-        items = matching_run.run([record(1, "glikoz şurubu (buğday)", gold=("eslesti", "en:glucose-syrup"))],
-                                 matching_run.dictionary_method())
-        self.assertEqual(len(items), 1)
+        # The named source makes the concept more specific (09 §3 uses this very example).
+        items = matching_run.run([record(1, "glikoz şurubu (buğday)", gold=("eslesti", "en:wheat-glucose-syrup"))], METHOD_A)
+        self.assertEqual([i.accepted_concept for i in items], ["en:wheat-glucose-syrup"])
+
+    def test_the_answer_is_the_one_the_service_gives(self):
+        dictionary = METHOD_A.dictionary
+        for raw in ("glikoz şurubu (buğday)", "arpa şehriye", "süt içerebilir", "emülgatör: E471", "tuz", "qxzvjwq"):
+            with self.subTest(raw):
+                analysis = pipeline.analyze(f"Şeker, {raw}.", {}, False, [], dictionary=dictionary, rules=[])
+                served = {x.concept_id for m, x in analysis.matched + analysis.may_matched if not m.parent and x.concept_id} - {"en:sugar"}
+                self.assertEqual(METHOD_A(raw)[0], "|".join(served) or None)
+
+    def test_an_expression_the_service_splits_is_answered_with_every_concept(self):
+        # The service reads two foods here; one gold concept can then not be right, so it counts as a false acceptance.
+        self.assertEqual(METHOD_A("tuz ve şeker")[0], "en:salt|en:sugar")
+
+    def test_a_foreign_name_does_not_count_on_a_turkish_label(self):
+        self.assertTrue(METHOD_A.dictionary.match("lait").concept_id)
+        self.assertIsNone(METHOD_A("lait")[0])
+
+    def test_an_ambiguous_name_puts_all_its_concepts_among_the_candidates(self):
+        accepted, candidates = METHOD_A("fıstık ezmesi")                                # peanut butter or pistachio paste
+        self.assertIsNone(accepted)
+        self.assertLessEqual({"en:peanut-butter", "en:pistachio-paste"}, set(candidates))
 
     def test_candidates_are_five_distinct_concepts(self):
-        class Fake:
-            keys_all = [f"k{i}" for i in range(12)]
-            index = {k: ("en:a" if i < 8 else f"en:c{i}",) for i, k in enumerate(keys_all)}
-            def match(self, norm):
-                return type("M", (), {"concept_id": None})()
-        items = matching_run.run([record(1, "k0")], matching_run.dictionary_method(Fake()))
-        self.assertEqual(len(items[0].candidates), 5)
-        self.assertEqual(len(set(items[0].candidates)), 5)
+        _, candidates = METHOD_A("buğday")
+        self.assertEqual(len(candidates), 5)
+        self.assertEqual(len(set(candidates)), 5)
 
     def test_descriptive_note_uses_the_scored_n(self):
         records = [record(i, "tuz", gold=("belirsiz", None)) for i in range(40)] + [record(99, "tuz")]
         with tempfile.TemporaryDirectory() as d:
-            out = matching_run.write_report(pathlib.Path(d), "A", "dev", records, matching_run.dictionary_method(), "h")
+            out = matching_run.write_report(pathlib.Path(d), "A", "dev", records, METHOD_A, "h")
             self.assertIn("yalnız betimsel", out.with_suffix(".md").read_text(encoding="utf-8"))
 
     def test_report_file(self):
         records = [record(1, "tuz"), record(2, "qxzvjwq", gold=("taksonomide_yok", None))]
         with tempfile.TemporaryDirectory() as d:
-            out = matching_run.write_report(pathlib.Path(d), "A", "dev", records, matching_run.dictionary_method(),
+            out = matching_run.write_report(pathlib.Path(d), "A", "dev", records, METHOD_A,
                                             split_hash="abc123")
             data = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
             self.assertEqual((data["method"], data["split"], data["split_sha256"]), ("A", "dev", "abc123"))
             self.assertEqual(data["metrics"]["n"], 2)
-            self.assertIn("versions", data)
+            self.assertTrue(data["versions"]["kb"].endswith("+taslak"))
+            self.assertIn("taslak", out.name)
+            self.assertIn("taslak", out.with_suffix(".md").read_text(encoding="utf-8"))
             self.assertTrue(out.with_suffix(".md").read_text(encoding="utf-8").startswith("# "))
+
+    def test_the_product_dictionary_is_the_default_and_the_report_says_so(self):
+        with tempfile.TemporaryDirectory() as d:
+            method = matching_run.DictionaryMethod()
+            self.assertFalse(method.dictionary.include_drafts)
+            out = matching_run.write_report(pathlib.Path(d), "A", "dev", [record(1, "tuz")], method, "h")
+            self.assertNotIn("taslak", out.name)
+            self.assertIn("yalnız iki kişinin onayladığı", out.with_suffix(".md").read_text(encoding="utf-8"))
+
+    def test_repeated_expressions_are_counted_in_the_report(self):
+        # The same words always get the same answer: 3 records of 2 different expressions are not 3 independent trials.
+        with tempfile.TemporaryDirectory() as d:
+            records = [record(1, "tuz"), record(2, "Tuz"), record(3, "şeker", gold=("eslesti", "en:sugar"))]
+            out = matching_run.write_report(pathlib.Path(d), "A", "dev", records, METHOD_A, "h")
+            self.assertEqual(json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))["distinct_expressions"], 2)
 
 
 if __name__ == "__main__":

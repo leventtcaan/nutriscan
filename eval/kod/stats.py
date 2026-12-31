@@ -2,7 +2,7 @@
 
 References (worked examples reproduced in tests/test_eval_stats.py):
 - Wilson score interval: Newcombe RG, Stat Med 1998;17(8):857-872, method 3.
-- Paired difference: Newcombe RG, Stat Med 1998;17(22):2635-2650, method 10 (score-based, with continuity-free phi).
+- Paired difference: Newcombe RG, Stat Med 1998;17(22):2635-2650, method 10 (Wilson limits, phi with continuity correction).
 """
 import math
 from statistics import NormalDist
