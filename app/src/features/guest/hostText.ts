@@ -1,5 +1,6 @@
 import type { AnalysisResponse, Outcome } from '../../api/types';
 import { hasTranslation, t } from '../../i18n';
+import { listed } from '../../i18n/displayText';
 import type { Person } from '../../state/profileStorage';
 import { resultWords } from '../results/marks';
 import { openAnswer } from '../results/openAnswer';
@@ -11,8 +12,6 @@ const words = (conditions: readonly string[], kind: 'food' | 'amount') => condit
   const key = `host.${kind}.${id}`;
   return hasTranslation(key) ? [t(key)] : [];
 });
-
-const listed = (items: readonly string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ve ${items.at(-1)}`);
 
 /** For a host without the app: what to look for, and to send a photo. Written for the user to change before it goes. */
 export function hostMessage({ name, conditions }: Pick<Person, 'name' | 'conditions'>): string {
