@@ -1,7 +1,7 @@
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { answers, byBarcode, byFront, glance, saysBrand, sureOnFront, type Glance, type Recognised } from '../products/identify';
 import { canFocusCamera, canReadLabels, cancelReading, forgetPhoto } from '../../../modules/label-ocr';
@@ -249,7 +249,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     // Its name is known, and a front holds nothing else.
     if (front && pack?.name) return setPhase({ is: 'problem', problem, photo });
     const without = (): Phase => (maybe.length > 0 ? { is: 'which', found: maybe, photo, asked: true, library } : { is: 'problem', problem, photo });
-    if (!onRecognised || allowed === 'no') return setPhase(without());
+    if (!onRecognised || (allowed === 'no' || allowed === 'off')) return setPhase(without());
     if (allowed === 'ask') return setPhase({ is: 'consent', ...question });
     const mine = attempt.current;
     const cancelled = () => !open.current || attempt.current !== mine;
@@ -407,7 +407,7 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
       if (!onRecognised || (seen && (!seen.asked || seen.product?.found))) return false;
       if ((++misses < MISSES && !hurry.current) || unknownReads >= UNKNOWN_READS) return false;
       const allowed = getSettings().readUnknown;
-      if (allowed === 'no') return false;
+      if (allowed === 'no' || allowed === 'off') return false;
       const code = packNow()?.barcode || null;
       hurry.current = false;
       if (allowed === 'ask') {
@@ -625,6 +625,16 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     setPhase({ is: 'aiming' });
   }
 
+  const photo = phase.is === 'aiming' ? null : phase.photo;
+  const stopped = phase.is === 'problem' || phase.is === 'offline' || phase.is === 'which' || phase.is === 'consent';
+  const hint = asking ? strings.unknownReading : phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : idle ? strings.idle : table ? strings.aimTable
+    : steady ? strings.steady : lens.move ? strings[lens.move] : pack?.asked ? (pack.id.name ? (seeking ? strings.packSeeking : strings.packKnown)(pack.id.name) : strings.packNew) : last?.again ? strings.aimAgain : strings.aim;
+  const heard = permission?.granted ? hint : null;
+  useEffect(() => {
+    // A live region is read on Android only, and whoever cannot see the picture needs these words the most.
+    if (Platform.OS === 'ios' && heard) AccessibilityInfo.announceForAccessibility(heard);
+  }, [heard]);
+
   // A photo from the library needs no camera, so its progress and problems are shown without the permission too.
   if (phase.is === 'aiming' && !permission?.granted) {
     return (
@@ -639,10 +649,6 @@ export function CameraScreen({ onScanned, onRecognised, last, onWrite, onClose, 
     );
   }
 
-  const photo = phase.is === 'aiming' ? null : phase.photo;
-  const stopped = phase.is === 'problem' || phase.is === 'offline' || phase.is === 'which' || phase.is === 'consent';
-  const hint = asking ? strings.unknownReading : phase.is === 'reading' ? strings.reading : broken ? strings.noCamera : idle ? strings.idle : table ? strings.aimTable
-    : steady ? strings.steady : lens.move ? strings[lens.move] : pack?.asked ? (pack.id.name ? (seeking ? strings.packSeeking : strings.packKnown)(pack.id.name) : strings.packNew) : last?.again ? strings.aimAgain : strings.aim;
   return (
     <View style={styles.screen}>
       <View style={styles.finder}>

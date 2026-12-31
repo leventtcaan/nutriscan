@@ -11,7 +11,9 @@ import { ResultsScreen } from '../src/features/results/ResultsScreen';
 import { findForbidden } from '../src/i18n/forbidden';
 import { t } from '../src/i18n';
 import { getSession, resetSession, startFromRecord, updateSession } from '../src/state/session';
+import { changeSettings, DEFAULTS } from '../src/state/settings';
 import { clearTrip, getTrip } from '../src/state/trip';
+import { askWords } from '../src/features/results/wordStore';
 import { memoryFiles } from './memoryPantryFiles';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
@@ -39,6 +41,19 @@ beforeEach(() => {
   resetSession();
   clearTrip();
   forgetSearches();
+});
+
+it('asks nobody on the web once the language model is switched off, and still looks in our own list', async () => {
+  changeSettings({ readUnknown: 'off' });
+  const api = client();
+  expect(await withList(product, api)).toBeNull();
+  expect(api.findList).not.toHaveBeenCalled();
+  await askWords(['laktalbumin'], { ...api, explainWords: api.findList } as never);
+  expect(api.findList).not.toHaveBeenCalled();
+  changeSettings({ readUnknown: 'no' });
+  forgetSearches();
+  expect(await withList(product, api)).not.toBeNull();
+  changeSettings(DEFAULTS);
 });
 
 it('knows which product still needs its ingredients', () => {

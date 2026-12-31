@@ -166,8 +166,9 @@ export function SettingsScreen({ onBack, onGuide, onSources, onPrivacy, onTour, 
           label={t('settings.readUnknown')}
           note={t('settings.readUnknownNote')}
           divided
-          value={readUnknown === 'yes'}
-          onChange={(value) => changeSettings({ readUnknown: value ? 'yes' : 'no' })}
+          // Not asked yet counts as on: names and words are looked up, and the first photo still asks.
+          value={readUnknown !== 'off'}
+          onChange={(value) => changeSettings({ readUnknown: value ? 'ask' : 'off' })}
         />
         <Toggle {...flag('light')} label={t('settings.light')} divided />
         <Row icon="camera" label={t('settings.phone')} note={t('settings.phoneNote')} divided disabled={busy} onPress={() => void Linking.openSettings()} />

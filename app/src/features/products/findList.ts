@@ -3,6 +3,7 @@ import { api } from '../../api';
 import type { ApiClient } from '../../api/client';
 import type { KnownProduct } from '../../api/types';
 import { completeRecord, getSession } from '../../state/session';
+import { getSettings } from '../../state/settings';
 import { byBarcode, type Recognised } from './identify';
 
 /** The contract's limit (openapi.yaml). */
@@ -43,6 +44,7 @@ async function find(product: Recognised, client: ApiClient): Promise<Recognised 
   // From the names on the phone: what is recorded for it was not asked yet.
   const known = product.found === null && product.barcode ? await byBarcode(product.barcode, client) : null;
   if (known?.found && !lacksList(known)) return known;
+  if (getSettings().readUnknown === 'off') return null;
   const listed = await client.findList?.({ name: product.name!.slice(0, LONGEST), brand: product.brand?.slice(0, LONGEST) ?? null });
   if (!listed?.ingredients_text) return null;
   const { found = null } = known ?? product;
