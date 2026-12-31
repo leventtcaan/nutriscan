@@ -35,10 +35,12 @@ NASIL ÇALIŞIR
 • "Neden?" de: hangi kelime, hangi kural, hangi kaynak.
 
 TAHMİN ETMEZ
-Yazı okunamadıysa, bir madde tanınmadıysa ya da o konuda kuralımız yoksa sonuç "Doğrulanamadı" olur.
+Yazı okunamadıysa, bir madde tanınmadıysa ya da o konuda kuralımız yoksa sonuç "Doğrulanamadı" olur. Yapay zekâ sonuç vermez ve sonucu değiştiremez.
 
 VERİLERİN
-• Fotoğrafın telefonunda okunur, bize gönderilmez.
+• Etiketin yazısı telefonunda okunur.
+• Listemizde olmayan bir paketin fotoğrafı, yalnız izin verirsen, okunması için bir yapay zekâ hizmetine (DeepSeek, Çin) gider. Biz saklamayız, o hizmet saklayabilir.
+• Bulamadığımız ürünün adı ve tanımadığımız kelimeler de aynı hizmete sorulur. Sağlık durumun ve adın ona hiç gitmez.
 • Yazdığın ad telefonunda kalır.
 • Okunan metin, onayladığın sayılar ve seçtiğin durumlar sonucu hesaplamak için sunucumuza gider ve saklanmaz.
 • Hesap açmak gerekmez. Reklam ve izleme yok.
