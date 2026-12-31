@@ -62,8 +62,9 @@ export interface ScannedLabel {
 export type ScanResult =
   | { kind: 'label'; label: ScannedLabel }
   /** `text`: the largest words on this side, usually the front with the product's name. */
-  | { kind: 'no_ingredients'; text: string; /** Letters on the whole side. */ print?: number }
-  | { kind: 'unreadable' };
+  | { kind: 'no_ingredients'; text: string; /** Letters on the whole side. */ print?: number; tiny?: boolean }
+  /** `tiny`: the print is too small on this photo to be read well; the phone was held too far away. */
+  | { kind: 'unreadable'; tiny?: boolean };
 
 export type ScanLabel = (photoUri: string) => Promise<ScanResult>;
 
