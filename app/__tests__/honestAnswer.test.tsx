@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { AnalysisResponse } from '../src/api/types';
-import { withUnreadLines } from '../src/features/results/outcomeExplanation';
+import { readFrom, withUnreadLines } from '../src/features/results/outcomeExplanation';
 import { type ResultCard, viewFromAnalysis } from '../src/features/results/resultsModel';
 import { TextScreen } from '../src/features/review/TextScreen';
 import { t } from '../src/i18n';
@@ -32,6 +32,13 @@ describe('an answer that rests on the name alone', () => {
     expect(named.line.text).toBe(t('record.nameFound'));
   });
 
+  it('is not said when the word may come from a sentence of the pack', () => {
+    expect(readFrom({ ...oats, pack_statements: ['Süt içerir.'] })).toBe('statements');
+    expect(card(withUnreadLines(answer, 'statements'))).toMatchObject({ outcome: 'NOT_SUITABLE', headline: null, words: ['yulaf'] });
+    const open = { ...answer, results: answer.results.map((result) => ({ ...result, outcome: 'UNVERIFIED' as const, reasons: [] })) };
+    expect(card(withUnreadLines(open, 'statements')).headline).toBe(t('open.nameOnly'));
+  });
+
   it('is not said of a list somebody read', () => {
     expect(card(withUnreadLines(answer, 'record'))).toMatchObject({ headline: null, words: ['yulaf'] });
     expect(card(answer).headline).toBeNull();
@@ -50,6 +57,14 @@ describe('writing the list of a product known by its name alone', () => {
     await fireEvent.press(screen.getByRole('button', { name: t('text.submit') }));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(getSession()).toMatchObject({ unread: true, record: { name: 'Deneme Yulaf' } });
+  });
+
+  it('keeps a warning of the pack that was known before the list was typed', async () => {
+    startFromRecord({ ...oats, pack_statements: ['Eser miktarda süt içerebilir.'] });
+    await render(<TextScreen onSubmit={jest.fn()} onBack={jest.fn()} />);
+    await fireEvent.changeText(screen.getByLabelText(t('text.label')), 'Mısır, tuz');
+    await fireEvent.press(screen.getByRole('button', { name: t('text.submit') }));
+    expect(getSession()).toMatchObject({ record: null, draft: { ingredientsText: 'Mısır, tuz\nEser miktarda süt içerebilir.' } });
   });
 
   it('still opens the recorded list for a product that has one', async () => {

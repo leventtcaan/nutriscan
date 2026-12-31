@@ -111,10 +111,11 @@ export function summaryStrip(results: readonly ConditionResult[]): { outcome: Ou
 }
 
 /** Marks a result the app itself holds back, because part of the photo could not be read. */
-export type ReadFrom = 'photo' | 'record' | 'name' | 'water';
+/** `statements`: no list, but a sentence of the pack ("süt içerebilir") beside the name. A word may then come from either. */
+export type ReadFrom = 'photo' | 'record' | 'name' | 'statements' | 'water';
 
 export const readFrom = (record?: KnownProduct | null): ReadFrom => (
-  !record ? 'photo' : isWater(record) ? 'water' : record.ingredients_text ? 'record' : 'name');
+  !record ? 'photo' : isWater(record) ? 'water' : record.ingredients_text ? 'record' : record.pack_statements?.length ? 'statements' : 'name');
 export type ShownResult = ConditionResult & {
   unreadLines?: ReadFrom;
   /** The text is not the whole label in front of the user, whatever the outcome. */
@@ -136,7 +137,7 @@ export function withUnreadLines(response: AnalysisResponse, from: ReadFrom = 'ph
       const reasons = result.reasons.filter(({ outcome }) => outcome !== 'NO_ISSUE_FOUND');
       const claimed = result.reasons.some(({ rule_type }) => rule_type === 'claim');
       // A name says what is in the product, never what is not: there every open condition has the same reason. So has water.
-      return result.outcome === 'NO_ISSUE_FOUND' || ((from === 'name' || from === 'water') && result.outcome === 'UNVERIFIED')
+      return result.outcome === 'NO_ISSUE_FOUND' || ((from === 'name' || from === 'statements' || from === 'water') && result.outcome === 'UNVERIFIED')
         ? { ...result, reasons, outcome: 'UNVERIFIED', outcome_label_tr: 'Doğrulanamadı', unreadLines: from, partial: from, claimed }
         : { ...result, reasons, partial: from, claimed };
     }),
@@ -172,7 +173,7 @@ function mayContainPhrases(reasons: readonly Reason[], mentions: readonly Mentio
 }
 
 export function unverifiedCauses(result: ShownResult, mentions: readonly Mention[]): Cause[] {
-  if (result.unreadLines) return [{ kind: ({ photo: 'unread_lines', record: 'record_only', name: 'name_only', water: 'water' } as const)[result.unreadLines] }];
+  if (result.unreadLines) return [{ kind: ({ photo: 'unread_lines', record: 'record_only', name: 'name_only', statements: 'name_only', water: 'water' } as const)[result.unreadLines] }];
   const causes: Cause[] = [];
   if (result.coverage.active_rules === 0) causes.push({ kind: 'no_rules' });
   const asked = askedInputs(result);
