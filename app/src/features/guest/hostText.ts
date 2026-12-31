@@ -1,16 +1,17 @@
 import type { AnalysisResponse, Outcome } from '../../api/types';
 import { hasTranslation, t } from '../../i18n';
+import { listed } from '../../i18n/displayText';
 import type { Person } from '../../state/profileStorage';
 import { resultWords } from '../results/marks';
+import { openAnswer } from '../results/openAnswer';
 import { isRepaired } from '../results/outcomeExplanation';
 import { OUTCOME_SEVERITY, shortConditionName } from '../results/resultsModel';
+import { nutrientLabel } from '../review/reviewModel';
 
 const words = (conditions: readonly string[], kind: 'food' | 'amount') => conditions.flatMap((id) => {
   const key = `host.${kind}.${id}`;
   return hasTranslation(key) ? [t(key)] : [];
 });
-
-const listed = (items: readonly string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ve ${items.at(-1)}`);
 
 /** For a host without the app: what to look for, and to send a photo. Written for the user to change before it goes. */
 export function hostMessage({ name, conditions }: Pick<Person, 'name' | 'conditions'>): string {
@@ -37,6 +38,23 @@ interface Reply {
   notice: string | null;
 }
 
+/**
+ * The whole list was read and names none of what is still open. What was read, why that does not settle it, and which
+ * words on the pack would. Null while anything is open for another reason.
+ */
+function notListed({ results, mentions }: Reply['analysis']): string | null {
+  const open = results.filter(({ outcome }) => outcome === 'UNVERIFIED')
+    .map((result) => ({ result, answer: openAnswer(result, mentions, (field) => nutrientLabel(field, true)) }));
+  if (open.length === 0 || open.some(({ answer }) => answer?.kind !== 'absent')) return null;
+  const foods = [...new Set(open.flatMap(({ answer }) => answer?.food?.toLocaleLowerCase('tr-TR') || []))];
+  const claimOf = ({ open_questions = [] }: typeof results[number]) => open_questions.find(({ kind, text }) => kind === 'claim' && text)?.text;
+  const claims = [...new Set(open.flatMap(({ result }) => claimOf(result) ?? []))];
+  const limits = open.flatMap(({ result, answer }) => (claimOf(result) ? [] : answer?.line ?? []));
+  return [
+    t('reply.absent', { foods: listed(foods) }), ...new Set(limits), ...claims.map((claim) => t('reply.claim', { claim })),
+  ].join(' ');
+}
+
 /** The answer to "bu olur mu?". The outcome decides the sentence; nothing here is friendlier than the result was. */
 export function replyText({ analysis: { results, mentions }, unread, instead, notice }: Reply): string {
   const worst = [...results].sort((a, b) => OUTCOME_SEVERITY[a.outcome] - OUTCOME_SEVERITY[b.outcome])[0]?.outcome ?? 'UNVERIFIED';
@@ -48,7 +66,7 @@ export function replyText({ analysis: { results, mentions }, unread, instead, no
   const parts: Record<Outcome, (string | null)[]> = {
     NOT_SUITABLE: [found('NOT_SUITABLE').length > 0 ? t('reply.no', { words: listed(found('NOT_SUITABLE')) }) : t('reply.noPlain'), other],
     CAUTION: [found('CAUTION').length > 0 ? t('reply.careful', { words: listed(found('CAUTION')) }) : t('reply.carefulPlain'), other],
-    UNVERIFIED: [t(unread ? 'reply.unread' : 'reply.unsure'), unread ? null : other],
+    UNVERIFIED: unread ? [t('reply.unread')] : [notListed({ results, mentions }) ?? t('reply.unsure'), other],
     NO_ISSUE_FOUND: [t('reply.yes'), t('reply.kitchen')],
   };
   return [...parts[worst], notice && `(${notice})`].filter(Boolean).join(' ');

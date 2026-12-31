@@ -337,6 +337,19 @@ describe('Aile', () => {
     expect(getSession().people).toHaveLength(3);
   });
 
+  it('reads the conditions out with their row, and saves a name with the keyboard\'s own button', async () => {
+    await family();
+    const { id, conditions } = getSession().people[0];
+    await render(<PersonScreen id={id} onBack={jest.fn()} onConditions={jest.fn()} onVisit={jest.fn()} onCard={jest.fn()} onList={jest.fn()} />);
+    expect(conditions).toEqual(['colyak']);
+    // Hints can be switched off on the phone; a value is always read.
+    expect(screen.getByRole('button', { name: t('person.conditions') })).toHaveAccessibilityValue({ text: 'Çölyak' });
+    const input = screen.getByLabelText(t('person.name'));
+    await fireEvent.changeText(input, ' Defne ');
+    await fireEvent(input, 'submitEditing');
+    expect(await screen.findByRole('header', { name: 'Defne' })).toBeTruthy();
+  });
+
   it('renames, recolours and removes a person after a confirmation', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await family();

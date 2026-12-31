@@ -38,7 +38,7 @@ const noBoxes: never[] = [];
 
 export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, client = api }: WhyScreenProps) {
   const session = useSession();
-  const { analysis, catalog, selected, absent, record } = session;
+  const { analysis, catalog, conditionNames, selected, absent, record } = session;
   const { colors, isDark } = useTheme();
   const insets = useInsets();
   const { width, height, fontScale } = useWindowDimensions();
@@ -47,7 +47,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
   const [linkError, setLinkError] = useState(false);
   const photoLabel = usePhotoLabel();
   useWordVersion();
-  const view = viewFromWhy(analysis, conditionId, catalog);
+  const view = viewFromWhy(analysis, conditionId, catalog, conditionNames);
   const field = view.status === 'content' ? view.neededField : null;
 
   const words = useMemo(() => {
@@ -130,7 +130,7 @@ export function WhyScreen({ conditionId, onBack, onSelect, onEditNutrient, clien
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabsContent}>
           {tabs.map((result) => {
             const active = result.condition_id === conditionId;
-            const name = resultConditionName(names.get(result.condition_id));
+            const name = resultConditionName(names.get(result.condition_id) ?? conditionNames[result.condition_id]);
             return (
               <Pressable
                 key={result.condition_id}

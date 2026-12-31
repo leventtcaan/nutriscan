@@ -39,12 +39,12 @@ export function NotebookScreen({ client = api, onWord, onBack, onScan }: Noteboo
       .filter(({ words }) => words.length > 0)
       .map(({ conditionId, words }) => ({
         conditionId,
-        title: conditionNames([conditionId], session.catalog)[0],
+        title: conditionNames([conditionId], session.catalog, session.conditionNames)[0],
         who: people.length > 1 ? people.filter(({ conditions }) => conditions.includes(conditionId)).map(displayName).join(', ') : null,
         data: words,
       }))
       .sort((a, b) => Math.min(...a.data.map(({ outcome }) => OUTCOME_SEVERITY[outcome])) - Math.min(...b.data.map(({ outcome }) => OUTCOME_SEVERITY[outcome])));
-  }, [pages, session.catalog, session.people]);
+  }, [pages, session.catalog, session.conditionNames, session.people]);
 
   const renderWord = useCallback(({ item, index, section }: { item: NotebookWord; index: number; section: { conditionId: string; data: readonly NotebookWord[] } }) => {
     const where = item.products.length > 1 ? t('notebook.count', { count: item.products.length }) : item.products[0].name;

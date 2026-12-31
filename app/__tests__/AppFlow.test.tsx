@@ -523,3 +523,17 @@ it('remembers the names of chosen conditions for a start without a connection, a
   await answerAlert(alert, t('settings.deleteConfirm'));
   await waitFor(() => expect(localValues.size).toBe(0));
 });
+
+it('edits another person without changing whose results are shown, and opens the editor when the phone cannot be written', async () => {
+  localValues.set(INFORMATION_KEY, '1');
+  localValues.set(PEOPLE_KEY, JSON.stringify({
+    activeId: '1', people: [{ id: '1', name: 'Elif', conditions: ['colyak'] }, { id: '2', name: 'Annem', conditions: ['diyabet'] }],
+  }));
+  const navigation = await renderRouter(routes, { initialUrl: '/person/2' });
+  await screen.findByRole('button', { name: t('person.conditions') });
+  jest.mocked(SecureStore.setItemAsync).mockRejectedValue(new Error('storage failure'));
+  await press(t('person.conditions'));
+  expect(await screen.findByRole('header', { name: 'Annem neye dikkat ediyor?' })).toBeTruthy();
+  expect(navigation.getPathname()).toBe('/profile');
+  expect(getSession()).toMatchObject({ personId: '1', personName: 'Elif', selected: ['colyak'] });
+});

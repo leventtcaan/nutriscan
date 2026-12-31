@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { createMockClient } from '../src/api/mock';
 import { askedConditions, PERSON_COLORS } from '../src/state/people';
-import { activatePerson, addPerson, dropUnsupported, choosePerson, editPerson, loadPeople, removePerson } from '../src/state/people';
+import { addPerson, dropUnsupported, choosePerson, editPerson, loadPeople, removePerson, showPerson } from '../src/state/people';
 import { PEOPLE_KEY, personStorage, PROFILE_KEY, secureProfileStorage } from '../src/state/profileStorage';
 import { getSession, resetSession, setConditions, updateSession } from '../src/state/session';
 import { buildAnalysisRequest } from '../src/features/review/reviewModel';
@@ -47,7 +47,7 @@ describe('from one person to a family', () => {
     expect(getSession()).toMatchObject({ personName: 'Annem', selected: [] });
     updateSession({ selected: ['diyabet'] });
     await secureProfileStorage.save(['diyabet']);
-    await activatePerson(getSession().people[0].id);
+    showPerson(getSession().people[0]);
     expect(getSession()).toMatchObject({ personName: 'Elif', selected: ['colyak'] });
     await loadPeople();
     expect(getSession().people.map(({ conditions }) => conditions)).toEqual([['colyak'], ['diyabet']]);
@@ -91,7 +91,7 @@ describe('editing one person', () => {
     await loadPeople();
     await addPerson('Annem');
     const [elif, annem] = getSession().people;
-    await activatePerson(elif.id);
+    showPerson(elif);
     setConditions(annem.id, ['diyabet']);
     await personStorage(annem.id).save(['diyabet']);
     expect(getSession()).toMatchObject({ personName: 'Elif', selected: ['colyak'] });

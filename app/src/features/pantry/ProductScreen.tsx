@@ -149,12 +149,14 @@ export function ProductScreen({ id, client = api, onBack, onResult, onLookAgain 
   if (!product) {
     return (
       <Screen background={colors.canvas} onBack={onBack}>
-        {status !== 'loading' && <Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.text }]}>{t('product.missing')}</Text>}
+        {status !== 'loading' && <Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.text }]}>{t(status === 'error' ? 'pantry.loadError' : 'product.missing')}</Text>}
+        {status === 'error' && <Button label={t('common.retry')} variant="text" align="start" onPress={() => void getPantry().load()} />}
       </Screen>
     );
   }
 
   const old = isOld(product, now);
+  const pictured = Boolean(product.picture ?? product.photo);
 
   async function rename() {
     if (!name?.trim() || renaming) return;
@@ -203,7 +205,8 @@ export function ProductScreen({ id, client = api, onBack, onResult, onLookAgain 
         </>
       )}
     >
-      <View accessible accessibilityRole="image" accessibilityLabel={t('product.photo', { name: product.name })} style={styles.product}>
+      {/* Without a picture the tile only repeats the name below it. */}
+      <View {...(pictured && { accessible: true, accessibilityRole: 'image', accessibilityLabel: t('product.photo', { name: product.name }) })} style={styles.product}>
         <Pack product={product} size={150} />
       </View>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.title, styles.center, { color: colors.text }]}>{product.name}</Text>
@@ -233,7 +236,7 @@ export function ProductScreen({ id, client = api, onBack, onResult, onLookAgain 
       </Text>
       {!old && <Text style={[typography.note, styles.center, { color: colors.muted }]}>{t('product.reminder')}</Text>}
       <Answers product={product} client={client} onOpen={() => onResult(product)} />
-      <View style={[styles.segments, { backgroundColor: colors.line }]}>
+      <View accessibilityRole="radiogroup" style={[styles.segments, { backgroundColor: colors.line }]}>
         {(['buy', 'avoid'] as const).map((shelf) => {
           const chosen = product.shelf === shelf;
           return (

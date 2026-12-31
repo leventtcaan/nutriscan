@@ -2,6 +2,8 @@
 const mockDisk = new Map<string, string>();
 const mockFolders = new Set<string>();
 const mockKeep = jest.fn();
+/** Set to stop the app in the middle of the next write: the phone's file system replaces a file in place. */
+const mockCrash = { next: false };
 
 jest.mock('expo-file-system', () => {
   const path = (parts: ({ uri: string } | string)[]) => parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/');
@@ -11,7 +13,11 @@ jest.mock('expo-file-system', () => {
     get name() { return this.uri.split('/').pop()!; }
     get exists() { return mockDisk.has(this.uri); }
     async text() { return mockDisk.get(this.uri)!; }
-    write(text: string) { mockDisk.set(this.uri, text); }
+    textSync() { return mockDisk.get(this.uri)!; }
+    write(text: string) {
+      mockDisk.set(this.uri, mockCrash.next ? text.slice(0, 5) : text);
+      if (mockCrash.next) throw new Error('stopped');
+    }
     delete() { mockDisk.delete(this.uri); }
     move(to: { uri: string }) {
       if (mockDisk.has(to.uri)) throw new Error('exists');
@@ -34,12 +40,14 @@ jest.mock('../modules/label-ocr', () => ({ keepOutOfBackup: (uri: string) => moc
 const load = () => {
   let files!: typeof import('../src/features/pantry/deviceFiles');
   jest.isolateModules(() => { files = require('../src/features/pantry/deviceFiles'); });
-  return files.tripFiles;
+  return files;
 };
+const loadTripFiles = () => load().tripFiles;
 
 beforeEach(() => {
   mockDisk.clear();
   mockFolders.clear();
+  mockCrash.next = false;
   mockKeep.mockReset().mockReturnValue(true);
 });
 
@@ -47,14 +55,14 @@ describe('the history on the phone', () => {
   it('moves out of the cache, which the phone empties by itself, and brings what was there', async () => {
     mockFolders.add('cache/trip');
     mockDisk.set('cache/trip/trip.json', 'old').set('cache/trip/a.jpg', 'photo');
-    const files = load();
+    const files = loadTripFiles();
     expect(await files.read('trip.json')).toBe('old');
     expect([...mockDisk.keys()].sort()).toEqual(['doc/history/a.jpg', 'doc/history/trip.json']);
     expect(mockFolders.has('cache/trip')).toBe(false);
   });
 
   it('never enters the backup of the phone, also when the folder was deleted and made again', () => {
-    const files = load();
+    const files = loadTripFiles();
     files.write('trip.json', '1');
     files.clear();
     mockKeep.mockClear();
@@ -65,7 +73,7 @@ describe('the history on the phone', () => {
 
   it('stays in the cache where the phone cannot leave a folder out of the backup', () => {
     mockKeep.mockReturnValue(false);
-    const files = load();
+    const files = loadTripFiles();
     files.write('trip.json', '1');
     expect([...mockDisk.keys()]).toEqual(['cache/trip/trip.json']);
     expect(mockFolders.has('doc/history')).toBe(false);
@@ -74,6 +82,24 @@ describe('the history on the phone', () => {
   it('keeps the newer file when both places have one', async () => {
     mockFolders.add('cache/trip').add('doc/history');
     mockDisk.set('cache/trip/trip.json', 'old').set('doc/history/trip.json', 'new');
-    expect(await load().read('trip.json')).toBe('new');
+    expect(await loadTripFiles().read('trip.json')).toBe('new');
+  });
+});
+
+describe('the settings on the phone', () => {
+  it('are still there when the app is stopped while they are written', () => {
+    const { settingsFile } = load();
+    settingsFile.write('{"history":"keep"}');
+    settingsFile.write('{"history":"keep","light":true}');
+    expect(settingsFile.read()).toBe('{"history":"keep","light":true}');
+    mockCrash.next = true;
+    expect(() => settingsFile.write('{"history":"keep","light":false}')).toThrow();
+    // Broken settings mean "not asked yet", and the whole kept history would be deleted at the next start.
+    expect(load().settingsFile.read()).toBe('{"history":"keep","light":true}');
+  });
+
+  it('are found when the app was stopped between the two files', () => {
+    mockDisk.set('doc/settings.next.json', '{"history":"keep"}');
+    expect(load().settingsFile.read()).toBe('{"history":"keep"}');
   });
 });

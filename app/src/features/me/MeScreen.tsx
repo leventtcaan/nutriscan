@@ -48,6 +48,13 @@ export function MeScreen({ client = api, onSection, onScan, onPerson, onHistory,
   const self = session.people.find(({ name, guest }) => name === null && !guest) ?? session.people.find(({ guest }) => !guest);
   const others = session.people.filter((person) => person !== self);
   const outcomes = entries.map((entry) => outcomeOf(entry, people, conditions));
+  // Without these two lines the numbers would read as the whole.
+  const waiting = entries.filter(({ id }) => evaluator.isPending(id)).length;
+  const unanswered = entries.filter(({ product }) => evaluator.isUnavailable(product, conditions)).length;
+  function askAgain() {
+    evaluator.want(entries.map(({ product }) => product), conditions, client);
+    evaluator.retry();
+  }
   const names = (ids: readonly string[]) => (ids.length > 0 ? conditionNames(ids, session.catalog, session.conditionNames).join(', ') : t('family.noCondition'));
   const muted = [typography.note, { color: colors.muted }];
   const links: { icon: IconName; label: string; note?: string; onPress: () => void }[] = [
@@ -98,6 +105,13 @@ export function MeScreen({ client = api, onSection, onScan, onPerson, onHistory,
       {entries.length > 0 && (
         <>
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={[typography.section, styles.head, { color: colors.text }]}>{t('me.soFar', { count: entries.length })}</Text>
+          {waiting > 0 && <Text style={[muted, styles.note]}>{t('list.waiting', { count: waiting })}</Text>}
+          {unanswered > 0 && (
+            <View style={styles.note}>
+              <Text accessibilityLiveRegion="polite" style={muted}>{t('me.unanswered', { count: unanswered })}</Text>
+              <Button variant="text" align="start" label={t('common.retry')} onPress={askAgain} />
+            </View>
+          )}
           {OUTCOMES.map((outcome, index) => {
             const count = outcomes.filter((each) => each === outcome).length;
             return (
@@ -144,6 +158,7 @@ const styles = StyleSheet.create({
   row: { ...touchTarget, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
   small: { minHeight: 52, paddingVertical: spacing.xs },
   icon: { width: 40, alignItems: 'center' },
+  note: { paddingHorizontal: spacing.lg, marginBottom: 10 },
   gap: { height: spacing.xl },
   dimmed: { opacity: 0.6 },
   privacy: { textAlign: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
