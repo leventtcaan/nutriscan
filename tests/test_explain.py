@@ -165,6 +165,19 @@ class GuardTest(unittest.TestCase):
     def test_label_before_the_first_condition_is_unbound(self):
         self.assertIn("outcome_mismatch", self.codes("Sonuç Engel bulunmadı. Çölyak için Uygun değil. Diyabet için Dikkat."))
 
+    def test_a_rule_quoted_word_for_word_is_not_the_writers_claim(self):
+        """The reviewed text of CEL-06 says "çölyaklı kişi"; others say "ürün uygunluğu". Neither states a result."""
+        said = "etikette glutensiz yulaf var; çoğu çölyaklı kişi tolere eder, ürün uygunluğunu göstermez (bulunan: yulaf)"
+        results = [{**self.RESULTS[0], "reasons": [{**self.RESULTS[0]["reasons"][0], "detail": said}]}, self.RESULTS[1]]
+        self.assertEqual(guard(f"Çölyak için Uygun değil: {said}. Diyabet için Dikkat.", results, NAMES), [])
+        self.assertIn("outcome_synonym", guard("Çölyak için Uygun değil: ürün uygunluğu var. Diyabet için Dikkat.", results, NAMES))
+        self.assertIn("outcome_mismatch", guard(f"Çölyak: {said}. Diyabet için Dikkat.", results, NAMES))
+
+    def test_a_label_inside_a_quoted_reason_still_counts(self):
+        said = "bulunan: engel bulunmadı"
+        results = [{**self.RESULTS[0], "reasons": [{**self.RESULTS[0]["reasons"][0], "detail": said}]}, self.RESULTS[1]]
+        self.assertIn("outcome_mismatch", guard(f"Çölyak için Uygun değil: {said}. Diyabet için Dikkat.", results, NAMES))
+
     def test_too_long(self):
         self.assertIn("too_long", self.codes("Çölyak için Uygun değil. Diyabet için Dikkat. " + "a" * SETTINGS.max_length))
 
