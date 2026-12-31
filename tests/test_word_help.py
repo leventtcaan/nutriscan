@@ -76,6 +76,14 @@ class GuardTest(unittest.TestCase):
         rows = helper(answer()).explain(["Zucker", "Weizenmehl"])
         self.assertEqual([(row["word"], row["known"]) for row in rows], [("Zucker", False), ("Weizenmehl", True)])
 
+    def test_stops_at_the_daily_limit(self):
+        ask = mock.Mock(return_value=answer())
+        words = WordHelper(ask, per_day=1)
+        words.explain(["Weizenmehl"])
+        with self.assertLogs("nutriscan.api", "WARNING"), self.assertRaises(WordHelpUnavailable):
+            words.explain(["Weizenmehl"])
+        ask.assert_called_once()
+
     def test_only_the_words_are_sent(self):
         ask = mock.Mock(return_value=answer())
         WordHelper(ask).explain(["Weizenmehl"])

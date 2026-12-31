@@ -40,6 +40,10 @@ class FinderTest(unittest.TestCase):
         self.assertIsNone(finder().find("Sütlü Gofret", "Bambaşka"))
         self.assertIsNotNone(finder().find("Sütlü Gofret", None))
 
+    def test_another_product_of_the_brand_is_refused(self):
+        self.assertIsNone(finder().find("Domates Salçası", "Deneme"))
+        self.assertIsNotNone(finder().find("Sütlü Gofret 40 g", "Deneme"))
+
     def test_a_promise_must_be_on_both_sides(self):
         self.assertIsNone(finder().find("Glutensiz Sütlü Gofret", "Deneme"))
         self.assertIsNone(finder([{**PAGE, "title": "Deneme Glutensiz Sütlü Gofret"}]).find("Sütlü Gofret", "Deneme"))

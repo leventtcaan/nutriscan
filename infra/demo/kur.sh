@@ -24,9 +24,11 @@ sed -i '/^SURUM=/d' .env; echo "SURUM=$SURUM" >> .env; set -a; . ./.env; set +a
 docker build -q -t "nutriscan-demo:$SURUM" --build-arg "GIT_REVISION=$SURUM" -f kod/service/Dockerfile kod
 docker compose up -d --wait --quiet-pull veritabani
 sql() { docker compose exec -T veritabani psql -qv ON_ERROR_STOP=1 -U postgres -d nutriscan_demo "$@"; }
-# What the demo read itself is kept: the rest comes from the new dump.
-sql -c "CREATE SCHEMA IF NOT EXISTS sakla" -c "DO \$\$ BEGIN IF to_regclass('products.read_pack') IS NOT NULL THEN
-  DROP TABLE IF EXISTS sakla.read_pack; CREATE TABLE sakla.read_pack AS TABLE products.read_pack; END IF; END \$\$" < /dev/null      # or it would swallow the rest of this script
+# What the demo read itself is kept: the rest comes from the new dump. Nothing may be read meanwhile, and a copy that an
+# interrupted run left behind is the only one there is.
+docker compose stop servis < /dev/null
+sql -c "CREATE SCHEMA IF NOT EXISTS sakla" -c "DO \$\$ BEGIN IF to_regclass('products.read_pack') IS NOT NULL AND to_regclass('sakla.read_pack') IS NULL THEN
+  CREATE TABLE sakla.read_pack AS TABLE products.read_pack; END IF; END \$\$" < /dev/null      # or it would swallow the rest of this script
 docker compose exec -T veritabani pg_restore -U postgres -d nutriscan_demo --clean --if-exists --no-owner --single-transaction < urun.dump
 sql <<SQL
 DO \$\$ BEGIN
