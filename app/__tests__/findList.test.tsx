@@ -76,6 +76,30 @@ describe('looking for the ingredients', () => {
   it('gives nothing where the service has no search', async () => {
     expect(await withList(product, client({ findList: undefined }))).toBeNull();
   });
+
+  it('shares a pending search, retries a miss after a minute and keeps a hit', async () => {
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(0);
+    try {
+      let finish!: (value: null) => void;
+      const api = client({ findList: jest.fn().mockReturnValueOnce(new Promise((done) => { finish = done; })).mockResolvedValue(listed) });
+      const first = withList(product, api);
+      clock.mockReturnValue(70_000);
+      expect(withList(product, api)).toBe(first);
+      finish(null);
+      await expect(first).resolves.toBeNull();
+      clock.mockReturnValue(129_999);
+      await expect(withList(product, api)).resolves.toBeNull();
+      expect(api.findList).toHaveBeenCalledTimes(1);
+      clock.mockReturnValue(130_000);
+      const hit = await withList(product, api);
+      expect(hit).toMatchObject({ found: { record: { ingredients_text: listed.ingredients_text } } });
+      clock.mockReturnValue(200_000);
+      await expect(withList(product, api)).resolves.toBe(hit);
+      expect(api.findList).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
+  });
 });
 
 describe('the open product', () => {
