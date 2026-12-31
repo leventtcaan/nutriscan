@@ -79,6 +79,19 @@ object ReadingGeometry {
     }
   }
 
+  /** The power of two a decoder may shrink by and still give the size we read; the rest is scaled afterwards. */
+  fun sampleSize(width: Int, height: Int): Int {
+    var sample = 1
+    while (max(width, height) / (sample * 2) >= MAX_PHOTO_SIDE) sample *= 2
+    return sample
+  }
+
+  /** A word that was read is never dropped: without a place of its own it stands at the place of its line. */
+  fun line(words: List<Pair<String, OcrBox?>>, place: OcrBox, confidence: Double): OcrLine? {
+    val read = words.filter { (text) -> text.isNotBlank() }.map { (text, box) -> OcrWord(text, box ?: place) }
+    return if (read.isEmpty()) null else OcrLine(read, if (confidence.isFinite()) confidence.coerceIn(0.0, 1.0) else 0.0)
+  }
+
   fun uncovered(line: OcrLine, tile: OcrTile, known: List<OcrWord>): List<OcrLine> {
     val runs = mutableListOf<List<OcrWord>>()
     var run = mutableListOf<OcrWord>()
@@ -113,6 +126,26 @@ object ReadingGeometry {
   }
 
   private fun gap(a: OcrBox, b: OcrBox) = max(0.0, max(a.x, b.x) - min(a.right, b.right))
+
+  /** True when `line` is printed under `upper`, at the same horizontal place. */
+  private fun isUnder(line: OcrLine, upper: OcrLine): Boolean {
+    val near = upper.words.minBy { gap(it.box, line.box) }.box
+    val mine = line.words.minBy { gap(it.box, near) }.box
+    return !sameRow(near, mine) && gap(near, line.box) == 0.0 && near.midY < mine.midY
+  }
+
+  /**
+   * ML Kit gives block after block, and a line can come before the one printed above it. Such a line moves up; the rest stays
+   * as it came, so columns side by side are not mixed. "Eser miktarda süt," read after its "içerebilir." warns of nothing.
+   */
+  fun inReadingOrder(lines: List<OcrLine>): List<OcrLine> {
+    val ordered = mutableListOf<OcrLine>()
+    for (line in lines) {
+      val next = ordered.indexOfFirst { isUnder(it, line) }
+      ordered.add(if (next >= 0) next else ordered.size, line)
+    }
+    return ordered
+  }
 
   fun insert(line: OcrLine, lines: MutableList<OcrLine>) {
     var position = 0

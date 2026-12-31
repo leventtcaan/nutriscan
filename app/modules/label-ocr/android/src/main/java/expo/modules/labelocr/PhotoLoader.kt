@@ -36,19 +36,23 @@ object PhotoLoader {
       }
       return UprightPhoto(bitmap, width, height)
     }
-    // On older Android versions decode below the memory bound before creating the rotated bitmap.
-    var sample = 1
-    while (max(bounds.outWidth, bounds.outHeight).toDouble() / sample > ReadingGeometry.MAX_PHOTO_SIDE) sample *= 2
-    val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
-    val decoded = stream().use { BitmapFactory.decodeStream(it, null, options) } ?: throw IOException("Cannot decode photo.")
-    try {
-      val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, orientationMatrix(orientation), true)
-      if (upright !== decoded) decoded.recycle()
-      return UprightPhoto(upright, width, height)
-    } catch (error: Throwable) {
-      decoded.recycle()
-      throw error
+    fun decode(sample: Int): UprightPhoto {
+      val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+      val decoded = stream().use { BitmapFactory.decodeStream(it, null, options) } ?: throw IOException("Cannot decode photo.")
+      try {
+        val scale = minOf(1f, ReadingGeometry.MAX_PHOTO_SIDE.toFloat() / max(decoded.width, decoded.height))
+        val matrix = orientationMatrix(orientation).apply { postScale(scale, scale) }
+        val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        if (upright !== decoded) decoded.recycle()
+        return UprightPhoto(upright, width, height)
+      } catch (error: Throwable) {
+        decoded.recycle()
+        throw error
+      }
     }
+    val sample = ReadingGeometry.sampleSize(bounds.outWidth, bounds.outHeight)
+    // Older Android versions hold the decoded and the upright bitmap at once; a phone without room for both reads a smaller one.
+    return try { decode(sample) } catch (_: OutOfMemoryError) { decode(sample * 2) }
   }
 
   internal fun orientationMatrix(orientation: Int) = Matrix().apply {

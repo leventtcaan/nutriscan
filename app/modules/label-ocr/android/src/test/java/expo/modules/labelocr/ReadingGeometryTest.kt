@@ -70,4 +70,43 @@ class ReadingGeometryTest {
     val found = OcrLine(listOf(word("süt", 0.1, 0.4)), 0.9)
     assertEquals(1, ReadingGeometry.uncovered(found, tile, listOf(word("süt", 0.1, 0.1))).size)
   }
+
+  @Test fun readsLinesOfOneColumnFromTopToBottom() {
+    // ML Kit gives block after block: on 10 of the 20 recorded photos a line came before one printed above it.
+    val lines = listOf(
+      OcrLine(listOf(word("ENERJİ", 0.1, 0.1)), 0.9),
+      OcrLine(listOf(word("yumurta", 0.1, 0.5), word("içerebilir.", 0.25, 0.5)), 0.9),
+      OcrLine(listOf(word("Eser", 0.1, 0.45), word("miktarda", 0.25, 0.45), word("süt,", 0.4, 0.45)), 0.9),
+    )
+    assertEquals(listOf("ENERJİ", "Eser miktarda süt,", "yumurta içerebilir."), ReadingGeometry.inReadingOrder(lines).map { it.text })
+  }
+
+  @Test fun keepsColumnsThatStandSideBySideApart() {
+    val left = listOf(0.1, 0.2, 0.3).map { OcrLine(listOf(word("sol$it", 0.1, it)), 0.9) }
+    val right = listOf(0.1, 0.2, 0.3).map { OcrLine(listOf(word("sağ$it", 0.6, it)), 0.9) }
+    assertEquals(left + right, ReadingGeometry.inReadingOrder(left + right))
+  }
+
+  @Test fun keepsAWordWhoseOwnPlaceIsUnknownAtThePlaceOfItsLine() {
+    val place = OcrBox(0.1, 0.4, 0.5, 0.03)
+    val line = ReadingGeometry.line(listOf("Süt" to null, " " to place, "tozu" to OcrBox(0.3, 0.4, 0.1, 0.03)), place, 0.8)!!
+    assertEquals("Süt tozu", line.text)
+    assertEquals(place, line.words[0].box)
+    assertNull(ReadingGeometry.line(listOf(" " to place), place, 0.8))
+  }
+
+  @Test fun anUnreadableConfidenceCountsAsNone() {
+    val words = listOf("tuz" to OcrBox(0.1, 0.4, 0.1, 0.03))
+    assertEquals(0.0, ReadingGeometry.line(words, words[0].second, Double.NaN)!!.confidence, 0.0)
+    assertEquals(1.0, ReadingGeometry.line(words, words[0].second, 1.2)!!.confidence, 0.0)
+  }
+
+  @Test fun decodesAsLittleAsPossibleButNeverBelowTheSizeThatIsRead() {
+    // A 12 MP photo must not shrink to 2000 pixels on the way: small print would be half as high as on newer phones.
+    assertEquals(1, ReadingGeometry.sampleSize(4000, 3000))
+    assertEquals(1, ReadingGeometry.sampleSize(3000, 4000))
+    assertEquals(1, ReadingGeometry.sampleSize(1200, 1600))
+    assertEquals(2, ReadingGeometry.sampleSize(8000, 6000))
+    assertEquals(4, ReadingGeometry.sampleSize(16000, 100))
+  }
 }
