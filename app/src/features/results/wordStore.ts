@@ -10,7 +10,8 @@ const PER_REQUEST = 8;
 const MAX_LENGTH = 60;
 /** With more than this the text itself was misread, and meanings of its pieces would explain nothing. */
 const MAX_WORDS = 16;
-const UNREAD = new Set(['unknown', 'abstain', 'ambiguous', 'semantic']);
+/** "function_label" is a heading of additives nobody has read: "arpa şehriye (E300)" has the same shape. */
+export const UNREAD: ReadonlySet<string> = new Set(['unknown', 'abstain', 'ambiguous', 'function_label']);
 
 /** Answers of this run of the app. Never written to the phone. */
 const told = new Map<string, WordMeaning>();
@@ -31,13 +32,13 @@ const AMOUNT = /^[^\p{L}\p{N}]*\d[\d.,]*\s*(%|gr?|mg|kg|ml|cl|l|kcal|kj)?[^\p{L}
 const BARE_CODE = /^\W*\d{3,4}\s?[a-f]?(\s?\(?[ivx]+\)?)?\W*$/iu;
 
 /** Not in our list, or only similar to something in it. */
-export const isUncertain = ({ match }: Pick<Mention, 'match'>) => UNREAD.has(match.method) || (match.method === 'fuzzy' && (match.score ?? 0) < 1);
+export const isUncertain = ({ match }: Pick<Mention, 'match'>) => UNREAD.has(match.method) || match.method === 'semantic' || (match.method === 'fuzzy' && (match.score ?? 0) < 1);
 
 /** Nobody has said yet what it can come from. While there is one, nothing may be called absent. */
 function isOpen(mention: Mention): boolean {
   const { raw, match } = mention;
   if (BARE_CODE.test(raw)) return match.method === 'noise' || isUncertain(mention);
-  if (match.method === 'noise' || match.method === 'function_label') return false;
+  if (match.method === 'noise') return false;
   if (isUncertain(mention)) return /[\p{L}\p{N}]/u.test(raw) && !AMOUNT.test(raw);
   return match.possible_sources === undefined;
 }

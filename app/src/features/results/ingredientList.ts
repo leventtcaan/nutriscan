@@ -2,6 +2,7 @@ import type { AnalysisResponse, KnownProduct, Outcome } from '../../api/types';
 import { displayText } from '../../i18n/displayText';
 import { isRepaired, mentionName, OUTCOME_SEVERITY } from './outcomeExplanation';
 import type { MarkedWord } from './marks';
+import { UNREAD } from './wordStore';
 
 type Mention = AnalysisResponse['mentions'][number];
 
@@ -39,7 +40,6 @@ const LONGEST_NAME = 40;
 const LONGEST_UNREAD = 60;
 /** The heading of the warning, read as if it were an ingredient. */
 const HEADING = /l+[ea]r[jg]en/u;
-const UNREAD: readonly string[] = ['unknown', 'ambiguous', 'abstain'];
 
 const lower = (text: string) => text.toLocaleLowerCase('tr-TR');
 const bare = (text: string) => lower(text.normalize('NFC')).replace(/[^\p{L}\p{N}]/gu, '');
@@ -127,7 +127,7 @@ export function ingredientList({ text, mentions, words, record, kindOf = () => n
   }
 
   const unread: string[] = [];
-  const recognised = ({ match, raw }: Mention) => !UNREAD.includes(match.method) || kindOf(raw) === 'ingredient';
+  const recognised = ({ match, raw }: Mention) => !UNREAD.has(match.method) || kindOf(raw) === 'ingredient';
   const setAside = ({ raw }: Mention) => {
     if (kindOf(raw) === 'other') return;
     const said = displayText(clean(raw));

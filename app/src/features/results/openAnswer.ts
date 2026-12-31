@@ -61,7 +61,7 @@ function fromList(result: ShownResult, mentions: Mentions): OpenAnswer | null {
   const named = (result.unknown_mentions ?? []).every((id) => mentions.some((mention) => mention.id === id && isUncertain(mention)));
   if (!named) return null;
   // Recognised, no rule fired, and yet it can come from it: "beyaz çikolata" for milk.
-  const known = source && mentions.find((mention) => !isUncertain(mention) && mention.match.method !== 'function_label' && mention.match.possible_sources?.includes(source));
+  const known = source && mentions.find((mention) => !isUncertain(mention) && mention.match.possible_sources?.includes(source));
   const suspect = known ? known.raw.replace(/\s+/gu, ' ').trim() : source && words.find((word) => meaningOf(word)?.sources?.includes(source));
   if (suspect) {
     // What was read may hold a word that must not stand in an answer.

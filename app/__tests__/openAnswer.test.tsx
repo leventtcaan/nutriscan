@@ -78,8 +78,8 @@ describe('"listede yok"', () => {
   it('is stopped by a recognised word that can come from it though no rule fired, and by one nobody classified', () => {
     expect(milk([mention('mısır'), mention('beyaz çikolata', 'exact', { possible_sources: ['milk'] })])).toMatchObject({ kind: 'possible', headline: 'Süt olabilir', placed: [] });
     expect(milk([mention('mısır'), mention('skyr', 'exact', { possible_sources: undefined })])).toMatchObject({ kind: 'open' });
-    // The heading of a group of additives is no ingredient of its own.
-    expect(milk([mention('mısır'), mention('koruyucu', 'function_label', { possible_sources: ['milk'] })])).toMatchObject({ kind: 'absent' });
+    // An unread heading of additives can be a food: "arpa şehriye (E300)".
+    expect(milk([mention('mısır'), mention('arpa şehriye', 'function_label')])).toMatchObject({ kind: 'open' });
   });
 
   it('never says "glutensiz" is missing when the label claims it', () => {
