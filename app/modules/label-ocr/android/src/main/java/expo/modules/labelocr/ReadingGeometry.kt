@@ -79,6 +79,12 @@ object ReadingGeometry {
     }
   }
 
+  /** A word that was read is never dropped: without a place of its own it stands at the place of its line. */
+  fun line(words: List<Pair<String, OcrBox?>>, place: OcrBox, confidence: Double): OcrLine? {
+    val read = words.filter { (text) -> text.isNotBlank() }.map { (text, box) -> OcrWord(text, box ?: place) }
+    return if (read.isEmpty()) null else OcrLine(read, if (confidence.isFinite()) confidence.coerceIn(0.0, 1.0) else 0.0)
+  }
+
   fun uncovered(line: OcrLine, tile: OcrTile, known: List<OcrWord>): List<OcrLine> {
     val runs = mutableListOf<List<OcrWord>>()
     var run = mutableListOf<OcrWord>()

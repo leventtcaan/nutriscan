@@ -86,4 +86,18 @@ class ReadingGeometryTest {
     val right = listOf(0.1, 0.2, 0.3).map { OcrLine(listOf(word("sağ$it", 0.6, it)), 0.9) }
     assertEquals(left + right, ReadingGeometry.inReadingOrder(left + right))
   }
+
+  @Test fun keepsAWordWhoseOwnPlaceIsUnknownAtThePlaceOfItsLine() {
+    val place = OcrBox(0.1, 0.4, 0.5, 0.03)
+    val line = ReadingGeometry.line(listOf("Süt" to null, " " to place, "tozu" to OcrBox(0.3, 0.4, 0.1, 0.03)), place, 0.8)!!
+    assertEquals("Süt tozu", line.text)
+    assertEquals(place, line.words[0].box)
+    assertNull(ReadingGeometry.line(listOf(" " to place), place, 0.8))
+  }
+
+  @Test fun anUnreadableConfidenceCountsAsNone() {
+    val words = listOf("tuz" to OcrBox(0.1, 0.4, 0.1, 0.03))
+    assertEquals(0.0, ReadingGeometry.line(words, words[0].second, Double.NaN)!!.confidence, 0.0)
+    assertEquals(1.0, ReadingGeometry.line(words, words[0].second, 1.2)!!.confidence, 0.0)
+  }
 }

@@ -68,23 +68,19 @@ object LabelReader {
   private fun recognize(recognizer: TextRecognizer, bitmap: Bitmap): List<OcrLine> {
     // Await on our worker; the bitmap stays alive until ML Kit has finished reading it, even after cancellation.
     val text = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
-    fun box(rect: Rect): OcrBox? {
+    fun box(rect: Rect): OcrBox {
       val left = rect.left.coerceIn(0, bitmap.width)
       val top = rect.top.coerceIn(0, bitmap.height)
       val right = rect.right.coerceIn(left, bitmap.width)
       val bottom = rect.bottom.coerceIn(top, bitmap.height)
-      if (right == left || bottom == top) return null
       return OcrBox(left.toDouble() / bitmap.width, top.toDouble() / bitmap.height,
         (right - left).toDouble() / bitmap.width, (bottom - top).toDouble() / bitmap.height)
     }
-    return text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-      val words = line.elements.mapNotNull element@ { element ->
-        val rect = element.boundingBox ?: return@element null
-        val position = box(rect) ?: return@element null
-        if (element.text.isBlank()) null else OcrWord(element.text, position)
+    return text.textBlocks.flatMap { block ->
+      block.lines.mapNotNull { line ->
+        val place = (line.boundingBox ?: block.boundingBox)?.let(::box) ?: OcrBox(0.0, 0.0, 0.0, 0.0)
+        ReadingGeometry.line(line.elements.map { it.text to it.boundingBox?.let(::box) }, place, line.confidence.toDouble())
       }
-      if (words.isEmpty()) null else OcrLine(words,
-        line.confidence.toDouble().let { if (it.isFinite()) it.coerceIn(0.0, 1.0) else 0.0 })
     }
   }
 
