@@ -225,6 +225,13 @@ describe('WhyScreen (07 §3 Neden?)', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('still names the condition when the list of conditions could not be fetched', async () => {
+    updateSession({ catalog: [], conditionNames: { colyak: 'Çölyak' } });
+    await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} onSelect={jest.fn()} />);
+    expect(screen.getByText('Çölyak')).toBeTruthy();
+    expect(screen.queryByText(t('conditions.unknownName'))).toBeNull();
+  });
+
   it('renders no forbidden word and keeps the disclaimer', async () => {
     await render(<WhyScreen conditionId="colyak" onBack={jest.fn()} />);
     expect(screen.getByText(reviewedFixture.disclaimer)).toBeTruthy();
