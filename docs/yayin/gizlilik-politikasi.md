@@ -33,8 +33,8 @@ kullanmayız, kimseyle paylaşmayız. Rızanı geri almak için uygulamayı kull
 ## Kim görebilir?
 Sunucu [barındırma şirketi, ülke] üzerinde çalışır. [Sunucu yurt dışındaysa: aktarımın hukuki dayanağı.]
 Yapay zekâ hizmeti (DeepSeek, Çin) yalnız yukarıdaki üç şeyi görür: izin verdiğin paket fotoğrafı, ürünün adı ve markası, tanınmayan
-kelimeler. Sağlık durumun, adın ve kimin için baktığın gönderilmez. Fotoğraf gönderimi Ayarlar'dan kapatılabilir. [Ad ve kelime gönderimi için
-ayrı ayar bugün yok; yayımdan önce eklenecek ya da burada açıkça belirtilecek.] [Yurt dışına aktarımın hukuki dayanağı, 6698 madde 9.]
+kelimeler. Sağlık durumun, adın ve kimin için baktığın gönderilmez. Bunların hepsi Ayarlar'dan tek anahtarla
+kapatılabilir ("Bilmediğimizi yapay zekâya sor"). [Yurt dışına aktarımın hukuki dayanağı, 6698 madde 9.]
 Misafir kodunu ya da mesajını birine yollarsan adın ve ne yiyemediğin o kişiye gider; bizden geçmez.
 
 ## Silme
