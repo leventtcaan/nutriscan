@@ -19,7 +19,7 @@ Bir paketin arkasını **olduğu gibi** yaz; düzeltme yapma (yazım hatası da 
 | `tuz_g_100` | Besin tablosundaki "tuz"; yoksa boş |
 | `ornek_mi` | Gerçek paketse boş bırak |
 
-Çalıştır: `.venv/bin/python service/run_labels.py` → `eslesme/rapor.md`. Testler: `.venv/bin/python -m unittest discover -s tests -v` (kurulum kök README'de).
+Çalıştır: `.venv/bin/python service/run_labels.py` → `eslesme/rapor.md` (yalnız onaylı kurallar ve sözlük satırları; taslaklarla denemek için `--include-drafts`). Testler: `.venv/bin/python -m unittest discover -s tests -v` (kurulum kök README'de).
 
 `test_characterization.py`, paketin ön prototiple **aynı** sonuçları verdiğini `golden/prototype_v0.json` altın kaydıyla denetler.
 Bir hata bilerek düzeltildiğinde (ör. #8, #9) bu kayıt aynı commit'te, nedeni yazılarak güncellenir..

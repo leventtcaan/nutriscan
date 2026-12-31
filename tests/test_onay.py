@@ -236,6 +236,13 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(onay.unbacked(), [])
 
 
+class ReadingTest(unittest.TestCase):
+    def test_a_label_is_read_as_the_service_reads_it(self):
+        found, _ = onay_olcum._read("Su, şeker, lait.")          # one French word on a Turkish label is chance
+        self.assertEqual([concept for _, concept, _ in found], ["en:water", "en:sugar"])
+        self.assertEqual(onay_olcum._rates((None, "Su, şeker, lait.")), (2, 3))
+
+
 class PageTest(OnayCase):
     def build(self):
         products = self.data.parent / "p.jsonl"

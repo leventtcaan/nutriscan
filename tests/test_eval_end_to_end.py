@@ -106,6 +106,19 @@ class MeasureTest(unittest.TestCase):
         self.assertIn("0/1", text)
         self.assertIn("genelleme iddiası taşımaz", text)
 
+    def test_the_product_mode_leaves_draft_dictionary_rows_out(self):
+        product = end_to_end.measure({}, ["A", "B"], {}, [])
+        dry = end_to_end.measure({}, ["A", "B"], {}, [], include_drafts=True)
+        self.assertEqual((product["sozluk_taslak"], dry["sozluk_taslak"]), (False, True))
+        self.assertFalse(product["versions"]["kb"].endswith("+taslak"))
+        self.assertTrue(dry["versions"]["kb"].endswith("+taslak"))
+        self.assertIn("yalnız iki kişinin onayladığı", end_to_end.markdown(product))
+
+    def test_a_chance_foreign_name_is_not_a_concept_of_a_turkish_label(self):
+        """"Son tüketim tarihi" is not the French "son" (bran); the service knows that only from the whole label."""
+        text = "Buğday unu, şeker, lait."
+        self.assertEqual(end_to_end._concepts(DICTIONARY, text)[0], {"en:wheat-flour", "en:sugar"})
+
 
 class CommandLineTest(unittest.TestCase):
     def run_cli(self, *args):

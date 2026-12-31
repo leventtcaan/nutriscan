@@ -23,5 +23,5 @@ karışık adlı fotoğraflar + tarif.md ─┬─ Claude ─ a.json ─┐ (kar
 
 - **Körlük:** etiketleyiciye yalnız karışık adlı fotoğraflar ve [tarif.md](tarif.md) verilir. Bu projenin okumalarını görmüş bir oturum etiketleyemez.
 - `karar.html` tek dosyadır, telefonda da açılır; cevap için "Dosyayı indir" ya da "Kopyala".
-- Kurallar etkin olmadığı için `--include-drafts` gerekir; rapor adına `-taslak` eklenir.
+- Bayraksız ölçüm, halka açık sunucunun cevabını sınar: yalnız iki kişinin onayladığı kurallar **ve sözlük satırları**. `--include-drafts` ikisinin taslaklarını da açar; rapor adına `-taslak` eklenir. Hangisi olduğu raporda yazar.
 - **Open Food Facts seti:** `python -m eval.kod.off_photos <döküm satırları> <klasör>`. Fotoğraflar CC BY-SA; depoya girmez, kaynak sayfaları `liste-off.json`'dadır.

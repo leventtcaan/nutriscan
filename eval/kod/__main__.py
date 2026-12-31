@@ -5,6 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from nutriscan.matching import Dictionary
+
 from . import agreement, decision_page, end_to_end, labels, matching_run, readers, scenarios, splits
 
 
@@ -76,6 +78,7 @@ def main(argv=None):
     run_parser.add_argument("--split", choices=("dev", "test"), required=True)
     run_parser.add_argument("--splits-dir", type=Path, default=Path("eval/splits"))
     run_parser.add_argument("--expect-sha256", help="pre-registered hash of the split (required for test)")
+    run_parser.add_argument("--include-drafts", action="store_true", help="onaylanmamış sözlük satırlarını da kullan (kuru koşu)")
     run_parser.add_argument("--out", type=Path, default=Path("eval/raporlar"))
 
     agreement_parser = commands.add_parser("agreement")
@@ -139,7 +142,8 @@ def main(argv=None):
         hashes = json.loads((args.splits_dir / "hashes.json").read_text(encoding="utf-8"))
         split_hash = args.expect_sha256 or hashes[args.split]
     records = splits.load(args.splits_dir / f"{args.split}.jsonl", split_hash, split=args.split)
-    matching_run.write_report(args.out, args.method, args.split, records, matching_run.dictionary_method(), split_hash)
+    method = matching_run.DictionaryMethod(Dictionary(include_drafts=args.include_drafts))
+    matching_run.write_report(args.out, args.method, args.split, records, method, split_hash)
 
 
 if __name__ == "__main__":

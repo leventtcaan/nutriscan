@@ -11,8 +11,9 @@ import yaml
 from nutriscan import pipeline, rules as rule_table
 from nutriscan.api.versions import build_versions
 from nutriscan.codes import nutrient_from_api
+from nutriscan.matching import Dictionary
 
-from . import metrics
+from . import metrics, served
 
 NUTRIENTS = ("sugars_g", "salt_g", "sodium_g", "carbohydrate_g")
 TOP_LEVEL = {"id", "urun", "icindekiler", "besin", "beklenen", "yazan", "kontrol_eden", "yazildi"}
@@ -104,6 +105,7 @@ def run(scenarios, rules=None, include_drafts=False, dictionary=None):
     else:
         mode = "supplied rules"
         include_drafts = True
+    dictionary = Dictionary(include_drafts=include_drafts) if dictionary is None else dictionary
 
     known = {row["durum"] for row in rule_table.load_rules(include_drafts=True)} | {row["durum"] for row in rules}
     cases = []
@@ -130,7 +132,7 @@ def run(scenarios, rules=None, include_drafts=False, dictionary=None):
             })
     scores = [{"expected": case["expected"], "actual": case["actual"]} for case in cases]
     canonical = json.dumps(scenarios, ensure_ascii=False, sort_keys=True, default=str)
-    return {"mode": mode, "cases": cases, "metrics": metrics.scenario_report(scores),
+    return {"mode": mode, "dictionary_drafts": dictionary.include_drafts, "cases": cases, "metrics": metrics.scenario_report(scores),
             "rules_used": rules if include_drafts else rule_table.active_rules(rules),
             "n_scenarios": len(scenarios), "scenarios_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest()}
 
@@ -153,11 +155,11 @@ def write_report(out_dir, result) -> Path:
     path = out_dir / f"{date.today().isoformat()}-kural-sinavi{MODE_SUFFIX[result['mode']]}"
     conditional = _conditional_rates(result["cases"])
     data = {**{key: value for key, value in result.items() if key != "rules_used"},
-            "conditional": conditional, "versions": build_versions(result["rules_used"]),
+            "conditional": conditional, "versions": build_versions(result["rules_used"], drafts=result["dictionary_drafts"]),
             "command": shlex.join(sys.orig_argv)}
     path.with_suffix(".json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    lines = ["# Kural sınavı", "", f"Mod `{result['mode']}`", "", f"Senaryo sayısı {result['n_scenarios']}, SHA-256 `{result['scenarios_sha256']}`.", "",
+    lines = ["# Kural sınavı", "", f"Mod `{result['mode']}`. Sözlük: **{served.DICTIONARY_LABELS[result['dictionary_drafts']]}**.", "", f"Senaryo sayısı {result['n_scenarios']}, SHA-256 `{result['scenarios_sha256']}`.", "",
              "| Ölçüt | Sayı | Oran | %95 güven aralığı |", "|---|---:|---:|---:|"]
     rates = result["metrics"]
     for key, title, rate in (
